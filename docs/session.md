@@ -35,7 +35,7 @@ s=$HOME/.local/bin/sorae
 
 ## Перенос в другой пресет
 
-Для составной конфигурации внеси правило из [sorae.kdl](../integrations/niri/sorae.kdl) в файл раскладки. Если фон layout уже прозрачный, достаточно блока layer-rule. В блоке binds используй абсолютные пути к Quickshell, проекту и CLI. Пример для текущего расположения проекта приведён в [README](../README.md#лаунчер). Для медиаклавиш замени `call launcher toggle` на `call media toggle`, `call media previous` или `call media next`. Клавиши яркости могут запускать CLI с аргументами `brightness up` и `brightness down`, с отключённым автоповтором. После смены пресета проверь `niri validate`, положение обоев между рабочими пространствами и Alt+Space на каждом выходе.
+Для составной конфигурации внеси правило из [sorae.kdl](../integrations/niri/sorae.kdl) в файл раскладки. Если фон layout уже прозрачный, достаточно блока layer-rule. В блоке binds используй абсолютные пути к Quickshell, проекту и CLI. Пример приведён в [руководстве](usage.md#лаунчер). Для медиаклавиш замени `call launcher toggle` на `call media toggle`, `call media previous` или `call media next`. Клавиши яркости могут запускать CLI с аргументами `brightness up` и `brightness down`, с отключённым автоповтором. После смены пресета проверь `niri validate`, положение обоев между рабочими пространствами и Alt+Space на каждом выходе.
 
 ## Проверки и ограничения
 

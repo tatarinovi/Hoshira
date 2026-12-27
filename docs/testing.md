@@ -1,0 +1,99 @@
+# Разработка и проверки
+
+## Быстрый запуск для разработки
+
+В терминале Wayland-сессии из корня проекта выполни `./dev run`. Скрипт требует Bash и findmnt. Автозапуск и настройки сеанса не меняются.
+
+| Команда | Действие |
+|---|---|
+| `./dev run` | Собрать debug, использовать доступное ядро или запустить своё и открыть UI. Ctrl+C завершает только процессы этого запуска. После правки Rust перезапусти ядро. |
+| `./dev core` | Собрать и запустить только ядро |
+| `./dev ui` | Запустить отдельный экземпляр интерфейса без сборки |
+| `./dev check` | Выполнить tests/check.sh. Для отдельного теста с виртуальным композитором см. «Проверки» |
+| `./dev doctor` | Показать пути и версии в stderr, получить JSON от уже собранного клиента в stdout |
+| `./dev rebuild` | Обновить установленное ядро и CLI, даже если у старой сборки ещё нет команды rebuild |
+
+На VirtioFS и при отсутствии прав записи в корень проекта сборка идёт в `$XDG_CACHE_HOME/sorae/target` (обычно `~/.cache/sorae/target`). Локально используется `target`. Явный `CARGO_TARGET_DIR` имеет приоритет.
+
+### Горячая перезагрузка через VirtioFS
+
+Файлы с хоста могут изменяться без локального уведомления в госте. На VirtioFS команды `run` и `ui` раз в секунду сверяют имена, inode, размер и время изменения файлов QML, JS, MJS и qmldir внутри ui. При изменении скрипт вызывает через IPC Quickshell обработчик `soraeDev.reload` у своего PID. При перезагрузке QML подписка на ядро создаётся заново. Изменения Rust и ресурсов изображений этот механизм не отслеживает.
+
+На обычной ФС работает штатный механизм Quickshell. Для принудительного включения проверки используй `env SORAE_POLL_QML=1 ./dev run`, для отключения — `env SORAE_POLL_QML=0 ./dev run`. При проверке измени цвет surface в ui/design/Tokens.qml на хосте и верни его обратно. В госте должны смениться цвет и появиться сообщения о перезагрузке. Сверь PID ядра через `./dev doctor` до и после.
+
+## Запуск
+
+Нужны 64-битный Linux, Rust с Cargo (в манифесте указан минимум 1.89), Qt 6, совместимая сборка Quickshell и Wayland-композитор с layer-shell. Сборка Rust использует `serde` и `serde_json`. Для работы готового бинарника Cargo и Python не нужны.
+
+Из корня проекта в первом терминале выполните
+
+```sh
+cargo build --locked --release
+./target/release/sorae core
+```
+
+Во втором терминале той же сессии запустите UI
+
+```sh
+quickshell -p "$PWD/ui"
+```
+
+В третьем проверьте связь и настройки
+
+```sh
+./target/release/sorae doctor
+./target/release/sorae config get
+./target/release/sorae config set show_seconds true
+./target/release/sorae config set show_seconds false
+```
+
+Для ручной проверки запустите ещё один UI, измените `show_seconds` через CLI и сравните формат в обоих интерфейсах с выводом `config get`. Остановите ядро через Ctrl+C. Часы продолжат идти, в острове появится «Нет связи». Запустите ядро снова и проверьте, что формат сохранился. Остановка UI не завершает ядро. Автозапуск не настраивается.
+
+## Проверки
+
+Запускать из корня. Скрипты ничего не устанавливают. Cargo может загрузить отсутствующие крейты из lock-файла. С заполненным кешем можно задать `CARGO_NET_OFFLINE=true`.
+
+```sh
+tests/check.sh
+tests/home.sh
+tests/wireguard.sh
+tests/network-quick.sh
+tests/ngate.sh
+tests/throne.sh
+tests/account.sh
+tests/lock.sh
+tests/polkit.sh
+tests/sddm.sh
+tests/yandex-captions.sh
+tests/theme.sh
+tests/wallpaper.sh
+tests/calendar.sh  # с зависимостями CalDAV
+tests/personalization.sh
+tests/island-tools.sh
+tests/notification-filters.sh
+tests/notification-banners.sh
+tests/notification-stack.sh
+tests/clipboard.sh
+tests/capture.sh
+tests/capture-editor.sh
+tests/brightness.sh
+tests/widget-backdrop.sh
+tests/visualizer.sh
+tests/visualizer-render.sh
+tests/assistant-ui.sh
+tests/yandex-ui.sh
+tests/yandex-restore.sh
+tests/yandex-track-change.sh
+tests/yandex-track-change.sh --mpv
+tests/yandex-audio.sh
+tests/rebuild.sh
+SORAE_TEST_HOTPLUG=1 SORAE_TEST_DISPLAY_TIMEOUT=1 tests/displays.sh
+cargo test --locked --test core notification_retention -- --ignored
+tests/ui.sh
+```
+
+- `check.sh` запускает rustfmt, Clippy с запретом предупреждений, сборку, интеграционные тесты и qmllint с нулевым лимитом предупреждений. При наличии Node.js проверяет поведение и границы спрайта лисы. Нужны Qt Declarative tools и метаданные Quickshell. Для нестандартного каталога импорта задайте `QML_IMPORT_PATH`. Тесты создают приватные каталоги в `/tmp` и Unix-сокеты.
+- `ui.sh` использует готовый `target/debug/sorae`, Bash, jq, dbus-run-session, KWin с виртуальным бэкендом, Niri, quickshell, Qt 6 qml, PipeWire и WirePlumber с профилем policy. Создаёт отдельные HOME, XDG и шину D-Bus. Два клиента запускаются до ядра. Временная копия QML позволяет подать сигнал наведения, проверить раскрытие с обоих краёв и календарь, вызвать кнопки через `AbstractButton.click()`. Лаунчер проверяется на временном файле .desktop с запуском touch в тестовом HOME. Звук проверяется на отдельном виртуальном выходе. Для полного стенда нужны Python 3, dbus, gi, busctl и notify-send. Команды питания и профилей подменены в приватном PATH. Проверяются оба вида панелей, а на свободной шине также уведомления и действия. Тестовые службы NetworkManager, BlueZ, UPower и уведомлений работают на приватной шине. Виртуальные выход и микрофон PipeWire изолированы от рабочей сессии. Сценарий проверяет четыре представления, файл, потерю связи, рестарт и изменение из CLI. Дополнительно проверяются смена размещения на отдельном выходе и две перезагрузки через dev. Во вложенном Niri тест открывает окно Qt, проверяет слои, фокус через CLI и кнопки UI, закрытие последнего окна и отключение композитора. Тест снимает рабочий стол и Overview во вложенном Niri. При наличии ffmpeg сравнивает резкость фона с включённым и выключенным размытием, проверяет смену обоев и программный рендеринг. Для сохранения снимков задайте SORAE_TEST_SHOTS с абсолютным путём к существующему каталогу.
+- В Quickshell 0.3.2 метаданные помечают интерфейс `PanelWindow` как несоздаваемый. В `ui/layout/EdgePanel.qml` и `ui/layout/DesktopWindow.qml` точечно отключена эта диагностика на строке создания окна. Работоспособность проверяет запуск под Wayland.
+
+Стенд этапа — CachyOS, Rust 1.101.0, Quickshell 0.3.2, Qt 6.12.1, KWin 6.8.4, Niri 26.04. На стенде с Biri Quickshell пересобран с Qt 6.12.1. Если при запуске появляется `Quickshell was built against Qt`, проверьте `type -a quickshell` в среде запуска. Используйте пакет под точную версию Qt этой системы или пересоберите Quickshell из исходников в чистом каталоге сборки. Пересборка Rust Core на это предупреждение не влияет.
