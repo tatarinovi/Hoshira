@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Build the Rawline 1.2.5 variant of the upstream client, without installing it.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p target
+work=$(mktemp -d "$PWD/target/rawline-build.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+archive=$work/source.tar.gz
+if [[ -n ${1:-} ]]; then
+    cp -- "$1" "$archive"
+else
+    curl -fsSL --proto '=https' --proto-redir '=https' --max-time 90 \
+        https://codeload.github.com/throneproj/Throne-api/tar.gz/refs/tags/v0.4.0 -o "$archive"
+fi
+echo "2ffd6304d6393b4697a70e74214f4988ee26093f1929930b333c38ce03caf6ed  $archive" | sha256sum -c -
+tar xzf "$archive" --strip-components=1 -C "$work"
+(
+    cd "$work"
+    # Match the two protocol identifiers in rawline-1.2.5/src/api/remote/Protocol.cpp.
+    sed -i 's/"throne-api\/1 c2s"/"rawline-api\/1 c2s"/;s/"throne-api\/1 s2c"/"rawline-api\/1 s2c"/' internal/wire/wire.go
+    go mod download
+    go mod verify
+    CGO_ENABLED=0 go build -mod=readonly -trimpath -buildvcs=false -o rawlinectl ./cmd/thronectl
+)
+install -m755 "$work/rawlinectl" target/rawlinectl
+install -m644 "$work/LICENSE" target/rawlinectl.LICENSE

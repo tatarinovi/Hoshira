@@ -1,0 +1,9 @@
+[Unit]
+Description=Sorae Core
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/sorae core
+Restart=on-failure
+RestartSec=2

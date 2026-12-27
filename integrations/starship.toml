@@ -1,0 +1,34 @@
+add_newline = false
+format = "[╭─](soft) $directory$git_branch$git_status${rust}${nodejs}${python}$fill$cmd_duration$status$time$line_break[╰─](soft) $character"
+[directory]
+truncate_to_repo = false
+format = "[  $path](bold cyan)  "
+[git_branch]
+format = "[  $branch](blue)  "
+[git_status]
+format = '$all_status'
+modified = "[  $count ](cyan)"
+untracked = "[  $count](blue)"
+[character]
+success_symbol = "[❯](bold blue)"
+error_symbol = "[❯](bold red)"
+format = "$symbol "
+[status]
+disabled = false
+format = "[  $status](red)   "
+[fill]
+symbol = " "
+[time]
+disabled = false
+time_format = "%H:%M"
+format = "[  $time](soft)"
+
+[cmd_duration]
+min_time = 2000
+format = "[  $duration](cyan)  "
+[rust]
+format = "  [  $version](soft)"
+[nodejs]
+format = "  [  $version](soft)"
+[python]
+format = "  [  $version](soft)"

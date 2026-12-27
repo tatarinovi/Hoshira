@@ -1,0 +1,450 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import "../design"
+import "../services"
+
+ColumnLayout {
+    id: center
+    required property StatusService service
+    required property string outputName
+    required property bool sessionActive
+    readonly property WireGuard wg: service.wireguard
+    readonly property Throne rawline: service.throne
+    readonly property var audio: service.media
+    readonly property var notices: service.notices
+    readonly property var link: notices.link
+    property int page: 0
+    property bool discovery: false
+    readonly property var network: service.rows.find(r => ["wifi", "wired"].includes(r.icon))
+    readonly property var bluetooth: service.devices?.values.find(d => d.connected)
+    readonly property var profiles: ({"performance": "Мощность", "balanced": "Баланс", "power-saver": "Экономия"})
+    readonly property var display: center.backlight.displays.find(d => d.id.replace(/^card\d+-/, "") === outputName
+        || (outputName.startsWith("eDP-") && !d.id.startsWith("card")))
+    readonly property var titles: ["Центр управления", "Сеть", "Питание и яркость", "Bluetooth", "Громкость", "Сеанс", "Нагрузка системы"]
+    readonly property real naturalHeight: body.implicitHeight + 44
+    signal closePanel
+    spacing: 10
+    SystemActions {
+        id: system
+        onLockRequested: { center.link.lockRequested(); center.closePanel(); }
+        executable: center.link.executable
+    }
+    readonly property DisplayLevels backlight: service.backlight
+    function refresh(): void {
+        system.loadProfiles();
+        center.backlight.refresh();
+    }
+    function reset(): void {
+        if (discovery && service.adapter)
+            service.adapter.discovering = false;
+        discovery = false;
+        system.errorText = "";
+    }
+    onPageChanged: {
+        reset();
+        if (page === 1) {
+            wg.refresh();
+            rawline.inspect();
+            center.service.ngate.refresh();
+            center.service.sakura.refresh();
+        }
+        scroll.contentY = 0;
+        if (sessionActive && !Tokens.reducedMotion)
+            revealPage.restart();
+    }
+    NumberAnimation {
+        id: revealPage
+        target: body
+        property: "opacity"
+        from: 0.1
+        to: 1
+        duration: Tokens.revealMotion
+        easing.type: Easing.OutCubic
+    }
+    Component.onDestruction: reset()
+    component LabelText: Text {
+        textFormat: Text.PlainText
+        font.family: Tokens.uiFont
+        color: Tokens.text
+        font.pixelSize: Tokens.body
+        elide: Text.ElideRight
+    }
+    component Caption: LabelText {
+        color: Tokens.muted
+        font.pixelSize: Tokens.caption
+        Layout.fillWidth: true
+    }
+    component Action: ActionButton { Layout.fillWidth: true; Layout.minimumWidth: 0; implicitHeight: 34 }
+    component Tile: Action {
+        id: tile
+        required property string glyph
+        property string detail: ""
+        property bool more: true
+        implicitHeight: 52
+        Layout.preferredWidth: 1
+        Accessible.name: text + (detail ? " · " + detail : "")
+        Hint { showing: tile.hovered && label.truncated; text: tile.text }
+        background: Rectangle {
+            radius: Tokens.radius
+            color: tile.down ? Tokens.selected : tile.selected ? Tokens.panelSelection : Qt.alpha(Tokens.text, tile.hovered ? 0.18 : 0.09)
+            border.width: tile.visualFocus || tile.hovered ? 1 : 0
+            border.color: Tokens.divider
+            Behavior on color { ColorAnimation { duration: Tokens.fade } }
+        }
+        contentItem: RowLayout {
+            spacing: 7
+            Glyph { kind: tile.glyph; muted: false }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                LabelText {
+                    id: label
+                    Layout.fillWidth: true
+                    text: tile.text
+                    font.pixelSize: Tokens.label
+                    font.weight: Font.Medium
+                }
+                Caption { visible: !!tile.detail; text: tile.detail }
+            }
+            Glyph { visible: tile.more; kind: "next"; muted: false; scale: 0.75 }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        PanelIcon {
+            visible: center.page !== 0
+            glyph: "back"
+            text: "Назад"
+            onClicked: center.page = 0
+        }
+        LabelText {
+            text: center.titles[center.page] ?? ""
+            font.family: Tokens.headingFont
+            font.weight: Font.DemiBold
+            font.pixelSize: Tokens.title
+            Layout.fillWidth: true
+        }
+        PanelIcon {
+            id: settingsButton
+            glyph: "settings"
+            text: "Открыть настройки Sorae"
+            onClicked: {
+                center.closePanel();
+                if (center.page === 1) center.link.openNetworkSettings();
+                else center.link.openSettings();
+            }
+        }
+        PanelIcon {
+            glyph: "close"
+            text: "Закрыть"
+            onClicked: center.closePanel()
+        }
+    }
+    Flickable {
+        id: scroll
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        clip: true
+        contentWidth: width
+        contentHeight: body.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        ScrollBar.vertical: ScrollBar {}
+        ColumnLayout {
+            id: body
+            width: scroll.width - (scroll.contentHeight > scroll.height ? 8 : 0)
+            spacing: 10
+            ColumnLayout {
+                visible: center.page === 0
+                Layout.fillWidth: true
+                spacing: 10
+                GridLayout {
+                    columns: 2
+                    columnSpacing: 10
+                    rowSpacing: 10
+                    Layout.fillWidth: true
+                    Tile {
+                        glyph: center.network?.icon ?? "wifi"
+                        text: center.network?.title ?? "Сеть"
+                        detail: center.network?.value ?? "Нет подключения"
+                        selected: !!center.network
+                        onClicked: center.page = 1
+                    }
+                    Tile {
+                        glyph: "bluetooth"
+                        text: "Bluetooth"
+                        detail: !center.service.adapter ? "Нет адаптера" : center.bluetooth?.name ?? (selected ? "Включён" : "Выключен")
+                        selected: !!center.service.adapter?.enabled
+                        onClicked: center.page = 3
+                    }
+                    Tile {
+                        glyph: "quiet"
+                        text: "Не беспокоить"
+                        detail: !center.notices.own ? "Внешняя служба" : center.notices.scheduled ? "По расписанию" : selected ? "Включено" : "Выключено"
+                        more: false
+                        enabled: center.notices.own && center.link.ready && !center.notices.scheduled
+                        selected: center.notices.own ? center.notices.quiet : center.service.inhibited === true
+                        onClicked: center.link.send({v: 1, op: "set", key: "do_not_disturb", value: !center.link.quiet})
+                    }
+                    Tile {
+                        glyph: system.current === "power-saver" ? "leaf" : center.service.charging ? "charge" : "battery"
+                        text: "Питание"
+                        detail: [center.service.present ? center.service.percent + " %" : "", center.profiles[system.current]].filter(Boolean).join(" · ") || "Яркость"
+                        selected: system.current === "power-saver"
+                        onClicked: center.page = 2
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 3
+                    spacing: 5
+                    Repeater {
+                        model: 2
+                        RowLayout {
+                            id: channel
+                            required property int index
+                            readonly property bool input: index === 1
+                            readonly property var node: input ? center.audio.microphone : center.audio.sink
+                            readonly property bool available: input ? center.audio.inputAvailable : center.audio.available
+                            readonly property bool muted: input ? center.audio.inputMuted : center.audio.muted
+                            readonly property real level: available ? node.audio.volume : 0
+                            readonly property string title: input ? "Микрофон" : "Звук"
+                            Layout.fillWidth: true
+                            PanelIcon {
+                                glyph: channel.input ? "mic" : "sound"
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.NoButton
+                                    enabled: !channel.input && channel.available
+                                    onWheel: event => center.audio.scrollVolume(event.angleDelta.y)
+                                }
+                                muted: channel.muted
+                                enabled: channel.available
+                                text: channel.title + (channel.muted ? " · Включить" : " · Отключить")
+                                onClicked: channel.input ? center.audio.toggleInput() : center.audio.toggleMuted()
+                            }
+                            LevelSlider {
+                                Layout.fillWidth: true
+                                enabled: channel.available
+                                value: channel.level
+                                Accessible.name: channel.title
+                                onMoved: channel.input ? center.audio.inputVolume(value) : center.audio.setVolume(value)
+                            }
+                            ValueButton {
+                                text: channel.available ? Math.round(channel.level * 100) + " %" : "—"
+                                onClicked: center.page = 4
+                                Accessible.name: channel.title + " · Выбор устройства"
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        PanelIcon {
+                            glyph: "brightness"
+                            text: "Яркость дисплеев"
+                            onClicked: center.page = 2
+                        }
+                        LevelSlider {
+                            id: quickLight
+                            Layout.fillWidth: true
+                            from: 1
+                            to: 100
+                            stepSize: 1
+                            enabled: !center.backlight.writing && !!center.display
+                            value: center.display?.level ?? 1
+                            Accessible.name: "Яркость " + center.outputName
+                            onPressedChanged: if (!pressed && enabled && Math.round(value) !== center.display.level)
+                                center.backlight.adjust(center.display.id, Math.round(value))
+                        }
+                        ValueButton {
+                            text: center.display ? Math.round(quickLight.value) + " %" : center.backlight.busy ? "…" : "—"
+                            onClicked: center.page = 2
+                            Accessible.name: "Дисплеи и яркость"
+                        }
+                    }
+                }
+                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Tokens.divider }
+                RowLayout {
+                    Layout.fillWidth: true
+                    ActionButton {
+                        id: history
+                        Layout.fillWidth: true
+                        text: "Уведомления"
+                        onClicked: { center.closePanel(); center.notices.openCenter(center.outputName); }
+                        background: Rectangle {
+                            radius: Tokens.radius
+                            color: history.hovered || history.visualFocus ? Tokens.hover : "transparent"
+                        }
+                        contentItem: RowLayout {
+                            spacing: Tokens.gap
+                            Glyph { kind: "bell"; muted: false }
+                            LabelText { text: history.text }
+                            Rectangle {
+                                visible: center.link.unreadCount > 0
+                                implicitHeight: 22
+                                implicitWidth: Math.max(22, count.implicitWidth + 10)
+                                radius: 11
+                                color: Tokens.panelSelection
+                                LabelText {
+                                    id: count
+                                    anchors.centerIn: parent
+                                    font.family: Tokens.numberFont
+                                    text: center.link.unreadCount
+                                }
+                            }
+                            Item { Layout.fillWidth: true }
+                        }
+                    }
+                    Rectangle { implicitWidth: 1; implicitHeight: 19; color: Tokens.divider }
+                    PanelIcon {
+                        id: performanceButton
+                        glyph: "performance"
+                        text: "Нагрузка системы"
+                        onClicked: center.page = 6
+                    }
+                    PanelIcon { glyph: "power"; text: "Действия сеанса"; onClicked: center.page = 5 }
+                }
+            }
+            NetworkQuickPage {
+                visible: center.page === 1
+                Layout.fillWidth: true
+                service: center.service
+            }
+            BluetoothQuickPage {
+                visible: center.page === 3
+                Layout.fillWidth: true
+                service: center.service
+                scanning: center.discovery
+                onScanRequested: {
+                    center.discovery = !center.discovery;
+                    center.service.adapter.discovering = center.discovery;
+                }
+                onPoweredChanged: if (!powered && center.discovery) center.reset()
+            }
+            ColumnLayout {
+                visible: center.page === 2
+                Layout.fillWidth: true
+                Caption {
+                    text: center.service.present ? "Заряд " + center.service.percent + " %" + (center.service.charging ? " · зарядка" : "") : "Профиль питания"
+                }
+                RowLayout {
+                    enabled: !system.busy
+                    Repeater {
+                        model: system.profiles
+                        Action {
+                            required property string modelData
+                            text: center.profiles[modelData]
+                            selected: system.current === modelData
+                            onClicked: system.profile(modelData)
+                        }
+                    }
+                }
+                Caption {
+                    visible: !!system.errorText
+                    text: system.errorText
+                    color: Tokens.warning
+                    wrapMode: Text.Wrap
+                }
+                RowLayout {
+                    LabelText { Layout.fillWidth: true; text: "Яркость дисплеев" }
+                    ActionButton {
+                        text: center.backlight.writing ? "Сохранение…" : center.backlight.busy ? "Чтение…" : "Обновить"
+                        enabled: !!center.link.executable && !center.backlight.busy
+                        onClicked: center.backlight.refresh(true)
+                    }
+                }
+                Repeater {
+                    model: center.backlight.displays
+                    ColumnLayout {
+                        id: display
+                        required property var modelData
+                        Layout.fillWidth: true
+                        LabelText {
+                            font.family: Tokens.numberFont
+                            text: display.modelData.id + "  ·  " + Math.round(light.value) + " %"
+                        }
+                        LevelSlider {
+                            id: light
+                            enabled: !center.backlight.writing
+                            Layout.fillWidth: true
+                            from: 1
+                            to: 100
+                            stepSize: 1
+                            value: display.modelData.level
+                            onPressedChanged: if (!pressed && enabled && value !== display.modelData.level)
+                                center.backlight.adjust(display.modelData.id, Math.round(value))
+                        }
+                    }
+                }
+                Caption {
+                    visible: !!center.backlight.errorText
+                    text: center.backlight.errorText
+                    wrapMode: Text.Wrap
+                    color: Tokens.warning
+                }
+            }
+            Loader {
+                active: center.page === 4
+                visible: active
+                Layout.fillWidth: true
+                sourceComponent: SoundPage { audio: center.audio }
+            }
+            Loader {
+                active: center.page === 6
+                visible: active
+                Layout.fillWidth: true
+                sourceComponent: PerformancePage { link: center.notices.link }
+            }
+            ColumnLayout {
+                visible: center.page === 5
+                Layout.fillWidth: true
+                spacing: 12
+                GridLayout {
+                    columns: 2
+                    rowSpacing: 10
+                    columnSpacing: 10
+                    Layout.fillWidth: true
+                    Repeater {
+                        model: [["Блокировка", "lock", "lock"], ["Сон", "suspend", "quiet"], ["Перезагрузка", "reboot", "reboot"], ["Выключение", "poweroff", "power"]]
+                        HoldAction {
+                            required property var modelData
+                            enabled: center.sessionActive && !system.busy
+                            glyph: modelData[2]
+                            text: modelData[0]
+                            onHeld: system.session(modelData[1])
+                        }
+                    }
+                }
+                Caption {
+                    visible: system.operation !== "profiles" && !!system.errorText
+                    text: system.errorText
+                    color: Tokens.warning
+                    wrapMode: Text.Wrap
+                }
+            }
+        }
+    }
+    component ValueButton: ActionButton {
+        id: valueButton
+        implicitWidth: 66 + Tokens.delta * 3
+        implicitHeight: 34
+        leftPadding: 0
+        rightPadding: 0
+        background: Rectangle {
+            radius: Tokens.radius
+            color: valueButton.hovered || valueButton.visualFocus ? Tokens.hover : "transparent"
+        }
+        contentItem: RowLayout {
+            spacing: 0
+            LabelText {
+                Layout.fillWidth: true
+                font.family: Tokens.numberFont
+                font.pixelSize: Tokens.label
+                horizontalAlignment: Text.AlignRight
+                text: valueButton.text
+            }
+            Glyph { kind: "next"; muted: false; scale: 0.65 }
+        }
+    }
+}

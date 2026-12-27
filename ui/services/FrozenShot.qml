@@ -1,0 +1,62 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell.Io
+
+// The Rust child holds the private frame until the editor saves or closes.
+Process {
+    id: job
+    required property string executable
+    required property string output
+    property bool pointer: false
+    property string frame: ""
+    property string result: ""
+    property bool copying: false
+    property bool saving: false
+    property bool cancelled: false
+    property bool restart: false
+    signal saved(string path, bool copy)
+    signal failed(string message)
+    stdinEnabled: true
+
+    function start(): void {
+        if (running) {
+            cancel();
+            restart = true;
+            return;
+        }
+        cancelled = false;
+        saving = false;
+        command = [executable, "capture", "freeze", output, String(pointer)];
+        running = true;
+    }
+    function cancel(): void {
+        restart = false;
+        frame = "";
+        cancelled = true;
+        if (running && !saving) write("cancel\n");
+    }
+    function commit(copy: bool): void {
+        if (!frame || saving || !running) return;
+        copying = copy;
+        saving = true;
+        write("save\n");
+    }
+    stdout: SplitParser {
+        onRead: data => {
+            if (job.cancelled) return;
+            let response;
+            try { response = JSON.parse(data); } catch (_) { job.failed("Некорректный ответ захвата"); return; }
+            if (!response.ok) job.failed(response.error.message);
+            else if (response.event === "frozen") {
+                job.result = response.result;
+                job.frame = response.frame;
+            } else if (response.event === "saved") job.saved(response.path, job.copying);
+        }
+    }
+    onExited: code => {
+        if (restart) {
+            restart = false;
+            Qt.callLater(start);
+        } else if (!cancelled && code !== 0) failed("Захват прерван");
+    }
+}

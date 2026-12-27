@@ -1,0 +1,10 @@
+[Unit]
+Description=Sorae Shell development session
+PartOf=niri.service
+After=niri.service
+
+[Service]
+ExecStart=%h/Projects/Sorae/dev run
+
+[Install]
+WantedBy=niri.service

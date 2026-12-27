@@ -1,0 +1,65 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Scope {
+    id: root
+    required property string executable
+    signal lockRequested()
+    property string errorText: ""
+    property var profiles: []
+    property string current: ""
+    property bool busy: task.running
+    property string operation: ""
+    property string output: ""
+    function start(kind: string, args: var): void {
+        if (task.running)
+            return;
+        output = "";
+        errorText = "";
+        operation = kind;
+        task.command = args;
+        task.running = true;
+    }
+    function loadProfiles(): void {
+        start("profiles", ["env", "LC_ALL=C", "powerprofilesctl", "list"]);
+    }
+    function profile(name: string): void {
+        if (profiles.includes(name))
+            start("profile", ["powerprofilesctl", "set", name]);
+    }
+    function session(kind: string): void {
+        if (kind === "lock")
+            lockRequested();
+        else if (["suspend", "reboot", "poweroff"].includes(kind))
+            start(kind, ["systemctl", kind]);
+    }
+    function finish(): void {
+        if (operation === "profiles") {
+            const options = [];
+            current = "";
+            for (const line of output.split("\n")) {
+                const m = line.match(/^\s*(\*?)\s*(balanced|performance|power-saver):/);
+                if (m) {
+                    options.push(m[2]);
+                    if (m[1])
+                        current = m[2];
+                }
+            }
+            profiles = options;
+        } else if (operation === "profile")
+            Qt.callLater(loadProfiles);
+    }
+    Process {
+        id: task
+        stdout: StdioCollector {
+            onStreamFinished: root.output = text
+        }
+        onExited: code => {
+            if (code !== 0)
+                root.errorText = root.operation === "profiles" ? "Профили питания недоступны" : "Команда не выполнена. Проверьте доступ к устройству или службе.";
+            else
+                Qt.callLater(root.finish);
+        }
+    }
+}

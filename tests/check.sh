@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo build --locked
+cargo test --locked
+lint=/usr/lib/qt6/bin/qmllint
+if [[ ! -x $lint ]]; then lint=$(command -v qmllint); fi
+args=()
+IFS=: read -ra dirs <<< "${QML_IMPORT_PATH:-}"
+for dir in "${dirs[@]}"; do args+=(-I "$dir"); done
+"$lint" -W 0 "${args[@]}" -i ui/design/qmldir -i ui/services/audio/qmldir ui/*.qml ui/*/*.qml ui/*/*/*.qml
+if command -v node >/dev/null; then
+    node tests/fox.cjs
+    node tests/timed-lines.cjs
+    node tests/audio-streams.cjs
+    node tests/layout.cjs
+    node tests/banner-placement.cjs
+else
+    echo "Пропущены проверки анимации лисы и раскладки (нет Node.js)" >&2
+fi

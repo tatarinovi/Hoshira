@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# Test only on a fresh headless compositor with a private Wayland socket.
+set -euo pipefail
+if [[ ${1:-} != --session ]]; then
+    root=$(mktemp -d /tmp/sorae-clipboard.XXXXXXXX)
+    trap 'rm -rf -- "$root"' EXIT
+    export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config
+    export XDG_CACHE_HOME=$root/cache XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data
+    mkdir -m700 "$XDG_RUNTIME_DIR"
+    unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
+    export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=sorae
+    cat > "$root/dbus.conf" <<'BUS'
+<busconfig>
+  <type>session</type><listen>unix:tmpdir=/tmp</listen>
+  <policy context="default"><allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/></policy>
+</busconfig>
+BUS
+    timeout -k 5 35 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
+    exit
+fi
+[[ "$HOME" == /tmp/sorae-clipboard.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
+export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
+export SORAE_TEST_BIN=$(realpath "${CARGO_TARGET_DIR:-target}/debug/sorae")
+echo 'hotkey-overlay { skip-at-startup; }' >"$HOME/config.kdl"
+NIRI_BACKEND=headless niri -c "$HOME/config.kdl" >"$HOME/niri.log" 2>&1 & compositor=$!
+trap 'kill "$compositor" 2>/dev/null || true' EXIT
+export WAYLAND_DISPLAY=wayland-1
+for _ in {1..100}; do
+    if [[ -S "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]]; then break; fi
+    sleep .1
+done
+[[ -S "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]] || { cat "$HOME/niri.log"; exit 1; }
+mkdir "$HOME"/{modules,services}
+cp -r ui/{design,assets} "$HOME/"
+cp ui/services/ClipboardService.qml "$HOME/services/"
+cp ui/modules/ClipboardPanel.qml "$HOME/modules/"
+cat >"$HOME/shell.qml" <<'QML'
+import QtQuick
+import QtTest
+import Quickshell
+import Quickshell.Io
+import "services"
+import "modules"
+ShellRoot {
+    ClipboardService {
+        id: service
+        onActiveChanged: if (tick.step >= 11 && !active) tick.restarted = true
+        link: QtObject { property var preferences: ({clipboard_history:false}) }
+        executable: Quickshell.env("SORAE_TEST_BIN")
+        onIssueChanged: if (issue) console.log("ISSUE", issue)
+    }
+    Process {
+        id: owner
+        stdinEnabled: true
+        property int copied: 0
+        property int stopped: 0
+        command: [service.executable, "clipboard", "image", Quickshell.env("HOME") + "/assets/dusk.png"]
+        stdout: SplitParser {
+            onRead: text => {
+                const reply=JSON.parse(text);
+                if (!reply.ok || reply.rows !== undefined) {console.log("Owner error", reply.error?.message);Qt.exit(2);}
+                if (reply.event==="copied") owner.copied++;
+                if (reply.stopped) owner.stopped++;
+            }
+        }
+    }
+    FloatingWindow {
+        visible: true
+        implicitWidth: 920
+        implicitHeight: 540
+        color: "#222938"
+        ClipboardPanel {
+            id: panel
+            x: 16; y: 30; width: 374; height: 382; sideSpace: 440
+            clipboard: service
+            shown: true
+            onDismiss: tick.copied = true
+        }
+        TestCase {
+            id: hover
+            when: false
+            function exercise() {
+                const list=findChild(panel,"historyList");
+                const preview=findChild(panel,"clipboardImagePreview");
+                tryVerify(() => !!list.itemAtIndex(0)?.picture,2000);
+                const entry=list.itemAtIndex(0);
+                verify(entry.picture.startsWith("file:///proc/"));
+                mouseMove(entry,60,entry.height-18);
+                wait(700);
+                verify(!preview.visible);
+                tryVerify(() => preview.visible,2000);
+                verify(preview.paintedWidth>100 && preview.mapToItem(panel,0,0).x>panel.width);
+                panel.previewLeft=true;
+                wait(40);
+                verify(preview.mapToItem(panel,preview.width,0).x<0);
+                panel.previewLeft=false;
+                mouseMove(panel,15,12);
+                tryVerify(() => !preview.visible && !panel.enlarged);
+                const actions=findChild(panel,"clipboardActions");
+                panel.showActions();
+                tryVerify(() => actions.visible && actions.row===null);
+                panel.showActions();
+                tryVerify(() => !actions.visible);
+                mouseClick(entry,80,entry.height-18,Qt.RightButton);
+                tryVerify(() => actions.visible && actions.row?.id===entry.modelData.id);
+                actions.close();
+                console.log("CLIPBOARD_PREVIEW_PASS");
+            }
+        }
+        Timer {
+            id: tick
+            property int step: 0
+            property bool restarted: false
+            property bool copied: false
+            property int ticks: 0
+            interval: 220
+            repeat: true
+            running: true
+            onTriggered: {
+                if (++ticks > 48) {console.log("Timeout", step);Qt.exit(1);return;}
+                if (step === 0 && !service.active) Quickshell.clipboardText="skip-before";
+                else if (step === 1) service.link.preferences = {clipboard_history:true};
+                else if (step === 2 && service.ready && !service.rows.length) Quickshell.clipboardText="Пример №1";
+                else if (step === 3 && service.rows[0]?.preview==="Пример №1") service.send({op:"pin",id:service.rows[0].id});
+                else if (step === 4 && service.rows[0]?.pinned) Quickshell.clipboardText="Пример №2";
+                else if (step === 5 && service.rows.length===2 && panel.matches[0]?.pinned) panel.choose(0);
+                else if (step === 6 && copied && Quickshell.clipboardText==="Пример №1") service.send({op:"pause",value:true});
+                else if (step === 7 && service.paused) Quickshell.clipboardText="skip-paused";
+                else if (step === 8 && service.rows.length===2) service.send({op:"pause",value:false});
+                else if (step === 9 && !service.paused && service.rows.length===2) service.send({op:"remove",id:service.rows[0].id});
+                else if (step === 10 && service.rows.length===1) service.send({op:"clear"});
+                else if (step === 11 && !service.rows.length) service.send({op:"stop"});
+                else if (step === 12 && service.ready && tick.restarted) owner.running=true;
+                else if (step === 13 && owner.copied===1 && owner.running && panel.matches[0]?.mime==="image/png") {
+                    stop();
+                    hover.exercise();
+                    Quickshell.clipboardText="replace-PNG";
+                    start();
+                }
+                else if (step === 14 && owner.stopped===1 && !owner.running && Quickshell.clipboardText==="replace-PNG") owner.running=true;
+                else if (step === 15 && owner.copied===2 && owner.running) owner.stdinEnabled=false;
+                else if (step === 16 && owner.stopped===2 && !owner.running && service.rows.length===2 && service.rows[0].mime==="image/png") panel.choose(0);
+                else if (step === 17 && service.rows.length===2 && service.rows[0].mime==="image/png") service.link.preferences = {clipboard_history:false};
+                else if (step === 18 && !service.active) {console.log("CLIPBOARD_PASS");Qt.exit(0);}
+                else return;
+                step++;
+            }
+        }
+    }
+}
+QML
+quickshell -p "$HOME/shell.qml" >"$HOME/shell.log" 2>&1 || { cat "$HOME/shell.log"; exit 1; }
+if grep -E 'TypeError|ReferenceError|Unable to assign|Binding loop|ERROR|recursive rearrange|WARN scene' "$HOME/shell.log"; then exit 1; fi
+grep CLIPBOARD_PREVIEW_PASS "$HOME/shell.log"
+grep CLIPBOARD_PASS "$HOME/shell.log"
+if "$SORAE_TEST_BIN" clipboard image "$HOME/config.kdl"; then exit 1; fi
+
+
+# No synthetic pointer movement. On map the compositor reports its centre.
+cp -r ui "$HOME"
+sed -i '/target:"desktop"/a\        function info():string{return JSON.stringify([tools.output,tools.origin.x,tools.origin.y,card.x,card.y,overlay.width,overlay.height])}' "$HOME/ui/layout/DesktopTools.qml"
+cat >"$HOME/ui/shell.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "services"
+import "layout"
+ShellRoot {
+    CoreLink { id: core }
+    ClockSource { id:clock; showSeconds:false }
+    DesktopTools {id:tools;link:core;activeOutput:Quickshell.screens[0].name;timeSource:clock;weather:({});media:({})}
+}
+QML
+quickshell -p "$HOME/ui" >"$HOME/log" 2>&1 & shell=$!
+trap 'kill "$shell" "$compositor" 2>/dev/null || true' EXIT
+info(){ quickshell ipc --pid "$shell" call desktop info; }
+for _ in {1..50}; do if info >/dev/null 2>&1; then break; fi; sleep .1; done
+quickshell ipc --pid "$shell" call desktop clipboard
+sleep .45
+info | jq -e '.[0]=="HEADLESS-1" and .[1]==.[5]/2 and .[2]==.[6]/2 and .[3]==.[1]+12 and .[4]==.[2]+12'
+echo CLIPBOARD_POSITION_PASS

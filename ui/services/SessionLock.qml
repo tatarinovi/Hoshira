@@ -1,0 +1,156 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Pam
+import Quickshell.Wayland
+import "../auth"
+import "../design"
+
+Scope {
+    id: root
+    required property CoreLink link
+    readonly property bool locking: guard.locked
+    readonly property bool secured: guard.locked && guard.secure
+    readonly property bool accepting: secured && pam.active && pam.responseRequired && !pam.responseVisible && !submitted
+    property bool submitted: false
+    property string problem: ""
+    property var loginWatcher: null
+    signal resetForms()
+
+    function request(): void {
+        if (!guard.locked) {
+            problem = "";
+            guard.locked = true;
+        }
+    }
+    function begin(): void {
+        if (!secured || pam.active) return;
+        submitted = false;
+        if (!pam.start()) problem = "Не удалось запустить PAM";
+    }
+    onSecuredChanged: {
+        if (secured) Qt.callLater(begin);
+        else {
+            retry.stop();
+            submitted = false;
+            if (pam.active) pam.abort();
+        }
+    }
+    Connections {
+        target: root.link
+        function onLockRequested(): void { root.request(); }
+    }
+    IpcHandler {
+        target: "session"
+        function lock(): void { root.request(); }
+    }
+    Timer { id: retry; interval: 650; onTriggered: root.begin() }
+    PamContext {
+        id: pam
+        // Leave user unset: PAM must authenticate the owner of the process.
+        config: "system-local-login"
+        onPamMessage: {
+            if (responseRequired && !responseVisible) {
+                root.submitted = false;
+                root.resetForms();
+            } else if (responseRequired) {
+                root.problem = "Не поддерживается открытый запрос PAM";
+                abort();
+            }
+        }
+        onError: root.problem = "Служба аутентификации недоступна"
+        onCompleted: result => {
+            if (!root.secured) return;
+            if (root.submitted && result === PamResult.Success) {
+                root.submitted = false;
+                guard.locked = false;
+                return;
+            }
+            root.problem = result === PamResult.Failed ? "Проверьте пароль и раскладку" : "Не удалось подтвердить вход";
+            if (root.submitted) retry.restart();
+            root.submitted = false;
+        }
+    }
+    WlSessionLock {
+        id: guard
+        WlSessionLockSurface {
+            id: surface
+            color: Tokens.tint
+            readonly property var output: screen
+            readonly property string path: root.link.wallpapers[output?.name ?? ""] ?? root.link.wallpapers["*"] ?? ""
+            AuthView {
+                id: form
+                anchors.fill: parent
+                uiFamily: Tokens.uiFont
+                numberFamily: Tokens.numberFont
+                username: root.link.account.username
+                avatar: root.link.account.avatar
+                wallpaper: surface.path ? "file://" + surface.path.split("/").map(s => encodeURIComponent(s)).join("/") : Qt.resolvedUrl("../assets/dusk.png")
+                accent: Tokens.accent
+                tint: Tokens.tint
+                readonly property bool canRetry: root.secured && !!root.problem && !pam.active && !retry.running
+                statusText: canRetry ? root.problem + ". Нажмите для повтора" : root.problem
+                TapHandler {
+                    enabled: form.canRetry
+                    onTapped: root.begin()
+                }
+                Keys.onPressed: event => {
+                    if (canRetry && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                        event.accepted = true;
+                        root.begin();
+                    }
+                }
+                busy: root.submitted
+                canSubmit: root.accepting
+                layoutLabel: (root.link.desktop?.keyboard ?? "").slice(0, 2).toUpperCase()
+                onSwitchLayout: {
+                    const state = root.link.desktop;
+                    const count = state?.keyboard_layouts?.length ?? 0;
+                    if (count > 1) root.link.send({v:1, op:"switch_layout", index:(state.keyboard_index + 1) % count});
+                }
+                onSubmitted: password => {
+                    if (!root.accepting || !password) return;
+                    root.submitted = true;
+                    root.problem = "";
+                    root.resetForms();
+                    pam.respond(password);
+                }
+                Connections {
+                    target: root
+                    function onResetForms(): void { form.reset(); }
+                }
+            }
+        }
+    }
+
+    // logind escapes the initial digit of numeric session ids (10 -> _310).
+    function watch(id: string): void {
+        if (!/^[a-zA-Z0-9]+$/.test(id)) return;
+        const type = Qt.createComponent("org.kde.plasma.workspace.dbus", "SignalWatcher");
+        if (type.status !== Component.Ready) return;
+        const key = id.replace(/^[0-9]/, digit => "_3" + digit);
+        loginWatcher = Qt.createQmlObject(`
+            import org.kde.plasma.workspace.dbus
+            SignalWatcher {
+                busType: BusType.System
+                service: "org.freedesktop.login1"
+                path: "/org/freedesktop/login1/session/${key}"
+                iface: "org.freedesktop.login1.Session"
+                signal requested()
+                function dbusLock() { requested(); }
+            }`, root, "SessionLockSignal");
+        loginWatcher.requested.connect(root.request);
+    }
+    Component.onCompleted: {
+        const session = Quickshell.env("XDG_SESSION_ID");
+        if (session) watch(session);
+        else lookup.running = true;
+        if (secured) Qt.callLater(begin);
+    }
+    Process {
+        id: lookup
+        command: ["loginctl", "show-user", "--property=Display", "--value"]
+        stdout: StdioCollector { onStreamFinished: root.watch(text.trim()) }
+    }
+}

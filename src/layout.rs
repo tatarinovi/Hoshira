@@ -1,0 +1,193 @@
+use crate::config::{Error, Result};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum Zone {
+    TopLeft,
+    TopCenter,
+    TopRight,
+    BottomLeft,
+    BottomCenter,
+    BottomRight,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum Module {
+    Workspaces,
+    Island,
+    Tasks,
+    Tray,
+    Indicators,
+    Keyboard,
+    StatusIcons,
+    Control,
+    Wifi,
+    Wired,
+    Offline,
+    Bluetooth,
+    Monitor,
+    Mic,
+    Sound,
+    Battery,
+    Bell,
+    Notifications,
+}
+
+type Layout = BTreeMap<Zone, Vec<Module>>;
+pub type Layouts = BTreeMap<String, Layout>;
+
+pub fn defaults() -> Layouts {
+    use Module::*;
+    use Zone::*;
+    Layouts::from([(
+        "*".into(),
+        Layout::from([
+            (TopLeft, vec![Workspaces]),
+            (TopCenter, vec![Island]),
+            (TopRight, vec![Tray, Indicators]),
+            (BottomCenter, vec![Tasks]),
+            (BottomRight, vec![Notifications]),
+        ]),
+    )])
+}
+
+pub fn validate(layouts: &Layouts) -> Result<()> {
+    if !layouts.contains_key("*") || layouts.len() > 17 {
+        return Err(Error::new(
+            "invalid_value",
+            "Expected '*' and up to 16 output overrides",
+        ));
+    }
+    for (output, layout) in layouts {
+        if output.is_empty() || output.len() > 80 || output.chars().any(char::is_control) {
+            return Err(Error::new("invalid_value", "Invalid output name"));
+        }
+        let mut seen = BTreeSet::new();
+        for module in layout.values().flatten() {
+            if !seen.insert(module) {
+                return Err(Error::new(
+                    "invalid_value",
+                    "A module can appear only once per output",
+                ));
+            }
+        }
+        use Module::*;
+        let combined = seen.contains(&Indicators);
+        let grouped = seen.contains(&StatusIcons);
+        let individual = seen.iter().any(|module| {
+            matches!(
+                module,
+                Wifi | Wired | Offline | Bluetooth | Monitor | Mic | Sound | Battery | Bell
+            )
+        });
+        if (combined && (grouped || seen.contains(&Keyboard) || seen.contains(&Control)))
+            || ((combined || grouped) && individual)
+        {
+            return Err(Error::new("invalid_value", "Overlapping indicator modules"));
+        }
+    }
+    Ok(())
+}
+
+// Leave malformed or conflicting legacy data intact for typed deserialization to reject.
+fn legacy(value: &Value) -> Option<Value> {
+    let fields = value.as_object()?;
+    if !fields.contains_key("clock") {
+        return None;
+    }
+    let mut fields = fields.clone();
+    let occupied = fields.values().any(|v| v == "top_right");
+    fields
+        .entry("tray")
+        .or_insert(if occupied { "hidden" } else { "top_right" }.into());
+    let free = !fields.values().any(|v| v == "bottom_right") && fields["tray"] != "hidden";
+    fields
+        .entry("notifications")
+        .or_insert(if free { "bottom_right" } else { "hidden" }.into());
+    if fields.len() != 5 {
+        return None;
+    }
+    let mut result = serde_json::Map::new();
+    for key in ["clock", "workspaces", "tasks", "tray", "notifications"] {
+        let zone = fields.get(key)?.as_str()?;
+        if zone == "hidden" {
+            continue;
+        }
+        let modules = match key {
+            "clock" => serde_json::json!(["island"]),
+            "tray" => serde_json::json!(["tray", "indicators"]),
+            _ => serde_json::json!([key]),
+        };
+        if result.insert(zone.to_owned(), modules).is_some() {
+            return None;
+        }
+    }
+    Some(Value::Object(result))
+}
+
+pub fn upgrade(value: &mut Value) {
+    if let Some(layouts) = value.as_object_mut() {
+        for layout in layouts.values_mut() {
+            if let Some(converted) = legacy(layout) {
+                *layout = converted;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn individual_status_icons_round_trip_with_other_output_presets() {
+        let value = json!({
+            "*": {"top_right": ["tray", "indicators"]},
+            "DP-1": {"top_right": ["control", "keyboard", "status_icons"]},
+            "DP-2": {
+                "top_left": ["wifi", "control", "bluetooth", "monitor", "mic"],
+                "bottom_right": ["sound", "wired", "offline", "notifications", "bell", "battery"]
+            }
+        });
+        let layouts: Layouts = serde_json::from_value(value.clone()).unwrap();
+        validate(&layouts).unwrap();
+        assert_eq!(json!(layouts), value);
+    }
+
+    #[test]
+    fn no_overlapping_groups_across_zones() {
+        for group in ["indicators", "status_icons"] {
+            for icon in [
+                "wifi",
+                "wired",
+                "offline",
+                "bluetooth",
+                "monitor",
+                "mic",
+                "sound",
+                "battery",
+                "bell",
+            ] {
+                let layouts: Layouts = serde_json::from_value(json!({
+                    "*": {"top_left": [group], "bottom_right": [icon]}
+                }))
+                .unwrap();
+                assert!(validate(&layouts).is_err(), "{group} with {icon}");
+            }
+        }
+    }
+
+    #[test]
+    fn legacy_defaults_and_repeated_upgrade() {
+        let mut layouts =
+            json!({"*":{"clock":"top_center","tasks":"bottom_center","workspaces":"top_left"}});
+        upgrade(&mut layouts);
+        upgrade(&mut layouts);
+        assert_eq!(layouts, json!(defaults()));
+    }
+}

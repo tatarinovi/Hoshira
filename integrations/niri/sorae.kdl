@@ -1,0 +1,18 @@
+// Фон Sorae за всеми рабочими пространствами, включая Overview.
+layer-rule {
+    match namespace="^sorae-wallpaper$"
+    place-within-backdrop true
+}
+
+layout {
+    background-color "transparent"
+}
+
+// У окна настроек собственная шапка. Не меняем фокус других окон.
+window-rule {
+    match title="^Настройки Sorae$"
+    focus-ring { off; }
+    border { off; }
+    geometry-corner-radius 16
+    clip-to-geometry true
+}

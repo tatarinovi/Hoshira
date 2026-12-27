@@ -1,0 +1,329 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import "../design"
+import "../services"
+import "../modules"
+import "../modules/desktop"
+import "../modules/desktop/Board.js" as Board
+
+Scope {
+    id: tools
+    readonly property alias captureService: recorder
+    required property CoreLink link
+    required property string activeOutput
+    required property var timeSource
+    required property var weather
+    required property var media
+    property point origin:Qt.point(-1,-1)
+    property int widgetIndex:-1
+    property string originalLayout:""
+    readonly property var widgets:link.preferences.widgets?.[output] ?? []
+    readonly property bool widgetMenu:page==="tools" && widgetIndex>=0
+    readonly property bool previewSeconds:(editorLoader.item as WidgetEditor)?.needsSeconds ?? false
+    function contextMenu(target:string,point:point,index=-1):void {
+        if(editing)return;
+        open("tools",target);
+        origin=point;
+        widgetIndex=index;
+        originalLayout=JSON.stringify(widgets);
+    }
+    function widgetAction(remove:bool):void {
+        if(!widgetMenu || !link.ready)return;
+        if(!widgets[widgetIndex] || JSON.stringify(widgets)!==originalLayout) {
+            page="";
+            feedback.present("Раскладка изменилась. Откройте меню снова.");
+            return;
+        }
+        if(!remove){page="widgets";return;}
+        const remaining=widgets.filter((w,i)=>i!==widgetIndex);
+        link.setOption("widgets",Board.replaceOutput(link.preferences.widgets,output,remaining));
+        page="";
+    }
+    readonly property bool selecting:page==="screenshot" || page==="record"
+    onSelectingChanged:if(selecting)feedback.clear()
+    property string page:""
+    onPageChanged: {
+        if (page === "screenshot") frozen.start();
+        else {
+            frozen.cancel();
+            frozen.pointer = false;
+        }
+    }
+    FrozenShot {
+        id: frozen
+        executable: tools.link.executable
+        output: tools.output
+        onSaved: (path, copy) => {
+            tools.page = "";
+            recorder.finishImage(path, copy);
+        }
+        onFailed: message => recorder.problem(message)
+    }
+    property string output:""
+    readonly property var display: Quickshell.screens.find(s=>s.name===output) ?? null
+    readonly property bool editing: page==="widgets"
+    onDisplayChanged: if(!display)page=""
+    function open(name:string,target:string):void {
+        if(editing || !["tools","widgets","clipboard","screenshot","record"].includes(name))return;
+        locate.stop();
+        widgetIndex=-1;
+        origin=Qt.point(-1,-1);
+        output=target || activeOutput;
+        if(display)page=name;
+    }
+    // Wayland reports pointer coordinates only inside a mapped surface.
+    // Listen for one enter, then unmap all probes before opening the card.
+    function requestClipboard():void {
+        if (editing) return;
+        page = "";
+        locate.restart();
+    }
+    Timer {
+        id: locate
+        interval: 220
+        onTriggered: tools.open("clipboard", "")
+    }
+    Variants {
+        model: Quickshell.screens
+        PanelWindow { // qmllint disable uncreatable-type
+            id: probe
+            required property var modelData
+            screen: modelData
+            visible: locate.running
+            anchors { left: true; right: true; top: true; bottom: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "sorae-clipboard-locate"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            color: "transparent"
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                onEntered: {
+                    if (!locate.running) return;
+                    const point = Qt.point(mouseX, mouseY);
+                    tools.open("clipboard", probe.modelData.name);
+                    tools.origin = point;
+                }
+            }
+        }
+    }
+    Connections {
+        target: tools.link
+        function onOpenTool(name:string,output:string){tools.open(name,output);}
+    }
+    IpcHandler {
+        target:"desktop"
+        function widgets():void {tools.open("widgets","");}
+        function clipboard():void {tools.requestClipboard();}
+        function capture():void {screenshot();}
+        function screenshot():void {
+            if(!recorder.busy)tools.open("screenshot","");
+        }
+        function record():void {
+            if(recorder.busy){recorder.stop();return;}
+            if(!recorder.busy)tools.open("record","");
+        }
+        function open():void {tools.open("tools","");}
+        function current():string {return tools.page;}
+        function close():void {locate.stop();if(!tools.editing)tools.page="";}
+    }
+    Feedback {id:feedback;screen:tools.display ?? Quickshell.screens[0] ?? null}
+    ClipboardService {id:clips;link:tools.link;executable:tools.link.executable;onCopied:feedback.present("Скопировано в буфер обмена")}
+    CaptureService {
+        id:recorder
+        onSavedPathChanged:if(savedPath && !copyRequested)feedback.present("Сохранено · "+savedPath.split("/").pop())
+        executable:tools.link.executable
+        onDismiss:if(tools.selecting)tools.page=""
+        onCopyResult:success=>feedback.present(success?"Снимок сохранён и скопирован":"Снимок сохранён, но копирование не удалось")
+        onFailed: {
+            if (tools.selecting) tools.page = "";
+            feedback.present(recorder.status);
+        }
+    }
+    PanelWindow { // qmllint disable uncreatable-type
+        visible: recorder.countdown > 0
+        screen: tools.display ?? Quickshell.screens[0] ?? null
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "sorae-countdown"
+        color: "transparent"
+        implicitWidth: 120
+        implicitHeight: 120
+        Rectangle {
+            anchors.fill: parent
+            radius: width/2
+            color: Qt.tint(Tokens.panel, Tokens.glass)
+            Text {
+                anchors.centerIn: parent
+                id:countLabel
+                text: String(recorder.countdown)
+                font.family: Tokens.numberFont
+                font.pixelSize: 64
+                color: Tokens.text
+                onTextChanged: if (!Tokens.reducedMotion) tick.restart()
+                NumberAnimation { id:tick; target:countLabel; property:"scale"; from:0.72; to:1; duration:Tokens.revealMotion; easing.type:Easing.OutCubic }
+            }
+            TapHandler { onTapped:recorder.stop() }
+        }
+    }
+    PanelWindow { // qmllint disable uncreatable-type
+        id:overlay
+        visible:!!tools.page && !!tools.display && (tools.page !== "screenshot" || !!frozen.frame)
+        screen:tools.display ?? Quickshell.screens[0] ?? null
+        anchors {left:true;right:true;top:true;bottom:true}
+        exclusionMode:ExclusionMode.Ignore
+        WlrLayershell.layer:WlrLayer.Overlay
+        WlrLayershell.namespace:"sorae-tools"
+        WlrLayershell.keyboardFocus:visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        color:"transparent"
+        MouseArea {
+            anchors.fill:parent
+            enabled:!tools.editing && !tools.selecting
+            onClicked:tools.page=""
+        }
+        Loader {
+            id:pickerLoader
+            anchors.fill:parent
+            active:tools.selecting && (tools.page !== "screenshot" || !!frozen.frame)
+            focus:active
+            sourceComponent:RegionPicker {
+                video:tools.page==="record"
+                output:tools.output
+                framePath: frozen.frame
+                resultPath: frozen.result
+                onCommit: copy => frozen.commit(copy)
+                onChangeOutput: name => {
+                    tools.output = name;
+                    if (tools.page === "screenshot") frozen.start();
+                }
+                onDismiss:tools.page=""
+                onAccept:(bounds,pointer,copyImage,delay)=>recorder.startRegion(video,tools.output,bounds,pointer,copyImage,delay,microphone,systemAudio)
+            }
+        }
+        Loader {
+            id:editorLoader
+            objectName:"widgetEditorLoader"
+            anchors.fill:parent
+            active:tools.editing
+            focus:active
+            sourceComponent:WidgetEditor {
+                initialIndex:tools.widgetIndex
+                output:tools.output;link:tools.link;clock:tools.timeSource;weather:tools.weather;media:tools.media
+                onDismiss:tools.page=""
+            }
+        }
+        Loader {
+            anchors.fill: parent
+            active: tools.page === "wallpapers"
+            focus: active
+            sourceComponent: WallpaperStrip {
+                link: tools.link
+                output: tools.output
+                onDismiss: tools.page = ""
+                onFailed: message => {
+                    tools.page = "";
+                    feedback.present(message);
+                }
+            }
+        }
+        PopupSurface {
+            id:card
+            visible:!!tools.page && !tools.editing && !tools.selecting && tools.page!=="wallpapers"
+            focus:visible
+            readonly property bool nearCursor: tools.page==="clipboard"
+            readonly property bool atPointer:(tools.page==="tools" || nearCursor) && tools.origin.x>=0
+            function place(position:real,limit:real,size:real):real {
+                const end = limit-size-12;
+                const start = nearCursor ? (position+12<=end ? position+12 : position-size-12) : position;
+                return Math.max(12, Math.min(start,end));
+            }
+            x:atPointer ? place(tools.origin.x,parent.width,width) : (parent.width-width)/2
+            y:atPointer ? place(tools.origin.y,parent.height,height) : (parent.height-height)/2
+            width:Math.min(parent.width-24,tools.widgetMenu?302:tools.page==="tools"?390:414)
+            height:Math.min(parent.height-24,tools.widgetMenu?186:tools.page==="tools"?302:462)
+            radius:Tokens.radius+10
+            color:Qt.alpha(Tokens.tint,Math.max(0.86,Tokens.surfaceOpacity/100))
+            Keys.onEscapePressed:tools.page=""
+            onVisibleChanged:if(visible){forceActiveFocus();if(!Tokens.reducedMotion)reveal.restart();}
+            NumberAnimation {id:reveal;target:card;property:"opacity";from:0;to:1;duration:Tokens.revealMotion}
+            MouseArea {anchors.fill:parent}
+            RowLayout {
+                anchors {left:parent.left;right:parent.right;top:parent.top;margins:16}
+                Text {
+                    Layout.fillWidth:true
+                    font.family:Tokens.headingFont;font.pixelSize:Tokens.title;font.weight:Font.DemiBold
+                    color:Tokens.text
+                    text:tools.widgetMenu?"Виджет":tools.page==="clipboard"?"Буфер обмена":"Рабочий стол"
+                }
+                ActionButton {
+                    leadingGlyph: tools.page==="clipboard" && clips.ready ? "more" : "close"
+                    Accessible.name: leadingGlyph==="more" ? "Действия с историей" : "Закрыть"
+                    onClicked: {
+                        if (leadingGlyph==="more") (cardLoader.item as ClipboardPanel)?.showActions();
+                        else tools.page="";
+                    }
+                }
+            }
+            Loader {
+                id:cardLoader
+                anchors.fill:parent;anchors.margins:20;anchors.topMargin:60
+                active:card.visible
+                focus:true
+                sourceComponent:tools.widgetMenu?widgetActions:tools.page==="clipboard"?clipView:menu
+            }
+        }
+    }
+    Component {
+        id:clipView
+        ClipboardPanel {
+            clipboard: clips
+            shown: true
+            previewLeft: card.x > overlay.width - card.x - card.width
+            sideSpace: (previewLeft ? card.x : overlay.width - card.x - card.width) - 24
+            onDismiss: tools.page = ""
+        }
+    }
+    Component {
+        id:widgetActions
+        ColumnLayout {
+            enabled:tools.link.ready
+            ActionButton {
+                text:"Редактировать виджет";leadingGlyph:"edit"
+                Layout.fillWidth:true;Layout.fillHeight:true
+                onClicked:tools.widgetAction(false)
+            }
+            ActionButton {
+                property bool confirm:false
+                text:confirm?"Подтвердить удаление":"Удалить виджет";leadingGlyph:"trash"
+                Layout.fillWidth:true;Layout.fillHeight:true
+                onClicked:{
+                    if(!confirm && tools.widgets[tools.widgetIndex]?.kind==="note" && tools.widgets[tools.widgetIndex]?.text) confirm=true;
+                    else tools.widgetAction(true);
+                }
+            }
+        }
+    }
+    Component {
+        id:menu
+        ColumnLayout {
+            spacing:8
+            Repeater {
+                model:[["widgets","Редактировать виджеты","modules"],["wallpapers","Обои","wallpaper"],["clipboard","Буфер обмена","clipboard"],["settings","Настройки","settings"]]
+                ActionButton {
+                    required property var modelData
+                    Layout.fillWidth:true;Layout.fillHeight:true
+                    text:modelData[1];leadingGlyph:modelData[2];trailingGlyph:"next"
+                    onClicked:{
+                        if(modelData[0]==="settings"){tools.page="";tools.link.openSettings();}
+                        else tools.page=modelData[0];
+                    }
+                }
+            }
+        }
+    }
+}

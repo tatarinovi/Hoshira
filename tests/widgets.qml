@@ -1,0 +1,153 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import Quickshell
+import "design"
+import "services"
+import "modules/desktop"
+
+ShellRoot {
+    Window {
+        id:win
+        visible:true
+        width:1000;height:700
+        CoreLink {id:core}
+        ClockSource {id:time;showSeconds:false}
+        WeatherService {id:weatherService;city:""}
+        WidgetEditor {
+            id:editor
+            anchors.fill:parent
+            link:core;output:"TEST"
+            clock:time;weather:weatherService
+            media:({player:null,playing:false})
+        }
+        ActionButton {
+            id:button
+            anchors.horizontalCenter:parent.horizontalCenter
+            text:"Проверка"
+            Hint {id:tip;showing:button.hovered;text:"<Sorae>"}
+        }
+        WidgetFace {id:sample;visible:false;width:260;height:158;spec:({kind:"clock",opacity:70});clock:time;weather:weatherService;media:editor.media}
+        Field {id:input;anchors.right:parent.right;width:190;text:"Тест"}
+        Timer {interval:300;running:true;onTriggered:test.exercise()}
+        TestCase {
+            id:test
+            when:false
+            function clickControl(name) {
+                tryVerify(()=>!!findChild(win.contentItem,name));
+                const action = findChild(win.contentItem,name);
+                tryVerify(()=>action.visible && action.enabled);
+                mouseClick(action);
+            }
+            function checkLayers() {
+                editor.load();
+                editor.add("clock");
+                editor.add("calendar");
+                editor.change(1,{x:0,y:0});
+                editor.selected=-1;
+                wait(100);
+                mouseClick(editor,70,130);
+                compare(editor.selected,1);
+                clickControl("widgetLayers");
+                const popup=findChild(editor,"widgetLayersPopup");
+                tryCompare(popup,"opened",true);
+                clickControl("widgetLayer-0");
+                tryCompare(popup,"opened",false);
+                compare(editor.selected,0);
+                mouseDrag(editor,70,130,360,40);
+                verify(editor.draft[0].x>0);
+                compare(editor.draft[1].x,0);
+                clickControl("lockPosition");
+                const locked=JSON.stringify(editor.current);
+                mouseDrag(editor,430,165,90,25);
+                compare(JSON.stringify(editor.current),locked);
+                mouseDrag(editor,615,260,50,45);
+                compare(JSON.stringify(editor.current),locked);
+                clickControl("widgetLayers");
+                tryCompare(popup,"opened",true);
+                clickControl("widgetRaise-0");
+                compare(editor.draft[1].kind,"clock");
+                verify(editor.draft[1].locked);
+                compare(editor.selected,1);
+                const folder=Quickshell.env("SORAE_TEST_SHOTS");
+                if(folder){
+                    wait(100);
+                    let captured=false;
+                    win.contentItem.grabToImage(result=>{captured=result.saveToFile(folder+"/widget-layers.png");});
+                    tryVerify(()=>captured);
+                }
+                keyClick(Qt.Key_Escape);
+                tryCompare(popup,"opened",false);
+                editor.undo();
+                compare(editor.draft[0].kind,"clock");
+                editor.redo();
+                compare(editor.draft[1].kind,"clock");
+                editor.load();
+            }
+            function exercise(){
+                const date=findChild(sample,"widgetDate"), day=findChild(sample,"widgetWeekday");
+                const smallDate=date.font.pixelSize, smallDay=day.font.pixelSize;
+                sample.width=520;sample.height=316;
+                verify(date.font.pixelSize>smallDate && day.font.pixelSize>smallDay);
+                editor.add("clock");
+                wait(75);
+                mouseClick(findChild(editor,"show_date"));
+                compare(editor.current.show_date,false);
+                mouseClick(findChild(editor,"show_weekday"));
+                compare(editor.current.show_weekday,false);
+                mouseClick(findChild(editor,"show_seconds"));
+                compare(editor.current.show_seconds,true);
+                compare(time.showSeconds,false);
+                mouseClick(findChild(editor,"show_seconds"));
+                compare(editor.current.show_seconds,false);
+                mouseClick(editor,55,115,Qt.RightButton);
+                const popup=findChild(editor,"widgetActions");
+                tryCompare(popup,"opened",true);
+                mouseClick(popup.contentItem);
+                compare(editor.draft.length,0);
+                editor.undo();
+                compare(editor.draft[0].show_date,false);
+                editor.add("calendar");
+                editor.add("weather");
+                compare(editor.draft[0].x,0);
+                verify(editor.draft[1].x>0);
+                mouseDrag(editor,55,115,130,225);
+                verify(editor.draft[0].x>0);
+                verify(editor.draft[0].y>0);
+                editor.undo();
+                compare(editor.draft[0].x,0);
+                mouseDrag(editor,266,220,72,48);
+                verify(editor.draft[0].width>300);
+                verify(editor.draft[0].height>180);
+                editor.undo();editor.redo();
+                verify(editor.draft[0].width>300);
+                editor.add("note");
+                compare(editor.writing,3);
+                keyClick(Qt.Key_Escape);
+                compare(editor.writing,-1);
+                mouseMove(button,14,15);
+                wait(850);
+                verify(tip.visible);
+                checkLayers();
+                editor.add("visualizer");
+                wait(150);
+                compare(editor.current.visualizer_style,"curtain");
+                compare(editor.current.full_width,true);
+                const graph = findChild(editor,"audioVisualizer");
+                verify(!!graph);
+                compare(graph.width,win.width);
+                compare(graph.mapToItem(editor,0,graph.height).y,win.height);
+                compare(graph.bars,false);
+                mouseClick(findChild(editor,"visualizer_bars"));
+                compare(editor.current.visualizer_style,"bars");
+                compare(graph.bars,true);
+                editor.undo();
+                compare(graph.bars,false);
+                editor.redo();
+                compare(graph.bars,true);
+                console.log("WIDGET_PASS");
+                Qt.quit();
+            }
+        }
+    }
+}

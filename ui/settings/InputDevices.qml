@@ -1,0 +1,192 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import "../design"
+import "../services"
+
+ColumnLayout {
+    id: page
+    required property string executable
+    required property CoreLink link
+    property int tab: 0
+    property var draft: ({})
+    readonly property bool dirty: Object.keys(draft).length > 0
+    readonly property var values: Object.assign({}, source.value ?? {}, draft)
+    readonly property var accel: [["","Авто"],["flat","Ровная"],["adaptive","С ускорением"]]
+    spacing: 12
+    function setValue(field: string, value: var): void {
+        const patch = Object.assign({}, draft);
+        if (value === source.value[field]) delete patch[field];
+        else patch[field] = value;
+        draft = patch;
+    }
+    PresetFile {
+        id: source
+        section: "input"
+        executable: page.executable
+        onAccepted: page.draft = ({})
+    }
+    RowLayout {
+        PageText {
+            Layout.fillWidth: true
+            text: page.dirty ? "Есть несохранённые изменения" : source.feedback || "cfg/input.kdl"
+            color: page.dirty || source.feedback ? Tokens.accent : Tokens.muted
+        }
+        ActionButton { text: page.dirty ? "Сбросить" : "Обновить"; enabled: !source.busy; onClicked: source.refresh() }
+        ActionButton { text: "Применить"; enabled: page.dirty && !source.busy; selected: true; onClicked: source.save(page.draft) }
+    }
+    PageText { visible: !!text; Layout.fillWidth: true; text: source.issue; color: Tokens.warning; wrapMode: Text.Wrap }
+    RowLayout {
+        Layout.fillWidth: true
+        Repeater {
+            model: ["Клавиатура","Мышь","Тачпад","Жесты"]
+            ActionButton {
+                required property string modelData
+                required property int index
+                text: modelData
+                selected: page.tab === index
+                Layout.fillWidth: true
+                onClicked: page.tab = index
+            }
+        }
+    }
+    SettingsGroup {
+        visible: page.tab === 1
+        heading: "Курсор Sorae"
+        icon: "mouse"
+        SettingToggle {
+            objectName: "cursorMotionBlur"
+            text: "Шлейф курсора (Motion Blur)"
+            current: page.link.preferences.cursor_motion_blur ?? true
+            resetValue: true
+            enabled: page.link.ready && !page.link.needsUpdate
+            onEdited: state => page.link.setOption("cursor_motion_blur", state)
+        }
+        Note {
+            text: "Применяется сразу. Biri может показывать индикатор захвата курсора."
+            color: Tokens.muted
+        }
+    }
+    component Option: PresetText {
+        required property string field
+        current: page.values[field] ?? ""
+        original: source.value?.[field] ?? ""
+        onEdited: value => page.setValue(field,value)
+    }
+    component Toggle: SettingToggle {
+        required property string field
+        current: !!page.values[field]
+        resetValue: !!source.value?.[field]
+        resetHint: "Как в файле"
+        onEdited: value => page.setValue(field,value)
+    }
+    component Level: SettingRange {
+        required property string field
+        current: page.values[field] ?? minimum
+        resetValue: source.value?.[field] ?? minimum
+        resetHint: "Как в файле"
+        onEdited: value => page.setValue(field,Number(value.toFixed(2)))
+    }
+    component Modes: PresetChoice {
+        required property string field
+        current: page.values[field] ?? ""
+        original: source.value?.[field] ?? ""
+        onEdited: value => page.setValue(field,value)
+    }
+    component Note: PageText { Layout.fillWidth: true; wrapMode: Text.Wrap }
+    ColumnLayout {
+        visible: !!source.value
+        enabled: !source.busy
+        spacing: 10
+        ColumnLayout {
+            visible: page.tab === 0
+            Layout.fillWidth: true
+            spacing: 10
+            SettingsGroup {
+                heading: "Раскладки XKB"
+                icon: "keyboard"
+                Note { text: "До четырёх раскладок через запятую. Пустое поле оставляет выбор системе." }
+                Option { field: "layouts"; title: "Раскладки"; hint: "us,ru" }
+                Option { field: "variants"; title: "Варианты"; hint: "Например, intl," }
+                Option { field: "options"; title: "Опции XKB"; hint: "grp:win_space_toggle" }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Repeater {
+                        model: [["win_space_toggle","Super + Space"],["alt_shift_toggle","Alt + Shift"],["ctrl_shift_toggle","Ctrl + Shift"]]
+                        ActionButton {
+                            id: preset
+                            required property var modelData
+                            readonly property string option: "grp:" + modelData[0]
+                            Layout.fillWidth: true
+                            text: modelData[1]
+                            selected: (page.values.options ?? "").split(",").includes(option)
+                            onClicked: {
+                                const rest = page.values.options.split(",").filter(v => !!v && !v.startsWith("grp:"));
+                                if (!selected) rest.push(option);
+                                page.setValue("options",rest.join(","));
+                            }
+                        }
+                    }
+                }
+                Modes { field: "track"; title: "Раскладка"; choices: [["global","Общая"],["window","Для каждого окна"]] }
+            }
+            SettingsGroup {
+                heading: "Повтор при удержании"
+                icon: "history"
+                Level { field: "repeat_delay"; title: "Задержка"; minimum: 100; maximum: 2000; step: 10; suffix: " мс" }
+                Level { field: "repeat_rate"; title: "Скорость"; minimum: 0; maximum: 100; suffix: " / с" }
+                Toggle { field: "workspace_back"; text: "Повторное нажатие возвращает на прежний стол" }
+            }
+        }
+        ColumnLayout {
+            visible: page.tab === 1
+            Layout.fillWidth: true
+            spacing: 10
+            SettingsGroup {
+                heading: "Указатель"
+                icon: "mouse"
+                Level { field: "mouse_speed"; title: "Скорость"; minimum: -1; maximum: 1; step: 0.1 }
+                Modes { field: "mouse_accel"; title: "Движение"; choices: page.accel }
+                Toggle { field: "pointer_focus"; text: "Фокус следует за указателем" }
+                Toggle { field: "mouse_natural"; text: "Естественная прокрутка" }
+                Toggle { field: "left_handed"; text: "Поменять местами левую и правую кнопки" }
+            }
+        }
+        ColumnLayout {
+            visible: page.tab === 2
+            Layout.fillWidth: true
+            spacing: 10
+            SettingsGroup {
+                heading: "Сенсорная панель"
+                icon: "touchpad"
+                Level { field: "pad_speed"; title: "Скорость"; minimum: -1; maximum: 1; step: 0.1 }
+                Modes { field: "pad_accel"; title: "Движение"; choices: page.accel }
+                Toggle { field: "tap"; text: "Касание для нажатия" }
+                Toggle { field: "pad_lock"; text: "Фиксация перетаскивания"; enabled: !!page.values.tap }
+                Toggle { field: "pad_natural"; text: "Естественная прокрутка" }
+                Toggle { field: "pad_typing"; text: "Отключать при наборе текста" }
+                Toggle { field: "pad_external"; text: "Отключать при подключении мыши" }
+                Modes { field: "pad_click"; title: "Нажатие"; choices: [["","Авто"],["clickfinger","Пальцы"],["button-areas","Зоны"]] }
+                Modes { field: "pad_scroll"; title: "Прокрутка"; choices: [["","Авто"],["two-finger","2 пальца"],["edge","Край"],["no-scroll","Выкл."]] }
+            }
+        }
+        ColumnLayout {
+            visible: page.tab === 3
+            Layout.fillWidth: true
+            spacing: 10
+            SettingsGroup {
+                heading: "Жесты приложений и обзор"
+                icon: "input"
+                Level { field: "pad_pinch"; title: "Чувствительность щипка"; minimum: 0.1; maximum: 3; step: 0.1 }
+                Toggle { field: "corners_off"; text: "Отключить активные углы экрана" }
+            }
+            SettingsGroup {
+                heading: "Перетаскивание у края экрана"
+                icon: "workspace"
+                Note { text: "Задержка до прокрутки колонок или перехода между рабочими столами в обзоре." }
+                Level { field: "scroll_delay"; title: "Прокрутка"; minimum: 0; maximum: 1000; step: 10; suffix: " мс" }
+                Level { field: "workspace_delay"; title: "Смена рабочего стола"; minimum: 0; maximum: 1000; step: 10; suffix: " мс" }
+            }
+        }
+    }
+}

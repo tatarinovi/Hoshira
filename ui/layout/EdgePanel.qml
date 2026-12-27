@@ -1,0 +1,485 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls as Controls
+import Quickshell
+import Quickshell.Wayland
+import "../design"
+import "../services"
+import "../services/island"
+import "../modules"
+import "../modules/island"
+import "PanelLayout.js" as Layout
+
+// Wayland provides the concrete type at runtime.
+PanelWindow { // qmllint disable uncreatable-type
+    id: panel
+    required property bool top
+    required property var display
+    // The output may disappear before Quickshell destroys this delegate.
+    readonly property string displayName: display?.name ?? ""
+    readonly property int displayHeight: display?.height ?? barHeight
+    required property var layout
+    required property var spaces
+    required property var tasks
+    required property LauncherService launcher
+    property AssistantService assistant: null
+    readonly property bool assistantOnOutput: !!display && assistant?.output === displayName
+    readonly property bool asking: hasIsland && assistantOnOutput
+    onAssistantOnOutputChanged: if (assistantOnOutput && trayMenu) trayMenu.close()
+    readonly property bool launcherOnOutput: !!display && launcher.output === displayName
+    readonly property bool searching: hasIsland && launcherOnOutput
+    required property TrayService tray
+    required property StatusService indicators
+    required property CoreLink link
+    required property IslandMedia islandMedia
+    required property WeatherService weather
+    required property FileShelf shelf
+    property CaptureService recorder: null
+    required property string timeText
+    required property date now
+    readonly property string edge: top ? "top_" : "bottom_"
+    readonly property var modulesByZone: Layout.expand(layout, link.preferences)
+    readonly property var enabledModules: Object.values(modulesByZone).reduce((all, names) => all.concat(names), [])
+    readonly property bool detachedNotices: indicators.notices.own && enabledModules.includes("notifications")
+    readonly property var statusRows: {
+        const rows = {};
+        for (const row of indicators.rows) {
+            const key = row.icon === "charge" ? "battery" : row.icon;
+            if (!Layout.icons.includes(key) || (key === "bell" && indicators.notices.own)
+                || (key === "mic" && !indicators.media.microphoneUsers.length)) continue;
+            if (!rows[key]) rows[key] = row;
+        }
+        return rows;
+    }
+    readonly property var slots: ["left", "center", "right"].map(side => (modulesByZone[edge + side] ?? []).filter(name => {
+        switch (name) {
+        case "workspaces": return spaces.length > 0;
+        case "tasks": return tasks.length > 0;
+        case "tray": return tray.items.length > 0;
+        case "notifications": return detachedNotices;
+        case "keyboard": return !!panel.indicators.keyboard;
+        default: return !Layout.icons.includes(name) || !!panel.statusRows[name];
+        }
+    }))
+    readonly property var statusWidths: {
+        const widths = {};
+        for (let i = 0; i < statusSlots.count; ++i) {
+            const slot = statusSlots.itemAt(i) as ModuleSlot;
+            if (slot) widths[slot.name] = slot.natural;
+        }
+        return widths;
+    }
+    readonly property int clockIndex: slots.findIndex(names => names.includes("island"))
+    readonly property bool hasIsland: clockIndex >= 0
+    readonly property var plan: Layout.plan(slots, bar.width, Object.assign({}, statusWidths, {
+        workspaces: desktops.natural, tasks: windows.natural, tray: trayLoader.natural,
+        keyboard: language.natural, control: Tokens.itemHeight, notifications: notices.natural, island: island?.naturalWidth ?? 352
+    }), Tokens.gap, capsules ? Tokens.gap : 0, Tokens.itemHeight, islandMedia.controlsVisible ? transport.implicitWidth : 0)
+    readonly property var placement: Layout.place(plan, island?.closedWidth ?? 0)
+    function covered(bounds: var): bool {
+        return opening && !!bounds && bounds.x < islandLoader.x + islandLoader.width + Tokens.gap
+            && bounds.x + bounds.width + Tokens.gap > islandLoader.x;
+    }
+    readonly property bool capsules: link.panelStyle !== "solid"
+    readonly property int barHeight: hasIsland || capsules ? Tokens.islandHeight + 2 * Tokens.gap : Tokens.panelHeight
+    readonly property int maxHeight: Math.min(island?.assistantView ? Math.max(416,Math.min(612,Math.round(displayHeight*0.48))) :
+        island?.pane === "yandex" ? 476 : 422, displayHeight - 2 * Tokens.gap)
+    readonly property var island: islandLoader.item
+    readonly property var trayMenu: languages.visible ? languages : inbox.visible ? inbox : center.visible ? center : (trayLoader.item as TrayStrip)?.currentMenu ?? null
+    readonly property bool modalOpen: searching || asking || !!trayMenu
+    onLauncherOnOutputChanged: if (launcherOnOutput && trayMenu)
+        trayMenu.close()
+    readonly property bool opening: island?.busy ?? false
+
+    screen: display
+    anchors {
+        top: panel.top
+        bottom: !panel.top
+        left: true
+        right: true
+    }
+    visible: !!display && slots.some(names => names.length)
+    exclusionMode: ExclusionMode.Normal
+    exclusiveZone: barHeight
+    implicitHeight: modalOpen ? displayHeight : opening ? maxHeight + 2 * Tokens.gap : barHeight
+    color: "transparent"
+    WlrLayershell.keyboardFocus: modalOpen ? WlrKeyboardFocus.Exclusive : opening ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    component ZoneMask: Region {
+        required property int index
+        readonly property var zone: panel.placement.pills[index]
+        x: Math.round(zone?.x ?? 0)
+        y: Math.round(bar.y + (bar.height - Tokens.islandHeight) / 2)
+        width: panel.covered(zone) ? 0 : Math.round(zone?.width ?? 0)
+        height: Tokens.islandHeight
+        radius: Tokens.islandHeight / 2
+    }
+    // Only the input mask expands to catch clicks outside modal content.
+    mask: modalOpen ? fullInput : panelInput
+    readonly property Region panelInput: Region {
+        regions: [glassRegion, panel.islandInput]
+    }
+    readonly property Region islandInput: IslandRegion {
+        surface: islandLoader
+        corner: panel.island?.radius ?? 0
+    }
+    readonly property Region fullInput: Region {
+        width: Math.round(bar.width)
+        height: Math.round(dismiss.height)
+    }
+    BackgroundEffect.blurRegion: Region {
+        id: glassRegion
+        y: Math.round(bar.y)
+        width: panel.capsules ? 0 : Math.round(bar.width)
+        height: panel.barHeight
+        Region {
+            id: popupMask
+            // Bind the composited bounds, not a local background rectangle.
+            readonly property var menu: panel.trayMenu
+            readonly property Item surface: menu?.surface ?? null
+            readonly property bool painted: !!surface && surface.visible && menu.blurVisible
+            x: painted ? Math.round(surface.x) : 0
+            y: painted ? Math.round(surface.y) : 0
+            width: painted ? Math.round(surface.width) : 0
+            height: painted ? Math.round(surface.height) : 0
+            radius: Tokens.radius
+        }
+        ZoneMask {
+            index: 0
+        }
+        ZoneMask {
+            index: 1
+        }
+        ZoneMask {
+            index: 2
+        }
+        ZoneMask { index: 3 }
+        Region {
+            x: Math.round(lyricClock.x)
+            y: Math.round(lyricClock.y)
+            width: lyricClock.visible ? Math.round(lyricClock.width) : 0
+            height: Tokens.islandHeight
+            radius: Tokens.islandHeight / 2
+        }
+        Region {
+            x: Math.round(transport.x)
+            y: Math.round(transport.y)
+            width: transport.visible ? Math.round(transport.width) : 0
+            height: Tokens.islandHeight
+            radius: Tokens.islandHeight / 2
+        }
+    }
+    Shortcut {
+        sequence: "Escape"
+        enabled: panel.opening && !panel.trayMenu && !panel.island?.assistantModal
+        onActivated: panel.asking ? panel.assistant.close() : panel.searching ? panel.launcher.close() : panel.island.navigateBack()
+    }
+    MouseArea {
+        id: dismiss
+        anchors.fill: parent
+        enabled: panel.searching || panel.asking
+        onClicked: event => {
+            const point = islandLoader.mapFromItem(dismiss, event.x, event.y);
+            if (!islandLoader.contains(point))
+                panel.asking ? panel.assistant.close() : panel.launcher.close();
+        }
+    }
+    Rectangle {
+        id: bar
+        width: parent.width
+        height: panel.barHeight
+        y: panel.top ? 0 : parent.height - height
+        color: "transparent"
+        Glass {
+            anchors.fill: parent
+            visible: !panel.capsules
+            radius: 0
+            border.width: 0
+        }
+        Repeater {
+            model: 4
+            delegate: Glass {
+                required property int index
+                readonly property var bounds: panel.placement.pills[index]
+                visible: panel.capsules && !!bounds && !panel.covered(bounds)
+                x: bounds?.x ?? 0
+                width: bounds?.width ?? 0
+                height: Tokens.islandHeight
+                radius: height / 2
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        ModuleSlot {
+            id: desktops
+            name: "workspaces"
+            sourceComponent: DesktopStrip {
+                launcher: panel.launcher
+                kind: "workspace"
+                entries: panel.spaces
+                onActivate: id => panel.link.focus(kind, id)
+            }
+        }
+        ModuleSlot {
+            id: windows
+            name: "tasks"
+            sourceComponent: DesktopStrip {
+                launcher: panel.launcher
+                kind: "window"
+                entries: panel.tasks
+                onActivate: id => panel.link.focus(kind, id)
+            }
+        }
+        ModuleSlot {
+            id: trayLoader
+            name: "tray"
+            sourceComponent: TrayStrip {
+                service: panel.tray
+                outputName: panel.displayName
+                atTop: panel.top
+            }
+        }
+        ModuleSlot {
+            id: language
+            name: "keyboard"
+            sourceComponent: ActionButton {
+                text: panel.indicators.layoutLabel(panel.indicators.keyboard)
+                id: keyButton
+                leftPadding: 4
+                rightPadding: 4
+                implicitWidth: Math.max(Tokens.itemHeight, Math.ceil(contentItem.implicitWidth) + 12)
+                topInset: Math.max(0, (height - Tokens.itemHeight) / 2)
+                bottomInset: topInset
+                background: Rectangle {
+                    radius: height / 2
+                    color: keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
+                    Behavior on color { ColorAnimation { duration: Tokens.fade } }
+                }
+                Accessible.name: "Раскладка " + panel.indicators.keyboard
+                onClicked: languages.present(language)
+            }
+        }
+        Repeater {
+            id: statusSlots
+            model: Layout.icons
+            ModuleSlot {
+                id: statusSlot
+                required property string modelData
+                name: modelData
+                sourceComponent: StatusButton {
+                    service: panel.indicators
+                    row: panel.statusRows[statusSlot.name]
+                    currentPage: center.controls?.page ?? -1
+                    onNavigate: page => {
+                        if (page < 0) {
+                            center.close();
+                            inbox.present(statusSlot);
+                        } else if (!center.closing && currentPage === page) {
+                            center.close();
+                        } else {
+                            center.present(statusSlot);
+                            center.controls.page = page;
+                        }
+                    }
+                }
+            }
+        }
+        ModuleSlot {
+            id: control
+            name: "control"
+            sourceComponent: Item {
+                PanelIcon {
+                    id: centerButton
+                    anchors.centerIn: parent
+                    width: Tokens.itemHeight
+                    height: width
+                    glyph: "rules"
+                    text: "Центр управления"
+                    onClicked: {
+                        if (center.visible && !center.closing && center.controls?.page === 0) {
+                            center.close();
+                        } else {
+                            center.present(control);
+                            center.controls.page = 0;
+                        }
+                    }
+                    background: Rectangle {
+                        radius: height / 2
+                        color: centerButton.hovered || centerButton.visualFocus || center.controls?.page === 0 ? Tokens.hover : "transparent"
+                    }
+                }
+            }
+        }
+        ModuleSlot {
+            id: notices
+            name: "notifications"
+            sourceComponent: NoticeStrip {
+                service: panel.indicators.notices
+                outputName: panel.displayName
+            }
+        }
+    }
+    component ModuleSlot: Loader {
+        required property string name
+        readonly property real natural: (item as Item)?.implicitWidth ?? 0
+        readonly property var bounds: panel.placement.items[name]
+        active: panel.slots.some(names => names.includes(name))
+        visible: active && !panel.covered(bounds?.pill)
+        x: bounds?.x ?? 0
+        width: bounds?.width ?? 0
+        height: panel.capsules ? Tokens.islandHeight : bar.height
+        anchors.verticalCenter: parent.verticalCenter
+        clip: true
+        onActiveChanged: if (!active && panel.trayMenu?.parent === this)
+            panel.trayMenu.close()
+    }
+    KeyboardMenu {
+        id: languages
+        parent: bar
+        link: panel.link
+        atTop: panel.top
+    }
+    PanelPopup {
+        id: center
+        parent: bar
+        // Keep sibling indicators interactive while switching between pages.
+        modal: false
+        closePolicy: Controls.Popup.CloseOnEscape | Controls.Popup.CloseOnPressOutsideParent
+        atTop: panel.top
+        readonly property var controls: centerLoader.item
+        height: Math.min(!controls || controls.page === 0 ? 374 + 6 * Math.max(0, Tokens.delta) : Math.min(440, Math.max(190, controls.naturalHeight + 32)), panel.displayHeight - 112)
+        onOpened: controls?.refresh()
+        contentItem: Loader {
+            id: centerLoader
+            active: center.visible
+            sourceComponent: ControlCenter {
+                service: panel.indicators
+                outputName: panel.displayName
+                sessionActive: center.opened
+                onClosePanel: center.close()
+            }
+        }
+    }
+    PanelPopup {
+        id: inbox
+        property string trackedOutput: ""
+        onVisibleChanged: {
+            if (visible) trackedOutput = panel.displayName;
+            if (trackedOutput) panel.indicators.notices.setCenterVisible(trackedOutput, visible);
+            if (!visible) trackedOutput = "";
+        }
+        Component.onDestruction: if (trackedOutput) panel.indicators?.notices?.setCenterVisible(trackedOutput, false)
+        parent: bar
+        atTop: panel.top
+        onOpened: panel.indicators.notices.markRead()
+        contentItem: Loader {
+            active: inbox.visible
+            sourceComponent: NotificationCenter {
+                notices: panel.indicators.notices
+                onClosePanel: inbox.close()
+            }
+        }
+        Connections {
+            target: panel.link
+            enabled: inbox.opened
+            function onUnreadChanged() {
+                if (panel.link.unread)
+                    panel.indicators.notices.markRead();
+            }
+        }
+    }
+    Connections {
+        target: panel.indicators.notices
+        // Only one edge on the requested monitor opens the notification view.
+        enabled: panel.detachedNotices ? notices.active : panel.enabledModules.includes("control") ? control.active : panel.hasIsland
+        function onOpenCenter(screen: string): void {
+            if (screen === panel.displayName)
+                inbox.present(notices.active ? notices : control.active ? control : islandLoader);
+        }
+    }
+    Loader {
+        id: islandLoader
+        active: panel.hasIsland
+        onActiveChanged: if (!active && panel.trayMenu?.parent === islandLoader)
+            panel.trayMenu.close()
+        readonly property var bounds: panel.placement.items.island
+        // Reading Loader.width during item creation can re-enter x as implicit size changes.
+        x: !active || !item || !bounds ? Tokens.gap : Math.round(Math.max(Tokens.gap, Math.min(bar.width - width - Tokens.gap,
+            bounds.x + (bounds.width - width) / 2)))
+        y: panel.top ? Tokens.gap : parent.height - height - Tokens.gap
+        sourceComponent: DynamicIsland {
+            id: capsule
+            backdrop.path: panel.link.wallpapers[panel.displayName] ?? panel.link.wallpapers["*"] ?? ""
+            backdrop.outputWidth: panel.width
+            backdrop.outputHeight: panel.displayHeight
+            backdrop.offsetX: islandLoader.x
+            backdrop.offsetY: panel.top ? islandLoader.y : panel.displayHeight - panel.height + islandLoader.y
+            calendarService: panel.link.calendar
+            weather: panel.weather
+            shelf: panel.shelf
+            searching: panel.searching
+            assistant: panel.assistant
+            asking: panel.asking
+            launcher: panel.launcher
+            atTop: panel.top
+            availableWidth: bar.width - 2 * Tokens.gap
+            availableHeight: panel.maxHeight
+            compactLimit: panel.plan.widths.island
+            outputName: panel.displayName
+            media: panel.islandMedia
+            recorder: panel.recorder
+            timeText: panel.timeText
+            now: panel.now
+            online: panel.link.ready
+            errorMessage: panel.link.needsUpdate ? "sorae rebuild" : panel.link.errorMessage
+        }
+    }
+    // Keep the island centered. Use only a free gap beside the capsule.
+    Glass {
+        id: lyricClock
+        height: Tokens.islandHeight
+        radius: height / 2
+        width: Math.ceil(lyricTime.implicitWidth) + 32
+        y: bar.y + Tokens.gap
+        readonly property real destination: {
+            if (!panel.island?.showingLyrics) return -1;
+            const occupied = panel.placement.pills.slice();
+            if (transport.bounds) occupied.push(transport.bounds);
+            const left = islandLoader.x - Tokens.gap - width;
+            const right = islandLoader.x + islandLoader.width + Tokens.gap;
+            for (const pos of [left, right]) {
+                if (pos >= Tokens.gap && pos + width + Tokens.gap <= bar.width &&
+                    occupied.every(p => pos + width + Tokens.gap <= p.x || p.x + p.width + Tokens.gap <= pos))
+                    return pos;
+            }
+            return -1;
+        }
+        property real anchorX: 0
+        onDestinationChanged: if (destination >= 0) anchorX = destination
+        opacity: destination >= 0 ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation { duration: Tokens.reducedMotion ? 0 : Tokens.overviewMotion; easing.type: Easing.InOutCubic }
+        }
+        visible: opacity > 0
+        x: anchorX + (Tokens.reducedMotion ? 0 : (1-opacity) * (anchorX < islandLoader.x ? 24 : -24))
+        Text {
+            id: lyricTime
+            anchors.centerIn: parent
+            text: panel.timeText
+            color: Tokens.text
+            font.family: Tokens.numberFont
+            font.pixelSize: panel.island?.captionSize ?? 16
+            font.features: ({"tnum":1})
+        }
+    }
+    CompactMediaControls {
+        id: transport
+        readonly property var bounds: panel.placement.items.transport
+        showing: !!bounds && !panel.opening
+        player: panel.islandMedia.player
+        position: panel.islandMedia.position
+        // Keep the last anchor until the closing fade has finished.
+        property real anchorX: 0
+        onBoundsChanged: if (bounds) anchorX = bounds.x
+        x: anchorX - (Tokens.reducedMotion ? 0 : (1 - reveal) * Tokens.gap)
+        y: bar.y + Tokens.gap
+    }
+}

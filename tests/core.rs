@@ -1,0 +1,1197 @@
+use serde_json::{Value, json};
+use std::{
+    fs,
+    io::{BufRead, BufReader, Write},
+    os::unix::{
+        fs::{DirBuilderExt, PermissionsExt},
+        net::UnixStream,
+    },
+    path::PathBuf,
+    process::{Child, Command},
+    thread,
+    time::Duration,
+};
+
+struct Session {
+    root: PathBuf,
+    child: Option<Child>,
+}
+
+impl Session {
+    fn new() -> Self {
+        let root = PathBuf::from(format!(
+            "/tmp/sorae-{}-{}",
+            std::process::id(),
+            thread::current().name().unwrap()
+        ));
+        fs::DirBuilder::new().mode(0o700).create(&root).unwrap();
+        Self { root, child: None }
+    }
+    fn cmd(&self) -> Command {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_sorae"));
+        cmd.env("HOME", &self.root)
+            .env_remove("XDG_STATE_HOME")
+            .env_remove("NIRI_SOCKET")
+            .env(
+                "DBUS_SESSION_BUS_ADDRESS",
+                "unix:path=/nonexistent/sorae-test",
+            )
+            .env(
+                "DBUS_SYSTEM_BUS_ADDRESS",
+                "unix:path=/nonexistent/sorae-test",
+            )
+            .env("XDG_RUNTIME_DIR", &self.root)
+            .env("XDG_CONFIG_HOME", "relative");
+        cmd
+    }
+    fn call(&self, args: &[&str]) -> Value {
+        let out = self.cmd().args(args).output().unwrap();
+        let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(v["ok"], out.status.success());
+        v
+    }
+    fn start(&mut self) {
+        self.child = Some(self.cmd().arg("core").spawn().unwrap());
+        for _ in 0..100 {
+            assert!(self.child.as_mut().unwrap().try_wait().unwrap().is_none());
+            if self.call(&["doctor"])["ok"] == true {
+                return;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        panic!("core startup timeout")
+    }
+    fn stop(&mut self) {
+        if let Some(mut child) = self.child.take() {
+            let _ = child.kill();
+            child.wait().unwrap();
+        }
+    }
+    fn path(&self) -> PathBuf {
+        self.root.join(".config/sorae/config.json")
+    }
+    fn connect(&self) -> BufReader<UnixStream> {
+        let stream = UnixStream::connect(self.root.join("sorae.sock")).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        BufReader::new(stream)
+    }
+}
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.stop();
+        fs::remove_dir_all(&self.root).unwrap();
+    }
+}
+
+fn recv(client: &mut BufReader<UnixStream>) -> Value {
+    let mut line = String::new();
+    client.read_line(&mut line).unwrap();
+    serde_json::from_str(&line).unwrap()
+}
+
+#[test]
+fn subscriptions() {
+    let mut s = Session::new();
+    assert_eq!(s.call(&["doctor"])["error"]["code"], "unavailable");
+    s.start();
+    assert_eq!(s.call(&["core"])["error"]["code"], "locked");
+    let mut clients = [s.connect(), s.connect()];
+    for c in &mut clients {
+        writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
+        let initial = recv(c);
+        assert_eq!(initial["event"], "snapshot");
+        assert_eq!(initial["ui_api"], 8);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 8\n"));
+        assert_eq!(initial["config"]["show_seconds"], false);
+    }
+    assert_eq!(
+        s.call(&["config", "set", "show_seconds", "1"])["error"]["code"],
+        "invalid_value"
+    );
+    assert_eq!(
+        s.call(&["config", "set", "bad", "true"])["error"]["code"],
+        "unknown_key"
+    );
+    assert_eq!(
+        s.call(&["config", "set", "show_seconds", "false"])["changed"],
+        false
+    );
+    assert!(!s.path().with_extension("bak").exists());
+    assert_eq!(
+        s.call(&["config", "set", "show_seconds", "true"])["changed"],
+        true
+    );
+    for c in &mut clients {
+        let event = recv(c);
+        assert_eq!(event["event"], "changed");
+        assert_eq!(event["config"]["show_seconds"], true);
+    }
+    assert_eq!(
+        fs::metadata(s.path()).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"]["show_seconds"], true);
+}
+
+#[test]
+fn recovery() {
+    let mut s = Session::new();
+    s.start();
+    for value in ["true", "false"] {
+        assert_eq!(
+            s.call(&["config", "set", "show_seconds", value])["changed"],
+            true
+        );
+    }
+    s.stop();
+    fs::write(s.path(), "broken").unwrap();
+    s.start();
+    let v = s.call(&["doctor"]);
+    assert_eq!(v["core"]["startup"], "recovered");
+    assert_eq!(v["config"]["show_seconds"], true);
+    assert_eq!(
+        fs::read_to_string(s.path().with_extension("corrupt")).unwrap(),
+        "broken"
+    );
+    s.stop();
+    let future = r#"{"version":13,"new":1}"#;
+    fs::write(s.path(), future).unwrap();
+    assert_eq!(s.call(&["core"])["error"]["code"], "unsupported_version");
+    assert_eq!(fs::read_to_string(s.path()).unwrap(), future);
+    fs::write(s.path(), "{}").unwrap();
+    fs::write(s.path().with_extension("bak"), "{}").unwrap();
+    assert_eq!(s.call(&["core"])["error"]["code"], "invalid_config");
+}
+
+#[test]
+fn failed_commit() {
+    let mut s = Session::new();
+    s.start();
+    let bytes = fs::read(s.path()).unwrap();
+    fs::create_dir(s.path().with_extension("bak")).unwrap();
+    assert_eq!(
+        s.call(&["config", "set", "show_seconds", "true"])["error"]["code"],
+        "io"
+    );
+    assert_eq!(s.call(&["config", "get"])["config"]["show_seconds"], false);
+    assert_eq!(fs::read(s.path()).unwrap(), bytes);
+}
+
+#[test]
+fn framing() {
+    let mut s = Session::new();
+    s.start();
+    for (payload, code) in [
+        ("x\n", "invalid_json"),
+        ("{}\n", "protocol"),
+        ("{\"v\":1,\"op\":\"bad\"}\n", "invalid_request"),
+        (&"x".repeat(65536), "invalid_frame"),
+    ] {
+        let mut c = s.connect();
+        c.get_mut().write_all(payload.as_bytes()).unwrap();
+        assert_eq!(recv(&mut c)["error"]["code"], code);
+    }
+    let mut c = s.connect();
+    c.get_mut().write_all(b"{\"v\":").unwrap();
+    c.get_mut()
+        .write_all(b"1,\"op\":\"get\"}\n{\"v\":1,\"op\":\"doctor\"}\n")
+        .unwrap();
+    assert_eq!(recv(&mut c)["ok"], true);
+    assert_eq!(recv(&mut c)["core"]["startup"], "created");
+}
+
+#[test]
+fn layouts() {
+    let mut s = Session::new();
+    fs::create_dir_all(s.path().parent().unwrap()).unwrap();
+    fs::write(s.path(), r#"{"version":1,"show_seconds":true}"#).unwrap();
+    s.start();
+    let initial = s.call(&["config", "get"]);
+    assert_eq!(initial["config"]["version"], 12);
+    assert_eq!(initial["config"]["show_seconds"], true);
+    assert_eq!(
+        initial["config"]["layouts"]["*"]["top_center"],
+        json!(["island"])
+    );
+    for layout in [
+        "{}",
+        r#"{"*":{"top_left":["indicators","control"]}}"#,
+        r#"{"*":{"top_left":["island","island"]}}"#,
+        r#"{"*":{"top_left":["tray"],"top_right":["tray"]}}"#,
+        r#"{"*":{"hidden":["tasks"]}}"#,
+        r#"{"*":{"top_left":["unknown"]}}"#,
+        r#"{"*":{"clock":"top_left","tasks":"hidden","workspaces":"hidden","bottom_right":[]}}"#,
+        r#"{"*":{"clock":"top_left","tasks":"top_left","workspaces":"hidden"}}"#,
+        r#"{"*":{"clock":"invalid","tasks":"hidden","workspaces":"hidden"}}"#,
+    ] {
+        assert_eq!(
+            s.call(&["config", "set", "layouts", layout])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    let value = json!({"*":{"top_right":["island","tray","indicators"]},"DP-1":{"bottom_right":["indicators","tray"],"top_left":["tasks"],"bottom_left":["workspaces"],"top_right":["island"],"bottom_center":[]}, "DP-2":{"top_right":["keyboard","status_icons","notifications","control"]}});
+    assert_eq!(
+        s.call(&["config", "set", "layouts", &value.to_string()])["changed"],
+        true
+    );
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"]["layouts"], value);
+    assert_eq!(s.call(&["focus", "window", "1"])["error"]["code"], "niri");
+    assert_eq!(s.call(&["desktop", "get"])["desktop"], Value::Null);
+}
+
+#[test]
+fn wallpaper_settings() {
+    let mut s = Session::new();
+    let layouts = json!({"*":{"clock":"bottom_left","workspaces":"top_right","tasks":"hidden"}});
+    fs::create_dir_all(s.path().parent().unwrap()).unwrap();
+    fs::write(
+        s.path(),
+        json!({"version":2,"layouts":layouts,"show_seconds":true}).to_string(),
+    )
+    .unwrap();
+    s.start();
+    let config = &s.call(&["config", "get"])["config"];
+    assert_eq!(config["version"], 12);
+    assert_eq!(config["show_seconds"], true);
+    assert_eq!(config["layouts"]["*"]["top_right"], json!(["workspaces"]));
+    assert_eq!(config["layouts"]["*"]["bottom_left"], json!(["island"]));
+    assert_eq!(config["overview_blur"], 40);
+    assert_eq!(config["wallpapers"], json!({}));
+    for (key, value) in [
+        ("wallpapers", r#"{"*":"https://example.org/image.png"}"#),
+        ("wallpapers", r#"{"DP-1":"../image.png"}"#),
+        ("wallpapers", r#"{"*":"/"}"#),
+        ("overview_blur", "-1"),
+        ("overview_blur", "65"),
+        ("overview_blur", "true"),
+    ] {
+        assert_eq!(
+            s.call(&["config", "set", key, value])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    let picture = s.root.join("вечер #1.png");
+    fs::copy("ui/assets/dusk.png", &picture).unwrap();
+    let paths = json!({"*":picture,"HDMI-A-1":picture});
+    assert_eq!(
+        s.call(&["config", "set", "wallpapers", &paths.to_string()])["ok"],
+        true
+    );
+    assert_eq!(
+        s.call(&["config", "set", "overview_blur", "64"])["ok"],
+        true
+    );
+    s.stop();
+    fs::remove_file(&picture).unwrap();
+    s.start();
+    let saved = &s.call(&["config", "get"])["config"];
+    assert_eq!(saved["wallpapers"], paths);
+    assert_eq!(saved["overview_blur"], 64);
+}
+
+#[test]
+fn launcher_usage() {
+    let mut s = Session::new();
+    s.start();
+    let mut c = s.connect();
+    let mut watcher = s.connect();
+    writeln!(
+        watcher.get_mut(),
+        "{}",
+        json!({"v":1,"op":"watch","launcher":true})
+    )
+    .unwrap();
+    assert_eq!(recv(&mut watcher)["event"], "snapshot");
+    let call = |c: &mut BufReader<UnixStream>, request: Value| {
+        writeln!(c.get_mut(), "{request}").unwrap();
+        recv(c)
+    };
+    let catalog = json!({"v":1,"op":"catalog","reset":true,"apps":[
+        {"id":"a","name":"Firefox","terms":"браузер"},
+        {"id":"b","name":"Firefox Nightly","terms":"браузер"},
+        {"id":"c","name":"Редактор","terms":"текст"}]});
+    let search =
+        |q: &str, recent: bool| json!({"v":1,"op":"search","seq":42,"query":q,"recent":recent});
+    assert_eq!(call(&mut c, catalog.clone())["ok"], true);
+    assert_eq!(
+        call(&mut c, search("ffx браузер", false))["rows"],
+        json!([0, 1])
+    );
+    for q in ["РЕДКАТОР", "редоктор", "редакторр", "рдкт"] {
+        assert_eq!(call(&mut c, search(q, false))["rows"], json!([2]));
+    }
+    for id in ["b", "b", "c", "a"] {
+        assert_eq!(
+            call(&mut c, json!({"v":1,"op":"launched","app":id}))["ok"],
+            true
+        );
+        assert_eq!(recv(&mut watcher)["event"], "usage");
+    }
+    assert_eq!(call(&mut c, search("fire", false))["rows"], json!([1, 0]));
+    assert_eq!(
+        call(&mut c, search("firefox", false))["rows"],
+        json!([0, 1])
+    );
+    assert_eq!(call(&mut c, search("", true))["rows"], json!([0, 2, 1]));
+    assert_eq!(call(&mut c, search("", false))["rows"], json!([1, 0, 2]));
+    assert_eq!(s.call(&["launcher", "forget", "a"])["ok"], true);
+    assert_eq!(recv(&mut watcher)["event"], "usage");
+    assert_eq!(call(&mut c, search("", true))["rows"], json!([2, 1]));
+    assert_eq!(
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            r#"{"record_launches":false}"#
+        ])["changed"],
+        true
+    );
+    for id in ["a", "b"] {
+        assert_eq!(
+            call(&mut c, json!({"v":1,"op":"launched","app":id}))["ok"],
+            true
+        );
+    }
+    assert_eq!(call(&mut c, search("", true))["rows"], json!([2, 1]));
+    s.stop();
+    s.start();
+    let saved = s.call(&["launcher", "history"]);
+    assert_eq!(saved["history"]["counts"], json!({"b":2,"c":1}));
+    assert_eq!(saved["history"]["recent"], json!(["c", "b", "b"]));
+    let path = s.root.join(".local/state/sorae/launcher.json");
+    assert_eq!(
+        fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    fs::write(path, b"broken").unwrap();
+    assert_eq!(
+        s.call(&["launcher", "history"])["error"]["code"],
+        "invalid_history"
+    );
+    assert_eq!(s.call(&["launcher", "clear"])["ok"], true);
+    assert_eq!(
+        s.call(&["launcher", "history"])["history"]["counts"],
+        json!({})
+    );
+}
+
+#[test]
+fn tray_layout() {
+    let mut s = Session::new();
+    fs::create_dir_all(s.path().parent().unwrap()).unwrap();
+    let mut layouts = json!({"*":{"clock":"top_center","workspaces":"top_left","tasks":"bottom_center"},
+    "DP-1":{"clock":"top_right","workspaces":"hidden","tasks":"hidden"}});
+    fs::write(s.path(),json!({"version":3,"show_seconds":false,"layouts":layouts,"wallpapers":{},"overview_blur":40}).to_string()).unwrap();
+    s.start();
+    let config = &s.call(&["config", "get"])["config"];
+    assert_eq!(config["version"], 12);
+    assert_eq!(
+        config["layouts"]["*"]["top_right"],
+        json!(["tray", "indicators"])
+    );
+    assert_eq!(config["layouts"]["DP-1"]["top_right"], json!(["island"]));
+    layouts["*"]["tray"] = json!("top_center");
+    assert_eq!(
+        s.call(&["config", "set", "layouts", &layouts.to_string()])["error"]["code"],
+        "invalid_value"
+    );
+    layouts["*"]["tray"] = json!("bottom_left");
+    assert_eq!(
+        s.call(&["config", "set", "layouts", &layouts.to_string()])["ok"],
+        true
+    );
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["layouts"]["*"]["bottom_left"],
+        json!(["tray", "indicators"])
+    );
+}
+
+#[test]
+fn notifications() {
+    let mut s = Session::new();
+    fs::create_dir_all(s.path().parent().unwrap()).unwrap();
+    fs::write(s.path(),json!({"version":4,"layouts":{"*":{"clock":"top_center","tray":"top_right","workspaces":"top_left","tasks":"bottom_center"}},"show_seconds":false,"wallpapers":{},"overview_blur":40}).to_string()).unwrap();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["do_not_disturb"],
+        false
+    );
+    assert_eq!(
+        s.call(&["config", "set", "do_not_disturb", "0"])["ok"],
+        false
+    );
+    assert_eq!(
+        s.call(&["config", "set", "do_not_disturb", "true"])["changed"],
+        true
+    );
+    let mut c = s.connect();
+    for i in 0..53 {
+        writeln!(c.get_mut(),"{}",json!({"v":1,"op":"notify","key":(i.min(51)).to_string(),"app":"demo","summary":i.to_string(),"body":"message"})).unwrap();
+        assert_eq!(recv(&mut c)["ok"], true);
+    }
+    let history = s.call(&["notifications", "list"]);
+    assert_eq!(history["notifications"].as_array().unwrap().len(), 50);
+    assert_eq!(history["notifications"][0]["summary"], "52");
+    assert_eq!(history["notifications"][1]["summary"], "50");
+    assert_eq!(history["unread"], true);
+    assert_eq!(history["unread_count"], 50);
+    assert!(history["notifications"][0]["received_ms"].is_u64());
+    for _ in 0..2 {
+        writeln!(
+            c.get_mut(),
+            "{}",
+            json!({"v":1,"op":"dismiss_notification","key":"50"})
+        )
+        .unwrap();
+        assert_eq!(recv(&mut c)["ok"], true);
+    }
+    assert_eq!(s.call(&["notifications", "list"])["unread_count"], 49);
+    writeln!(c.get_mut(), "{}", json!({"v":1,"op":"read_notifications"})).unwrap();
+    assert_eq!(recv(&mut c)["ok"], true);
+    for _ in 0..2 {
+        writeln!(
+            c.get_mut(),
+            "{}",
+            json!({"v":1,"op":"notify","key":"51","app":"demo","icon":"org.demo.App","summary":"updated","body":""})
+        )
+        .unwrap();
+        assert_eq!(recv(&mut c)["ok"], true);
+    }
+    assert_eq!(s.call(&["notifications", "list"])["unread_count"], 1);
+    assert_eq!(
+        s.call(&["notifications", "list"])["notifications"][0]["icon"],
+        "org.demo.App"
+    );
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["notifications", "list"])["notifications"],
+        json!([])
+    );
+    assert_eq!(s.call(&["config", "get"])["config"]["do_not_disturb"], true);
+}
+
+#[test]
+fn panel_style() {
+    let mut s = Session::new();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["panel_style"],
+        "capsules"
+    );
+    for value in ["null", "false", r#""gradient""#] {
+        assert_eq!(
+            s.call(&["config", "set", "panel_style", value])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    assert_eq!(
+        s.call(&["config", "set", "panel_style", r#""solid""#])["changed"],
+        true
+    );
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"]["panel_style"], "solid");
+}
+
+#[test]
+fn local_diagnostics() {
+    let s = Session::new();
+    let report = s.call(&["doctor"]);
+    assert_eq!(report["error"]["code"], "unavailable");
+    assert!(report["environment"]["tools"]["quickshell"].is_boolean());
+    assert!(report["environment"]["services"]["org.bluez"].is_null());
+    for args in [
+        ["reload", "core"],
+        ["stop", "other.service"],
+        ["start", "--all"],
+    ] {
+        assert_eq!(s.call(&args)["error"]["code"], "usage");
+    }
+}
+
+#[test]
+fn opacity_migration() {
+    let mut s = Session::new();
+    fs::create_dir_all(s.path().parent().unwrap()).unwrap();
+    fs::write(s.path(),json!({"version":5,"layouts":{"*":{"clock":"top_center","tray":"top_right","workspaces":"top_left","tasks":"bottom_center"}},"do_not_disturb":true,"show_seconds":false,"wallpapers":{},"overview_blur":40}).to_string()).unwrap();
+    s.start();
+    let v = s.call(&["config", "get"]);
+    assert_eq!(v["config"]["surface_opacity"], 62);
+    assert_eq!(v["config"]["do_not_disturb"], true);
+    assert_eq!(
+        v["config"]["layouts"]["*"]["bottom_right"],
+        json!(["notifications"])
+    );
+    for invalid in ["-1", "101", "0.5", "true", "null", "\"75\""] {
+        assert_eq!(
+            s.call(&["config", "set", "surface_opacity", invalid])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    for value in ["0", "100", "47"] {
+        assert_eq!(
+            s.call(&["config", "set", "surface_opacity", value])["changed"],
+            true
+        );
+    }
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"]["surface_opacity"], 47);
+}
+
+#[test]
+fn modular_layout_migration() {
+    let mut s = Session::new();
+    fs::create_dir_all(s.path().parent().unwrap()).unwrap();
+    let old = json!({
+        "version":6,"surface_opacity":43,"do_not_disturb":true,
+        "show_seconds":false,"wallpapers":{},"overview_blur":40,"panel_style":"solid",
+        "layouts":{"*":{"clock":"top_center","tasks":"hidden","tray":"bottom_left",
+            "notifications":"top_left","workspaces":"hidden"}}
+    });
+    fs::write(s.path(), old.to_string()).unwrap();
+    s.start();
+    let current = &s.call(&["config", "get"])["config"];
+    assert_eq!(current["version"], 12);
+    assert_eq!(current["surface_opacity"], 43);
+    assert_eq!(
+        current["fonts"],
+        json!({"ui":"Onest","heading":null,"numbers":"Inter","mono":null})
+    );
+    assert_eq!(current["panel_style"], "solid");
+    assert_eq!(
+        current["layouts"],
+        json!({"*":{"top_center":["island"],"bottom_left":["tray","indicators"],"top_left":["notifications"]}})
+    );
+}
+
+#[test]
+fn fonts() {
+    let mut s = Session::new();
+    s.start();
+    let custom =
+        json!({"ui":"Inter","heading":"Golos Text","numbers":"Onest","mono":"JetBrains Mono"});
+    assert_eq!(
+        s.call(&["config", "set", "fonts", &custom.to_string()])["config"]["fonts"],
+        custom
+    );
+    for invalid in [
+        json!({}),
+        json!({"ui":""}),
+        json!({"ui":"Inter","extra":false}),
+        json!({"ui":null}),
+        json!({"ui":"Inter","numbers":3}),
+        json!({"ui":"Inter","mono":"Bad\nFont"}),
+        json!({"ui":"Inter","mono":"  "}),
+        json!({"ui":"Inter","mono":true}),
+        json!({"ui":"Inter","heading":"Foo\nBar"}),
+        json!({"ui":" Inter"}),
+        json!({"ui":"Inter","numbers":"Onest "}),
+        json!({"ui":"А".repeat(65)}),
+    ] {
+        assert_eq!(
+            s.call(&["config", "set", "fonts", &invalid.to_string()])["error"]["code"],
+            "invalid_value",
+            "{invalid}"
+        );
+    }
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"]["fonts"], custom);
+    s.stop();
+    let mut previous: Value = serde_json::from_slice(&fs::read(s.path()).unwrap()).unwrap();
+    previous["fonts"].as_object_mut().unwrap().remove("mono");
+    fs::write(s.path(), previous.to_string()).unwrap();
+    s.start();
+    let restored = s.call(&["config", "get"]);
+    assert_eq!(restored["config"]["fonts"]["heading"], "Golos Text");
+    assert!(restored["config"]["fonts"]["mono"].is_null());
+    let inherited = json!({"ui":"Inter","heading":null,"numbers":null,"mono":null});
+    assert_eq!(
+        s.call(&["config", "set", "fonts", r#"{"ui":"Inter"}"#])["config"]["fonts"],
+        inherited
+    );
+    assert_eq!(
+        s.call(&["config", "set", "fonts", &inherited.to_string()])["changed"],
+        false
+    );
+}
+
+#[test]
+fn preferences_migrate_and_merge() {
+    let mut s = Session::new();
+    s.start();
+    let mut old = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    old["version"] = json!(7);
+    old["fonts"]["ui"] = json!("Inter");
+    old.as_object_mut().unwrap().remove("preferences");
+    fs::write(s.path(), old.to_string()).unwrap();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"]["fonts"]["ui"], "Inter");
+    let patch = |v: Value| s.call(&["config", "set", "preferences", &v.to_string()]);
+    assert_eq!(
+        patch(json!({"text_size":16,"tray_all":true}))["changed"],
+        true
+    );
+    assert_eq!(
+        patch(json!({"accent":"#ffccaa"}))["config"]["preferences"]["text_size"],
+        16
+    );
+    for invalid in [
+        json!({"radius":21}),
+        json!({"motion":201}),
+        json!({"rotation_minutes":5}),
+        json!({"accent":"#ffaa"}),
+        json!({"unknown":1}),
+        json!({"rotation_folder":"../tmp"}),
+        json!({"gallery_folder":"../tmp"}),
+        json!({"gallery_folder":"/dev/null"}),
+    ] {
+        assert_eq!(patch(invalid)["error"]["code"], "invalid_value");
+    }
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["accent"],
+        "#ffccaa"
+    );
+    let reset = s.call(&["config", "set", "reset_appearance", "true"]);
+    assert_eq!(reset["config"]["preferences"]["tray_all"], true);
+    assert_eq!(reset["config"]["preferences"]["text_size"], 14);
+}
+
+#[test]
+fn automatic_colors() {
+    let mut s = Session::new();
+    s.start();
+    let mut config = s.call(&[
+        "config",
+        "set",
+        "preferences",
+        r##"{"accent":"#ffbb99","tint":"#112233"}"##,
+    ])["config"]
+        .clone();
+    s.stop();
+    config["version"] = json!(8);
+    let prefs = config["preferences"].as_object_mut().unwrap();
+    prefs.remove("auto_accent");
+    prefs.remove("auto_tint");
+    fs::write(s.path(), config.to_string()).unwrap();
+    s.start();
+    let migrated = s.call(&["config", "get"]);
+    assert_eq!(migrated["config"]["preferences"]["auto_tint"], false);
+    assert_eq!(migrated["config"]["preferences"]["accent"], "#ffbb99");
+    assert_eq!(
+        s.call(&["config", "set", "preferences", r#"{"auto_accent":1}"#])["ok"],
+        false
+    );
+    assert_eq!(
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            r#"{"auto_accent":true,"auto_tint":true}"#
+        ])["changed"],
+        true
+    );
+    s.stop();
+    s.start();
+    let manual = s.call(&["config", "set", "preferences", r##"{"accent":"#ffbb99"}"##]);
+    let prefs = &manual["config"]["preferences"];
+    assert_eq!(prefs["auto_accent"], false);
+    assert_eq!(prefs["auto_tint"], true);
+    assert_eq!(prefs["tint"], "#112233");
+    let reset = s.call(&["config", "set", "reset_appearance", "true"]);
+    assert_eq!(reset["config"]["preferences"]["auto_tint"], false);
+}
+
+fn notify(client: &mut BufReader<UnixStream>, app: &str) {
+    let request =
+        json!({"v":1,"op":"notify","key":app,"app":app,"summary":"Тест","body":"message"});
+    writeln!(client.get_mut(), "{request}").unwrap();
+    assert_eq!(recv(client)["ok"], true);
+}
+
+#[test]
+#[ignore = "uses the real one-minute retention timer"]
+fn notification_retention() {
+    let mut s = Session::new();
+    s.start();
+    notify(&mut s.connect(), "demo");
+    assert_eq!(
+        s.call(&["config", "set", "preferences", r#"{"retention_minutes":1}"#])["changed"],
+        true
+    );
+    let mut watcher = s.connect();
+    writeln!(
+        watcher.get_mut(),
+        "{}",
+        json!({"v":1,"op":"watch","notifications":true})
+    )
+    .unwrap();
+    let snapshot = recv(&mut watcher);
+    assert_eq!(snapshot["unread_count"], 1);
+    watcher
+        .get_ref()
+        .set_read_timeout(Some(Duration::from_secs(70)))
+        .unwrap();
+    let event = recv(&mut watcher);
+    assert_eq!(event["event"], "notifications");
+    assert_eq!(event["notifications"], json!([]));
+    assert_eq!(event["unread_count"], 0);
+    assert_eq!(event["unread"], false);
+    assert_eq!(
+        s.call(&["notifications", "list"])["notifications"],
+        json!([])
+    );
+}
+
+#[test]
+fn migrate_v9_module_preferences() {
+    let mut s = Session::new();
+    s.start();
+    let expected = s.call(&[
+        "config",
+        "set",
+        "preferences",
+        r#"{"auto_accent":true,"task_width":209,"rotation_minutes":0}"#,
+    ])["config"]
+        .clone();
+    s.stop();
+    let mut old = expected.clone();
+    old["version"] = json!(9);
+    for key in [
+        "primary_output",
+        "wireguard_uuid",
+        "cursor_motion_blur",
+        "clock_12h",
+        "date_format",
+        "current_workspace_only",
+        "record_launches",
+        "indicator_order",
+        "hidden_indicators",
+        "hidden_tray",
+        "notice_rules",
+        "notice_sound",
+        "retention_minutes",
+        "quiet_schedule",
+        "quiet_start",
+        "quiet_end",
+    ] {
+        old["preferences"]
+            .as_object_mut()
+            .unwrap()
+            .remove(key)
+            .unwrap();
+    }
+    fs::write(s.path(), old.to_string()).unwrap();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"], expected);
+    let patch = |p: Value| s.call(&["config", "set", "preferences", &p.to_string()]);
+    let settings = json!({"wireguard_uuid":"85124dcd-14ba-42ac-9b1d-789ebbeec934","primary_output":"DP-1","cursor_motion_blur":false,"clock_12h":true,"date_format":"iso","current_workspace_only":true,"record_launches":false,"indicator_order":["sound","mic"],"hidden_indicators":["keyboard","battery","wifi","network","monitor","hex"],"hidden_tray":["Почта"],"notice_sound":true,"retention_minutes":10080,"quiet_schedule":true,"quiet_start":1439,"quiet_end":0});
+    let next = patch(settings.clone());
+    assert_eq!(next["changed"], true);
+    for (key, value) in settings.as_object().unwrap() {
+        assert_eq!(&next["config"]["preferences"][key], value);
+    }
+    for invalid in [
+        json!({"primary_output":"DP-1\n"}),
+        json!({"cursor_motion_blur":"false"}),
+        json!({"date_format":"invalid"}),
+        json!({"wireguard_uuid":"wg0"}),
+        json!({"wireguard_uuid":"85124dcd-14ba-42ac-9b1d-789ebbeec93z"}),
+        json!({"record_launches":1}),
+        json!({"indicator_order":["sound","sound"]}),
+        json!({"indicator_order":["keyboard"]}),
+        json!({"hidden_indicators":["mic","mic"]}),
+        json!({"hidden_indicators":["unknown"]}),
+        json!({"hidden_tray":["a","a"]}),
+        json!({"hidden_tray":[" "]}),
+        json!({"hidden_tray":(0..65).map(|i|i.to_string()).collect::<Vec<_>>()}),
+        json!({"notice_rules":{"x":{"banner":true,"history":false}}}),
+        json!({"notice_rules":{"":{"banner":true,"sound":true,"history":true}}}),
+        json!({"retention_minutes":10081}),
+        json!({"quiet_start":1440}),
+        json!({"quiet_end":1439}),
+        json!({"quiet_end":-1,"primary_output":"DP-2"}),
+    ] {
+        assert_eq!(
+            patch(invalid.clone())["error"]["code"],
+            "invalid_value",
+            "{invalid}"
+        );
+    }
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"], next["config"]);
+}
+
+#[test]
+fn notification_history_rules() {
+    let mut s = Session::new();
+    s.start();
+    assert_eq!(s.call(&["config","set","preferences",r#"{"notice_rules":{"Личное":{"banner":true,"sound":true,"history":false},"Почта":{"banner":false,"sound":false,"history":true}},"retention_minutes":1}"#])["changed"],true);
+    let mut client = s.connect();
+    for app in ["Почта", "other", "Личное"] {
+        notify(&mut client, app);
+    }
+    let history = s.call(&["notifications", "list"]);
+    assert_eq!(history["unread_count"], 2);
+    assert_eq!(history["notifications"].as_array().unwrap().len(), 2);
+    assert_eq!(history["notifications"][0]["app"], "other");
+    assert_eq!(history["notifications"][1]["app"], "Почта");
+}
+
+#[test]
+fn desktop_widgets_migrate_and_validate() {
+    let mut s = Session::new();
+    s.start();
+    let mut old = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    old["version"] = json!(10);
+    for key in ["widgets", "weather_city"] {
+        old["preferences"].as_object_mut().unwrap().remove(key);
+    }
+    fs::write(s.path(), old.to_string()).unwrap();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["widgets"],
+        json!({})
+    );
+    let card = json!({"kind":"note","x":400,"y":500,"width":260,"height":135,"text":"Купить кофе","opacity":60});
+    let wave =
+        json!({"kind":"visualizer","x":0,"y":0,"width":376,"height":132,"text":"","opacity":0});
+    let mut bars = wave.clone();
+    let wide = json!({"kind":"visualizer","x":500,"y":1000,"width":2560,"height":605,
+        "opacity":0,"text":"","visualizer_style":"curtain","full_width":true,"angle":-45,
+        "smoothing":60,"gain":115,"gradient":true,"idle_wave":false});
+    let update = json!({"widgets":{"DP-1":[wide]},"pinned_models":["a/b"],"recent_models":["x/y"],"pinned_sessions":["ses_1"]});
+    let reply = s.call(&["config", "set", "preferences", &update.to_string()]);
+    assert_eq!(reply["config"]["preferences"]["widgets"]["DP-1"][0], wide);
+    assert_eq!(
+        reply["config"]["preferences"]["pinned_models"],
+        json!(["a/b"])
+    );
+    for patch in [
+        json!({"pinned_sessions":["id","id"]}),
+        json!({"pinned_models":["dup","dup"]}),
+        json!({"recent_models":[""]}),
+    ] {
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &patch.to_string()])["ok"],
+            false
+        );
+    }
+    bars["visualizer_style"] = json!("bars");
+    let saved =
+        json!({"widgets":{"DP-1":[card.clone(),wave,bars],"DP-2":[]},"weather_city":"Казань"});
+    assert_eq!(
+        s.call(&["config", "set", "preferences", &saved.to_string()])["changed"],
+        true
+    );
+    for (key, value) in [
+        ("show_date", json!(true)),
+        ("visualizer_style", json!("bad")),
+        ("gain", json!(301)),
+        ("angle", json!(-181)),
+        ("smoothing", json!(101)),
+        ("height", json!(16385)),
+    ] {
+        let mut bad = wave.clone();
+        bad[key] = value;
+        let patch = json!({"widgets":{"DP-1":[bad]}});
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &patch.to_string()])["ok"],
+            false
+        );
+    }
+    for (field, val) in [
+        ("visualizer_style", json!("bars")),
+        ("x", json!(1001)),
+        ("width", json!(1)),
+        ("kind", json!("unknown")),
+        ("text", json!("a".repeat(2049))),
+        ("opacity", json!(101)),
+    ] {
+        let mut bad = card.clone();
+        bad[field] = val;
+        let patch = json!({"widgets":{"DP-1":[bad]}});
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &patch.to_string()])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    s.stop();
+    s.start();
+    let prefs = &s.call(&["config", "get"])["config"]["preferences"];
+    assert_eq!(prefs["pinned_models"], json!(["a/b"]));
+    assert_eq!(prefs["pinned_sessions"], json!(["ses_1"]));
+    assert_eq!(prefs["recent_models"], json!(["x/y"]));
+    assert_eq!(prefs["widgets"], saved["widgets"]);
+}
+
+#[test]
+fn dismiss_notification_group() {
+    let mut s = Session::new();
+    s.start();
+    let mut client = s.connect();
+    notify(&mut client, "read");
+    writeln!(
+        client.get_mut(),
+        "{}",
+        json!({"v":1,"op":"read_notifications"})
+    )
+    .unwrap();
+    assert_eq!(recv(&mut client)["ok"], true);
+    notify(&mut client, "unread");
+    notify(&mut client, "keep");
+
+    writeln!(
+        client.get_mut(),
+        "{}",
+        json!({"v":1,"op":"watch","notifications":true})
+    )
+    .unwrap();
+    assert_eq!(recv(&mut client)["unread_count"], 2);
+    for keys in [json!(["keep", ""]), json!(vec!["keep"; 51])] {
+        writeln!(
+            client.get_mut(),
+            "{}",
+            json!({"v":1,"op":"dismiss_notifications","keys":keys})
+        )
+        .unwrap();
+        assert_eq!(recv(&mut client)["error"]["code"], "invalid_value");
+    }
+    writeln!(
+        client.get_mut(),
+        "{}",
+        json!({"v":1,"op":"dismiss_notifications","keys":["read","unread","unread","unknown"]})
+    )
+    .unwrap();
+    let event = recv(&mut client);
+    assert_eq!(event["event"], "notifications");
+    assert_eq!(event["unread_count"], 1);
+    assert_eq!(event["notifications"].as_array().unwrap().len(), 1);
+    assert_eq!(event["notifications"][0]["key"], "keep");
+    assert_eq!(recv(&mut client)["ok"], true);
+}
+
+#[test]
+fn widget_clock_fields_survive_restart() {
+    let mut s = Session::new();
+    s.start();
+    let mut old = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    old["version"] = json!(11);
+    let mut clock =
+        json!({"kind":"clock","width":260,"height":158,"x":0,"y":0,"opacity":70,"text":""});
+    old["preferences"]["widgets"] = json!({"DP-1":[clock.clone()]});
+    fs::write(s.path(), old.to_string()).unwrap();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["widgets"]["DP-1"][0],
+        clock
+    );
+    clock["show_date"] = json!(false);
+    clock["show_weekday"] = json!(true);
+    clock["show_seconds"] = json!(false);
+    let patch = |item: &Value| json!({"widgets":{"DP-1":[item]}}).to_string();
+    assert_eq!(
+        s.call(&["config", "set", "preferences", &patch(&clock)])["changed"],
+        true
+    );
+    for (field, val) in [
+        ("show_date", json!(0)),
+        ("show_weekday", json!("yes")),
+        ("show_seconds", json!(1)),
+        ("kind", json!("note")),
+    ] {
+        let mut bad = clock.clone();
+        bad[field] = val;
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &patch(&bad)])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["widgets"]["DP-1"][0],
+        clock
+    );
+}
+
+#[test]
+fn desktop_services_survive_upgrade_and_restart() {
+    let mut s = Session::new();
+    s.start();
+    let mut old = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    let prefs = old["preferences"].as_object_mut().unwrap();
+    for key in ["calendar", "clipboard_history", "gallery_folder", "theme"] {
+        prefs.remove(key);
+    }
+    fs::write(s.path(), old.to_string()).unwrap();
+    s.start();
+    let fresh = s.call(&["config", "get"]);
+    assert_eq!(fresh["config"]["preferences"]["clipboard_history"], false);
+    assert_eq!(fresh["config"]["preferences"]["calendar"], Value::Null);
+    assert_eq!(fresh["config"]["preferences"]["theme"], "dark");
+    assert_eq!(
+        s.call(&["config", "set", "preferences", r#"{"theme":"blue"}"#])["ok"],
+        false
+    );
+    let account = json!({"url":"https://example.org/dav/","user":"demo"});
+    let patch = json!({"calendar":account,"clipboard_history":true,"gallery_folder":s.root,"theme":"light"});
+    assert_eq!(
+        s.call(&["config", "set", "preferences", &patch.to_string()])["changed"],
+        true
+    );
+    s.stop();
+    s.start();
+    let config = s.call(&["config", "get"]);
+    for key in ["calendar", "clipboard_history", "gallery_folder", "theme"] {
+        assert_eq!(config["config"]["preferences"][key], patch[key]);
+    }
+    assert_eq!(
+        s.call(&["config", "set", "preferences", r#"{"calendar":null}"#])["changed"],
+        true
+    );
+    let config = s.call(&["config", "get"]);
+    assert_eq!(config["config"]["preferences"]["calendar"], Value::Null);
+    assert_eq!(config["config"]["preferences"]["clipboard_history"], true);
+}
+
+#[test]
+fn rawline_key_is_private() {
+    let session = Session::new();
+    let path = session.path().with_file_name("throne.key");
+    let submit = |key: &str, ok: bool| {
+        let mut child = session
+            .cmd()
+            .args(["rawline", "key"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        writeln!(child.stdin.take().unwrap(), "{key}").unwrap();
+        let reply = child.wait_with_output().unwrap();
+        assert_eq!(reply.status.success(), ok);
+        assert!(!String::from_utf8_lossy(&reply.stdout).contains(key));
+        assert!(!String::from_utf8_lossy(&reply.stderr).contains(key));
+    };
+    let valid = "a".repeat(43);
+    submit(&valid, true);
+    assert_eq!(
+        fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    submit(&"x".repeat(44), false);
+    submit(&"=".repeat(43), false);
+    assert_eq!(fs::read_to_string(path).unwrap(), valid);
+    assert!(!session.path().exists());
+}
+
+#[test]
+fn integration_profiles_are_opt_in_and_reversible() {
+    let mut s = Session::new();
+    let home = s.root.join(".config/kitty");
+    fs::create_dir_all(&home).unwrap();
+    let original = "# example\nmap ctrl+shift+v paste_from_clipboard\n";
+    let conf = home.join("kitty.conf");
+    let palette = home.join("sorae.conf");
+    fs::write(&conf, original).unwrap();
+    let bin = s.root.join("kitty");
+    fs::write(&bin, "#!/bin/sh\nexit 1\n").unwrap();
+    fs::set_permissions(&bin, fs::Permissions::from_mode(0o700)).unwrap();
+    s.start();
+    let sync = |s: &Session| -> Value {
+        let out = s
+            .cmd()
+            .env("PATH", &s.root)
+            .env_remove("WAYLAND_DISPLAY")
+            .args(["integrations", "sync"])
+            .output()
+            .unwrap();
+        serde_json::from_slice(&out.stdout).unwrap()
+    };
+    let default = s.call(&["config", "get"]);
+    assert_eq!(default["config"]["preferences"]["auto_width"], false);
+    assert_eq!(
+        default["config"]["preferences"]["integrations"]["kitty"],
+        false
+    );
+    assert_eq!(
+        s.call(&["integrations", "preview", "kitty"])["files"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert!(!palette.exists());
+    for invalid in [
+        json!({"opacity":3}),
+        json!({"cursor":"../bad"}),
+        json!({"logo":"oops"}),
+        json!({"cursor_size":4}),
+        json!({"foo":true}),
+    ] {
+        assert_eq!(
+            s.call(&[
+                "config",
+                "set",
+                "preferences",
+                &json!({"integrations":invalid}).to_string()
+            ])["ok"],
+            false
+        );
+    }
+    assert_eq!(
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            r#"{"auto_width":true,"integrations":{"kitty":true}}"#
+        ])["ok"],
+        true
+    );
+    assert_eq!(sync(&s)["ok"], true);
+    let generated = fs::read_to_string(&conf).unwrap();
+    assert!(generated.contains(original));
+    assert!(palette.exists());
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["auto_width"],
+        true
+    );
+    assert_eq!(sync(&s)["ok"], true);
+    assert_eq!(fs::read_to_string(&conf).unwrap(), generated);
+    fs::write(&conf, "my edits").unwrap();
+    assert_eq!(sync(&s)["ok"], false);
+    assert_eq!(fs::read_to_string(&conf).unwrap(), "my edits");
+    fs::write(&conf, generated).unwrap();
+    assert_eq!(
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            r#"{"integrations":{"kitty":false}}"#
+        ])["ok"],
+        true
+    );
+    assert_eq!(sync(&s)["ok"], true);
+    assert_eq!(fs::read_to_string(&conf).unwrap(), original);
+    assert!(!palette.exists());
+}

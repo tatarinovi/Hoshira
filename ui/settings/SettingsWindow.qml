@@ -1,0 +1,480 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell.Io
+import "../design"
+import "../services"
+import "Navigation.js" as Nav
+
+Window {
+    id: window
+    required property CoreLink link
+    required property StatusService indicators
+    title: "Настройки Sorae"
+    flags: Qt.Window | Qt.FramelessWindowHint
+    readonly property bool compact: height < 705
+    width: 1000
+    height: 760
+    minimumWidth: 800
+    minimumHeight: 510
+    color: "transparent"
+    property bool leaving: false
+    // Wayland does not provide window opacity. Fade a single composited
+    // surface so nested controls and their backgrounds animate together.
+    Rectangle {
+        id: surface
+        anchors.fill: parent
+        color: Tokens.panel
+        enabled: !window.leaving
+        layer.enabled: transition.running
+        NumberAnimation {
+            id: transition
+            target: surface
+            property: "opacity"
+            onFinished: if (window.leaving) window.hide()
+        }
+    }
+    function animateWindow(outgoing: bool): void {
+        transition.stop();
+        leaving = outgoing;
+        const goal = outgoing ? 0 : 1;
+        if (Tokens.reducedMotion || surface.opacity === goal) {
+            surface.opacity = goal;
+            if (outgoing) hide();
+            return;
+        }
+        transition.to = goal;
+        transition.duration = outgoing ? Tokens.fade : Tokens.revealMotion;
+        transition.easing.type = outgoing ? Easing.InQuad : Easing.OutCubic;
+        transition.start();
+    }
+    property int section: Nav.home
+    property bool biri: false
+    property int pending: -1
+    readonly property var pages: Nav.pages
+    readonly property var results: Nav.find(search.text, biri)
+    property int cursor: 0
+    property string targetLabel: ""
+    property int targetTab: -1
+    property string lastTarget: ""
+    function selectResult(position: int): void {
+        const result = results[position];
+        if (result) openPage(result[0],result[1],result[3] ?? -1);
+    }
+    function openPage(index: int, label = "", tab = -1): void {
+        if (discard.visible || leaving || index < 0 || index >= pages.length || (index === 8 && !biri)) return;
+        targetLabel=label;
+        targetTab=tab;
+        if (index !== section && dirty()) {pending=index; discard.open(); return;}
+        activatePage(index);
+    }
+    function activatePage(index: int): void {
+        const same = section===index;
+        section=index;
+        search.clear();
+        scroll.forceActiveFocus();
+        if (same) pageLoader.reveal();
+        Qt.callLater(ensureSelection);
+    }
+    function ensureSelection(): void {
+        const entry=menu.itemAt(Nav.order.indexOf(section));
+        if (entry && !search.text) navScroll.contentY=Math.max(0,Math.min(entry.y,Math.max(navScroll.contentY,entry.y+entry.height-navScroll.height)));
+    }
+    function movePage(direction: int): void {
+        const order=Nav.order.filter(i=>i!==8 || biri);
+        openPage(order[(order.indexOf(section)+direction+order.length)%order.length]);
+    }
+    function dirty(): bool {
+        const current = pageLoader.loadedPage;
+        return !!current && (!!current["dirty"] || !!current["editing"]);
+    }
+    function present(): void {
+        if (visible && leaving) {
+            animateWindow(false);
+            search.forceActiveFocus();
+        }
+        show();
+        raise();
+        requestActivate();
+    }
+    onClosing: event => {
+        event.accepted = false;
+        if (leaving || discard.visible) return;
+        if (dirty()) {
+            pending = -1;
+            discard.open();
+        } else animateWindow(true);
+    }
+    onVisibleChanged: {
+        if (visible && link.executable) {
+            detect.command=[link.executable,"effects","detect"];
+            detect.running=true;
+        }
+        if (visible) {
+            Qt.callLater(ensureSelection);
+            surface.opacity = 0;
+            animateWindow(false);
+            search.forceActiveFocus();
+        } else {
+            transition.stop();
+            leaving = false;
+            lastTarget = "";
+            search.clear();
+        }
+    }
+    Connections {
+        target: window.link
+        function onOpenNetworkSettings() {
+            window.present();
+            window.openPage(Nav.pages.findIndex(p => p[3] === "NetworkPage"));
+        }
+        function onOpenKeyboardSettings() {
+            window.present();
+            window.openPage(Nav.pages.findIndex(p => p[3] === "InputDevices"), "Раскладки XKB", 0);
+        }
+        function onOpenSettings() {window.present();}
+    }
+    Process {
+        id: detect
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {window.biri=JSON.parse(text).biri === true;} catch(e) {window.biri=false;}
+                if (!window.biri && window.section === 8) window.section=Nav.home;
+            }
+        }
+    }
+    IpcHandler {
+        target: "settings"
+        function open(): void {window.present();}
+        function close(): void {window.close()}
+        function current(): string {return window.visible && pageLoader.status === Loader.Ready ? window.pages[window.section][3] : ""}
+        function find(query: string): void {
+            window.present();
+            if (discard.visible) return;
+            window.lastTarget = "";
+            search.text = query;
+            window.selectResult(0);
+        }
+        function field(): string {return window.lastTarget;}
+        function page(index: int): void {window.present();window.openPage(index);}
+    }
+    Shortcut {sequence: "Ctrl+PgDown"; onActivated:window.movePage(1)}
+    Shortcut {sequence: "Ctrl+PgUp"; onActivated:window.movePage(-1)}
+    Shortcut {sequence: "Ctrl+F"; enabled: !discard.visible && !window.leaving; onActivated: {search.forceActiveFocus();search.selectAll();}}
+    Shortcut {sequence: "Ctrl+W"; onActivated: window.close()}
+    Shortcut {sequence: "Escape"; enabled: !discard.visible && search.text.length>0; onActivated: search.clear()}
+    onActiveFocusItemChanged: {
+        const field=activeFocusItem;
+        if (!field || !pageLoader.item) return;
+        let parent=field;
+        while (parent && parent!==pageLoader.item) parent=parent.parent;
+        if (parent) scroll.ensureVisible(field);
+    }
+    Rectangle {
+        id: side
+        parent: surface
+        anchors {top: parent.top; bottom: parent.bottom; left: parent.left}
+        width: window.width < 900 ? 214 : 240
+        color: Tokens.sidebar
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: window.compact ? 11 : 16
+            spacing: 5
+            RowLayout {
+                Layout.topMargin: window.compact ? 2 : 8
+                Layout.bottomMargin: window.compact ? 6 : 14
+                spacing: 10
+                Rectangle {
+                    implicitWidth: 32; implicitHeight: 32; radius: 11; color: Tokens.panelSelection
+                    PageText {anchors.centerIn: parent; text: "S"; color: Tokens.accent; heading: true; font.pixelSize: 21}
+                }
+                PageText {text: "Sorae"; heading: true; font.pixelSize: 23}
+            }
+            Field {
+                id: search
+                leftPadding: 36
+                Glyph { x: 10; anchors.verticalCenter:parent.verticalCenter; kind:"search"; ink:Tokens.muted; size:17 }
+                Layout.fillWidth: true
+                placeholderText: "Поиск    Ctrl+F"
+                Accessible.name: "Поиск настроек"
+                onTextChanged: {
+                    window.cursor=0;
+                    navScroll.contentY=0;
+                }
+                onAccepted: window.selectResult(window.cursor)
+                Keys.onDownPressed: window.cursor=Math.max(0, Math.min(window.results.length-1,window.cursor+1))
+                Keys.onUpPressed: window.cursor=Math.max(0,window.cursor-1)
+            }
+            Flickable {
+                id: navScroll
+                // Software rendering can paint scaled Shape paths outside the flickable clip.
+                layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
+                Layout.fillHeight: true
+                Layout.fillWidth: true
+                clip: true
+                contentHeight: navigation.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { width:5 }
+                ColumnLayout {
+                    id: navigation
+                    width: parent.width - 6
+                    spacing: 2
+                    Repeater {
+                        id: menu
+                        model: window.results
+                        ColumnLayout {
+                            id: group
+                            required property int index
+                            required property var modelData
+                            readonly property int pageId: modelData[0]
+                            readonly property var info: window.pages[pageId]
+                            Layout.fillWidth: true
+                            spacing: 2
+                            PageText {
+                                visible: !search.text && (group.pageId===0 || group.pageId===4)
+                                text: group.pageId === 0 ? "ОБОЛОЧКА" : "КОМПОЗИТОР"
+                                font.pixelSize: Tokens.small
+                                font.letterSpacing: 1.3
+                                color: Tokens.muted
+                                Layout.leftMargin: 11
+                                Layout.topMargin: 10
+                                Layout.bottomMargin: 4
+                            }
+                            NavItem {
+                                id: navLink
+                                implicitHeight: window.compact ? 34 : 38
+                                text: group.modelData[1] || group.info[0]
+                                selected: search.activeFocus && !!search.text ? group.index===window.cursor : window.section === group.pageId
+                                iconPath: group.info[2]
+                                Hint { showing: navLink.hovered && !!group.modelData[1]; text: group.info[0] + " · " + navLink.text }
+                                onClicked: window.selectResult(group.index)
+                                onActiveFocusChanged: if (activeFocus) navScroll.reveal(group)
+                            }
+                            PageText {
+                                visible: !!group.modelData[1]
+                                Layout.leftMargin: 45
+                                Layout.fillWidth: true
+                                text: group.info[0]
+                                font.pixelSize: Tokens.caption
+                            }
+                        }
+                    }
+                    PageText {visible: !window.results.length; text:"Ничего не найдено";Layout.topMargin:18}
+                }
+                function reveal(item: Item): void {
+                    if (!item) return;
+                    if (item.y < contentY) contentY=item.y;
+                    else if(item.y+item.height>contentY+height) contentY=item.y+item.height-height;
+                }
+                Connections {
+                    target:window
+                    function onCursorChanged() {navScroll.reveal(menu.itemAt(window.cursor));}
+                }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: statusLine.implicitHeight + 8
+                color: side.color
+                Row {
+                    id: statusLine
+                    anchors.left: parent.left
+                    anchors.leftMargin: 11
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    Rectangle {
+                        width: 7
+                        height: 7
+                        radius: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: window.link.ready ? Tokens.accent : Tokens.warning
+                    }
+                    PageText {
+                        text: window.link.ready ? (window.biri ? "Biri" : "Sorae Shell") : "Подключение…"
+                        color: window.link.ready ? Tokens.accent : Tokens.warning
+                    }
+                }
+            }
+        }
+    }
+    ColumnLayout {
+        parent: surface
+        anchors {left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom; margins: 26}
+        spacing: 10
+        RowLayout {
+            PageText {
+                text: window.pages[window.section][0]; heading:true; font.pixelSize: 27 + Tokens.delta; Layout.fillWidth:true
+                DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
+                TapHandler { onDoubleTapped: window.visibility === Window.Maximized ? window.showNormal() : window.showMaximized() }
+            }
+            ActionButton {
+                text:"Закрыть настройки"
+                implicitWidth:36
+                contentItem: Item {Glyph {anchors.centerIn:parent; kind:"close"}}
+                onClicked:window.close()
+            }
+        }
+        PageText {visible: !!text; text: window.pages[window.section][1]; Layout.fillWidth:true; wrapMode:Text.Wrap}
+        PageText {
+            visible: window.link.needsUpdate || !!window.link.errorMessage || !window.link.ready
+            Layout.fillWidth:true
+            color: Tokens.warning
+            text: window.link.needsUpdate ? "Обновите ядро Sorae командой sorae rebuild" : window.link.ready ? "Не удалось применить изменение. " + window.link.errorMessage : "Нет связи с ядром. Ожидаем подключения…"
+        }
+        Flickable {
+            id: scroll
+            function ensureVisible(control: Item): void {
+                const y=control.mapToItem(contentItem,0,0).y;
+                if (y<contentY+6) contentY=Math.max(0,y-10);
+                else if (y+control.height>contentY+height-6)
+                    contentY=Math.max(0,Math.min(contentHeight-height,y+control.height+10-height));
+            }
+            Layout.topMargin: 10
+            Layout.fillWidth:true
+            Layout.fillHeight:true
+            contentWidth: width
+            contentHeight: pageLoader.height
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            ScrollBar.vertical: ScrollBar {}
+            Loader {
+                id: pageLoader
+                readonly property var loadedPage: item
+                width: scroll.width - 12
+                enabled: window.link.ready
+                function load(): void {
+                    entryAnimation.stop();
+                    pulse.stop();
+                    locating.stop();
+                    focusMark.opacity = 0;
+                    opacity = 1;
+                    y = 0;
+                    source="";
+                    scroll.contentY=0;
+                    if (!window.visible || !window.link.executable) return;
+                    const idx=window.section;
+                    const props = idx === Nav.home ? {link: window.link, indicators: window.indicators}
+                        : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
+                        : idx<4 || idx===9 || idx===10 || idx===15 || idx===18 ? {link:window.link} : {executable:window.link.executable};
+                    if (idx===7 || idx===8) {props.fork=idx===8;props.link=window.link;}
+                    if (idx===4 || idx===5 || window.pages[idx][3] === "InputDevices") props.link=window.link;
+                    setSource(Qt.resolvedUrl(window.pages[idx][3]+".qml"),props);
+                }
+                onLoaded: {
+                    if (window.section === Nav.home) (item as Home).navigate.connect(window.openPage);
+                    if (!Tokens.reducedMotion && surface.opacity === 1) entryAnimation.restart();
+                    reveal();
+                }
+                function reveal(): void {
+                    if (window.targetTab>=0 && window.section===11 && loadedPage) loadedPage.tab=window.targetTab;
+                    window.lastTarget="";
+                    locating.attempts=0;
+                    if (window.targetLabel) locating.restart();
+                }
+                function locate(node: var, label: string): var {
+                    if (!node || !node.visible) return null;
+                    const candidate=node.title || node.text || node.field || "";
+                    if (candidate && Nav.normal(candidate).includes(Nav.normal(label))) return node;
+                    for(const child of node.children) {
+                        const found=locate(child,label);
+                        if(found) return found;
+                    }
+                    return null;
+                }
+                function firstField(node: var): var {
+                    if (!node.visible || !node.enabled || node.field) return null;
+                    if (node.activeFocusOnTab) return node;
+                    for (const child of node.children) {
+                        const field = firstField(child);
+                        if (field) return field;
+                    }
+                    return null;
+                }
+                Timer {
+                    id:locating
+                    property int attempts:0
+                    interval:65
+                    onTriggered: {
+                        if (!window.targetLabel || !window.visible) return;
+                        const control=pageLoader.locate(pageLoader.loadedPage,window.targetLabel);
+                        if(!control && attempts++<9){restart();return;}
+                        if(control) {
+                            // Do not steal focus if the user moved on while a page loaded.
+                            if (window.activeFocusItem === scroll)
+                                pageLoader.firstField(control)?.forceActiveFocus(Qt.TabFocusReason);
+                            scroll.ensureVisible(control);
+                            window.lastTarget=window.targetLabel;
+                            focusMark.y=control.mapToItem(pageLoader,0,0).y;
+                            focusMark.height=Math.max(26,control.height);
+                            pulse.restart();
+                        }
+                        window.targetLabel="";
+                    }
+                }
+                ParallelAnimation {
+                    id:entryAnimation
+                    NumberAnimation {target:pageLoader;property:"opacity";from:0;to:1;duration:Tokens.fade}
+                    NumberAnimation {target:pageLoader;property:"y";from:10;to:0;duration:Tokens.fade*1.5;easing.type:Easing.OutCubic}
+                }
+                Connections {
+                    target: window
+                    function onSectionChanged(){pageLoader.load();}
+                    function onVisibleChanged(){pageLoader.load();}
+                }
+                Connections {
+                    target: window.link
+                    function onExecutableChanged(){pageLoader.load();}
+                }
+            }
+            Rectangle {
+                id:focusMark
+                parent: pageLoader
+                width:pageLoader.width
+                color:Tokens.accent
+                opacity:0
+                radius:Tokens.radius
+                SequentialAnimation {
+                    id:pulse
+                    PropertyAction {target:focusMark;property:"opacity";value:0.16}
+                    PauseAnimation {duration:650}
+                    NumberAnimation {target:focusMark;property:"opacity";to:0;duration:Tokens.fade}
+                }
+            }
+            PageText {visible:pageLoader.status===Loader.Error; text:"Не удалось открыть раздел.";color:Tokens.warning}
+        }
+    }
+    Popup {
+        id: discard
+        anchors.centerIn: parent
+        modal: true
+        focus: true
+        enter: Transition {
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Tokens.fade; easing.type: Easing.OutCubic }
+        }
+        onOpened: stay.forceActiveFocus()
+        onClosed: {
+            if (window.pending >= 0) window.targetLabel = "";
+            window.pending = -1;
+        }
+        padding: 22
+        background: PopupSurface {}
+        Overlay.modal: Rectangle {color:Tokens.scrim}
+        contentItem: ColumnLayout {
+            spacing: 18
+            PageText {heading:true;text:"Отменить несохранённые изменения?"}
+            RowLayout {
+                ActionButton {id: stay; text:"Остаться";onClicked:discard.close()}
+                ActionButton {
+                    text:"Отменить изменения"
+                    onClicked:{
+                        const next = window.pending;
+                        window.pending = -1;
+                        discard.close();
+                        if (next < 0) window.animateWindow(true);
+                        else window.activatePage(next);
+                    }
+                }
+            }
+        }
+    }
+}

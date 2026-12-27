@@ -1,0 +1,376 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls as Controls
+import "../design"
+import "../services"
+
+Item {
+    id: panel
+    required property ClipboardService clipboard
+    property bool shown: false
+    property real sideSpace: 0
+    property bool previewLeft: false
+    signal dismiss
+    property int filter: 0
+    readonly property var categories: ["Все записи", "Закреплённые", "Текст", "Изображения", "Файлы"]
+    readonly property var matches: {
+        const query = search.text.trim().toLowerCase();
+        const filtered = clipboard.rows.filter(row => (filter === 0 || (filter === 1 && row.pinned) ||
+            (filter === 2 && row.mime.startsWith("text/plain")) || (filter === 3 && row.mime.startsWith("image/")) ||
+            (filter === 4 && row.mime === "text/uri-list")) && (row.preview + " " + row.mime).toLowerCase().includes(query));
+        return filtered.sort((a, b) => Number(b.pinned) - Number(a.pinned));
+    }
+    function choose(index: int): void {
+        const row = matches[index];
+        if (row && !actions.visible)
+            clipboard.send({op:"copy", id:row.id});
+    }
+    function showActions(): void {
+        if (actions.visible) actions.close();
+        else actions.present(null, 0);
+    }
+    function reset(): void {
+        actions.close();
+        search.clear();
+        filter = 0;
+        if (shown) Qt.callLater(() => {
+            if (shown) (clipboard.ready ? search : begin).forceActiveFocus();
+        });
+    }
+    onShownChanged: reset()
+    Component.onCompleted: reset()
+    onMatchesChanged: {
+        list.currentIndex = matches.length > 0 ? 0 : -1;
+        panel.enlarged = "";
+    }
+    Connections {
+        target: panel.clipboard
+        function onReadyChanged(): void { panel.reset(); }
+        function onCopied(): void { if (panel.shown) panel.dismiss(); }
+    }
+    component Label: Text {
+        font.family: Tokens.uiFont
+        font.pixelSize: Tokens.body
+        color: Tokens.text
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        Layout.fillWidth: true
+    }
+    ColumnLayout {
+        visible: !panel.clipboard.ready
+        anchors.centerIn: parent
+        width: Math.min(420, parent.width - 24)
+        spacing: 12
+        Glyph { Layout.alignment: Qt.AlignHCenter; kind: "clipboard"; size: 36; ink: Tokens.accent }
+        Label {
+            text: panel.clipboard.wanted ? "Подключение к буферу…" : "Sorae запомнит до 50 записей в памяти. После перезапуска запись возобновится с пустой историей."
+            horizontalAlignment: Text.AlignHCenter
+        }
+        Label {
+            visible: !panel.clipboard.wanted
+            text: "Перед копированием паролей и кодов поставьте запись на паузу."
+            color: Tokens.muted
+            horizontalAlignment: Text.AlignHCenter
+        }
+        Label {
+            visible: !!text
+            text: panel.clipboard.issue
+            color: Tokens.warning
+            horizontalAlignment: Text.AlignHCenter
+        }
+        ActionButton {
+            id: begin
+            text: panel.clipboard.wanted ? "Отключить" : "Включить историю"
+            selected: true
+            Layout.alignment: Qt.AlignHCenter
+            enabled: !!panel.clipboard.executable
+            onClicked: panel.clipboard.enableHistory(!panel.clipboard.wanted)
+        }
+    }
+    ColumnLayout {
+        visible: panel.clipboard.ready
+        anchors.fill: parent
+        spacing: 6
+        Field {
+            id: search
+            Layout.fillWidth: true
+            leftPadding: 36
+            placeholderText: panel.filter ? panel.categories[panel.filter] : "Поиск"
+            Accessible.name: placeholderText
+            maximumLength: 240
+            Glyph {
+                anchors { left: parent.left; leftMargin: 11; verticalCenter: parent.verticalCenter }
+                kind: "search"
+                size: 17
+                ink: Tokens.muted
+            }
+            onAccepted: panel.choose(list.currentIndex)
+            Keys.onDownPressed: list.incrementCurrentIndex()
+            Keys.onUpPressed: list.decrementCurrentIndex()
+            Keys.onEscapePressed: event => {
+                if (text) clear();
+                else if (panel.filter) panel.filter = 0;
+                else event.accepted = false;
+            }
+            Keys.onMenuPressed: if (list.currentIndex >= 0) actions.present(panel.matches[list.currentIndex], 44)
+        }
+        Label {
+            visible: !!text
+            color: Tokens.accent
+            font.pixelSize: Tokens.label
+            text: panel.clipboard.issue || (panel.clipboard.paused ? "История на паузе" : "")
+        }
+        ListView {
+            id: list
+            objectName: "historyList"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: panel.matches
+            cacheBuffer: 0
+            highlightMoveDuration: Tokens.fade
+            Controls.ScrollBar.vertical: Controls.ScrollBar {}
+            delegate: Column {
+                id: entry
+                required property var modelData
+                required property int index
+                readonly property bool image: modelData.mime.startsWith("image/")
+                readonly property bool pinned: modelData.pinned
+                readonly property bool active: ListView.isCurrentItem
+                property string picture: ""
+                width: list.width - 8
+                Component.onCompleted: if (image) panel.clipboard.send({op:"preview", id:modelData.id})
+                Connections {
+                    target: entry.image ? panel.clipboard : null
+                    function onPreview(entryId: int, source: string): void {
+                        if (entryId === entry.modelData.id) entry.picture = source;
+                    }
+                }
+                Label {
+                    visible: entry.index === 0 || entry.pinned !== panel.matches[entry.index - 1]?.pinned
+                    width: parent.width
+                    topPadding: 10
+                    bottomPadding: 5
+                    font.pixelSize: Tokens.label
+                    font.weight: Font.DemiBold
+                    color: Tokens.muted
+                    text: entry.pinned ? "Закреплено" : "Недавние"
+                }
+                Rectangle {
+                    id: row
+                    width: entry.width
+                    height: 42 + Tokens.delta
+                    color: over.hovered ? Tokens.hover : entry.active ? Qt.alpha(Tokens.accent, 0.1) : "transparent"
+                    radius: Tokens.radius
+                    Behavior on color { ColorAnimation { duration: Tokens.fade } }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Скопировать · " + caption.text
+                    Accessible.onPressAction: panel.choose(entry.index)
+                    HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: if (!more.hovered && !actions.visible) panel.choose(entry.index) }
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: actions.present(entry.modelData, row.mapToItem(panel, 0, row.height).y)
+                    }
+                    readonly property bool inspecting: entry.image && over.hovered && panel.shown &&
+                        !actions.visible && !list.moving && thumb.status === Image.Ready
+                    onInspectingChanged: {
+                        if (inspecting) hoverDelay.restart();
+                        else {
+                            hoverDelay.stop();
+                            if (panel.enlarged === entry.picture) panel.enlarged = "";
+                        }
+                    }
+                    Timer {
+                        id: hoverDelay
+                        interval: 1000
+                        onTriggered: if (row.inspecting) {
+                            panel.previewCenter = row.mapToItem(panel, 0, row.height / 2).y;
+                            panel.enlarged = entry.picture;
+                        }
+                    }
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: 9; rightMargin: 9 }
+                        spacing: 10
+                        Item {
+                            Layout.preferredWidth: 31
+                            Layout.preferredHeight: 30
+                            Glyph {
+                                anchors.centerIn: parent
+                                visible: thumb.status !== Image.Ready
+                                kind: entry.pinned ? "pin" : entry.image ? "wallpaper" : entry.modelData.mime === "text/uri-list" ? "folder" : "file"
+                                ink: Tokens.accent
+                                size: 19
+                            }
+                            Image {
+                                id: thumb
+                                anchors.fill: parent
+                                source: entry.picture
+                                sourceSize: Qt.size(76, 76)
+                                cache: false
+                                asynchronous: true
+                                fillMode: Image.PreserveAspectFit
+                            }
+                        }
+                        Label {
+                            id: caption
+                            text: entry.image ? entry.modelData.mime.slice(6).toUpperCase() + " · " + Math.ceil(entry.modelData.bytes / 1024) + " КиБ" : entry.modelData.preview.replace(/\s+/g," ").trim()
+                            maximumLineCount: 1
+                            wrapMode: Text.NoWrap
+                            elide: Text.ElideRight
+                            Layout.minimumWidth: 0
+                        }
+                        Label {
+                            Layout.fillWidth: false
+                            visible: !over.hovered
+                            text: Qt.formatDateTime(new Date(entry.modelData.time * 1000), "HH:mm")
+                            font.family: Tokens.numberFont
+                            font.pixelSize: Tokens.label
+                            color: Tokens.muted
+                        }
+                        ActionButton {
+                            id: more
+                            visible: over.hovered
+                            leadingGlyph: "more"
+                            Accessible.name: "Действия с записью"
+                            implicitHeight: 30
+                            onClicked: actions.present(entry.modelData, row.mapToItem(panel,0,row.height).y)
+                        }
+                    }
+                }
+            }
+            Label {
+                anchors.centerIn: parent
+                width: parent.width - 20
+                horizontalAlignment: Text.AlignHCenter
+                visible: list.count === 0
+                text: panel.clipboard.rows.length ? "Совпадений нет" : "Скопируйте текст, файл или изображение"
+                color: Tokens.muted
+            }
+        }
+    }
+    property string enlarged: ""
+    property real previewCenter: 0
+    PopupSurface {
+        id: preview
+        readonly property bool beside: panel.sideSpace >= 180
+        width: Math.min(480, beside ? panel.sideSpace : panel.width)
+        height: Math.max(50, Math.min(panel.height, large.paintedHeight + 20))
+        x: !beside ? 0 : panel.previewLeft ? -width - 32 : panel.width + 32
+        y: Math.min(panel.height-height, Math.max(0, panel.previewCenter-height/2))
+        visible: panel.shown && !!panel.enlarged && large.status === Image.Ready
+        onVisibleChanged: if (visible) reveal.restart()
+        NumberAnimation { id: reveal; target: preview; property: "opacity"; from: 0; to: 1; duration: Tokens.fade }
+        Image {
+            id: large
+            objectName: "clipboardImagePreview"
+            x: 10
+            width: parent.width - 20
+            height: Math.max(1,panel.height - 20)
+            anchors.verticalCenter: parent.verticalCenter
+            fillMode: Image.PreserveAspectFit
+            sourceSize: Qt.size(Math.max(1,width*2),height*2)
+            asynchronous: true
+            cache: false
+            source: panel.enlarged
+        }
+    }
+    Controls.Popup {
+        id: actions
+        objectName: "clipboardActions"
+        property var row: null
+        property string confirm: ""
+        function present(item: var, top: real): void {
+            row = item;
+            confirm = "";
+            x = panel.width - width;
+            y = Math.max(0, Math.min(top, panel.height - height));
+            open();
+        }
+        focus: true
+        width: Math.min(226, panel.width)
+        padding: 8
+        background: PopupSurface {}
+        onClosed: {
+            row = null;
+            if (panel.shown) search.forceActiveFocus();
+        }
+        contentItem: ColumnLayout {
+            spacing: 3
+            Repeater {
+                model: actions.row || actions.confirm ? [] : panel.categories
+                ActionButton {
+                    required property int index
+                    required property string modelData
+                    Layout.fillWidth: true
+                    text: modelData
+                    selected: panel.filter === index
+                    onClicked: { panel.filter = index; actions.close(); }
+                }
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                visible: !actions.row && !actions.confirm
+                leadingGlyph: panel.clipboard.paused ? "play" : "pause"
+                text: panel.clipboard.paused ? "Продолжить" : "Пауза"
+                onClicked: {
+                    panel.clipboard.send({op:"pause", value:!panel.clipboard.paused});
+                    actions.close();
+                }
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                visible: !!actions.row && !actions.confirm
+                text: actions.row?.pinned ? "Открепить" : "Закрепить"
+                leadingGlyph: "pin"
+                onClicked: {
+                    panel.clipboard.send({op:"pin", id:actions.row.id});
+                    actions.close();
+                }
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                visible: !actions.confirm
+                enabled: !!panel.clipboard.rows.length
+                text: actions.row ? "Удалить" : "Очистить историю"
+                leadingGlyph: "trash"
+                onClicked: {
+                    if (!actions.row) actions.confirm = "clear";
+                    else {
+                        panel.clipboard.send({op:"remove", id:actions.row.id});
+                        actions.close();
+                    }
+                }
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                visible: !actions.row && !actions.confirm
+                text: "Отключить историю"
+                onClicked: actions.confirm = "stop"
+            }
+            Label {
+                visible: !!actions.confirm
+                text: actions.confirm === "stop" ? "Отключить запись и удалить всю историю?" : "Удалить все записи, включая закреплённые?"
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                visible: !!actions.confirm
+                text: "Отмена"
+                onClicked: actions.close()
+            }
+            ActionButton {
+                Layout.fillWidth: true
+                visible: !!actions.confirm
+                selected: true
+                text: actions.confirm === "stop" ? "Отключить" : "Удалить всё"
+                onClicked: {
+                    if (actions.confirm === "stop") panel.clipboard.enableHistory(false);
+                    else panel.clipboard.send({op:"clear"});
+                    actions.close();
+                }
+            }
+        }
+    }
+}

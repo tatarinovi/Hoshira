@@ -1,0 +1,80 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "../design"
+import "../modules"
+import "../modules/desktop"
+import "../services"
+
+// Wayland supplies the concrete PanelWindow type.
+PanelWindow { // qmllint disable uncreatable-type
+    id: desktop
+    required property var display
+    required property string wallpaper
+    required property int blurRadius
+    required property bool primary
+    required property CoreLink link
+    required property DesktopTools tools
+    readonly property string outputName: display?.name ?? ""
+    property alias board: cards
+
+    screen: display
+    anchors {
+        left: true
+        right: true
+        top: true
+        bottom: true
+    }
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Background
+    WlrLayershell.namespace: "sorae-wallpaper"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    mask: Region {}
+    color: Tokens.panel
+
+    Wallpaper {
+        id: backdrop
+        anchors.fill: parent
+        path: desktop.wallpaper
+        radius: desktop.blurRadius
+    }
+    // Only the backdrop stays stationary during Niri workspace transitions.
+    // The transparent bottom surface routes input to these same items.
+    WidgetBoard {
+        id: cards
+        visible: !desktop.link.desktop?.overview && !(desktop.tools.editing && desktop.tools.output === desktop.outputName)
+        anchors.fill: parent
+        anchors.margins: 16
+        anchors.topMargin: 72
+        anchors.bottomMargin: 72
+        items: desktop.link.preferences.widgets?.[desktop.outputName] ?? []
+        weather: desktop.tools.weather
+        clock: desktop.tools.timeSource
+        media: desktop.tools.media
+    }
+    WallpaperPalette {
+        id: palette
+        source: desktop.primary && (Tokens.prefs.auto_accent || Tokens.prefs.auto_tint) ? (backdrop.failedSource === backdrop.requested ? backdrop.builtin : backdrop.requested) : ""
+    }
+    Binding {
+        target: Tokens
+        property: "wallpaperAccent"
+        when: desktop.primary && palette.colors.length > 0
+        value: palette.highlight
+        restoreMode: Binding.RestoreNone
+    }
+    Binding {
+        target: Tokens
+        property: "wallpaperSecondary"
+        when: desktop.primary && palette.colors.length > 0
+        value: palette.secondary
+        restoreMode: Binding.RestoreNone
+    }
+    Binding {
+        target: Tokens
+        property: "wallpaperTint"
+        when: desktop.primary && palette.colors.length > 0
+        value: palette.shade
+        restoreMode: Binding.RestoreNone
+    }
+}

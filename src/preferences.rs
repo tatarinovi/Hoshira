@@ -1,0 +1,461 @@
+use crate::config::{Error, Result};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct NoticeRule {
+    pub banner: bool,
+    pub sound: bool,
+    pub history: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Widget {
+    pub kind: String,
+    pub x: u16,
+    pub y: u16,
+    pub width: u16,
+    pub height: u16,
+    pub opacity: u8,
+    pub text: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub locked: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_date: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_weekday: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_seconds: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub visualizer_style: Option<VisualizerStyle>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub full_width: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gain: Option<u16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub smoothing: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub angle: Option<i16>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gradient: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub idle_wave: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum VisualizerStyle {
+    Wave,
+    Bars,
+    Split,
+    Dots,
+    Segments,
+    Ribbon,
+    Curtain,
+    Line,
+    Frame,
+    Radial,
+    Orb,
+    Spiral,
+    Aura,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CalendarAccount {
+    url: String,
+    user: String,
+}
+
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    Dark,
+    Light,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Preferences {
+    #[serde(default)]
+    pub integrations: crate::integrations::Options,
+    #[serde(default)]
+    pub auto_width: bool,
+    #[serde(default)]
+    pub pinned_sessions: Vec<String>,
+    #[serde(default)]
+    pub pinned_models: Vec<String>,
+    #[serde(default)]
+    pub recent_models: Vec<String>,
+    #[serde(default)]
+    pub hidden_indicators: Vec<Indicator>,
+    #[serde(default)]
+    pub indicator_order: Vec<Indicator>,
+    pub widgets: std::collections::BTreeMap<String, Vec<Widget>>,
+    #[serde(default)]
+    pub calendar: Option<CalendarAccount>,
+    #[serde(default)]
+    pub clipboard_history: bool,
+    #[serde(default)]
+    pub lyrics_lrclib: bool,
+    pub weather_city: String,
+    pub primary_output: String,
+    #[serde(default)]
+    pub wireguard_uuid: String,
+    #[serde(default = "default_cursor_motion_blur")]
+    pub cursor_motion_blur: bool,
+    pub clock_12h: bool,
+    pub date_format: String,
+    pub current_workspace_only: bool,
+    pub record_launches: bool,
+    pub hidden_tray: Vec<String>,
+    pub notice_rules: std::collections::BTreeMap<String, NoticeRule>,
+    pub notice_sound: bool,
+    pub retention_minutes: u16,
+    pub quiet_schedule: bool,
+    pub quiet_start: u16,
+    pub quiet_end: u16,
+    #[serde(default)]
+    pub theme: Theme,
+    pub accent: String,
+    pub tint: String,
+    pub auto_accent: bool,
+    pub auto_tint: bool,
+    pub text_size: u8,
+    pub radius: u8,
+    pub spacing: u8,
+    pub motion: u16,
+    pub hover_ms: u16,
+    pub fox_tracking: bool,
+    pub recent_first: bool,
+    pub tray_all: bool,
+    pub task_width: u16,
+    pub banner_seconds: u8,
+    #[serde(default)]
+    pub gallery_folder: String,
+    pub rotation_folder: String,
+    pub rotation_minutes: u16,
+}
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Ord, PartialOrd)]
+#[serde(rename_all = "snake_case")]
+pub enum Indicator {
+    Keyboard,
+    Network,
+    Monitor,
+    // Accepted for compatibility with saved hidden_indicators only.
+    Hex,
+    Wifi,
+    Wired,
+    Offline,
+    Bluetooth,
+    Mic,
+    Sound,
+    Battery,
+    Bell,
+}
+
+fn default_cursor_motion_blur() -> bool {
+    true
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            integrations: Default::default(),
+            auto_width: false,
+            pinned_sessions: Vec::new(),
+            pinned_models: Vec::new(),
+            recent_models: Vec::new(),
+            widgets: Default::default(),
+            calendar: None,
+            clipboard_history: false,
+            lyrics_lrclib: false,
+            weather_city: String::new(),
+            primary_output: String::new(),
+            wireguard_uuid: String::new(),
+            cursor_motion_blur: default_cursor_motion_blur(),
+            clock_12h: false,
+            date_format: "short".into(),
+            current_workspace_only: false,
+            record_launches: true,
+            hidden_indicators: Vec::new(),
+            indicator_order: Vec::new(),
+            hidden_tray: Vec::new(),
+            notice_rules: Default::default(),
+            notice_sound: false,
+            retention_minutes: 0,
+            quiet_schedule: false,
+            quiet_start: 1320,
+            quiet_end: 480,
+            theme: Theme::default(),
+            accent: "#a8e6d2".into(),
+            tint: "#242d3b".into(),
+            auto_accent: false,
+            auto_tint: false,
+            text_size: 14,
+            radius: 12,
+            spacing: 8,
+            motion: 100,
+            hover_ms: 400,
+            fox_tracking: true,
+            recent_first: false,
+            tray_all: false,
+            task_width: 174,
+            banner_seconds: 5,
+            gallery_folder: String::new(),
+            rotation_folder: String::new(),
+            rotation_minutes: 0,
+        }
+    }
+}
+impl Preferences {
+    pub fn validate(&self) -> Result<()> {
+        self.integrations.validate()?;
+        if self
+            .hidden_indicators
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != self.hidden_indicators.len()
+        {
+            return Err(Error::new("invalid_value", "Повтор индикатора"));
+        }
+        let ordered = self
+            .indicator_order
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>();
+        if ordered.len() != self.indicator_order.len()
+            || self
+                .indicator_order
+                .iter()
+                .any(|i| matches!(i, Indicator::Keyboard | Indicator::Hex | Indicator::Network))
+        {
+            return Err(Error::new("invalid_value", "Некорректный порядок значков"));
+        }
+        let color = |s: &str| {
+            s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|c| c.is_ascii_hexdigit())
+        };
+        let valid_name =
+            |s: &str| !s.trim().is_empty() && s.len() <= 320 && !s.chars().any(char::is_control);
+        for (ids, limit) in [
+            (&self.pinned_models, 64),
+            (&self.recent_models, 8),
+            (&self.pinned_sessions, 64),
+        ] {
+            if ids.len() > limit
+                || ids.iter().any(|id| !valid_name(id))
+                || ids.iter().collect::<std::collections::BTreeSet<_>>().len() != ids.len()
+            {
+                return Err(Error::new(
+                    "invalid_value",
+                    "Проверьте список моделей или диалогов OpenCode",
+                ));
+            }
+        }
+        if let Some(account) = &self.calendar {
+            let url = &account.url;
+            let host = url
+                .strip_prefix("https://")
+                .unwrap_or("")
+                .split('/')
+                .next()
+                .unwrap_or("");
+            if host.is_empty()
+                || host.contains('@')
+                || url.len() > 2048
+                || url.contains(['?', '#', '\\'])
+                || url.chars().any(|c| c.is_control() || c.is_whitespace())
+                || !valid_name(&account.user)
+                || account.user.trim() != account.user
+                || account.user.contains(':')
+            {
+                return Err(Error::new(
+                    "invalid_value",
+                    "Проверьте HTTPS-адрес CalDAV и логин",
+                ));
+            }
+        }
+        let uuid = &self.wireguard_uuid;
+        if !uuid.is_empty()
+            && (uuid.len() != 36
+                || !uuid.bytes().enumerate().all(|(i, b)| match i {
+                    8 | 13 | 18 | 23 => b == b'-',
+                    _ => b.is_ascii_hexdigit(),
+                }))
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверьте UUID профиля WireGuard",
+            ));
+        }
+        if self.weather_city.len() > 160
+            || self.weather_city.trim() != self.weather_city
+            || self.weather_city.chars().any(char::is_control)
+        {
+            return Err(Error::new("invalid_value", "Проверьте название города"));
+        }
+        if self.widgets.len() > 16
+            || self.widgets.iter().any(|(output, items)| {
+                !valid_name(output)
+                    || items.len() > 16
+                    || items.iter().any(|w| {
+                        !matches!(
+                            w.kind.as_str(),
+                            "clock" | "calendar" | "note" | "weather" | "music" | "visualizer"
+                        ) || (w.kind != "clock"
+                            && (w.show_date.is_some()
+                                || w.show_weekday.is_some()
+                                || w.show_seconds.is_some()))
+                            || !w.valid_geometry()
+                            || w.x > 1000
+                            || w.y > 1000
+                            || w.opacity > 100
+                            || w.text.len() > 2048
+                            || (w.kind != "note" && !w.text.is_empty())
+                    })
+            })
+            || serde_json::to_vec(&self.widgets).map_or(true, |v| v.len() > 32768)
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверьте размеры виджетов и длину заметок (до 32 КиБ на раскладку)",
+            ));
+        }
+        if (!self.primary_output.is_empty() && !valid_name(&self.primary_output))
+            || !matches!(
+                self.date_format.as_str(),
+                "short" | "numeric" | "weekday" | "iso"
+            )
+            || self.quiet_start >= 1440
+            || self.quiet_end >= 1440
+            || self.quiet_start == self.quiet_end
+            || self.retention_minutes > 10080
+            || self.hidden_tray.len() > 64
+            || self.notice_rules.len() > 64
+            || self.hidden_tray.iter().any(|name| !valid_name(name))
+            || self.notice_rules.keys().any(|app| !valid_name(app))
+            || self
+                .hidden_tray
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len()
+                != self.hidden_tray.len()
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверьте время, формат даты и список приложений",
+            ));
+        }
+        if !color(&self.accent)
+            || !color(&self.tint)
+            || !(12..=17).contains(&self.text_size)
+            || self.radius > 20
+            || !(6..=12).contains(&self.spacing)
+            || self.motion > 200
+            || !(100..=1500).contains(&self.hover_ms)
+            || !(90..=260).contains(&self.task_width)
+            || !(2..=20).contains(&self.banner_seconds)
+            || !matches!(self.rotation_minutes, 0 | 5..=1440)
+            || self.rotation_minutes != 0 && self.rotation_folder.is_empty()
+            || [&self.gallery_folder, &self.rotation_folder]
+                .iter()
+                .any(|folder| {
+                    folder.len() > 4096
+                        || folder.chars().any(char::is_control)
+                        || !folder.is_empty() && !std::path::Path::new(folder).is_absolute()
+                })
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверьте диапазон значений, цвет и путь к папке обоев",
+            ));
+        }
+        Ok(())
+    }
+    pub fn patch(&self, patch: Value) -> Result<Self> {
+        let invalid = |e| Error::new("invalid_value", e);
+        let mut current = serde_json::to_value(self).map_err(invalid)?;
+        let entries = patch
+            .as_object()
+            .ok_or_else(|| Error::new("invalid_value", "Expected preferences object"))?;
+        for (k, v) in entries {
+            if k == "integrations"
+                && let Some(options) = v.as_object()
+            {
+                for (key, value) in options {
+                    current[k][key] = value.clone();
+                }
+            } else {
+                current[k] = v.clone();
+            }
+        }
+        // A manual colour selection takes effect in the same transaction.
+        for (color, mode) in [("accent", "auto_accent"), ("tint", "auto_tint")] {
+            if entries.contains_key(color) && !entries.contains_key(mode) {
+                current[mode] = Value::Bool(false);
+            }
+        }
+        let next: Self = serde_json::from_value(current).map_err(invalid)?;
+        next.validate()?;
+        if next.gallery_folder != self.gallery_folder
+            && !next.gallery_folder.is_empty()
+            && !std::path::Path::new(&next.gallery_folder).is_dir()
+        {
+            return Err(Error::new("invalid_value", "Нет доступа к папке галереи"));
+        }
+        if (next.rotation_minutes != self.rotation_minutes
+            || next.rotation_folder != self.rotation_folder)
+            && !next.rotation_folder.is_empty()
+            && !std::path::Path::new(&next.rotation_folder).is_dir()
+        {
+            return Err(Error::new("invalid_value", "Нет доступа к папке обоев"));
+        }
+        Ok(next)
+    }
+}
+
+impl Widget {
+    fn valid_geometry(&self) -> bool {
+        if self.kind == "visualizer" {
+            return (180..=16384).contains(&self.width)
+                && (112..=16384).contains(&self.height)
+                && self.gain.unwrap_or(100) <= 300
+                && self.smoothing.unwrap_or(50) <= 100
+                && (-180..=180).contains(&self.angle.unwrap_or_default());
+        }
+        (180..=720).contains(&self.width)
+            && (112..=600).contains(&self.height)
+            && self.visualizer_style.is_none()
+            && self.full_width.is_none()
+            && self.gain.is_none()
+            && self.smoothing.is_none()
+            && self.angle.is_none()
+            && self.gradient.is_none()
+            && self.idle_wave.is_none()
+    }
+}
+
+#[test]
+fn calendar_account() {
+    let prefs = Preferences::default();
+    let patch = |url: &str| serde_json::json!({"calendar":{"url":url,"user":"me"}});
+    for url in [
+        "http://host",
+        "https://u:p@host/",
+        "https:///home",
+        "https://host/?token=x",
+    ] {
+        assert!(prefs.patch(patch(url)).is_err());
+    }
+    let mut credentials = patch("https://host/");
+    credentials["calendar"]["password"] = serde_json::json!("reject");
+    assert!(prefs.patch(credentials).is_err());
+    let saved = prefs.patch(patch("https://host/home/")).unwrap();
+    assert_eq!(
+        saved.patch(serde_json::json!({"calendar":null})).unwrap(),
+        prefs
+    );
+}

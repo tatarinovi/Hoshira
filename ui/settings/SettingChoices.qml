@@ -1,0 +1,37 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import "../design"
+
+ColumnLayout {
+    id: row
+    required property string title
+    required property var options
+    required property var current
+    property var initial: options[0][0]
+    signal chosen(var value)
+    Layout.fillWidth: true
+    spacing: 6
+    RowLayout {
+        PageText { Layout.fillWidth: true; color: Tokens.text; font.pixelSize: Tokens.body; text: row.title }
+        ResetButton {
+            field: row.title
+            enabled: row.current !== row.initial
+            hint: row.options.find(o => o[0] === row.initial)?.[1] ?? "По умолчанию"
+            onClicked: row.chosen(row.initial)
+        }
+    }
+    Flow {
+        Layout.fillWidth: true
+        spacing: 6
+        Repeater {
+            model: row.options
+            ActionButton {
+                required property var modelData
+                text: modelData[1]
+                selected: row.current === modelData[0]
+                onClicked: row.chosen(modelData[0])
+            }
+        }
+    }
+}

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Install only the audited service, never the Omarchy shell plugin or its bootstrap.
+set -euo pipefail
+umask 077
+cd -- "$(dirname "$0")/.."
+project=$PWD
+assets=$project/integrations/yandex
+prefix="$HOME/.local/share/sorae/yandex-music"
+units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+unit=yandex-music.service
+if [[ -e "$units/$unit" || -e "$prefix" || -L "$units/$unit" || -L "$prefix" ]]; then
+    echo "Установка уже существует. Проверьте $units/$unit и $prefix." >&2
+    exit 1
+fi
+command -v mpv >/dev/null
+source_dir="${1:-}"
+temp=$(mktemp -d)
+trap 'rm -rf -- "$temp"' EXIT
+if [[ -z "$source_dir" ]]; then
+    source_dir=$temp/src
+    while read -r hash path; do
+        mkdir -p "$source_dir/$(dirname "$path")"
+        curl -q --proto '=https' -fsS "https://raw.githubusercontent.com/vornashev/omarchy-yandex-music/957acd0488f52af24b92d8dab02b12b89a1b6c38/$path" -o "$source_dir/$path"
+    done < "$assets/SHA256SUMS"
+fi
+cd "$source_dir"
+sha256sum --strict -c "$assets/SHA256SUMS"
+python3 -I "$assets/patch.py" . "$temp"
+python3 -I -m venv "$temp/venv"
+opts=()
+if [[ -n ${2:-} ]]; then opts=(--no-index --find-links "$2"); fi
+"$temp/venv/bin/python" -I -m pip --isolated download --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: "${opts[@]}" -r "$temp/requirements.txt" -d "$temp/wheels"
+mkdir -p "$units" "$HOME/.local/share/sorae" "$HOME/.config/sorae/yandex-music" "$HOME/.cache/sorae/yandex-music"
+mkdir "$prefix"
+install -m600 -t "$prefix" "$temp"/{backend.py,features.py,audio_cache.py,LICENSE,requirements.txt}
+python3 -I -m venv "$prefix/venv"
+"$prefix/venv/bin/python" -I -m pip --isolated install --disable-pip-version-check --no-cache-dir --no-index --find-links "$temp/wheels" --require-hashes --only-binary=:all: -r "$temp/requirements.txt"
+"$prefix/venv/bin/python" -I -m pip check
+systemd-analyze --user verify "$assets/$unit"
+install -m600 "$assets/$unit" "$units/$unit"
+systemctl --user daemon-reload
+systemctl --user start "$unit"
+systemctl --user is-active "$unit"

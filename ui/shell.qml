@@ -1,0 +1,155 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import "layout"
+import "settings"
+import "design"
+import "services"
+import "services/audio"
+import "services/island"
+
+ShellRoot {
+    id: shell
+    Binding { target: AudioHistory; property: "executable"; value: core.executable }
+    DesktopTools {id: deskTools; link:core;activeOutput:shell.activeOutput;timeSource:clock;weather:weatherService;media:sharedMedia}
+    WeatherService { id: weatherService; city: core.preferences.weather_city ?? "" }
+    FileShelf { id: fileShelf }
+    readonly property string activeOutput: core.desktop?.workspaces?.find(w => w.focused)?.output ?? Quickshell.screens[0]?.name ?? ""
+    readonly property string primaryOutput: Quickshell.screens.find(s => s.name === core.preferences.primary_output)?.name ?? activeOutput
+    DevReload {}
+    SessionLock { id: sessionLock; link: core }
+    PolkitService { id: polkit; displayName: shell.activeOutput; locked: sessionLock.locking }
+    CursorMotion {
+        id: cursorMotion
+        enabled: core.ready && (core.preferences.cursor_motion_blur ?? true)
+            && !sessionLock.locking && !polkit.pending && !Tokens.reducedMotion
+    }
+    Variants {
+        model: Quickshell.screens
+        CursorTrail { motion: cursorMotion }
+    }
+    LoginSync { link: core; output: shell.primaryOutput }
+    SettingsWindow { link: core; indicators: statusService }
+    Binding { target: Tokens; property: "prefs"; value: core.preferences }
+    Binding {
+        target: Tokens
+        property: "fonts"
+        value: core.fonts
+    }
+    Binding {
+        target: Tokens
+        property: "surfaceOpacity"
+        value: core.surfaceOpacity
+    }
+    CoreLink {
+        id: core
+    }
+    ClockSource {
+        id: clock
+        showSeconds: core.showSeconds
+        widgetSeconds: deskTools.previewSeconds || Quickshell.screens.some(s =>
+            (core.preferences.widgets?.[s.name] ?? []).some(w => w.kind==="clock" && w.show_seconds))
+        twelveHour: !!core.preferences.clock_12h
+    }
+    Notices {
+        id: inbox
+        link: core
+    }
+    StatusService {
+        id: statusService
+        notices: inbox
+        media: sharedMedia
+        keyboard: core.desktop?.keyboard ?? ""
+    }
+    NotificationOverlay {
+        notices: inbox
+        activeOutput: shell.activeOutput
+        primaryOutput: shell.primaryOutput
+    }
+    KeyboardOverlay {
+        displayName: shell.activeOutput
+        service: statusService
+    }
+    TrayService {
+        id: systemTray
+        hidden: core.preferences.hidden_tray ?? []
+    }
+    LauncherService {
+        id: appLauncher
+        link: core
+        layouts: core.layouts
+    }
+    AssistantService {
+        id: assistantService
+        launcher: appLauncher
+        executable: core.executable
+    }
+    IslandMedia {
+        coreLink: core
+        id: sharedMedia
+        active: Quickshell.screens.some(s => Object.values(core.layouts[s.name] ?? core.layouts["*"] ?? {top_center: ["island"]}).some(items => items.includes("island")))
+    }
+    Variants {
+        model: Quickshell.screens
+        Scope {
+            id: output
+            required property var modelData
+            readonly property string displayName: modelData?.name ?? ""
+            readonly property var layout: core.layouts[displayName] ?? core.layouts["*"] ?? ({
+                    top_center: ["island"]
+                })
+            readonly property var spaces: (core.desktop?.workspaces ?? []).filter(w => w.output === displayName).sort((a, b) => a.index - b.index)
+            readonly property var tasks: (core.desktop?.windows ?? []).filter(w => spaces.some(s => s.id === w.workspace && (!core.preferences.current_workspace_only || s.active)))
+            DesktopWindow {
+                id: backdrop
+                link: core
+                tools: deskTools
+                primary: output.displayName === shell.primaryOutput
+                display: output.modelData
+                wallpaper: core.wallpapers[output.displayName] ?? core.wallpapers["*"] ?? ""
+                blurRadius: core.desktop?.overview ? core.overviewBlur : 0
+            }
+            WidgetWindow {
+                display: output.modelData
+                board: backdrop.board
+                tools: deskTools
+            }
+            EdgePanel {
+                top: true
+                display: output.modelData
+                layout: output.layout
+                spaces: output.spaces
+                tasks: output.tasks
+                link: core
+                recorder: deskTools.captureService
+                timeText: clock.formatted
+                now: clock.date
+                islandMedia: sharedMedia
+                weather: weatherService
+                shelf: fileShelf
+                launcher: appLauncher
+                assistant: assistantService
+                tray: systemTray
+                indicators: statusService
+            }
+            EdgePanel {
+                top: false
+                display: output.modelData
+                layout: output.layout
+                spaces: output.spaces
+                tasks: output.tasks
+                link: core
+                recorder: deskTools.captureService
+                timeText: clock.formatted
+                now: clock.date
+                islandMedia: sharedMedia
+                weather: weatherService
+                shelf: fileShelf
+                launcher: appLauncher
+                assistant: assistantService
+                tray: systemTray
+                indicators: statusService
+            }
+        }
+    }
+}

@@ -1,0 +1,195 @@
+//! Local CLI only. Never accept service operations through the core socket.
+use crate::{
+    config::{Error, Result, absolute},
+    ipc,
+};
+use serde_json::{Value, json};
+use std::process::Command;
+
+fn run(program: &str, args: &[&str]) -> Result<String> {
+    let output = Command::new(program)
+        .args(args)
+        .output()
+        .map_err(|e| Error::new("session", format!("{program}: {e}")))?;
+    if !output.status.success() {
+        return Err(Error::new(
+            "session",
+            format!(
+                "{program} ({}): {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr).trim()
+            ),
+        ));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+}
+
+fn qt_version(line: &str) -> Option<Value> {
+    let (runtime, built) = line
+        .strip_prefix("Qt: ")?
+        .trim_end_matches(')')
+        .split_once(" (built against ")?;
+    Some(json!({"runtime":runtime,"built":built,"compatible":runtime==built}))
+}
+
+fn version(binary: &str) -> Value {
+    let Ok(data) = run(binary, &["-Vv"]) else {
+        return Value::Null;
+    };
+    json!({"binary":binary,"version":data.lines().find_map(|s|s.strip_prefix("Quickshell: ")).and_then(|v|v.split_whitespace().next()),"qt":data.lines().find_map(qt_version)})
+}
+
+pub fn doctor() -> Value {
+    let mut reply = ipc::call(json!({"v":1,"op":"doctor"})).unwrap_or_else(ipc::failure);
+    let managed = absolute("HOME")
+        .map(|p| p.join(".local/lib/sorae/quickshell"))
+        .filter(|p| p.is_file());
+    let mut tools = json!({});
+    for tool in [
+        "niri",
+        "quickshell",
+        "wpctl",
+        "pw-record",
+        "opencode",
+        "nmcli",
+        "bluetoothctl",
+        "ddcutil",
+        "powerprofilesctl",
+        "busctl",
+        "systemctl",
+        "journalctl",
+    ] {
+        tools[tool] = json!(std::env::var_os("PATH").is_some_and(|paths| {
+            std::env::split_paths(&paths).any(|p| p.join(tool).is_file())
+        }));
+    }
+    let mut services = json!({});
+    for (bus, name) in [
+        ("--system", "org.bluez"),
+        ("--system", "org.freedesktop.NetworkManager"),
+        ("--system", "org.freedesktop.UPower"),
+        ("--user", "org.freedesktop.Notifications"),
+    ] {
+        services[name] = json!(
+            run(
+                "busctl",
+                &[
+                    bus,
+                    "--timeout=1s",
+                    "call",
+                    "org.freedesktop.DBus",
+                    "/org/freedesktop/DBus",
+                    "org.freedesktop.DBus",
+                    "NameHasOwner",
+                    "s",
+                    name
+                ]
+            )
+            .ok()
+            .map(|s| s == "b true")
+        );
+    }
+    if reply["ok"] == true {
+        let api = reply["core"]["ui_api"].as_u64().unwrap_or_default();
+        reply["compatibility"] = json!({"cli_api":ipc::UI_API,"core_api":api,
+            "matched":api==u64::from(ipc::UI_API)});
+    }
+    reply["environment"] = json!({"wayland":std::env::var("WAYLAND_DISPLAY").ok(),"tools":tools,"services":services,
+       "quickshell":version("quickshell"),"managed_quickshell":managed.as_ref().and_then(|p|p.to_str()).map(version)});
+    reply
+}
+
+pub fn manage(action: &str, target: Option<&str>) -> Result<Value> {
+    let units: &[&str] = match (action, target) {
+        ("reload", None | Some("ui")) => &["sorae-ui.service"],
+        ("reload", _) => return Err(Error::new("usage", "Only the UI supports reload")),
+        (_, None) => &["sorae-core.service", "sorae-ui.service"],
+        (_, Some("core")) => &["sorae-core.service"],
+        (_, Some("ui")) => &["sorae-ui.service"],
+        _ => return Err(Error::new("usage", "Expected core or ui")),
+    };
+    let mut reply = json!({"ok":true,"v":1,"action":action,"units":units});
+    match action {
+        "logs" => {
+            let mut args = vec!["--user", "--no-pager", "-n", "50", "-o", "short-iso"];
+            for unit in units {
+                args.extend(["-u", unit]);
+            }
+            reply["lines"] = json!(run("journalctl", &args)?.lines().collect::<Vec<_>>());
+        }
+        "status" => {
+            let mut states = json!({});
+            for unit in units {
+                let data = run(
+                    "systemctl",
+                    &[
+                        "--user",
+                        "show",
+                        "-p",
+                        "LoadState,ActiveState,SubState,MainPID,Result",
+                        unit,
+                    ],
+                )?;
+                let mut state = json!({});
+                for line in data.lines() {
+                    if let Some((key, value)) = line.split_once('=') {
+                        state[key] = json!(value);
+                    }
+                }
+                states[unit] = state;
+            }
+            reply["services"] = states;
+            reply["connected"] =
+                json!(ipc::call(json!({"v":1,"op":"doctor"})).is_ok_and(|v| v["ok"] == true));
+        }
+        "start" | "stop" | "restart" | "reload" => {
+            let mut args = vec!["--user", action];
+            args.extend_from_slice(units);
+            let transfer = if action == "restart" && target != Some("ui") {
+                ipc::Transfer::prepare()?
+            } else {
+                None
+            };
+            run("systemctl", &args)?;
+            if let Some(transfer) = transfer {
+                reply["transferred"] = json!(transfer.deliver()?);
+            }
+        }
+        _ => return Err(Error::new("usage", "Unknown service operation")),
+    }
+    Ok(reply)
+}
+
+pub fn open_ui(target: &str, method: &str) -> Result<Value> {
+    let dir = absolute("HOME")
+        .ok_or_else(|| Error::new("environment", "Missing HOME"))?
+        .join(".local/lib/sorae");
+    let program = dir.join("quickshell");
+    let ui = dir.join("ui").canonicalize()?;
+    let utf8 = |p: &std::path::Path| {
+        p.to_str()
+            .map(String::from)
+            .ok_or_else(|| Error::new("environment", "Expected UTF-8 session path"))
+    };
+    run(
+        &utf8(&program)?,
+        &["ipc", "-p", &utf8(&ui)?, "call", target, method],
+    )?;
+    Ok(json!({"ok":true,"v":1}))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn compatibility() {
+        assert_eq!(
+            qt_version("Qt: 6.12.1 (built against 6.12.0)").unwrap()["compatible"],
+            false
+        );
+        assert_eq!(
+            qt_version("Qt: 6.12.1 (built against 6.12.1)").unwrap()["compatible"],
+            true
+        );
+        assert!(qt_version("unknown").is_none());
+    }
+}

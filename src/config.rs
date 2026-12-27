@@ -1,0 +1,380 @@
+use crate::layout::{self, Layouts};
+use crate::wallpaper::{self, Wallpapers};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::{
+    env,
+    fs::{self, File, OpenOptions},
+    io::{self, Write},
+    os::unix::fs::OpenOptionsExt,
+    path::{Path, PathBuf},
+};
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum PanelStyle {
+    #[default]
+    Capsules,
+    Solid,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Fonts {
+    pub ui: String,
+    #[serde(default)]
+    pub heading: Option<String>,
+    #[serde(default)]
+    pub numbers: Option<String>,
+    #[serde(default)]
+    pub mono: Option<String>,
+}
+impl Default for Fonts {
+    fn default() -> Self {
+        Self {
+            ui: "Onest".into(),
+            heading: None,
+            numbers: Some("Inter".into()),
+            mono: None,
+        }
+    }
+}
+impl Fonts {
+    fn validate(&self) -> Result<()> {
+        for name in [
+            Some(&self.ui),
+            self.heading.as_ref(),
+            self.numbers.as_ref(),
+            self.mono.as_ref(),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if name.trim() != name
+                || name.is_empty()
+                || name.len() > 128
+                || name.chars().any(char::is_control)
+            {
+                return Err(Error::new(
+                    "invalid_value",
+                    "Expected a font family of 1..128 bytes without surrounding whitespace",
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    pub fonts: Fonts,
+    pub preferences: crate::preferences::Preferences,
+    pub version: u32,
+    pub show_seconds: bool,
+    pub do_not_disturb: bool,
+    #[serde(default)]
+    pub panel_style: PanelStyle,
+    pub surface_opacity: u8,
+    pub layouts: Layouts,
+    pub wallpapers: Wallpapers,
+    pub overview_blur: u8,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            version: 12,
+            preferences: Default::default(),
+            fonts: Fonts::default(),
+            surface_opacity: 62,
+            do_not_disturb: false,
+            panel_style: PanelStyle::Capsules,
+            wallpapers: Wallpapers::new(),
+            overview_blur: 40,
+            layouts: layout::defaults(),
+            show_seconds: false,
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct Error {
+    pub code: &'static str,
+    pub message: String,
+}
+
+impl Error {
+    pub fn new(code: &'static str, reason: impl ToString) -> Self {
+        Self {
+            code,
+            message: reason.to_string(),
+        }
+    }
+}
+
+impl From<io::Error> for Error {
+    fn from(e: io::Error) -> Self {
+        Self::new("io", e)
+    }
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+pub fn absolute(name: &str) -> Option<PathBuf> {
+    env::var_os(name)
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+}
+
+pub fn config_path() -> Result<PathBuf> {
+    let dir = absolute("XDG_CONFIG_HOME")
+        .or_else(|| absolute("HOME").map(|p| p.join(".config")))
+        .ok_or_else(|| Error::new("environment", "Missing absolute XDG_CONFIG_HOME or HOME"))?;
+    Ok(dir.join("sorae/config.json"))
+}
+
+impl Config {
+    pub fn changed(&self, key: &str, value: Value) -> Result<Self> {
+        let mut next = self.clone();
+        match key {
+            "preferences" => next.preferences = self.preferences.patch(value)?,
+            "reset_appearance" if value == true => {
+                let defaults = Self::default();
+                next.fonts = defaults.fonts;
+                next.surface_opacity = defaults.surface_opacity;
+                let prefs = defaults.preferences;
+                next.preferences = crate::preferences::Preferences {
+                    theme: prefs.theme,
+                    accent: prefs.accent,
+                    tint: prefs.tint,
+                    auto_accent: false,
+                    auto_tint: false,
+                    spacing: prefs.spacing,
+                    radius: prefs.radius,
+                    text_size: prefs.text_size,
+                    motion: prefs.motion,
+                    ..self.preferences.clone()
+                };
+            }
+            "wallpapers" => {
+                next.wallpapers =
+                    serde_json::from_value(value).map_err(|e| Error::new("invalid_value", e))?;
+                wallpaper::validate(&next.wallpapers, true)?;
+            }
+            "overview_blur" => {
+                next.overview_blur =
+                    serde_json::from_value(value).map_err(|e| Error::new("invalid_value", e))?;
+                wallpaper::validate_blur(next.overview_blur)?;
+            }
+            "layouts" => {
+                let mut value = value;
+                layout::upgrade(&mut value);
+                next.layouts =
+                    serde_json::from_value(value).map_err(|e| Error::new("invalid_value", e))?;
+                layout::validate(&next.layouts)?;
+            }
+            "fonts" => {
+                next.fonts =
+                    serde_json::from_value(value).map_err(|e| Error::new("invalid_value", e))?;
+                next.fonts.validate()?;
+            }
+            "surface_opacity" => {
+                next.surface_opacity =
+                    value.as_u64().filter(|v| *v <= 100).ok_or_else(|| {
+                        Error::new("invalid_value", "Expected integer opacity 0..100")
+                    })? as u8;
+            }
+            "panel_style" => {
+                next.panel_style =
+                    serde_json::from_value(value).map_err(|e| Error::new("invalid_value", e))?
+            }
+            "do_not_disturb" => {
+                next.do_not_disturb = value
+                    .as_bool()
+                    .ok_or_else(|| Error::new("invalid_value", "Expected boolean"))?
+            }
+            "show_seconds" => {
+                next.show_seconds = value
+                    .as_bool()
+                    .ok_or_else(|| Error::new("invalid_value", "show_seconds requires a boolean"))?
+            }
+            _ => return Err(Error::new("unknown_key", "Unknown configuration key")),
+        }
+        Ok(next)
+    }
+}
+
+fn read(path: &Path) -> Result<Option<Config>> {
+    let bytes = match fs::read(path) {
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
+        other => other?,
+    };
+    let invalid = |e| Error::new("invalid_config", e);
+    let mut raw: Value = serde_json::from_slice(&bytes).map_err(invalid)?;
+    let version = raw.get("version").and_then(Value::as_u64);
+    if matches!(version, Some(2..=6)) {
+        layout::upgrade(&mut raw["layouts"]);
+    }
+    match version {
+        Some(1) => {
+            #[derive(Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Legacy {
+                #[serde(rename = "version")]
+                _version: u32,
+                show_seconds: bool,
+            }
+            let old: Legacy = serde_json::from_slice(&bytes).map_err(invalid)?;
+            Ok(Some(Config {
+                show_seconds: old.show_seconds,
+                ..Config::default()
+            }))
+        }
+        Some(2) => {
+            #[derive(Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Legacy {
+                #[serde(rename = "version")]
+                _version: u32,
+                show_seconds: bool,
+                layouts: Layouts,
+            }
+            let old: Legacy = serde_json::from_value(raw).map_err(invalid)?;
+            layout::validate(&old.layouts).map_err(|e| Error::new("invalid_config", e.message))?;
+            Ok(Some(Config {
+                show_seconds: old.show_seconds,
+                layouts: old.layouts,
+                ..Config::default()
+            }))
+        }
+        Some(3..=12) => {
+            if matches!(version, Some(3 | 4)) {
+                raw["do_not_disturb"] = false.into();
+            }
+            if matches!(version, Some(3..=5)) {
+                raw["surface_opacity"] = Config::default().surface_opacity.into();
+            }
+            if matches!(version, Some(3..=6)) {
+                raw["fonts"] = serde_json::to_value(Fonts::default()).map_err(invalid)?;
+            }
+            if version != Some(12) {
+                let mut defaults = serde_json::to_value(crate::preferences::Preferences::default())
+                    .map_err(invalid)?;
+                if matches!(version, Some(8..=11)) {
+                    let old = raw["preferences"]
+                        .as_object()
+                        .ok_or_else(|| Error::new("invalid_config", "Missing preferences"))?;
+                    for (key, value) in old {
+                        defaults[key] = value.clone();
+                    }
+                }
+                raw["preferences"] = defaults;
+                raw["version"] = 12.into();
+            }
+            let config: Config = serde_json::from_value(raw).map_err(invalid)?;
+            config
+                .preferences
+                .validate()
+                .map_err(|e| Error::new("invalid_config", e.message))?;
+            config
+                .fonts
+                .validate()
+                .map_err(|e| Error::new("invalid_config", e.message))?;
+            if config.surface_opacity > 100 {
+                return Err(Error::new("invalid_config", "Expected opacity 0..100"));
+            }
+            layout::validate(&config.layouts)
+                .map_err(|e| Error::new("invalid_config", e.message))?;
+            wallpaper::validate(&config.wallpapers, false)
+                .and_then(|()| wallpaper::validate_blur(config.overview_blur))
+                .map_err(|e| Error::new("invalid_config", e.message))?;
+            Ok(Some(config))
+        }
+        Some(other) => Err(Error::new("unsupported_version", other)),
+        None => Err(Error::new("invalid_config", "Missing integer version")),
+    }
+}
+
+// Caller holds the directory lock throughout load and commit.
+pub(crate) fn replace(path: &Path, bytes: &[u8]) -> Result<()> {
+    let temp = path.with_extension("tmp");
+    if let Err(e) = fs::remove_file(&temp)
+        && e.kind() != io::ErrorKind::NotFound
+    {
+        return Err(e.into());
+    }
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&temp)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    fs::rename(temp, path)?;
+    if let Err(e) = File::open(path.parent().unwrap()).and_then(|dir| dir.sync_all()) {
+        // rename already committed. Keep memory consistent with visible file.
+        eprintln!("directory sync failed: {e}");
+    }
+    Ok(())
+}
+
+fn save(path: &Path, config: &Config) -> Result<()> {
+    replace(
+        path,
+        &serde_json::to_vec_pretty(config).expect("Config is serializable"),
+    )
+}
+
+pub struct Store {
+    _lock: File,
+    pub path: PathBuf,
+    pub current: Config,
+    pub startup: &'static str,
+}
+
+impl Store {
+    pub fn load(path: PathBuf) -> Result<Self> {
+        fs::create_dir_all(path.parent().unwrap())?;
+        let lock = File::open(path.parent().unwrap())?;
+        lock.try_lock().map_err(|e| Error::new("locked", e))?;
+        let (current, startup) = match read(&path) {
+            Ok(Some(config)) => (config, "loaded"),
+            primary => {
+                let broken = match primary {
+                    Err(e) if e.code == "invalid_config" => true,
+                    Err(e) => return Err(e),
+                    _ => false,
+                };
+                let backup = read(&path.with_extension("bak"))?;
+                let (config, status) = match backup {
+                    Some(config) => (config, "recovered"),
+                    None if broken => return Err(Error::new("invalid_config", "No valid backup")),
+                    None => (Config::default(), "created"),
+                };
+                if broken {
+                    replace(&path.with_extension("corrupt"), &fs::read(&path)?)?;
+                }
+                save(&path, &config)?;
+                (config, status)
+            }
+        };
+        Ok(Self {
+            _lock: lock,
+            path,
+            current,
+            startup,
+        })
+    }
+
+    pub fn set(&mut self, key: &str, value: Value) -> Result<bool> {
+        let next = self.current.changed(key, value)?;
+        if self.current == next {
+            return Ok(false);
+        }
+        save(&self.path.with_extension("bak"), &self.current)?;
+        save(&self.path, &next)?;
+        self.current = next;
+        Ok(true)
+    }
+}

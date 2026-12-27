@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Adapted from Nayori for Sorae on 2026-12-27. See LICENSES/Nayori.md.
+pragma ComponentBehavior: Bound
+import QtQuick
+import "../../design"
+import QtQuick.Controls
+
+Glass {
+    id: root
+    objectName: "compactMediaIsland"
+    property var player: null
+    property real position: player && typeof player.position === "number" ? player.position : 0
+    readonly property real trackProgress: player && player.lengthSupported !== false && player.positionSupported !== false && isFinite(Number(player.length)) && player.length > 0 && isFinite(position) ? Math.max(0, Math.min(1, position / player.length)) : 0
+    property bool showing: false
+    property real reveal: showing ? 1 : 0
+    implicitWidth: 116
+    implicitHeight: Tokens.islandHeight
+    width: implicitWidth
+    height: implicitHeight
+    radius: height / 2
+    antialiasing: true
+    visible: reveal > 0.001
+    enabled: showing
+    opacity: reveal
+    Behavior on reveal {
+        NumberAnimation {
+            duration: Tokens.reducedMotion ? 0 : Tokens.overviewMotion
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: [0.23, 1, 0.32, 1, 1, 1]
+        }
+    }
+    Canvas {
+        id: progress
+
+        objectName: "compactMediaProgress"
+        anchors.fill: parent
+        readonly property real amount: width > 0 ? Math.round(root.trackProgress * width) / width : 0
+        property color wash: Qt.alpha(Tokens.accent, 0.055)
+        property color ink: Qt.alpha(Tokens.accent, 0.8)
+        onAmountChanged: requestPaint()
+        onWashChanged: requestPaint()
+        onInkChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onPaint: {
+            const c = getContext("2d");
+            c.reset();
+            if (width <= 0 || height <= 0 || amount <= 0)
+                return;
+            const radius = Math.min(root.radius, width / 2, height / 2);
+            c.beginPath();
+            c.roundedRect(0, 0, width, height, radius, radius);
+            c.clip();
+            c.fillStyle = wash;
+            c.fillRect(0, 0, width * amount, height);
+            // One clipping edge keeps the wash and the progress stroke in sync.
+            c.beginPath();
+            c.rect(0, 0, width * amount, height);
+            c.clip();
+            c.strokeStyle = ink;
+            c.lineWidth = 3;
+            c.lineCap = "butt";
+            c.beginPath();
+            c.roundedRect(1.5, 1.5, width - 3, height - 3, radius - 1.5, radius - 1.5);
+            c.stroke();
+        }
+    }
+    Row {
+        anchors.centerIn: parent
+        Repeater {
+            model: ["prev", "toggle", "next"]
+            delegate: AbstractButton {
+                id: control
+                HoverHandler { enabled: control.enabled; cursorShape: Qt.PointingHandCursor }
+                required property string modelData
+                objectName: "compactMedia_" + modelData
+                width: 32
+                height: 36
+                focusPolicy: Qt.StrongFocus
+                hoverEnabled: true
+                Accessible.name: modelData === "prev" ? "Предыдущий трек" : modelData === "next" ? "Следующий трек" : root.player && root.player.isPlaying ? "Приостановить" : "Воспроизвести"
+                enabled: !!root.player && (modelData === "prev" ? root.player.canGoPrevious : modelData === "next" ? root.player.canGoNext : root.player.canTogglePlaying)
+                background: Rectangle {
+                    radius: 8
+                    color: control.down || control.hovered ? Qt.alpha(Tokens.hover, 0.6) : "transparent"
+                    border.width: control.visualFocus ? 1 : 0
+                    border.color: Tokens.accent
+                }
+                contentItem: Item {
+                    MusicTransportIcon {
+                        anchors.centerIn: parent
+                        width: 14
+                        height: 14
+                        name: control.modelData === "toggle" ? (root.player && root.player.isPlaying ? "pause" : "play") : control.modelData
+                        ink: Tokens.text
+                        opacity: control.enabled ? 1 : 0.35
+                    }
+                }
+                onClicked: {
+                    if (!root.player)
+                        return;
+                    if (modelData === "prev")
+                        root.player.previous();
+                    else if (modelData === "next")
+                        root.player.next();
+                    else
+                        root.player.togglePlaying();
+                }
+            }
+        }
+    }
+}

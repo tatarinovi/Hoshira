@@ -1,0 +1,71 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import "../../services"
+import "../../design"
+
+// Only an explicit click runs the command. The first Enter just opens this dialog.
+Popup {
+    id: dialog
+    required property AssistantService service
+    modal: true
+    dim: false
+    focus: true
+    closePolicy: Popup.CloseOnEscape
+    padding: 18
+    width: Math.min(560,parent.width-24)
+    height: Math.min(340,parent.height-16)
+    anchors.centerIn: parent
+    background: PopupSurface {}
+    visible: service.terminal.pending
+    onClosed: if (service.terminal.pending) service.terminal.cancel()
+    onOpened: {
+        command.cursorPosition = 0;
+        cancel.forceActiveFocus();
+    }
+    contentItem: ColumnLayout {
+        spacing: 10
+        RowLayout {
+            Glyph { kind:"command"; ink:Tokens.warning }
+            IslandLabel {
+                text: "Выполнить в терминале?"
+                font.weight: Font.DemiBold
+                font.pixelSize: Tokens.subtitle
+            }
+        }
+        ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            TextArea {
+                id: command
+                objectName: "assistantShellPreview"
+                text: "Папка\n" + dialog.service.terminal.directory + "\n\nКоманда\n" + dialog.service.terminal.command
+                readOnly: true
+                selectByMouse: true
+                wrapMode: TextEdit.Wrap
+                textFormat: TextEdit.PlainText
+                color: Tokens.text
+                font.family: Tokens.monoFont
+                font.pixelSize: Tokens.body
+                background: Rectangle { radius: Tokens.radius; color: Tokens.surface }
+            }
+        }
+        RowLayout {
+            Layout.alignment: Qt.AlignRight
+            ActionButton {
+                id: cancel
+                objectName: "assistantShellCancel"
+                text: "Отмена"
+                onClicked: dialog.service.terminal.cancel()
+            }
+            ActionButton {
+                objectName: "assistantShellConfirm"
+                selected: true
+                text: "Выполнить"
+                onClicked: dialog.service.terminal.confirm()
+            }
+        }
+    }
+}

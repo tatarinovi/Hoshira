@@ -1,0 +1,205 @@
+import QtQuick
+import Quickshell
+import QtTest
+import "services"
+import "modules/desktop"
+import "settings"
+
+ShellRoot {
+    CoreLink { id: core }
+
+    Window {
+        visible: true
+        width: 690
+        height: 800
+        Zones { id: zones; width: parent.width; link: core }
+        Wallpapers { id: wallpaper; width: parent.width; link: core; visible: false }
+        Modules { id: modules; width: parent.width; link: core; visible: false }
+        StylePage { id: stylePage; width: parent.width; link: core; visible: false }
+        Loader {
+            id: strip
+            active: false
+            focus: active
+            anchors.fill: parent
+            sourceComponent: WallpaperStrip {
+                link: core
+                output: "DP-Test"
+                onDismiss: strip.active = false
+                onFailed: message => console.error(message)
+            }
+        }
+        Timer { interval: 100; running: true; onTriggered: { try { test.exercise(); } catch (e) { console.error(e.stack); Qt.quit(); } } }
+
+        TestCase {
+            id: test
+            when: false
+            function find(root, accept) {
+                if (!root.visible)
+                    return null;
+                if (accept(root))
+                    return root;
+                for (const child of root.children) {
+                    const result = find(child, accept);
+                    if (result)
+                        return result;
+                }
+                return null;
+            }
+            function button(root, label) {
+                const item = find(root, obj => obj.text === label && !!obj.click);
+                verify(!!item, label);
+                return item;
+            }
+            function exercise() {
+                tryCompare(core, "ready", true);
+                wait(100);
+                const from = button(zones, "Рабочие столы");
+                const to = button(zones, "Слева внизу");
+                const start = from.mapToItem(zones, from.width / 2, from.height / 2);
+                const end = to.mapToItem(zones, to.width / 2, to.height / 2);
+                mouseDrag(zones, start.x, start.y, end.x - start.x, end.y - start.y);
+                tryVerify(() => core.layouts["*"]?.bottom_left?.includes("workspaces"));
+                mouseClick(button(zones, "Трей"));
+                tryCompare(zones, "chosen", "tray");
+                mouseClick(button(zones, "Правее"));
+                tryVerify(() => core.layouts["*"]?.top_right?.[0] === "keyboard" && core.layouts["*"].top_right[1] === "tray");
+                mouseClick(button(zones, "Скрыть"));
+                tryVerify(() => zones.hiddenModules.includes("tray"));
+                mouseClick(button(zones, "Стандартная"));
+                tryVerify(() => core.layouts["*"]?.top_left?.includes("workspaces"));
+                const layouts = {"*": core.layouts["*"], "DP-Test": {}};
+                core.send({v: 1, op: "set", key: "layouts", value: layouts});
+                tryVerify(() => !!core.layouts["DP-Test"]);
+                mouseClick(button(zones, "DP-Test · отключён"));
+                mouseClick(button(zones, "Минимум"));
+                tryVerify(() => core.layouts["DP-Test"]?.top_center?.includes("island"));
+                verify(core.layouts["*"].top_left.includes("workspaces"));
+                mouseClick(button(zones, "Использовать общие"));
+                tryVerify(() => !core.layouts["DP-Test"]);
+
+                zones.visible = false;
+                wallpaper.visible = true;
+                const picture = () => find(wallpaper, obj => !!obj.filePath && !obj.fileIsDir);
+                tryVerify(() => !!picture());
+                mouseClick(picture());
+                tryVerify(() => core.wallpapers["*"]?.endsWith("Вечер #1 %.png"));
+                const blur = find(wallpaper, obj => obj.to === 64);
+                mouseClick(blur, blur.width / 4, blur.height / 2);
+                tryVerify(() => core.overviewBlur < 40);
+                mouseClick(button(wallpaper, "Использовать эту папку"));
+                tryVerify(() => core.preferences.rotation_folder.endsWith("Pictures"));
+                mouseClick(button(wallpaper, "5 мин"));
+                tryCompare(wallpaper, "minutes", 5);
+                const rootFolder = wallpaper.directory;
+                const openFolder = name => {
+                    const get = () => find(wallpaper, obj => obj.fileIsDir && obj.fileName === name);
+                    tryVerify(() => !!get());
+                    mouseClick(get());
+                    tryVerify(() => wallpaper.directory.endsWith("/" + name));
+                };
+                openFolder("Природа #1 %");
+                openFolder("Ночь");
+                tryVerify(() => picture()?.fileName === "Горы.PNG");
+                mouseClick(picture());
+                tryVerify(() => core.wallpapers["*"]?.endsWith("Природа #1 %/Ночь/Горы.PNG"));
+                compare(wallpaper.galleryRoot, rootFolder);
+                compare(core.preferences.rotation_folder, rootFolder);
+                compare(core.preferences.rotation_minutes, 5);
+                mouseClick(button(wallpaper, "Вверх"));
+                tryVerify(() => wallpaper.directory.endsWith("Природа #1 %"));
+                mouseClick(button(wallpaper, "Pictures"));
+                tryCompare(wallpaper, "directory", rootFolder);
+                openFolder("Пусто");
+                tryVerify(() => !picture());
+                tryVerify(() => !button(wallpaper, "Использовать эту папку").enabled);
+                mouseClick(button(wallpaper, "Вверх"));
+                tryVerify(() => picture()?.fileName === "Вечер #1 %.png");
+                function reset(root, field) {
+                    const control = find(root, obj => obj.field === field && !!obj.click);
+                    verify(!!control && control.enabled, field);
+                    compare(control.opacity, 1);
+                    control.click();
+                    tryVerify(() => !control.enabled);
+                    compare(control.opacity, 0);
+                }
+                reset(wallpaper, "Размытие в Overview");
+                compare(core.overviewBlur, 40);
+                reset(wallpaper, "Папка автосмены");
+                compare(core.preferences.rotation_folder, "");
+                compare(core.preferences.rotation_minutes, 0);
+                wallpaper.chooseFolder(rootFolder);
+                tryVerify(() => core.preferences.gallery_folder === rootFolder);
+                wallpaper.visible = false;
+                const commonPath = core.wallpapers["*"];
+                const alternate = rootFolder + "/Вечер #1 %.png";
+                core.send({v:1, op:"set", key:"wallpapers", value:{"*":commonPath, "DP-Test":commonPath, "DP-Other":alternate}});
+                tryVerify(() => core.wallpapers["DP-Other"] === alternate);
+                strip.active = true;
+                const ribbon = () => findChild(strip.item, "wallpaperStrip");
+                tryVerify(() => ribbon()?.count === 11);
+                tryCompare(ribbon(), "currentIndex", 1);
+                tryVerify(() => ribbon().itemAtIndex(0)?.enabled);
+                strip.item.forceActiveFocus();
+                keyClick(Qt.Key_Left);
+                tryCompare(ribbon(), "currentIndex", 0);
+                keyClick(Qt.Key_Return);
+                tryVerify(() => core.wallpapers["*"] === alternate);
+                tryVerify(() => !strip.active);
+                compare(Object.keys(core.wallpapers).length, 1);
+                compare(core.preferences.rotation_folder, "");
+                core.send({v:1, op:"set", key:"wallpapers", value:{"*":alternate,"DP-Other":commonPath}});
+                tryVerify(() => !!core.wallpapers["DP-Other"]);
+                strip.active = true;
+                tryVerify(() => ribbon()?.currentIndex === 0);
+                tryVerify(() => ribbon().itemAtIndex(0)?.enabled);
+                mouseClick(ribbon().itemAtIndex(0));
+                tryVerify(() => !strip.active);
+                compare(core.wallpapers["*"], alternate);
+                compare(Object.keys(core.wallpapers).length, 1);
+                strip.active = true;
+                tryVerify(() => ribbon()?.count === 11);
+                const initialOffset = ribbon().contentX;
+                mouseWheel(ribbon(), 62, 20, 0, -120);
+                tryVerify(() => ribbon().contentX > initialOffset);
+                keyClick(Qt.Key_Escape);
+                tryVerify(() => !strip.active);
+                strip.active = true;
+                tryVerify(() => ribbon()?.count === 11);
+                mouseClick(strip.item, 5, 5);
+                tryVerify(() => !strip.active);
+                wallpaper.visible = true;
+                reset(wallpaper, "Папка галереи");
+                compare(core.preferences.gallery_folder, "");
+                wallpaper.visible = false;
+                modules.visible = true;
+                core.send({v:1, op:"set", key:"preferences", value:{fox_tracking:false,hover_ms:800}});
+                tryVerify(() => !core.preferences.fox_tracking);
+                reset(modules, "Задержка раскрытия");
+                compare(core.preferences.hover_ms, 400);
+                compare(core.preferences.fox_tracking, false);
+                reset(modules, "Лиса следит за курсором");
+                compare(core.preferences.fox_tracking, true);
+                modules.visible = false;
+                stylePage.visible = true;
+                const accent = () => find(stylePage, obj => obj.modelData === "#8bd3ff" && !!obj.click);
+                tryVerify(() => !!accent());
+                mouseClick(accent());
+                tryVerify(() => core.preferences.accent === "#8bd3ff");
+                mouseClick(button(stylePage,"Из обоев"));
+                tryVerify(() => core.preferences.auto_accent && core.preferences.auto_tint);
+                verify(!accent());
+                mouseClick(button(stylePage,"Вручную"));
+                tryVerify(() => !core.preferences.auto_accent && !core.preferences.auto_tint);
+                compare(core.preferences.accent,"#8bd3ff");
+                core.send({v:1, op:"set", key:"fonts", value:{ui:"Inter",heading:"Inter",numbers:"Onest"}});
+                tryVerify(() => core.fonts.heading === "Inter");
+                reset(stylePage, "Заголовки");
+                compare(core.fonts.heading, null);
+                compare(core.fonts.ui, "Inter");
+                compare(core.fonts.numbers, "Onest");
+                console.log("PERSONALIZATION_PASS");
+                Qt.quit();
+            }
+        }
+    }
+}

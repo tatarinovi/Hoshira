@@ -1,0 +1,25 @@
+[Unit]
+Description=Яндекс Music Server
+After=pipewire.service
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=%h/.local/share/sorae/yandex-music/venv/bin/python -EsB %h/.local/share/sorae/yandex-music/backend.py
+WorkingDirectory=%h/.local/share/sorae/yandex-music
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=tmpfs
+BindReadOnlyPaths=%h/.local/share/sorae/yandex-music
+BindReadOnlyPaths=-%t/pipewire-0 -%t/pulse/native
+BindPaths=%h/.config/sorae/yandex-music %h/.cache/sorae/yandex-music
+RuntimeDirectory=sorae-yandex-music
+RuntimeDirectoryMode=0700
+Environment=XDG_CACHE_HOME=%h/.cache
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictSUIDSGID=yes
+LockPersonality=yes

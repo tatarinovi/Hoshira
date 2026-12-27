@@ -1,0 +1,123 @@
+Nayori — notices for third-party material
+
+Nayori source code is distributed under GPL-3.0-only; see LICENSE. Third-party
+material retains the notices and license terms identified below. Copyright
+remains with the respective authors. The repository is the source form; when
+distributing a modified build, provide the corresponding source as required by
+the GPL, retain these notices, and identify your changes.
+
+Desktop editor logic
+  File: surfaces/desktop/vendor/edit_mode.js
+  Source: Ryoku, ryoku/shell/quickshell/stage/modules/common/functions/edit_mode.js
+  Project: https://github.com/Ryoku-dev/ryoku
+  Snapshot: f7197d72de8a21e44b0bea922bdd915f28f6b327
+  Last change to this file at that snapshot: 86e7ee73d05b56518d4a86e7867ba9832e4dde50
+  Source: https://github.com/Ryoku-dev/ryoku/blob/f7197d72de8a21e44b0bea922bdd915f28f6b327/ryoku/shell/quickshell/stage/modules/common/functions/edit_mode.js
+  SHA-256 of the copied file: 95dc5204e3729fadaf7266faee3d946afaa75e3a842b53ac6d035d0def3e5332
+  License: GPL-3.0 (see LICENSE).
+  The source file identifies its earlier origin as XephyLon/immaterial-impulse,
+  v0.32.0, dots/.config/quickshell/imi/modules/common/functions/edit_mode.js,
+  original author XephyLon. Its upstream attribution is preserved in the file.
+  Ryoku's NOTICE describes Stage Editor as based on Edit Mode of ii-p3drovfx
+  by P3DROVFX and contributors (https://github.com/P3DROVFX/ii-p3drovfx),
+  itself built on ii-vynx by vaguesyntax (https://github.com/vaguesyntax/ii-vynx)
+  and illogical-impulse by end-4 (https://github.com/end-4/dots-hyprland).
+  Ryoku modified the editor to use its desktop services and appearance.
+  Nayori imports this file unchanged and adapts its history API in
+  surfaces/desktop/DesktopWidgets.qml. The viewport, card and drawer geometry
+  from that module also drives Nayori's editor preview. The host adapts the
+  bindings of Ryoku EditModeChromeSurface.qml to Nayori tokens and services.
+  services/desktop/StageSession.qml is adapted from Ryoku at the same snapshot:
+  ryoku/shell/quickshell/shell/modules/stage/Singletons/StageSession.qml.
+  Nayori instantiates it instead of using a singleton and connects it to the
+  existing settings controller and monitor list.
+
+Nayori Zen Clock font
+  Copyright 2021 The Zen Old Mincho Project Authors. A renamed, modified subset
+  of Zen Old Mincho Regular. Licensed separately under SIL Open Font License 1.1;
+  see LICENSES/OFL-1.1.txt and assets/fonts/nayori-clock/README.md.
+
+Widget placement gestures
+  surfaces/desktop/WidgetSlot.qml adapts the gesture methods of
+  ryoku/shell/quickshell/shell/modules/desktop/WidgetSlot.qml from Ryoku
+  at f7197d72de8a21e44b0bea922bdd915f28f6b327 (GPLv3).
+  Changes: storage writes become signals consumed by Nayori, scale limits
+  follow Nayori widget metadata, and rendering stays in Nayori components.
+  Theme, wallpaper analysis and spatial effects are outside this controller.
+
+Wallpaper preview transaction
+  services/canvas/WallpaperPreview.js and WallpaperManager's temporary paint
+  lifecycle adapt ryoku/shell/ryogami/daemon/preview.go from Ryoku at
+  f7197d72de8a21e44b0bea922bdd915f28f6b327.
+  Source: https://github.com/Ryoku-dev/ryoku/blob/f7197d72de8a21e44b0bea922bdd915f28f6b327/ryoku/shell/ryogami/daemon/preview.go
+  Copyright remains with Ryoku's authors and contributors. License: GPLv3;
+  see LICENSE and Ryoku's root NOTICE. Modified for Nayori on 2026-11-11:
+  Go daemon frame snapshots and output accumulation become a QML session-only
+  overlay; replacing targets restores uncovered outputs through bindings.
+  Commit supersedes preview; cancellation reads authoritative Canvas state.
+  No Ryogami picker fonts, shaders, assets or C++ module are incorporated.
+  Distributions must retain attribution, license and modification notices
+  and provide corresponding source under GPLv3.
+
+Desktop Visualizer
+  Source: https://github.com/Ryoku-dev/ryoku
+  Snapshot: 2befae30e0e1e8d370a8fdb4489e84be529af1bd
+  Original paths: ryoku/ui/{SpectrumField.qml,AuraField.qml,lib/{spectrum,aura,place}.js,
+  shaders/{spectrum,aura}.frag{,.qsb}} and
+  ryoku/shell/quickshell/shell/modules/visualizer/{Motion.qml,AuraMotion.qml,
+  VisualizerView.qml,Singletons/VizItem.qml}; StageVisualizerPage parameter catalogue.
+  Copyright remains with Ryoku authors and contributors. GPLv3; see LICENSE
+  and LICENSES/visualizer/Ryoku-NOTICE. No Ryoku.Blobs plugin or external assets.
+  Aura shader and band maths are ported from iNiR's organic edge visualizer.
+  Based on iNiR by snowarch (https://github.com/snowarch/inir).
+  Copyright (C) 2025-2026 snowarch. GPLv3 with section 7 attribution,
+  origin and identity terms: LICENSES/visualizer/iNiR-NOTICE and iNiR-LICENSE.
+  This is a modified port, not iNiR or iRiS. No rights to their names, marks,
+  mascot or visual identity are granted. Required credits are in README and About.
+  Modified for Nayori on 2026-11-11: dependency injection replaces Ryoku
+  singletons, Nayori's existing palette supplies colours, shared audio feeds
+  original motion filters, normalization and editor controls use SettingsService.
+  Unmodified GPU fields, shaders and pure maths retain original source; checksums
+  and a file-by-file manifest are in LICENSES/visualizer/PROVENANCE.json.
+
+Imported desktop widgets (modified port, 2026-11-11 / 2026-11-12)
+- Source: https://github.com/Ryoku-dev/ryoku at
+  2befae30e0e1e8d370a8fdb4489e84be529af1bd.
+  Files and original/adapted SHA-256 values:
+  surfaces/desktop/vendor/widgets/manifest.json.
+- ii: stage/modules/ii/background/widgets and common widgets/functions.
+  Ryoku contributors; ii-p3drovfx/P3DROVFX, ii-vynx/vaguesyntax and
+  end-4/dots-hyprland authors and contributors. GPLv3; full text and upstream
+  notices are preserved in vendor/widgets/ii-LICENSE and Ryoku-NOTICE.
+- Shima: inir/modules/iris/widgets and their presentation dependencies.
+  Based on iNiR by snowarch (https://github.com/snowarch/inir).
+  Copyright (C) 2025-2026 snowarch and original contributors. GPLv3 plus the
+  section 7 terms in vendor/widgets/shima-NOTICE. This is a modified port,
+  not iNiR or iRiS, and grants no rights to those names or visual identity.
+- Python: shell/modules/bar/barstyles/python/widgets/faces and reusables.
+  Based on Serpantinum by ilyamiro and contributors, commit 3619689,
+  with media additions from b4e470a. AGPL-3.0-or-later, not relicensed;
+  vendor/widgets/python-LICENSE and python-NOTICE retain the license and credit.
+  Combination with GPLv3 code is subject to the respective section 13 terms;
+  AGPL source-availability obligations continue to apply to covered portions.
+- Modifications: upstream singleton imports use a per-instance data bridge;
+  existing Nayori services own metrics, calendar, media/lyrics and persistence;
+  the desktop editor owns placement, sizing and per-instance options. Original
+  presentation components are retained. Reduced motion, unavailable data,
+  subscriber cleanup and multi-day calendar boundaries have Nayori adaptations.
+- Material Shapes helper: MIT, see vendor/widgets/ii-shapes-LICENSE.
+  Inter, Rubik and Montserrat retain their bundled SIL OFL notices beside the
+  font files. Material Symbols Rounded is from google/material-design-icons,
+  commit 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7, Apache-2.0; its license
+  is beside vendor/widgets/assets/fonts/material-symbols/MaterialSymbolsRounded.ttf.
+  Restricted Google Weather SVGs, SF Pro and missing Ndot/Nagasaki fonts are
+  not included. Their dependent faces are not represented as completed ports.
+
+Original Shima spectrum painter
+  Files: surfaces/desktop/vendor/widgets/native/cavaspectrum.{cpp,hpp}
+  Source: Ryoku, ryoku/shell/plugin/cavaspectrum.{cpp,hpp}
+  Snapshot: 2befae30e0e1e8d370a8fdb4489e84be529af1bd
+  License: GPL v3, retained from Ryoku (see LICENSE and widgets/Ryoku-NOTICE).
+  The painter sources are unchanged. Nayori adds plugin.cpp, a local directory
+  QML registration adapter, and a build script; audio is supplied by Nayori's
+  existing AudioReaction. Source hashes are in widgets/manifest.json.

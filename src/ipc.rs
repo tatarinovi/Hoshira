@@ -1,0 +1,611 @@
+use crate::config::{Error, Result, Store, absolute, config_path};
+use crate::{
+    launcher::{self, App, History},
+    niri,
+};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{
+    collections::HashMap,
+    fs::{self, File, Permissions},
+    io::{self, BufRead, BufReader, Read, Write},
+    net::Shutdown,
+    os::unix::{
+        fs::{FileTypeExt, PermissionsExt},
+        net::{UnixListener, UnixStream},
+    },
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    thread,
+    time::Duration,
+};
+
+mod handover;
+pub use handover::Transfer;
+// Increment when the UI requires new Core or CLI capabilities.
+pub const UI_API: u32 = 8;
+
+const LIMIT: u64 = 65536;
+const MAX_CLIENTS: usize = 32;
+
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+enum Command {
+    Catalog {
+        reset: bool,
+        apps: Vec<App>,
+    },
+    Search {
+        query: String,
+        seq: u32,
+        #[serde(default)]
+        recent: bool,
+    },
+    Launched {
+        app: String,
+    },
+    History {},
+    ClearHistory {},
+    ForgetLaunch {
+        app: String,
+    },
+    Notifications {},
+    Notify {
+        key: String,
+        #[serde(default)]
+        icon: String,
+        app: String,
+        summary: String,
+        body: String,
+    },
+    DismissNotification {
+        key: String,
+    },
+    DismissNotifications {
+        keys: Vec<String>,
+    },
+    ReadNotifications {},
+    ClearNotifications {},
+    Get {},
+    Set {
+        key: String,
+        value: Value,
+    },
+    Watch {
+        #[serde(default)]
+        desktop: bool,
+        #[serde(default)]
+        launcher: bool,
+        #[serde(default)]
+        notifications: bool,
+    },
+    Desktop {},
+    Performance {},
+    SwitchLayout {
+        index: u8,
+    },
+    Focus {
+        kind: niri::Target,
+        id: String,
+    },
+    Doctor {},
+}
+
+pub fn failure(error: Error) -> Value {
+    json!({"v":1, "ok":false, "error":error})
+}
+
+fn socket_path() -> Result<PathBuf> {
+    let dir = absolute("XDG_RUNTIME_DIR")
+        .ok_or_else(|| Error::new("environment", "Absolute XDG_RUNTIME_DIR required"))?;
+    if fs::metadata(&dir)?.permissions().mode() & 0o077 != 0 {
+        return Err(Error::new("environment", "XDG_RUNTIME_DIR must be private"));
+    }
+    Ok(dir.join("sorae.sock"))
+}
+
+fn send(mut stream: &UnixStream, value: &Value) -> io::Result<()> {
+    stream.write_all(format!("{value}\n").as_bytes())
+}
+
+fn receive(reader: &mut impl BufRead, limit: u64) -> Result<Option<Value>> {
+    let mut frame = Vec::new();
+    if reader.take(limit).read_until(b'\n', &mut frame)? == 0 {
+        return Ok(None);
+    }
+    if frame.last() != Some(&b'\n') {
+        return Err(Error::new(
+            "invalid_frame",
+            format!("Expected LF within {limit} bytes"),
+        ));
+    }
+    serde_json::from_slice(&frame)
+        .map(Some)
+        .map_err(|e| Error::new("invalid_json", e))
+}
+
+pub fn call(request: Value) -> Result<Value> {
+    if request.to_string().len() >= LIMIT as usize {
+        return Err(Error::new("invalid_frame", "Request exceeds frame limit"));
+    }
+    let path = socket_path()?;
+    let stream = UnixStream::connect(&path)
+        .map_err(|e| Error::new("unavailable", format!("{}: {e}", path.display())))?;
+    stream.set_read_timeout(Some(Duration::from_secs(3)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(3)))?;
+    send(&stream, &request)?;
+    let reply = receive(&mut BufReader::new(stream), 8 * 1024 * 1024)?
+        .ok_or_else(|| Error::new("disconnected", "No response"))?;
+    if reply["v"] != 1 || !reply["ok"].is_boolean() {
+        return Err(Error::new("protocol", "Invalid response"));
+    }
+    Ok(reply)
+}
+
+struct Watcher {
+    notifications: bool,
+    stream: UnixStream,
+    launcher: bool,
+    desktop: bool,
+}
+struct Core {
+    performance: Arc<Mutex<crate::performance::History>>,
+    notices: Vec<Value>,
+    unread_count: usize,
+    history: Option<Arc<History>>,
+    desktop: Value,
+    store: Store,
+    timer: std::sync::mpsc::SyncSender<()>,
+    watchers: HashMap<usize, Watcher>,
+}
+
+impl Core {
+    fn notice_event(&mut self) {
+        self.broadcast(
+            json!({"v":1,"ok":true,"event":"notifications","notifications":self.notices,
+            "unread":self.unread_count>0,"unread_count":self.unread_count}),
+            false,
+        );
+    }
+
+    fn dismiss(&mut self, keys: &[String]) -> Result<bool> {
+        if keys.len() > 50 || keys.iter().any(|key| key.is_empty() || key.len() > 128) {
+            return Err(Error::new("invalid_value", "Invalid notification keys"));
+        }
+        let keep = |item: &Value| !keys.iter().any(|key| item["key"] == key.as_str());
+        let before = self.notices.len();
+        self.unread_count = self.notices[..self.unread_count]
+            .iter()
+            .filter(|n| keep(n))
+            .count();
+        self.notices.retain(keep);
+        Ok(before != self.notices.len())
+    }
+
+    fn expire(&mut self, now: u64) -> Option<Duration> {
+        let ttl = u64::from(self.store.current.preferences.retention_minutes) * 60000;
+        if ttl == 0 {
+            return None;
+        }
+        let mut removed = false;
+        while let Some(last) = self.notices.last() {
+            if last["received_ms"].as_u64()?.saturating_add(ttl) > now {
+                break;
+            }
+            self.notices.pop();
+            removed = true;
+        }
+        if removed {
+            self.unread_count = self.unread_count.min(self.notices.len());
+            self.notice_event();
+        }
+        let oldest = self.notices.last()?["received_ms"].as_u64()?;
+        Some(Duration::from_millis(
+            oldest.saturating_add(ttl).saturating_sub(now).min(ttl),
+        ))
+    }
+
+    fn broadcast(&mut self, event: Value, desktop: bool) {
+        let frame = format!("{event}\n");
+        self.watchers.retain(|_, peer| {
+            if (event["event"] == "usage" && !peer.launcher)
+                || (event["event"] == "notifications" && !peer.notifications)
+                || (desktop && !peer.desktop)
+                || peer.stream.write_all(frame.as_bytes()).is_ok()
+            {
+                return true;
+            }
+            let _ = peer.stream.shutdown(Shutdown::Both);
+            false
+        });
+    }
+
+    fn handle(&mut self, id: usize, stream: &UnixStream, command: Command) -> Result<Value> {
+        let mut reply = json!({"v":1,"ok":true});
+        match command {
+            Command::Catalog { .. } | Command::Search { .. } => unreachable!(),
+            Command::History {} => return Ok(json!({"v":1,"ok":true,"history":History::load()?})),
+            Command::Launched { .. } | Command::ClearHistory {} | Command::ForgetLaunch { .. } => {
+                if matches!(command, Command::Launched { .. })
+                    && !self.store.current.preferences.record_launches
+                {
+                    return Ok(reply);
+                }
+                let updated = match command {
+                    Command::Launched { app } => History::update(Some(app), false),
+                    Command::ForgetLaunch { app } => History::update(Some(app), true),
+                    _ => History::update(None, false),
+                }?;
+                self.history = Some(Arc::new(updated));
+                self.broadcast(json!({"v":1,"ok":true,"event":"usage"}), false);
+                return Ok(reply);
+            }
+            Command::Notifications {}
+            | Command::Notify { .. }
+            | Command::DismissNotification { .. }
+            | Command::DismissNotifications { .. }
+            | Command::ReadNotifications {}
+            | Command::ClearNotifications {} => {
+                let update = !matches!(command, Command::Notifications {});
+                match command {
+                    Command::Notify {
+                        key,
+                        icon,
+                        app,
+                        summary,
+                        body,
+                    } => {
+                        if key.is_empty() || key.len() > 128 {
+                            return Err(Error::new("invalid_value", "Invalid notification key"));
+                        }
+                        if self
+                            .store
+                            .current
+                            .preferences
+                            .notice_rules
+                            .get(&app)
+                            .is_some_and(|r| !r.history)
+                        {
+                            return Ok(reply);
+                        }
+                        // Retain a theme name, never a path or a temporary image provider URL.
+                        let icon = if icon.len() <= 256
+                            && icon
+                                .chars()
+                                .all(|c| c.is_alphanumeric() || "._-+".contains(c))
+                        {
+                            icon
+                        } else {
+                            String::new()
+                        };
+                        // Unread entries always form the newest prefix of the list.
+                        let replacing_unread = self.notices[..self.unread_count]
+                            .iter()
+                            .any(|n| n["key"] == key);
+                        self.notices.retain(|n| n["key"] != key);
+                        self.notices.insert(
+                            0,
+                            json!({"key":key,"app":app,"icon":icon,"summary":summary,"body":body,"received_ms":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis()}),
+                        );
+                        self.notices.truncate(50);
+                        if !replacing_unread {
+                            self.unread_count = (self.unread_count + 1).min(self.notices.len());
+                        }
+                    }
+                    Command::DismissNotification { key } => {
+                        if !self.dismiss(&[key])? {
+                            return Ok(reply);
+                        }
+                    }
+                    Command::DismissNotifications { keys } => {
+                        if !self.dismiss(&keys)? {
+                            return Ok(reply);
+                        }
+                    }
+                    Command::ReadNotifications {} => self.unread_count = 0,
+                    Command::ClearNotifications {} => {
+                        self.notices.clear();
+                        self.unread_count = 0;
+                    }
+                    _ => (),
+                }
+                if update {
+                    self.notice_event();
+                    if self.store.current.preferences.retention_minutes != 0 {
+                        let _ = self.timer.try_send(());
+                    }
+                } else {
+                    reply["notifications"] = json!(self.notices);
+                    reply["unread"] = json!(self.unread_count > 0);
+                    reply["unread_count"] = json!(self.unread_count);
+                }
+                return Ok(reply);
+            }
+            Command::Get {} => (),
+            Command::Performance {} => {
+                reply["performance"] = self.performance.lock().unwrap().snapshot();
+                return Ok(reply);
+            }
+            Command::Desktop {} => {
+                reply["desktop"] = self.desktop.clone();
+            }
+            Command::SwitchLayout { .. } | Command::Focus { .. } => {
+                unreachable!("handled outside the state lock")
+            }
+            Command::Watch {
+                desktop,
+                launcher,
+                notifications,
+            } => {
+                self.watchers.insert(
+                    id,
+                    Watcher {
+                        stream: stream.try_clone()?,
+                        desktop,
+                        launcher,
+                        notifications,
+                    },
+                );
+                if notifications {
+                    reply["notifications"] = json!(self.notices);
+                    reply["unread"] = json!(self.unread_count > 0);
+                    reply["unread_count"] = json!(self.unread_count);
+                    reply["executable"] = json!(std::env::current_exe()?);
+                }
+                if desktop {
+                    reply["desktop"] = self.desktop.clone();
+                }
+                reply["ui_api"] = json!(UI_API);
+                reply["notice_icons"] = json!(true);
+                reply["performance_supported"] = json!(true);
+                reply["event"] = json!("snapshot");
+            }
+            Command::Set { key, value } => {
+                let previous = self.store.current.preferences.clone();
+                let changed = self.store.set(&key, value)?;
+                let prefs = &self.store.current.preferences;
+                if prefs.auto_width != previous.auto_width {
+                    niri::set_auto_width(prefs.auto_width);
+                }
+                if prefs.retention_minutes != previous.retention_minutes
+                    || prefs.rotation_minutes != previous.rotation_minutes
+                    || prefs.rotation_folder != previous.rotation_folder
+                    || (changed && key == "wallpapers")
+                {
+                    let _ = self.timer.try_send(());
+                }
+                reply["changed"] = json!(changed);
+                if changed {
+                    let event =
+                        json!({"v":1,"ok":true,"event":"changed","config":self.store.current});
+                    self.broadcast(event, false);
+                }
+            }
+            Command::Doctor {} => {
+                reply["core"] = json!({"version":env!("CARGO_PKG_VERSION"),"ui_api":UI_API,"pid":std::process::id(),
+                    "config_path":self.store.path,"socket":socket_path()?,"startup":self.store.startup,
+                    "watchers":self.watchers.len(),"niri":!self.desktop.is_null()});
+            }
+        }
+        reply["config"] = json!(self.store.current);
+        Ok(reply)
+    }
+}
+
+fn serve(core: Arc<Mutex<Core>>, id: usize, stream: UnixStream) {
+    let mut reader = BufReader::new(&stream);
+    let mut catalog: Vec<App> = Vec::new();
+    loop {
+        let mut request = match receive(&mut reader, LIMIT) {
+            Ok(Some(request)) => request,
+            Ok(None) => break,
+            Err(error) => {
+                let _guard = core.lock().unwrap();
+                let _ = send(&stream, &failure(error));
+                break;
+            }
+        };
+        let command = if request.get("v") == Some(&json!(1)) {
+            request.as_object_mut().unwrap().remove("v");
+            serde_json::from_value(request).map_err(|e| Error::new("invalid_request", e))
+        } else {
+            Err(Error::new("protocol", "Expected v=1"))
+        };
+        // Wait for the compositor outside the state lock. Serialize the reply with broadcasts.
+        let mut state;
+        let reply = match command {
+            Ok(Command::Catalog { reset, mut apps }) => {
+                if reset {
+                    catalog.clear()
+                }
+                for app in &mut apps {
+                    app.normalize()
+                }
+                state = core.lock().unwrap();
+                if catalog.len() + apps.len() > 8192 {
+                    Err(Error::new("invalid_value", "Catalog too large"))
+                } else {
+                    catalog.extend(apps);
+                    Ok(json!({"v":1,"ok":true}))
+                }
+            }
+            Ok(Command::Search { query, seq, recent }) => {
+                let history = core.lock().unwrap().history.clone();
+                let rows = launcher::search(
+                    &catalog,
+                    &query,
+                    history.as_deref().unwrap_or(&History::default()),
+                    recent,
+                );
+                let result = json!({
+                    "v":1,"ok":true,"seq":seq,"rows":rows,"history_available":history.is_some()
+                });
+                state = core.lock().unwrap();
+                Ok(result)
+            }
+            Ok(Command::SwitchLayout { index }) => {
+                let valid = core.lock().unwrap().desktop["keyboard_layouts"]
+                    .get(index as usize)
+                    .is_some();
+                let result = if valid {
+                    niri::switch_layout(index)
+                } else {
+                    Err(Error::new("invalid_value", "Unknown keyboard layout"))
+                };
+                state = core.lock().unwrap();
+                result.map(|()| json!({"v":1,"ok":true}))
+            }
+            Ok(Command::Focus { kind, id }) => {
+                let result = niri::focus(kind, &id);
+                state = core.lock().unwrap();
+                result.map(|()| json!({"v":1,"ok":true}))
+            }
+            other => {
+                state = core.lock().unwrap();
+                other.and_then(|command| state.handle(id, &stream, command))
+            }
+        }
+        .unwrap_or_else(failure);
+        if send(&stream, &reply).is_err() {
+            break;
+        }
+        drop(state);
+    }
+    core.lock().unwrap().watchers.remove(&id);
+}
+
+pub fn run() -> Result<()> {
+    let path = socket_path()?;
+    let lock = File::options()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path.with_extension("lock"))?;
+    lock.try_lock().map_err(|e| Error::new("locked", e))?;
+    if fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_socket()) {
+        fs::remove_file(&path)?;
+    }
+    let store = Store::load(config_path()?)?;
+    let auto_width = store.current.preferences.auto_width;
+    let saved = handover::take(&path);
+    let listener = UnixListener::bind(&path)?;
+    fs::set_permissions(path, Permissions::from_mode(0o600))?;
+    let (timer, wake) = std::sync::mpsc::sync_channel(1);
+    let core = Arc::new(Mutex::new(Core {
+        performance: crate::performance::History::start(saved.performance)?,
+        store,
+        timer,
+        notices: saved.notifications,
+        unread_count: saved.unread_count,
+        history: History::load().ok().map(Arc::new),
+        desktop: Value::Null,
+        watchers: HashMap::new(),
+    }));
+    core.lock().unwrap().expire(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_millis() as u64,
+    );
+    let shared = core.clone();
+    niri::subscribe(auto_width, move |desktop| {
+        let mut state = shared.lock().unwrap();
+        if state.desktop != desktop {
+            state.desktop = desktop;
+            let event = json!({"v":1,"ok":true,"event":"desktop","desktop":state.desktop});
+            state.broadcast(event, true);
+        }
+    })?;
+    let worker = core.clone();
+    thread::Builder::new()
+        .name("deadlines".into())
+        .spawn(move || deadlines(worker, wake))?;
+    let owners = Arc::strong_count(&core);
+    for (id, incoming) in listener.incoming().enumerate() {
+        let stream = incoming?;
+        stream.set_write_timeout(Some(Duration::from_millis(200)))?;
+        let shared = core.clone();
+        // Exclude the listener and optional Niri worker.
+        if Arc::strong_count(&shared) > MAX_CLIENTS + owners {
+            let _ = send(
+                &stream,
+                &failure(Error::new("busy", "Connection limit reached")),
+            );
+            continue;
+        }
+        thread::Builder::new().spawn(move || serve(shared, id, stream))?;
+    }
+    Ok(())
+}
+
+// A single sleeping worker handles both deadlines. New notifications never postpone rotation.
+fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
+    use std::time::{Instant, SystemTime, UNIX_EPOCH};
+    let mut previous = None;
+    let mut rotation = None;
+    loop {
+        let (prefs, current, expiry) = {
+            let mut state = core.lock().unwrap();
+            let expiry = state.expire(
+                SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_millis() as u64,
+            );
+            let config = &state.store.current;
+            (
+                config.preferences.clone(),
+                config.wallpapers.get("*").cloned(),
+                expiry,
+            )
+        };
+        let key = (
+            prefs.rotation_folder.clone(),
+            prefs.rotation_minutes,
+            current.clone(),
+        );
+        if previous.as_ref() != Some(&key) {
+            previous = Some(key);
+            rotation = (prefs.rotation_minutes > 0).then(|| {
+                Instant::now() + Duration::from_secs(u64::from(prefs.rotation_minutes) * 60)
+            });
+        }
+        let wait = rotation
+            .map(|d| d.saturating_duration_since(Instant::now()))
+            .into_iter()
+            .chain(expiry)
+            .min();
+        let Some(wait) = wait else {
+            if wake.recv().is_err() {
+                return;
+            }
+            continue;
+        };
+        match wake.recv_timeout(wait) {
+            Ok(()) => continue,
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => return,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+        }
+        if !rotation.is_some_and(|d| d <= Instant::now()) {
+            continue;
+        }
+        previous = None;
+        let Some(next) = crate::wallpaper::next(&prefs.rotation_folder, current.as_ref()) else {
+            continue;
+        };
+        let mut state = core.lock().unwrap();
+        let config = &state.store.current;
+        if prefs.rotation_folder != config.preferences.rotation_folder
+            || prefs.rotation_minutes != config.preferences.rotation_minutes
+            || config.wallpapers.get("*") != current.as_ref()
+        {
+            continue;
+        }
+        let mut paths = config.wallpapers.clone();
+        paths.insert("*".into(), next);
+        if matches!(state.store.set("wallpapers", json!(paths)), Ok(true)) {
+            let event = json!({"v":1,"ok":true,"event":"changed","config":state.store.current});
+            state.broadcast(event, false);
+        }
+    }
+}

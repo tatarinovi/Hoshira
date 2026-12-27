@@ -1,0 +1,15 @@
+[Unit]
+Description=Sorae Shell
+PartOf=graphical-session.target
+After=sorae-core.service
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=exec
+Environment=SORAE_DEV_RELOAD=1
+WorkingDirectory=%h/.local/lib/sorae/ui
+ExecStartPre=%h/.local/lib/sorae/quickshell --private-check-compat
+ExecStart=%h/.local/lib/sorae/quickshell --no-duplicate -p .
+ExecReload=%h/.local/lib/sorae/quickshell ipc --pid $MAINPID call soraeDev reload
+Restart=on-failure
+RestartSec=2

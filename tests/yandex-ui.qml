@@ -1,0 +1,271 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import Quickshell
+import "services"
+import "modules/island"
+import "design"
+
+ShellRoot {
+    YandexMusic { id: service }
+    QtObject {
+        id: source
+        readonly property string identity: "Local"
+        readonly property string trackTitle: "Example"
+        readonly property string trackArtist: "Local"
+        readonly property string trackAlbum: ""
+        readonly property string trackArtUrl: ""
+        readonly property bool canGoNext: false
+        readonly property bool canGoPrevious: false
+        readonly property bool canTogglePlaying: false
+        readonly property bool isPlaying: false
+        readonly property bool positionSupported: false
+    }
+    QtObject {
+        id: testMedia
+        readonly property var yandex: service
+        property bool available: false
+        readonly property var player: service.selected ? service.player : available ? source : null
+        readonly property real position: service.player.position
+    }
+    Window {
+        id: win
+        visible: true
+        width: 768
+        height: 456
+        color: Tokens.panel
+        Rectangle {
+            anchors.fill: parent
+            color: Tokens.panel
+            Image { anchors.fill: parent; opacity: 0.18; source: "assets/dusk.png"; fillMode: Image.PreserveAspectCrop }
+        }
+        MusicCard {
+            id: compact
+            width: 350
+            height: 195
+            visible: !expanded.active
+            yandex: service
+            player: testMedia.player
+            players: testMedia.available ? [source] : []
+            trackPosition: testMedia.position
+            onShowYandex: {
+                service.selected = true;
+                expanded.active = true;
+            }
+            onPlayerSelected: selected => service.selected = false
+        }
+        Loader {
+            id: expanded
+            anchors.fill: parent
+            anchors.margins: 18
+            active: false
+            sourceComponent: YandexPane {
+                media: testMedia
+                onBack: expanded.active = false
+            }
+        }
+        Timer { interval: 180; running: true; onTriggered: { try { test.runChecks(); } catch (e) { console.error(e.stack); Qt.quit(); } } }
+        TestCase {
+            id: test
+            when: false
+            function checkControls(prefix) {
+                const center = suffix => {
+                    const button = get(prefix + suffix);
+                    return button.mapToItem(win.contentItem, button.width / 2, 0).x;
+                };
+                verify(center("Share") < center("Toggle"));
+                verify(Math.abs(center("Toggle") - (center("Share") + center("Like")) / 2) <= 1);
+            }
+            function get(name) {
+                const child = findChild(win.contentItem,name);
+                if (!child) console.log("Not found", name)
+                verify(!!child,name);
+                return child;
+            }
+            function click(name) { mouseClick(get(name)); }
+            function capture(name) {
+                const dir = Quickshell.env("SORAE_TEST_SHOTS");
+                if (!dir) return;
+                wait(180);
+                let ok=false;
+                win.contentItem.grabToImage(result => {ok=result.saveToFile(dir+"/"+name+".png");});
+                tryVerify(() => ok);
+            }
+            function runChecks() {
+                click("musicSourceButton");
+                const menu = compact.testMenu;
+                tryCompare(menu, "opened", true);
+                compare(menu.count,1);
+                compare(menu.itemAt(0).text,"Яндекс Музыка");
+                menu.itemAt(0).click();
+                tryCompare(service,"selected",true);
+                tryCompare(service,"viewOpen",true);
+                if (Quickshell.env("SORAE_TEST_MISSING") === "1") {
+                    tryVerify(() => !!service.error);
+                    verify(get("musicConnection").visible);
+                    compare(get("connectMusic").text,"Запустить службу");
+                    click("connectMusic");
+                    tryVerify(() => !!service.startError);
+                    verify(get("musicConnection").text.includes("Не удалось"));
+                    console.log("YANDEX_MISSING_PASS");
+                    Qt.quit();
+                    return;
+                }
+                tryVerify(() => service.connected && !service.loading);
+                click("connectMusic");
+                tryVerify(() => !!service.snapshot.authCode);
+                compare(get("openMusicDevice").address,"https://ya.ru/device");
+                click("copyMusicCode");
+                tryVerify(() => Quickshell.clipboardText === service.snapshot.authCode);
+                compare(get("copyMusicCode").text,"Скопировано");
+                tryVerify(() => !!service.snapshot.authenticated);
+                tryCompare(get("yandexQueue"),"count",2);
+                tryCompare(get("musicSource"),"text","Плейлист · Вечерний город");
+                const source = get("musicSource");
+                const queueTab = get("musicQueueButton");
+                const sourceRight = source.mapToItem(queueTab,source.width,source.height/2);
+                verify(sourceRight.x < 0);
+                verify(Math.abs(sourceRight.y - queueTab.height/2) < 2);
+                capture("music-now");
+                click("mainTitle");
+                tryVerify(() => service.snapshot.catalog?.entity?.id === "271");
+                tryCompare(get("albumTitle"),"text","Лесной закат");
+                verify(get("albumDetails").visible);
+                click("catalogBack");
+                tryCompare(expanded.item,"tab",0);
+                click("mainArtist");
+                tryVerify(() => !!findChild(win.contentItem,"artistMenu-1"));
+                capture("music-artist-choice");
+                click("artistMenu-1");
+                tryVerify(() => service.snapshot.catalog?.entity?.id === "12");
+                tryCompare(get("artistReleases"),"count",1);
+                tryCompare(get("yandexResults"),"count",2);
+                verify(get("artistReleases").mapToItem(get("yandexResults"),0,0).x > get("yandexResults").width);
+                capture("music-artist");
+                click("artist-singles");
+                tryCompare(get("artistReleases").model[0],"id","273");
+                click("artist-albums");
+                wait(100);
+                mouseClick(get("artistReleases").itemAtIndex(0));
+                tryVerify(() => service.snapshot.catalog?.entity?.id === "272");
+                tryCompare(get("albumTitle"),"text","Летние ночи");
+                verify(get("albumDetails").mapToItem(get("yandexResults"),0,0).x > get("yandexResults").width);
+                capture("music-album");
+                verify(get("yandexResults").width > get("albumDetails").width);
+                click("catalogBack");
+                tryVerify(() => service.snapshot.catalog?.entity?.id === "12");
+                click("catalogBack");
+                tryCompare(expanded.item,"tab",0);
+                service.snapshot = Object.assign({},service.snapshot,{artists:[{name:"Первый",id:"11"}]});
+                click("mainArtist");
+                tryVerify(() => service.snapshot.catalog?.entity?.id === "11");
+                click("catalogBack");
+                tryCompare(expanded.item,"tab",0);
+                const playingSource = service.snapshot;
+                service.snapshot = Object.assign({}, playingSource, {waveActive:true});
+                compare(get("musicSource").text,"Моя волна");
+                service.snapshot = Object.assign({}, playingSource, {streamActive:true});
+                compare(get("musicSource").text,"Генеративный поток");
+                service.snapshot = playingSource;
+                checkControls("main");
+                click("mainShare");
+                tryCompare(Quickshell,"clipboardText","https://music.yandex.ru/album/271/track/314");
+                compare(get("mainShare").text,"Ссылка скопирована");
+                const before = service.snapshot;
+                for (const patch of [{albumId:""}, {trackId:"314?private"}, {streamActive:true}, {loading:true}]) {
+                    service.snapshot = Object.assign({}, before, patch);
+                    verify(!get("mainShare").visible);
+                }
+                service.snapshot = before;
+                compare(get("mainShare").symbol,"share");
+                click("mainToggle");
+                tryVerify(() => service.snapshot.playing);
+                click("lyricsButton");
+                const words = get("musicLyrics");
+                tryCompare(words, "count", 40);
+                const first = words.currentIndex;
+                verify(first >= 12);
+                tryVerify(() => words.currentIndex > first && words.contentY > 0);
+                capture("music-lyrics");
+                click("mainToggle");
+                tryVerify(() => !service.snapshot.playing);
+                wait(400);
+                compare(words.currentIndex, 12);
+                const lineScale = i => words.itemAtIndex(i).children[0].scale;
+                verify(lineScale(12) > lineScale(11));
+                compare(lineScale(11), lineScale(13));
+                verify(lineScale(13) > lineScale(14));
+                compare(lineScale(14), 1);
+                capture("music-lyrics-paused");
+                click("musicQueueButton");
+                click("lyricsButton");
+                tryCompare(words, "count", 40);
+                compare(words.currentIndex, -1);
+                words.contentY = 80;
+                wait(400);
+                compare(words.contentY, 80);
+                click("yandexTab-1");
+                for (let i = 0; i < 4; ++i) tryCompare(get("musicIllustration-" + i), "ready", true);
+                tryCompare(get("waveCover"), "ready", true);
+                capture("music-library");
+                click("musicWave");
+                tryVerify(() => !!service.snapshot.waveActive);
+                for (let pass = 0; pass < 3; ++pass) {
+                    click("yandexTab-1");
+                    tryCompare(get("waveCover"),"ready",true);
+                    for (let i = 0; i < 4; ++i) tryCompare(get("musicIllustration-" + i), "ready", true);
+                    if (pass < 2) click("yandexTab-0");
+                }
+                click("collection-0");
+                tryCompare(get("yandexResults"),"count",1);
+                click("yandexTab-2");
+                verify(get("musicSearchPrompt").visible);
+                capture("music-empty");
+                get("catalogQuery").text = "Горы";
+                click("catalogSubmit");
+                tryVerify(() => service.snapshot.catalog?.search?.query === "Горы");
+                tryCompare(get("yandexResults"),"count",1);
+                capture("music-search");
+                mouseClick(get("yandexResults").itemAtIndex(0));
+                tryVerify(() => service.snapshot.title === "Горы");
+                click("musicOptions");
+                tryCompare(expanded.item,"pageOpacity",1);
+                tryVerify(() => get("autoBarLyrics").visible);
+                click("autoBarLyrics");
+                tryVerify(() => service.snapshot.preferences?.showBarLyrics === true);
+                click("yandexTab-0");
+                service.send({command:"test_loss"});
+                tryCompare(service,"connected",false);
+                tryCompare(service,"connected",true);
+                tryCompare(service,"error","mpv: нет потока");
+                tryCompare(get("yandexQueue"),"count",1500);
+                tryVerify(() => !!get("yandexQueue").itemAtIndex(1300));
+                verify(get("musicArtFallback").visible);
+                click("musicRetry");
+                tryVerify(() => service.snapshot.playing && !service.error);
+                click("lyricsButton");
+                tryCompare(get("musicLyricMessage"),"text","Текст недоступен");
+                click("musicQueueButton");
+                win.width = 406;
+                wait(100);
+                capture("music-narrow");
+                checkControls("mini");
+                click("miniShare");
+                tryCompare(Quickshell,"clipboardText","https://music.yandex.ru/album/456/track/123");
+                compare(get("miniShare").symbol,"check");
+                testMedia.available = true;
+                click("musicBack");
+                tryCompare(service,"viewOpen",false);
+                click("musicSourceButton");
+                tryCompare(menu, "opened", true);
+                compare(menu.count,2);
+                capture("music-selector");
+                menu.itemAt(1).click();
+                tryCompare(service,"selected",false);
+                compare(testMedia.player.identity,"Local");
+                console.log("YANDEX_UI_PASS");
+                Qt.quit();
+            }
+        }
+    }
+}

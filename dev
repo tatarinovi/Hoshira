@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "$0")"
+root=$PWD
+if [[ ${1:-} != doctor && -x $HOME/.local/lib/sorae/quickshell ]]; then
+    export PATH="$HOME/.local/lib/sorae:$PATH"
+fi
+fs=$(findmnt -n -o FSTYPE -T "$root" || true)
+poll=${SORAE_POLL_QML:-auto}
+if [[ $poll == auto ]]; then
+    poll=0
+    [[ $fs == virtiofs ]] && poll=1
+fi
+if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
+    if [[ $fs == virtiofs || ! -w $root ]]; then
+        export CARGO_TARGET_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/sorae/target"
+    else
+        export CARGO_TARGET_DIR="$root/target"
+    fi
+fi
+bin=$CARGO_TARGET_DIR/debug/sorae
+
+build_core() {
+    cargo build --locked --target-dir "$CARGO_TARGET_DIR"
+}
+
+cleanup() {
+    trap - EXIT INT TERM HUP
+    for pid in "${children[@]}"; do
+        kill -TERM "$pid" 2>/dev/null || true
+    done
+    wait || true
+}
+
+qml_state() {
+    # One stat process per tick, no reads of QML contents on idle frames.
+    shopt -s globstar nullglob
+    stat --printf='%n %i %s %y\n' ui/**/*.qml ui/**/*.js ui/**/*.mjs ui/**/qmldir
+}
+
+watch_qml() {
+    local pid=$1 previous=$2 current
+    while sleep 1; do
+        current=$(qml_state) || continue
+        [[ $current != "$previous" ]] || continue
+        echo 'QML изменён, запрашиваю перезагрузку' >&2
+        if quickshell ipc --pid "$pid" call soraeDev reload | grep -q requested; then
+            previous=$current
+        fi
+    done
+}
+
+start_session() {
+    local mode=$1
+    command -v quickshell >/dev/null || { echo 'Не найден quickshell' >&2; exit 1; }
+    children=()
+    trap cleanup EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM HUP
+    if [[ $mode == run ]]; then
+        build_core
+        if "$bin" config get >/dev/null; then
+            echo 'Подключаюсь к работающему ядру. При выходе оно останется запущенным.' >&2
+        else
+            "$bin" core &
+            children+=("$!")
+        fi
+    fi
+    local initial
+    if [[ $poll == 1 ]]; then
+        initial=$(qml_state)
+        echo 'VirtioFS: проверка изменений QML раз в секунду' >&2
+    fi
+    SORAE_DEV_RELOAD=$poll quickshell -p "$root/ui" &
+    children+=("$!")
+    if [[ $poll == 1 ]]; then
+        watch_qml "$!" "$initial" &
+        children+=("$!")
+    fi
+    wait -n "${children[@]}"
+}
+
+case "${1:---help}" in
+    run|ui) start_session "$1" ;;
+    rebuild) exec cargo run --locked --release -- rebuild ;;
+    core) build_core; exec "$bin" core ;;
+    check) exec tests/check.sh ;;
+    doctor)
+        printf 'Проект %s (%s)\nСборка %s\nWayland %s\n' \
+            "$root" "$fs" "$CARGO_TARGET_DIR" "${WAYLAND_DISPLAY:-—}" >&2
+        cargo --version >&2 || true
+        quickshell --version >&2 || true
+        if [[ ! -x $bin ]]; then
+            echo 'Сначала выполни ./dev core или ./dev run' >&2
+            exit 1
+        fi
+        exec "$bin" doctor ;;
+    -h|--help) echo 'Использование: ./dev run | core | ui | check | doctor | rebuild' ;;
+    *) echo 'Неизвестная команда. См. ./dev --help' >&2; exit 2 ;;
+esac

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+src="$PWD/integrations/motion"
+mkdir -p target/motion
+cd target/motion
+for p in ext-image-capture-source ext-image-copy-capture; do
+    # Omit the unrelated foreign-toplevel manager and its protocol dependency.
+    sed '/<interface name="ext_foreign_toplevel/,$d' "$src/$p.xml" > "$p.xml"
+    if [[ $p == ext-image-capture-source ]]; then echo '</protocol>' >> "$p.xml"; fi
+    wayland-scanner client-header "$p.xml" "$p.h"
+    wayland-scanner private-code "$p.xml" "$p.c"
+done
+cc -O2 -Wall -Wextra -Werror -Wno-unused-parameter -I. -c "$src/client.c" ext-image-*.c
+rustc --edition 2024 -O "$src/main.rs" -C link-arg=client.o -C link-arg=ext-image-capture-source.o -C link-arg=ext-image-copy-capture.o -l wayland-client -l png -o sorae-motion

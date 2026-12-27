@@ -1,0 +1,10 @@
+singleton Tokens 1.0 Tokens.qml
+Glass 1.0 Glass.qml
+Glyph 1.0 Glyph.qml
+ActionButton 1.0 ActionButton.qml
+LevelSlider 1.0 LevelSlider.qml
+Field 1.0 Field.qml
+Hint 1.0 Hint.qml
+PopupSurface 1.0 PopupSurface.qml
+QuickCard 1.0 QuickCard.qml
+QuickSwitch 1.0 QuickSwitch.qml

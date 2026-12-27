@@ -1,0 +1,6 @@
+binds {
+    Mod+Grave repeat=false { spawn "sorae" "assistant" "toggle"; }
+    Mod+V repeat=false { spawn "sorae" "desktop" "clipboard"; }
+    Print repeat=false { spawn "sorae" "desktop" "screenshot"; }
+    Shift+Print repeat=false { spawn "sorae" "desktop" "record"; }
+}

@@ -1,0 +1,102 @@
+const icons = ["wifi", "wired", "offline", "bluetooth", "monitor", "mic", "sound", "battery", "bell"]
+
+// Old groups retain the user's order and visibility until the first edit per output.
+function expand(layout, preferences) {
+    const hidden = preferences.hidden_indicators ?? []
+    const order = preferences.indicator_order ?? []
+    const names = Object.values(layout).reduce((all, zone) => all.concat(zone), [])
+    if (!names.includes("indicators") && !names.includes("status_icons")) return layout
+    const visible = order.concat(icons.filter(key => !order.includes(key))).filter(key =>
+        !hidden.includes(key) && !(hidden.includes("network") && ["wifi","wired","offline"].includes(key)))
+    const keyboard = hidden.includes("keyboard") ? [] : ["keyboard"]
+    const result = {}
+    for (const zone of Object.keys(layout)) {
+        const items = []
+        for (const name of layout[zone]) {
+            if (name === "indicators") items.push(...keyboard, ...visible, "control")
+            else if (name === "status_icons") items.push(...visible)
+            else if (name === "keyboard") items.push(...keyboard)
+            else items.push(name)
+        }
+        if (items.length) result[zone] = items
+    }
+    return result
+}
+
+// A zone owns one background. The island and transport have their own glass,
+// so an island in the middle splits that background into two runs.
+function plan(slots, width, natural, gap, inset, button, mediaWidth) {
+    const groups = slots.map(names => {
+        const index = names.indexOf("island")
+        if (index < 0)
+            return names.length ? [names] : []
+        return [names.slice(0, index), ["island"], names.slice(index + 1)].filter(run => run.length)
+    })
+    const runs = [].concat(...groups)
+    const widths = Object.assign({}, natural)
+    const minimum = {
+        workspaces: button, tasks: 2 * button, tray: 2 * button,
+        keyboard: button, control: button, notifications: widths.notifications, island: 7 * button
+    }
+    const names = [].concat(...slots)
+    const fixed = gap * (1 + names.length) + runs.filter(run => run[0] !== "island").length * inset * 2
+    const room = Math.max(0, width - fixed)
+    const floor = names.reduce((sum, key) => sum + Math.min(minimum[key] ?? widths[key], widths[key]), 0)
+    const transport = mediaWidth > 0 && names.includes("island") && floor + mediaWidth + gap <= room
+    const available = room - (transport ? mediaWidth + gap : 0)
+    let excess = names.reduce((sum, key) => sum + widths[key], 0) - available
+    // Flexible lists scroll. Keep a readable clock and the notification buttons.
+    for (const key of ["tasks", "tray", "workspaces", "keyboard", "island"]) {
+        if (excess <= 0 || !names.includes(key))
+            continue
+        const reduction = Math.min(excess, Math.max(0, widths[key] - minimum[key]))
+        widths[key] -= reduction
+        excess -= reduction
+    }
+    if (excess > 0) {
+        const ratio = available / (available + excess)
+        for (const name of names)
+            widths[name] = Math.floor(widths[name] * ratio)
+    }
+    if (transport) {
+        const column = slots.findIndex(names => names.includes("island"))
+        const zone = groups[column]
+        const index = zone.findIndex(run => run[0] === "island")
+        zone.splice(column === 2 ? index : index + 1, 0, ["transport"])
+        widths.transport = mediaWidth
+    }
+    return {groups, widths, gap, inset, width}
+}
+
+// The actual collapsed island width depends on the track title and the limit
+// above. Expanded width must never influence allocation (avoids layout loops).
+function place(plan, islandWidth) {
+    const {groups, gap, inset, width} = plan
+    const widths = Object.assign({}, plan.widths, {island: islandWidth})
+    const items = {}
+    const pills = []
+    const padding = run => ["island", "transport"].includes(run[0]) ? 0 : inset
+    const measure = run => run.reduce((sum, key) => sum + widths[key], 2 * padding(run)) + (run.length - 1) * gap
+    const lengths = groups.map(zone => zone.reduce((sum, run) => sum + measure(run), Math.max(0, zone.length - 1) * gap))
+    const left = gap + lengths[0] + (lengths[0] ? gap : 0)
+    const right = width - gap - lengths[2] - (lengths[2] ? gap : 0)
+    const centered = groups[1][0]?.[0] === "island" ? islandWidth : lengths[1]
+    const center = Math.max(left, Math.min(Math.round((width - centered) / 2), right - lengths[1]))
+    const starts = [gap, center, width - gap - lengths[2]]
+    groups.forEach((zone, i) => {
+        let x = starts[i]
+        for (const run of zone) {
+            const span = measure(run)
+            const pill = {x, width: span}
+            if (!["island", "transport"].includes(run[0]))
+                pills.push(pill)
+            let cursor = x + padding(run)
+            for (const name of run) {
+                items[name] = {x: cursor, width: widths[name], pill}
+                cursor += widths[name] + gap
+            }
+            x += span + gap
+        }
+    })
+    return {items, pills}
+}

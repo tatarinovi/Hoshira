@@ -1,0 +1,61 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import "../design"
+
+Popup {
+    id: popup
+    required property bool atTop
+    function present(anchor: Item): void {
+        parent = anchor;
+        open();
+    }
+    popupType: Popup.Item
+    focus: true
+    modal: true
+    dim: false
+    margins: Tokens.gap
+    padding: 16
+    width: Math.min(414 + 14 * Math.max(0, Tokens.delta), parent.Screen.width - 16)
+    height: Math.min(460, parent.Screen.height - 112)
+    x: (parent.width - width) / 2
+    // Keep scale fixed. Qt positions the popup once using the entry scale.
+    // The trigger can be a small icon centered inside a taller panel.
+    property real panelExtent: parent.height
+    readonly property real clearance: Tokens.gap + (panelExtent - parent.height) / 2
+    readonly property Item surface: visible ? background?.parent ?? null : null
+    // A layer resize and a D-Bus menu reply can both arrive after aboutToShow.
+    // Fade from the later of those two events, retaining the current alpha on reversal.
+    property bool contentReady: true
+    readonly property bool fits: !!surface && !!surface.Window.window
+        && surface.Window.window.height >= height + panelExtent + clearance
+    property bool closing: false
+    onAboutToShow: {
+        closing = false;
+        // Popup restores the pre-transition opacity after exit. Reset before remapping.
+        opacity = Qt.binding(() => Math.min(reveal, available));
+    }
+    onAboutToHide: {
+        closing = true;
+        reveal = opacity;
+    }
+    property real reveal: 0
+    property real available: fits && contentReady ? 1 : 0
+    Behavior on available {
+        id: preparation
+        enabled: preparation.targetValue === 1
+        NumberAnimation { duration: Tokens.revealMotion; easing.type: Easing.OutQuad }
+    }
+    // Wayland blur is binary. Drop the region before the first exit frame,
+    // while glass still covers it. Never re-enable it on Qt's opacity reset.
+    readonly property bool blurVisible: !closing && fits && contentReady && opacity >= 0.85
+    readonly property real slide: Tokens.reducedMotion ? 0 : (1 - opacity) * 3
+    y: atTop ? parent.height + clearance - slide : slide - height - clearance
+    background: Glass {}
+    enter: Transition {
+        NumberAnimation { target: popup; property: "reveal"; to: 1; duration: Tokens.revealMotion; easing.type: Easing.OutQuad }
+    }
+    exit: Transition {
+        NumberAnimation { target: popup; property: "reveal"; to: 0; duration: Tokens.fade; easing.type: Easing.OutQuad }
+    }
+}

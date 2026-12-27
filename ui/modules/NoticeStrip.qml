@@ -1,0 +1,48 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Templates as T
+import "../design"
+import "../services"
+
+Item {
+    id: root
+    required property Notices service
+    required property string outputName
+    implicitWidth: bell.width
+    T.AbstractButton {
+        id: bell
+        anchors.centerIn: parent
+        width: Tokens.itemHeight + Tokens.gap
+        height: Tokens.itemHeight
+        hoverEnabled: true
+        Accessible.name: "Уведомления"
+        onClicked: root.service.openCenter(root.outputName)
+        background: Rectangle {
+            radius: height / 2
+            color: bell.hovered || bell.visualFocus ? Tokens.hover : "transparent"
+        }
+        contentItem: Item {
+            Glyph {
+                anchors.centerIn: parent
+                kind: "bell"
+                muted: false
+            }
+        }
+        Rectangle {
+            visible: root.service.link.unread
+            anchors.right: parent.right
+            width: Math.max(16, count.implicitWidth + 6)
+            height: 16
+            radius: 8
+            color: Tokens.badge
+            Text {
+                id: count
+                anchors.centerIn: parent
+                text: root.service.link.unreadCount
+                font.family: Tokens.numberFont
+                font.pixelSize: Tokens.caption
+                color: Tokens.accentInk
+            }
+        }
+    }
+}

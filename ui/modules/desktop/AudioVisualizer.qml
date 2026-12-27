@@ -1,0 +1,147 @@
+// Adapted for Sorae from Nayori/Ryoku. See LICENSES/visualizer.
+pragma ComponentBehavior: Bound
+import QtQuick
+import "vendor"
+import "../../design"
+import "../../services/audio"
+
+Item {
+    id: root
+    required property var spec
+    property bool preview: false
+    readonly property string style: spec.visualizer_style ?? "wave"
+    readonly property bool aura: style === "aura"
+    readonly property bool bars: style === "bars"
+    readonly property bool live: visible && !preview && !Tokens.reducedMotion
+    property bool subscribed: false
+    function subscribe(wanted: bool): void {
+        if (wanted === subscribed) return;
+        subscribed = wanted;
+        AudioHistory.viewers += wanted ? 1 : -1;
+    }
+    onLiveChanged: subscribe(live)
+    Component.onCompleted: subscribe(live)
+    Component.onDestruction: subscribe(false)
+    // Only catalogue thumbnails use fixed levels. No per-thumbnail timers.
+    readonly property var sample: {
+        if (!preview) return [];
+        const count = aura ? 12 : 24;
+        const values = [];
+        for (let i=0;i<count;i++)
+            values.push(0.5+0.28*Math.sin(i*0.68)+0.15*Math.sin(i*1.7));
+        return values;
+    }
+    readonly property VizItem cfg: VizItem {
+        data: ({
+            style:root.style, x:0, y:0, w:1, h:1,
+            gain:(root.spec.gain ?? 100)/100,
+            smoothing:(root.spec.smoothing ?? 50)/100,
+            angle:root.spec.angle ?? 0,
+            idleWave:root.spec.idle_wave ?? true,
+            auraDepth:root.preview ? 15 : 180,
+            reflection:0
+        })
+    }
+    readonly property var ramp: {
+        const colors = [];
+        for (let i=0;i<8;i++) colors.push(root.spec.gradient
+            ? Qt.tint(Tokens.accent,Qt.alpha(Tokens.secondaryAccent,i/7))
+            : Qt.lighter(Tokens.accent,0.84+i*0.05));
+        return colors;
+    }
+    AuraMotion {
+        id: auraMotion
+        cfg: root.cfg
+        sourceAudio: AudioHistory
+        frameRate: 30
+        adaptive: true
+        reduceMotion: Tokens.reducedMotion
+        active: root.live && root.aura
+    }
+    Motion {
+        id: motion
+        cfg: root.cfg
+        sourceAudio: AudioHistory
+        frameRate: 30
+        adaptive: true
+        reduceMotion: Tokens.reducedMotion
+        style: root.style
+        active: root.live && !root.aura
+    }
+    SpectrumField {
+        id: field
+        anchors.fill: parent
+        visible: !root.aura
+
+        levels: root.preview ? root.sample : motion.levels
+        peaks: root.preview ? root.sample : motion.peaks
+        energy: root.preview ? 1 : motion.energy
+        fade: root.preview ? 1 : motion.fade
+        ramp: root.ramp
+
+        style: root.style
+        shape: root.cfg.shape
+        thickness: root.cfg.thickness
+        reflection: root.cfg.reflection
+        segments: root.cfg.segments
+        // cfg owns the rule, so the bar dims the switch this binding ignores.
+        peakCaps: root.cfg.peaks && root.cfg.peaksApply
+        glow: root.cfg.bloom
+        boxX: 0
+        boxY: 0
+        boxW: root.cfg.w
+        boxH: root.cfg.h
+        grow: root.cfg.grow
+        angle: root.cfg.angle
+        tiltX: root.cfg.tiltX
+        tiltY: root.cfg.tiltY
+        spin: motion.spinDeg
+    }
+
+    AuraField {
+        id: auraField
+        anchors.fill: parent
+        visible: root.aura
+
+        bands: root.preview ? root.sample : auraMotion.bands
+        peaks: root.preview ? root.sample : auraMotion.peaks
+        energy: root.preview ? 1 : auraMotion.energy
+        pulse: auraMotion.pulse
+        onset: auraMotion.onset
+        phase: auraMotion.phase
+
+        edges: root.cfg.auraEdges
+        depth: root.cfg.auraDepth
+        span: root.cfg.auraSpan
+        taper: root.cfg.auraTaper
+        cornerRadius: root.cfg.auraCornerRadius
+        join: root.cfg.auraJoin
+        cornerBlend: root.cfg.auraCornerBlend
+        flow: root.cfg.auraFlow
+        material: root.cfg.auraMaterial
+        shape: root.cfg.auraShape
+        effect: root.cfg.auraEffect
+        effectStrength: root.cfg.auraEffectStrength
+        colorMode: root.cfg.auraColorMode
+        colorSpeed: root.cfg.auraColorSpeed
+        bodyOpacity: root.cfg.auraBodyOpacity
+        crestStrength: root.cfg.auraCrestStrength
+        glow: root.cfg.auraGlow
+        glowSpread: root.cfg.auraGlowSpread
+        audioRange: root.cfg.auraAudioRange
+        thickness: root.cfg.auraThickness
+        detail: root.cfg.auraDetail
+        bassDrive: root.cfg.auraBassDrive
+        trebleDrive: root.cfg.auraTrebleDrive
+        transientStrength: root.cfg.auraTransient
+        beatGlow: root.cfg.auraBeatGlow
+        compression: root.cfg.auraCompression
+        sensitivity: root.cfg.auraSensitivity
+        idleMotion: root.cfg.auraIdleMotion
+        pulseStrength: 0.9
+        primaryColor: Tokens.accent
+        secondaryColor: root.spec.gradient ? Tokens.secondaryAccent : Qt.lighter(Tokens.accent,1.25)
+        tertiaryColor: Tokens.text
+        opacity: root.cfg.auraOpacity
+    }
+}

@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ${1:-} != --session ]]; then
+ root=$(mktemp -d /tmp/sorae-capture.XXXXXXXX)
+ trap 'rm -rf -- "$root"' EXIT
+ export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config XDG_CACHE_HOME=$root/cache XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data PIPEWIRE_RUNTIME_DIR=$root/run
+ mkdir -m700 "$XDG_RUNTIME_DIR"
+ unset PIPEWIRE_CONFIG_DIR PIPEWIRE_CONFIG_NAME DISPLAY WAYLAND_DISPLAY NIRI_SOCKET PIPEWIRE_REMOTE PIPEWIRE_CORE SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION
+ export XDG_CURRENT_DESKTOP=sorae LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software
+ cat >"$root/dbus.conf" <<'BUS'
+<busconfig>
+  <type>session</type><listen>unix:tmpdir=/tmp</listen>
+  <policy context="default"><allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/></policy>
+</busconfig>
+BUS
+ timeout -k 3 110 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
+ exit
+fi
+[[ "$HOME" == /tmp/sorae-capture.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
+export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
+cleanup() {
+ local status=$?
+ if ((status)); then tail -n 16 "$HOME"/*.log; fi
+ for pid in $(jobs -pr); do kill "$pid" 2>/dev/null || true; done
+ wait || true
+}
+trap cleanup EXIT
+until_ok(){
+ for ((i=0;i<80;i++)); do
+    if "$@";then return;fi
+    sleep .07
+ done
+ echo "Timeout $*";return 1
+}
+export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
+mkdir -p "$XDG_CONFIG_HOME/pipewire/pipewire.conf.d"
+cat >"$XDG_CONFIG_HOME/pipewire/pipewire.conf.d/sorae.conf" <<'PW'
+context.objects = [
+ { factory = adapter args = { factory.name = support.null-audio-sink node.name = sorae_test media.class = Audio/Sink audio.position = "FL,FR" } }
+]
+PW
+pipewire >"$HOME/pw.log" 2>&1 &
+until_ok test -S "$XDG_RUNTIME_DIR/pipewire-0"
+wireplumber -p policy >"$HOME/wire.log" 2>&1 &
+pipewire-pulse >"$HOME/pulse.log" 2>&1 &
+until_ok test -S "$XDG_RUNTIME_DIR/pulse/native"
+pactl load-module module-remap-source master=sorae_test.monitor source_name=sorae_mic
+until_ok pactl set-default-source sorae_mic
+until_ok pactl set-default-sink sorae_test
+kwin_wayland --virtual --width 1024 --height 768 --socket virtual >"$HOME/kwin.log" 2>&1 &
+until_ok test -S "$XDG_RUNTIME_DIR/virtual"
+export WAYLAND_DISPLAY=virtual
+cat >"$HOME/niri.kdl" <<KDL
+debug { dbus-interfaces-in-non-session-instances; }
+hotkey-overlay { skip-at-startup; }
+screenshot-path "$HOME/shot-%s.png"
+KDL
+niri -c "$HOME/niri.kdl" >"$HOME/niri.log" 2>&1 &
+until_ok test -S "$XDG_RUNTIME_DIR/wayland-1"
+export WAYLAND_DISPLAY=wayland-1
+export NIRI_SOCKET=$(echo "$XDG_RUNTIME_DIR"/niri.wayland-1.*.sock)
+bin=${CARGO_TARGET_DIR:-target}/debug/sorae
+export SORAE_CAPTURE_BIN=$(realpath "$bin")
+mkdir -p "$HOME/probe/"{modules,services}
+cp -r ui/{design,assets} "$HOME/probe/"
+cp ui/services/CaptureService.qml "$HOME/probe/services/"
+sed "s|\.\./ui/||g" tests/capture.qml >"$HOME/probe/shell.qml"
+quickshell -p "$HOME/probe" >"$HOME/probe.log" 2>&1 & ui=$!
+ready() { niri msg --json focused-window | jq -e '.title=="Test"' >/dev/null; }
+until_ok ready
+sleep .5
+"$bin" capture shot screen false |jq -e '.event=="requested"'
+captured() { compgen -G "$HOME/shot-*.png" >/dev/null; }
+until_ok captured
+read -r cw ch < <(niri msg --json outputs | jq -r '.winit.logical | "\(.width) \(.height)"')
+for bad in "wrong false 0 0 50 50 $cw $ch" "winit false 50 50 $cw 100 $cw $ch" "winit false 0 0 50 50 9999 $ch"; do
+    read -ra invalid <<< "$bad"
+    if "$bin" capture shot-region "${invalid[@]}" >"$HOME/rejected"; then exit 1; fi
+    jq -e '(.ok|not) and (.error.code!=null)' "$HOME/rejected"
+done
+area=(winit false 31 280 351 141 "$cw" "$ch")
+"$bin" capture shot-region "${area[@]}" |tee "$HOME/shot.log"
+png=$(jq -er 'select(.event=="saved").path' "$HOME/shot.log")
+[[ $png == "$HOME"/Pictures/Screenshots/Sorae-*.png && $(stat -c '%a' "$png") == 600 ]]
+ffprobe -v error -show_entries stream=codec_name,width,height -of json "$png" |jq -e '.streams[0] | .codec_name=="png" and .width==351 and .height==141'
+# This part of the virtual screen is static. Verify every edge of the crop.
+ffmpeg -v error -i "$HOME"/shot-*.png -vf "format=rgb24,crop=351:141:31:280" -frames:v 1 -f rawvideo "$HOME/reference.rgb"
+ffmpeg -v error -i "$png" -pix_fmt rgb24 -frames:v 1 -f rawvideo "$HOME/region.rgb"
+cmp "$HOME/reference.rgb" "$HOME/region.rgb"
+# Wait for video frames rather than racing the first GStreamer registry scan.
+mkfifo "$HOME/stop"
+exec 3<>"$HOME/stop"
+started() {
+    local path
+    path=$(head -1 "$HOME/record.log" | jq -er 'select(.event=="recording").path') || return 1
+    [[ -s $path ]] && (( $(stat -c '%s' "$path") > 1024 ))
+}
+for source in winit @window area mic system both; do
+    args=(record "$source" true)
+    if [[ $source == area ]]; then args=(record-region "${area[@]}"); fi
+    case "$source" in mic|system|both) args=(record-region "${area[@]}" "$source");; esac
+    "$bin" capture "${args[@]}" <&3 3>&- >"$HOME/record.log" & recording=$!
+    until_ok started
+    sleep .5
+    echo stop >&3
+    wait "$recording"
+    video=$(tail -1 "$HOME/record.log" | jq -er 'select(.event=="saved").path')
+    ffprobe -v error -show_entries stream=codec_name,width,height -of json "$video" |jq -e '.streams[0] | .codec_name=="h264" and .width>0 and .height>0'
+    if [[ $source == area ]]; then
+        ffprobe -v error -show_entries stream=width,height -of json "$video" |jq -e '.streams[0] | .width==350 and .height==140'
+    fi
+    codec=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$video")
+    case "$source" in mic|system|both) [[ $codec == opus ]];; *) [[ -z $codec ]];; esac
+    [[ $(stat -c '%a' "$video") == 600 ]]
+    niri msg --json casts |jq -e 'length==0'
+done
+exec 3>&-
+panel() { quickshell ipc --pid "$ui" call captureTest "$@"; }
+active() { [[ $(panel active) == true ]]; }
+idle() { [[ $(panel busy) == false ]]; }
+panel record 5
+panel stop
+until_ok idle
+niri msg --json casts |jq -e 'length==0'
+panel record 0
+until_ok active
+sleep 1.8
+panel stop
+until_ok idle
+ffprobe -v error -show_entries stream=codec_name -of json "$(panel path)" |jq -e '.streams[0].codec_name=="h264"'
+if grep -E "TypeError|ReferenceError|Unable to assign|Binding loop|ERROR|recursive rearrange" "$HOME/probe.log"; then exit 1; fi
+niri msg output winit scale 1.25
+scaled() { niri msg --json outputs |jq -e '.winit.logical.scale==1.25' >/dev/null; }
+until_ok scaled
+read -r sw sh < <(niri msg --json outputs | jq -r '.winit.logical | "\(.width) \(.height)"')
+if "$bin" capture shot-region "${area[@]}" >"$HOME/stale"; then exit 1; fi
+"$bin" capture shot-region winit false 31 280 351 141 "$sw" "$sh" |tee "$HOME/scaled.log"
+scaled_png=$(jq -er 'select(.event=="saved").path' "$HOME/scaled.log")
+ffprobe -v error -show_entries stream=codec_name,width,height -of json "$scaled_png" |jq -e '.streams[0] | .codec_name=="png" and .width>=437 and .width<=438 and .height>=174 and .height<=176'
+echo 'Capture: Niri screenshot, regions, fractional scaling, output and window video OK'
+# Exercise both UI entry points in the same private compositor.
+niri msg output winit scale 1.0
+normal_scale(){ niri msg --json outputs |jq -e ".winit.logical.scale==1" >/dev/null; }
+until_ok normal_scale
+kill "$ui"
+wait "$ui" || true
+"$bin" core >"$HOME/core.log" 2>&1 &
+until_ok test -S "$XDG_RUNTIME_DIR/sorae.sock"
+cp -r ui "$HOME/desktop-test"
+sed -i -e '/import QtQuick$/a import QtTest' -e '/id: tools$/r tests/region-probe.inc' "$HOME/desktop-test/layout/DesktopTools.qml"
+sed -i '/target:"regionTest"/a\        function delayed():void {pickerLoader.item.delay=3; pickerLoader.item.microphone=true; pickerLoader.item.systemAudio=true; pickerLoader.item.confirm();}' "$HOME/desktop-test/layout/DesktopTools.qml"
+sed -i -e '/^import QtQuick$/a import QtTest\nimport Quickshell.Io' -e '/id: island$/a\    TestCase { id: timerTest; when:false; function stop(){mouseClick(clockLabel)} }\n    IpcHandler {target:"islandTimer";function label():string{return clockLabel.text;} function stop():void{timerTest.stop();}}' "$HOME/desktop-test/modules/island/DynamicIsland.qml"
+SORAE_DEV_RELOAD=1 quickshell -p "$HOME/desktop-test" >"$HOME/shell.log" 2>&1 & shell_pid=$!
+shell_ready(){ grep -q 'Configuration Loaded' "$HOME/shell.log" && "$bin" doctor |jq -e '.core.watchers>0' >/dev/null; }
+until_ok shell_ready
+capture(){
+    sleep .35
+    niri msg action screenshot-screen --send-notification false --show-pointer false --path "$HOME/$1.png"
+    until_ok test -s "$HOME/$1.png"
+    cp "$HOME/$1.png" "$SORAE_TEST_SHOTS/"
+}
+sleep .6
+source tests/region.inc
+action record
+until_ok state record
+sleep .25
+probe select
+probe delayed
+until_ok state ""
+counting(){ niri msg layers |grep -q sorae-countdown; }
+until_ok counting
+if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture countdown;fi
+until_ok recording
+if counting; then exit 1;fi
+island_timer(){ quickshell ipc --pid "$shell_pid" call islandTimer "$@"; }
+ticking(){ [[ $(island_timer label) == *00:01* ]]; }
+until_ok ticking
+if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture island-timer;fi
+island_timer stop
+until_ok saved mkv
+ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$(probe saved)" |grep -qx opus
+echo 'Capture: countdown, island timer, stop by click and mixed audio OK' 
+if grep -E "TypeError|ReferenceError|Unable to assign|Binding loop|ERROR scene|recursive rearrange" "$HOME/shell.log"; then exit 1;fi

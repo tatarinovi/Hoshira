@@ -1,0 +1,42 @@
+// Проверяем порядок и отсутствие пересечений в той же функции, что вызывает EdgePanel.
+const assert = require("node:assert/strict")
+const fs = require("node:fs")
+const vm = require("node:vm")
+const layout = {}
+vm.runInNewContext(fs.readFileSync("ui/layout/PanelLayout.js", "utf8"), layout)
+
+const natural = {workspaces:280, tasks:1500, keyboard:42, wifi:22, wired:22, offline:22, bluetooth:22, monitor:22, mic:22, sound:22, battery:56, bell:22, control:32, tray:288, notifications:89, island:448}
+const legacy = {top_right:["tray","indicators","notifications"]}
+const prefs = {hidden_indicators:["keyboard","network","mic"], indicator_order:["sound","battery"]}
+const expanded = layout.expand(legacy,prefs)
+assert.deepEqual([...expanded.top_right],["tray","sound","battery","bluetooth","monitor","bell","control","notifications"])
+assert.equal(layout.expand(expanded,prefs),expanded)
+assert.deepEqual([...layout.expand({top_left:["keyboard","status_icons"]},prefs).top_left],["sound","battery","bluetooth","monitor","bell"])
+const keys = Object.keys(natural)
+let seed = 51
+function pick(n) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return Math.floor(seed / 4294967296 * n)
+}
+
+for (let i = 0; i < 15000; ++i) {
+    const slots = [[], [], []]
+    const pending = keys.slice()
+    while (pending.length) {
+        const [name] = pending.splice(pick(pending.length), 1)
+        if (pick(5)) slots[pick(3)].push(name)
+    }
+    const width = 320 + pick(3120)
+    const media = pick(2) ? 116 : 0
+    const plan = layout.plan(slots, width, natural, 8, pick(2) ? 8 : 0, 32, media)
+    const {items, pills} = layout.place(plan, Math.min(plan.widths.island, 352 + pick(97)))
+    assert.ok(pills.length <= 4)
+    assert.deepEqual(Object.keys(items).filter(key => key !== "transport"), slots.flat())
+    if (items.transport) assert.ok(media && items.island)
+    let end = 0
+    for (const item of Object.values(items)) {
+        assert.ok(item.x >= end && item.width > 0 && item.x + item.width <= width)
+        end = item.x + item.width
+    }
+}
+console.log("PANEL_LAYOUT_PASS")
