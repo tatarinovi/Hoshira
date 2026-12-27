@@ -19,7 +19,7 @@ Item {
     readonly property real sit: ease(pose)
     readonly property bool transitioning: seated ? pose < 1 : pose > 0
     property real waveStart: 0.45
-    readonly property real greeting: ease((seconds-waveStart)/0.52)*ease((waveStart+2.1-seconds)/0.6)
+    readonly property real greeting: ease((seconds-waveStart)/0.64)*ease((waveStart+2.4-seconds)/0.72)
     function ease(t: real): real {
         const x = Math.max(0, Math.min(1,t));
         return x*x*(3-2*x);
@@ -142,6 +142,7 @@ Item {
         surprise: actor.surprise
         sit: actor.sit
         wave: actor.greeting * (1-actor.affection) * (1-actor.sit)
+        waveTime: actor.seconds-actor.waveStart
     }
     Repeater {
         model: 3

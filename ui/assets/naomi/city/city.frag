@@ -31,7 +31,7 @@ vec4 coverage(vec2 q){
     if (stateData.y<.5){
         float sneaker = abs(x-(x<240.?145.:344.));
         if (y>862. && y<990. && sneaker<21.+smoothstep(930.,966.,y)*10.)return vec4(ink,1.);
-        float stripe=y<289.?172.-(y-242.)*.71:
+        float stripe=y<289.?172.-(y-242.)*.615:
                         y<364.?154.-(y-293.)*.54:
                         y<389.?119.-(y-364.)*1.07:92.+.38*(y-389.);
         if (y>239. && y<411. && abs(x-stripe)<(y<289.?9.:12.))return vec4(ink,1.);
@@ -70,7 +70,7 @@ void main(){
                 seam=181.-x;
             }else{
                 // The palm turns towards the viewer behind the ribbed cuff.
-                if(stateData.w>.28 && y>467.+.18*(x-105.)) discard;
+                if(stateData.w>0. && y>467.+.18*(x-105.)) discard;
                 seam=cuff-x;
             }
             if((part==1 && y>362.) || (part==5 && y<362.))

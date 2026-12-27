@@ -52,11 +52,11 @@ ShellRoot {
                 if (!a.ready || !b.ready) { console.error("Missing rig",a.ready,b.ready); Qt.exit(1); return; }
                 win.contentItem.grabToImage(result => {
                     if (!result.saveToFile(win.dir+"/"+n+".png")) { Qt.exit(1); return; }
-                    if (n === (win.video ? 287 : 4)) { console.log("NAOMI_RENDER_PASS"); Qt.quit(); return; }
+                    if (n === (win.video ? 287 : 7)) { console.log("NAOMI_RENDER_PASS"); Qt.quit(); return; }
                     if (win.video) {
                         win.stroke(a,n-65);
                         win.stroke(b,n-145);
-                        if (n === 234) a.greet();
+                        if (n === 220) a.greet();
                         if (n === 242) b.perk();
                         a.advance(1/24); b.advance(1/24);
                     } else {
@@ -74,8 +74,14 @@ ShellRoot {
                         } else if (n===2) {
                             a.advance(0.42); b.advance(0.42); a.sleepy = 1; b.sleepy = 1;
                         } else {
-                            a.greet(); a.advance(1.15);
-                            b.advance(1.15);
+                            // Record the full arc, including the turns of the wrist.
+                            if (n === 3) a.greet();
+                            const dt = [0.32,0.83,0.89,0.40][n-3];
+                            for (let i=0;i<10;i++) { a.advance(dt/10); b.advance(dt/10); }
+                            const expected = [0.5,1,0.5,0][n-3];
+                            if (Math.abs(a.greeting-expected)>0.001) {
+                                console.error("Unexpected wave pose",n,a.greeting); Qt.exit(1); return;
+                            }
                         }
                     }
                     win.frame++;

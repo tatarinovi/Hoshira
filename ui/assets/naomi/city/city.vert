@@ -37,8 +37,8 @@ void main(){
     } else if(part==1){
         at=bone(upper);
         // The inner panel of the jacket is normally tucked behind the lapel.
-        float lining=smoothstep(153.,181.,p.x)*(1.-smoothstep(269.,358.,p.y));
-        at+=vec2(upper.x,upper.y)*lining*29.;
+        float lining=smoothstep(163.,181.,p.x)*(1.-smoothstep(269.,358.,p.y));
+        at+=vec2(upper.x,upper.y)*lining*(13.+16.*stateData.w);
     } else if(part==5){
         at=mix(bone(lower),bone(tip),smoothstep(461.,482.,p.y));
     } else if(part==2){

@@ -21,21 +21,21 @@ Item {
         const p = hand.point;
         // Outside of the thumb and the web between thumb and index.
         return "M-11 -7 Q-11 6 -14 16 Q"+p(-16,25,-19,23)+p(-17,34,-27,31)
-            +" C"+p(-18,37,-34,36)+p(-18,42,-37,45)+p(-17,43,-31,44)
+            +" C"+p(-18,37,-33,36)+p(-18,42,-35,46)+p(-17,43,-31,45)
             +" Q"+p(-16,45,-26,43)+p(-15,46,-20,36)
-            +" Q"+p(-14,47,-15,31)+p(-14,49,-16,43)
+            +" Q"+p(-14,47,-15,32)+p(-14,49,-16,43)
             // Index, middle, ring and little finger. Preserve the stagger
             // of the tips and bend the last phalanges slightly inwards.
-            +" L"+p(-10,64,-20,68)
-            +" C"+p(-6,71,-21,79)+p(5,87,-15,80)+p(7,84,-13,72)
-            +" Q"+p(8,82,-10,60)+p(4,77,-7,45)
-            +" L"+p(-3,62,-6,44)+" L"+p(12,79,-6,77)
-            +" C"+p(16,83,-6,86)+p(19,80,1,87)+p(15,74,2,77)
-            +" L"+p(4,57,3,46)+" L"+p(15,68,10,73)
-            +" C"+p(21,74,12,81)+p(24,70,18,80)+p(18,63,17,71)
-            +" L"+p(10,48,12,43)+" L"+p(12,56,23,64)
-            +" C"+p(13,61,26,70)+p(16,60,31,68)+p(16,54,28,61)
-            +" Q"+p(14,42,24,50)+p(15,34,19,38)
+            +" L"+p(-10,64,-18,61)
+            +" C"+p(-6,71,-19,80)+p(5,87,-13,80)+p(7,84,-12,72)
+            +" L"+p(4,77,-8,45)
+            +" L"+p(-3,62,-7,44)+" L"+p(12,79,-6,76)
+            +" C"+p(16,83,-5,86)+p(19,80,1,87)+p(15,74,1,77)
+            +" L"+p(4,57,2,46)+" L"+p(15,68,6,72)
+            +" C"+p(21,74,8,80)+p(24,70,13,80)+p(18,63,13,71)
+            +" L"+p(10,48,11,43)+" L"+p(12,56,19,61)
+            +" C"+p(13,61,23,68)+p(16,60,26,67)+p(16,54,25,60)
+            +" Q"+p(14,42,21,48)+p(15,34,19,38)
             +" Q"+p(16,24,17,29)+p(14,18,16,22)+" Q11 8 11 -7 Z";
     }
     Shape {
@@ -43,7 +43,7 @@ Item {
         antialiasing: true
         ShapePath {
             strokeColor: "#321927"
-            strokeWidth: 1.7
+            strokeWidth: 1.55
             joinStyle: ShapePath.RoundJoin
             fillColor: "#ffdfcf"
             PathSvg { path: hand.outline }
@@ -55,16 +55,16 @@ Item {
         }
         ShapePath {
             strokeColor: "transparent"
-            fillColor: "#f6b39a"
+            fillColor: "#f9bba5"
             PathSvg {
-                path: "M-13 17 Q-7 14 -4 20 Q-3 26 -12 31 Q-16 28 -13 17 Z"
-                    +" M14 21 Q15 29 11 34 Q1 29 9 24 Z"
+                path: "M-11 11 Q-10 16 -4 17 Q-3 27 -13 31 L-15 35 Q-16 29 -11 11 Z"
+                    +" M11 10 Q14 20 14 33 L6 32 Q13 26 11 10 Z"
             }
         }
         ShapePath {
             fillColor: "transparent"
-            strokeColor: "#d48576"
-            strokeWidth: 1.1
+            strokeColor: "#e09a88"
+            strokeWidth: 0.95
             capStyle: ShapePath.RoundCap
             PathSvg { path: "M-11 33 Q-4 29 -2 22 M-4 36 Q6 34 13 39 M-5 8 Q1 6 8 7" }
         }

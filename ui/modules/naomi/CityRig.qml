@@ -15,6 +15,7 @@ Item {
     required property real surprise
     required property real sit
     required property real wave
+    required property real waveTime
     readonly property bool seated: sit >= 0.5
     readonly property real origin: seated ? 536 : 0
     readonly property real breath: Math.sin(1.77*time)-0.18*Math.cos(3.54*time)
@@ -57,7 +58,8 @@ Item {
         mesh: GridMesh { resolution: Qt.size(Math.ceil(piece.width/5),Math.ceil(piece.height/5)) }
         property variant source: sheet
         property vector4d box: Qt.vector4d(crop.x,crop.y,crop.width,crop.height)
-        property vector4d stateData: Qt.vector4d(part,rig.seated?1:0,rig.time,part===0?rig.affection:rig.wave)
+        property real weight: rig.affection
+        property vector4d stateData: Qt.vector4d(part,rig.seated?1:0,rig.time,weight)
         property vector4d face: Qt.vector4d(rig.lookX,rig.lookY,rig.blink,rig.sleepy)
         property vector4d rootBone: rig.pelvis
         property vector4d chest: rig.spine
@@ -75,6 +77,7 @@ Item {
         id: sleeve
         visible: !rig.seated
         part: 1
+        weight: rig.wave
         crop: Qt.rect(68,208,118,204)
         readonly property real phase: 1.6*rig.time-0.86
         readonly property real sway: 4.5+3.2*Math.sin(phase)+6*rig.surprise
@@ -89,26 +92,24 @@ Item {
         lower: rig.joint(upper,680,315,2*Math.sin(rig.time*1.9),0,0)
         tip: rig.joint(lower,640,356,4*Math.sin(1.9*rig.time-0.4),0,0)
     }
-    component Limb: Part {
-        required property int side
-        readonly property bool isLeft: side === -1
-    }
     WavePalm {
-        visible: !rig.seated && rig.wave>0.28
+        visible: !rig.seated && forearm.turn>0
         wrist: forearm.tip
-        spread: Math.min(1,Math.max(0,(rig.wave-0.28)/0.62))
+        spread: Math.max(0,Math.min(1,forearm.turn))
     }
     Part {
         id: forearm
         visible: !rig.seated
         part: 5
+        readonly property real turn: (rig.wave-0.28)/0.62
+        weight: turn
         crop: Qt.rect(68,320,116,240)
         readonly property real bend: -2.5*Math.sin(sleeve.phase-0.76)+3*rig.affection
-        readonly property real swing: 9*rig.time
+        readonly property real swing: 8.9*(rig.waveTime-0.64)
         lower: rig.joint(sleeve.upper,133,362,bend*(1-rig.wave)
-            +rig.wave*(145+5*Math.sin(swing)),0,0)
+            +rig.wave*(145+4*rig.wave*Math.sin(swing)),0,0)
         tip: rig.joint(lower,106,468,5*Math.sin(sleeve.phase-1.2)*(1-rig.wave)
-            +rig.wave*(19+11*Math.sin(swing-0.45)),0,0)
+            +rig.wave*(17+12*rig.wave*Math.sin(swing-0.45)),0,0)
     }
     Part {
         visible: !rig.seated
@@ -119,7 +120,9 @@ Item {
         lower: rig.joint(upper,399,385,2.5*Math.sin(phase-0.76)-3*rig.affection,0,0)
         tip: rig.joint(lower,403,474,5*Math.sin(phase-1.2),0,0)
     }
-    component Leg: Limb {
+    component Leg: Part {
+        required property int side
+        readonly property bool isLeft: side === -1
         part: isLeft ? 3 : 4
         crop: rig.seated ? (isLeft ? Qt.rect(511,428,160,371) : Qt.rect(610,495,265,512))
             : Qt.rect(isLeft?82:256,473,178,538)

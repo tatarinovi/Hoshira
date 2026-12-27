@@ -27,6 +27,10 @@
                 mouseClick(actor,actor.width*0.45,actor.height*0.4);
             }
             tryVerify(()=>!actor.seated && !actor.transitioning);
+            mouseClick(actor,actor.head.x,actor.head.y);
+            tryVerify(()=>actor.greeting>0.95);
+            verify(!actor.seated && !surface.placed);
+            tryVerify(()=>actor.greeting===0);
             mouseClick(actor,actor.width*0.45,actor.height*0.4,Qt.RightButton);
             tryVerify(()=>surface.menu);
             mouseClick(actor,actor.width*0.45,actor.height*0.4,Qt.RightButton);

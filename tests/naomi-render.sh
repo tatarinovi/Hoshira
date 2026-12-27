@@ -25,5 +25,5 @@ for i in {1..100}; do [[ -S "$NIRI_SOCKET" ]] && break; sleep .05; done
 timeout 90 quickshell -p "$tmp/ui/check.qml" >"$tmp/check.log" 2>&1
 grep NAOMI_RENDER_PASS "$tmp/check.log"
 if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/check.log"; then exit 1; fi
-for i in 0 1 2 3; do [[ -s "$SORAE_TEST_SHOTS/$i.png" ]]; done
+for i in {0..7}; do [[ -s "$SORAE_TEST_SHOTS/$i.png" ]]; done
 ! cmp -s "$SORAE_TEST_SHOTS/0.png" "$SORAE_TEST_SHOTS/1.png"
