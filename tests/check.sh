@@ -3,7 +3,11 @@ set -euo pipefail
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo build --locked
-cargo test --locked
+if [[ ${1:-all} == fast ]]; then
+    cargo test --locked --bin sorae
+else
+    cargo test --locked
+fi
 lint=/usr/lib/qt6/bin/qmllint
 if [[ ! -x $lint ]]; then lint=$(command -v qmllint); fi
 args=()
