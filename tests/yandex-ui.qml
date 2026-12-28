@@ -82,6 +82,15 @@ ShellRoot {
                 verify(center("Share") < center("Toggle"));
                 verify(Math.abs(center("Toggle") - (center("Share") + center("Like")) / 2) <= 1);
             }
+            function checkQueueTabs(lyrics) {
+                const panel = get(lyrics ? "musicLyrics" : "yandexQueue");
+                const queue = get("musicQueueButton");
+                const words = get("lyricsButton");
+                const indicator = get("queueTabIndicator");
+                const center = item => item.mapToItem(panel, item.width / 2, 0).x;
+                tryVerify(() => Math.abs((center(queue) + center(words)) / 2 - panel.width / 2) <= 1);
+                tryVerify(() => Math.abs(center(indicator) - center(lyrics ? words : queue)) <= 1);
+            }
             function get(name) {
                 const child = findChild(win.contentItem,name);
                 if (!child) console.log("Not found", name)
@@ -180,7 +189,14 @@ ShellRoot {
                 const queueTab = get("musicQueueButton");
                 const sourceRight = source.mapToItem(queueTab,source.width,source.height/2);
                 verify(sourceRight.x < 0);
-                verify(Math.abs(sourceRight.y - queueTab.height/2) < 2);
+                tryVerify(() => Math.abs(source.mapToItem(queueTab,0,source.height/2).y - queueTab.height/2) < 2);
+                const cover = get("mainCover");
+                tryVerify(() => cover.ready && cover.image.paintedHeight > 0);
+                verify(cover.width > cover.height);
+                compare(cover.image.fillMode, Image.PreserveAspectCrop);
+                verify(cover.image.paintedHeight >= cover.height && cover.image.paintedWidth >= cover.width);
+                compare(cover.image.paintedWidth, cover.image.paintedHeight);
+                checkQueueTabs(false);
                 capture("music-now");
                 click("mainTitle");
                 tryVerify(() => service.snapshot.catalog?.entity?.id === "271");
@@ -242,6 +258,7 @@ ShellRoot {
                 const first = words.currentIndex;
                 verify(first >= 12);
                 tryVerify(() => words.currentIndex > first && words.contentY > 0);
+                checkQueueTabs(true);
                 capture("music-lyrics");
                 click("mainToggle");
                 tryVerify(() => !service.snapshot.playing);
@@ -325,6 +342,7 @@ ShellRoot {
                 click("musicQueueButton");
                 win.width = 406;
                 wait(100);
+                checkQueueTabs(false);
                 capture("music-narrow");
                 checkControls("mini");
                 click("miniShare");

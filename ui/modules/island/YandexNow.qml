@@ -26,8 +26,9 @@ RowLayout {
         visible: !view.narrow
         Layout.fillWidth: false
         Layout.fillHeight: true
-        Layout.preferredWidth: Math.round(view.width * 0.355)
-        Layout.leftMargin: 18
+        Layout.preferredWidth: Math.max(190, Math.round(view.width / 3))
+        Layout.leftMargin: Math.round(view.width * 0.03)
+        Layout.rightMargin: Layout.leftMargin
         spacing: 8
         IslandLabel {
             objectName: "musicSource"
@@ -61,24 +62,25 @@ RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         spacing: 12
-        Rectangle {
+        Item {
             id: queueTabs
-            Layout.preferredWidth: Math.min(222 + 6 * Tokens.delta, parent.width)
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: Math.min(190 + 6 * Tokens.delta, parent.width)
             implicitHeight: 32
-            color: Tokens.surface
-            radius: Tokens.radius
             Rectangle {
-                x: view.lyrics ? width + 2 : 2
-                y: 2
-                width: (queueTabs.width - 4) / 2
-                height: queueTabs.height - 4
-                radius: Math.max(0, queueTabs.radius - 2)
+                objectName: "queueTabIndicator"
+                z: 1
+                property real offset: view.lyrics ? 0.75 : 0.25
+                anchors.bottom: parent.bottom
+                x: queueTabs.width * offset - width / 2
+                width: Math.max(0, queueTabs.width / 2 - 28)
+                height: 2
+                radius: 1
                 color: Tokens.accent
-                Behavior on x { NumberAnimation { duration: Tokens.musicReveal; easing.type: Easing.OutCubic } }
+                Behavior on offset { NumberAnimation { duration: Tokens.musicReveal; easing.type: Easing.InOutCubic } }
             }
             Row {
                 anchors.fill: parent
-                anchors.margins: 2
                 Repeater {
                     model: ["Очередь", "Текст"]
                     ActionButton {
@@ -86,21 +88,20 @@ RowLayout {
                         required property string modelData
                         required property int index
                         objectName: index ? "lyricsButton" : "musicQueueButton"
-                        width: (queueTabs.width - 4) / 2
-                        height: queueTabs.height - 4
+                        width: queueTabs.width / 2
+                        height: queueTabs.height
                         text: modelData
                         selected: (index === 1) === view.lyrics
                         onClicked: view.setLyrics(index === 1)
                         background: HoverFill {
-                            radius: Math.max(0, queueTabs.radius - 2)
-                            targetColor: tab.hovered && !tab.selected ? Tokens.hover : "transparent"
-                            border.color: tab.selected ? Tokens.accentInk : Tokens.accent
-                            border.width: tab.visualFocus ? 1 : 0
+                            radius: Tokens.gap
+                            targetColor: tab.hovered || tab.visualFocus ? Tokens.hover : "transparent"
                         }
                         contentItem: IslandLabel {
                             text: tab.text
+                            font.pixelSize: Tokens.body
                             font.weight: tab.selected ? Font.DemiBold : Font.Medium
-                            color: tab.selected ? Tokens.accentInk : Tokens.text
+                            color: tab.selected ? Tokens.accent : Tokens.muted
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
                             lineHeight: 1
