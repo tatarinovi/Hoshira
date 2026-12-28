@@ -26,6 +26,7 @@ mod shelf;
 mod spectrum;
 mod throne;
 mod thumbnails;
+mod updates;
 mod wallpaper;
 use config::{Error, Result};
 use serde_json::{Value, json};
@@ -81,6 +82,7 @@ fn execute() -> Result<Value> {
                 .exec();
             return Err(Error::new("unavailable", format!("Python 3: {error}")));
         }
+        ["updates", rest @ ..] => return updates::run(rest),
         ["diagnostics"] => return Ok(diagnostics::report()),
         ["doctor"] => return Ok(session::doctor()),
         [
