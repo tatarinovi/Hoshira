@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Наоми A2 • Сверка в Blender</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#231d2e;color:#ffece7;font:20px Onest,sans-serif}
+main{display:flex;gap:4px;width:max-content;text-align:center}
+section{width:var(--width,720px)}
+h1{font-size:20px;line-height:52px;margin:0;font-weight:500;letter-spacing:.3px}
+div{height:var(--height,720px);background:#f3e5e2;position:relative;overflow:hidden}
+img{position:absolute;top:0;left:0;width:100%}
+</style>
+<main></main>
+<script>
+const sheet = "../../../tools/naomi-3d/Human-A2.png";
+const views={
+ portrait:[720,720,3054,-1239,-1044],
+ gesture:[720,720,5299,-731,0],
+ figure:[600,1024,1536,0,0]
+};
+const key=location.hash.slice(1)||"portrait";
+const main=document.querySelector('main');
+function section(label,src,w,h,scale=w,x=0,y=0){
+ const el=document.createElement('section');
+ el.style.setProperty('--width',w+'px');
+ el.style.setProperty('--height',h+'px');
+ el.innerHTML='<h1>'+label+'</h1><div><img alt="'+label+'"></div>';
+ const image=el.querySelector('img');
+ image.src=src;
+ image.style.cssText='width:'+scale+'px;left:'+x+'px;top:'+y+'px';
+ main.appendChild(el);
+}
+if(key==='turn'){
+ for(const angle of [0,42,90,180])section(angle+'°','view'+angle+'.png',368,736);
+}else if(key==='desk'){
+ section('A2',sheet,245,418,627);
+ section('Blender • 418 px','figure.png',245,418);
+}else{
+ const [w,h,scale,x,y]=views[key];
+ section('Эскиз A2',sheet,w,h,scale,x,y);
+ section('Blender  •  Naomi Ink',key+'.png',w,h);
+}
+</script></html>
