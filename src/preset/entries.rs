@@ -65,8 +65,48 @@ fn read_entry(s: &str, n: &Node) -> Result<Value> {
             )
         }
         "window-rule" => {
-            let mut item =
-                json!({"app":"","title":"","workspace":child_string(s,n,"open-on-workspace")?});
+            let mut item = json!({
+                "app":"","title":"",
+                "workspace":child_string(s,n,"open-on-workspace")?,
+                "output":child_string(s,n,"open-on-output")?,
+                "x":null,"y":null,"anchor":"top-left",
+            });
+            for &(key, field) in SIZES {
+                item[key] = match n.single(field)? {
+                    None => Value::Null,
+                    Some(size) => {
+                        let [fixed] = size.children.as_slice() else {
+                            return Err(unsupported());
+                        };
+                        if fixed.name != "fixed" || fixed.block.is_some() || !size.args.is_empty() {
+                            return Err(unsupported());
+                        }
+                        json!(arg(s, fixed)?.parse::<u32>().map_err(|_| unsupported())?)
+                    }
+                };
+            }
+            if let Some(position) = n.single("default-floating-position")? {
+                let mut args = position.args.iter();
+                while let Some(range) = args.next() {
+                    let (key, raw) = s[range.clone()].split_once('=').ok_or_else(unsupported)?;
+                    match key {
+                        "x" | "y" if item[key].is_null() => {
+                            item[key] = json!(raw.parse::<i32>().map_err(|_| unsupported())?);
+                        }
+                        "relative-to" if raw.is_empty() => {
+                            let anchor = string(&s[args.next().ok_or_else(unsupported)?.clone()])?;
+                            if !ANCHORS.contains(&anchor.as_str()) {
+                                return Err(unsupported());
+                            }
+                            item["anchor"] = json!(anchor);
+                        }
+                        _ => return Err(unsupported()),
+                    }
+                }
+                if item["x"].is_null() || item["y"].is_null() || position.block.is_some() {
+                    return Err(unsupported());
+                }
+            }
             if let Some(m) = n.single("match")? {
                 let (chunks, remainder) = m.args.as_chunks::<2>();
                 for pair in chunks {
@@ -97,12 +137,18 @@ fn read_entry(s: &str, n: &Node) -> Result<Value> {
         _ => Err(unsupported()),
     }
 }
+const ANCHORS: &[&str] = &["top-left", "top-right", "bottom-left", "bottom-right"];
+const SIZES: &[(&str, &str)] = &[
+    ("width", "default-column-width"),
+    ("height", "default-window-height"),
+];
 const FIELDS: &[(&str, &str)] = &[
     ("radius", "geometry-corner-radius"),
     ("clip", "clip-to-geometry"),
     ("opacity", "opacity"),
     ("floating", "open-floating"),
     ("maximized", "open-maximized"),
+    ("fullscreen", "open-fullscreen"),
 ];
 
 pub(super) fn read(s: &str, section: &str) -> Result<Value> {
@@ -195,13 +241,59 @@ fn rule(original: &str, value: &Value, patch: &Value) -> Result<String> {
     } else {
         original.to_owned()
     };
-    if patch.get("workspace").is_some() {
-        let workspace = text(&value["workspace"])?;
-        next = options::set(
-            &next,
-            "window-rule.open-on-workspace",
-            (!workspace.is_empty()).then(|| json!(workspace).to_string()),
-        )?;
+    for (field, path) in [
+        ("workspace", "window-rule.open-on-workspace"),
+        ("output", "window-rule.open-on-output"),
+    ] {
+        if let Some(v) = patch.get(field) {
+            let name = text(v)?;
+            next = options::set(
+                &next,
+                path,
+                (!name.is_empty()).then(|| json!(name).to_string()),
+            )?;
+        }
+    }
+    for &(key, field) in SIZES {
+        if let Some(v) = patch.get(key) {
+            let path = format!("window-rule.{field}");
+            next = if v.is_null() {
+                replace_geometry(&next, field, None)?
+            } else {
+                let size = v
+                    .as_u64()
+                    .filter(|n| (1..=65535).contains(n))
+                    .ok_or_else(invalid)?;
+                options::set(&next, &format!("{path}.fixed"), Some(size.to_string()))?
+            };
+        }
+    }
+    if ["x", "y", "anchor"]
+        .iter()
+        .any(|key| patch.get(key).is_some())
+    {
+        let anchor = text(&value["anchor"])?;
+        if !ANCHORS.contains(&anchor) {
+            return Err(invalid());
+        }
+        let field = "default-floating-position";
+        let args = if !value["x"].is_null() || !value["y"].is_null() {
+            let coordinate = |key: &str| {
+                value[key]
+                    .as_i64()
+                    .filter(|n| (-65535..=65535).contains(n))
+                    .ok_or_else(invalid)
+            };
+            Some(format!(
+                "x={} y={} relative-to={}",
+                coordinate("x")?,
+                coordinate("y")?,
+                json!(anchor)
+            ))
+        } else {
+            None
+        };
+        next = replace_geometry(&next, field, args)?;
     }
     for &(key, field) in FIELDS {
         if patch.get(key).is_none() {
@@ -261,9 +353,66 @@ fn rule(original: &str, value: &Value, patch: &Value) -> Result<String> {
     Ok(next)
 }
 
+// Never discard comments or disabled subnodes when replacing a geometry override.
+fn replace_geometry(s: &str, field: &str, args: Option<String>) -> Result<String> {
+    let tree = parse(s)?;
+    let Some(node) = tree.children[0].single(field)? else {
+        return options::set(s, &format!("window-rule.{field}"), args);
+    };
+    let raw = &s[node.span()];
+    if raw.contains("//") || raw.contains("/*") || raw.contains("/-") {
+        return Err(unsupported());
+    }
+    let mut next = s.to_owned();
+    if let Some(args) = args {
+        next.replace_range(node.span(), &format!("{field} {args}"));
+    } else {
+        options::remove(&mut next, node.span());
+    }
+    Ok(next)
+}
+
 pub(super) fn update(s: &str, section: &str, patch: &Value) -> Result<String> {
     if section == "workspaces" {
         return super::workspace_order::update(s, patch);
+    }
+    if section == "rules"
+        && let Some(dest) = patch.get("move_to")
+    {
+        let mut fields = patch.as_object().cloned().ok_or_else(invalid)?;
+        fields.remove("move_to");
+        if fields.contains_key("delete") {
+            return Err(invalid());
+        }
+        let source = patch["index"].as_u64().ok_or_else(invalid)? as usize;
+        let dest = dest.as_u64().ok_or_else(invalid)? as usize;
+        let mut next = if fields.len() > 1 {
+            update_entry(s, section, &Value::Object(fields))?
+        } else {
+            s.to_owned()
+        };
+        let tree = parse(&next)?;
+        let rules: Vec<_> = tree
+            .children
+            .iter()
+            .filter(|n| target(section, n))
+            .collect();
+        read_entry(&next, rules.get(source).ok_or_else(conflict)?)?;
+        if dest >= rules.len() {
+            return Err(invalid());
+        }
+        // Keep non-rule nodes, comments and separators in their original slots.
+        let slots: Vec<_> = rules.iter().map(|n| n.span()).collect();
+        let mut texts: Vec<_> = slots
+            .iter()
+            .map(|slot| next[slot.clone()].to_owned())
+            .collect();
+        let moving = texts.remove(source);
+        texts.insert(dest, moving);
+        for (slot, text) in slots.into_iter().zip(texts).rev() {
+            next.replace_range(slot, &text);
+        }
+        return Ok(next);
     }
     update_entry(s, section, patch)
 }
@@ -339,4 +488,97 @@ pub(super) fn update_entry(s: &str, section: &str, patch: &Value) -> Result<Stri
         next.replace_range(span, &rendered);
     }
     Ok(next)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn geometry_round_trip_with_partial_patch_and_reset() {
+        let patch = json!({"index":-1,"app":"^app$", "output":"DP-3", "width":960,"height":720,
+            "x":12,"y":12,"anchor":"bottom-right","fullscreen":false,"floating":true});
+        let first = update("", "rules", &patch).unwrap();
+        let values = read(&first, "rules").unwrap();
+        for (key, expected) in patch.as_object().unwrap() {
+            if key != "index" {
+                assert_eq!(values[0][key], *expected);
+            }
+        }
+        let next = update(&first, "rules", &json!({"index":0,"x":-6,"height":480})).unwrap();
+        assert_eq!(
+            next,
+            first
+                .replace("x=12", "x=-6")
+                .replace("fixed 720", "fixed 480")
+        );
+        let cleared = update(
+            &next,
+            "rules",
+            &json!({"index":0,"x":null,"y":null,"width":null,
+            "height":null,"output":"","fullscreen":null}),
+        )
+        .unwrap();
+        assert!(!cleared.contains("default-"));
+        assert!(!cleared.contains("open-on-output"));
+        assert!(!cleared.contains("open-fullscreen"));
+        assert!(cleared.contains("open-floating true"));
+        assert_eq!(read(&cleared, "rules").unwrap()[0]["anchor"], "top-left");
+    }
+
+    #[test]
+    fn geometry_does_not_discard_comments_or_unsupported_sizes() {
+        let source =
+            "window-rule { default-column-width { /* note */ fixed 850; }; open-focused false; }";
+        assert!(update(source, "rules", &json!({"index":0,"width":null})).is_err());
+        let next = update(source, "rules", &json!({"index":0,"width":680})).unwrap();
+        assert_eq!(next, source.replace("850", "680"));
+        for size in ["proportion 0.6;", ""] {
+            let rule = source.replace("fixed 850;", size);
+            assert_eq!(read(&rule, "rules").unwrap()[0]["readonly"], true);
+            assert!(update(&rule, "rules", &json!({"index":0,"width":640})).is_err());
+        }
+        for patch in [
+            json!({"width":0}),
+            json!({"height":65536}),
+            json!({"width":123.5}),
+            json!({"x":3}),
+            json!({"x":3,"y":-65536}),
+            json!({"x":1,"y":1,"anchor":"invalid"}),
+            json!({"fullscreen":"yes"}),
+        ] {
+            let mut patch = patch;
+            patch["index"] = json!(0);
+            assert!(update(source, "rules", &patch).is_err());
+        }
+    }
+
+    #[test]
+    fn reordering_uses_final_index_and_keeps_unrelated_nodes() {
+        let a = "window-rule { open-floating true; }";
+        let b = "window-rule { match title=\"A\"; match title=\"B\"; open-focused false; }";
+        let c = "window-rule { opacity 0.87; }";
+        let render =
+            |one, two, three| format!("{one}\n// keep\nworkspace \"dev\"\n{two}; {three}\n");
+        let source = render(a, b, c);
+        let moved = update(&source, "rules", &json!({"index":0,"move_to":2})).unwrap();
+        assert_eq!(moved, render(b, c, a));
+        assert_eq!(
+            update(
+                &moved,
+                "rules",
+                &json!({"index":2,"move_to":0,"floating":false})
+            )
+            .unwrap(),
+            source.replace("true", "false")
+        );
+        for invalid in [
+            json!({"index":-1,"move_to":0}),
+            json!({"index":1,"move_to":0}),
+            json!({"index":0,"move_to":3}),
+            json!({"index":0,"move_to":1,"delete":true}),
+        ] {
+            assert!(update(&source, "rules", &invalid).is_err());
+        }
+    }
 }
