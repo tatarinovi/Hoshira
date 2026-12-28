@@ -44,7 +44,7 @@ ShellRoot {
             errorMessage: ""
             availableWidth: win.width-16
             availableHeight: win.height-28
-            compactLimit: 352
+            compactLimit: 448
             outputName: "second"
             recorder: recordingFixture
             assistant: service
@@ -99,10 +99,14 @@ ShellRoot {
                 recordingFixture.recording = true;
                 island.packageProgress = {phase:"download", current:64, total:100, percent:true, name:"linux-cachyos"};
                 wait(4100);
+                const compactWidth = island.width;
+                verify(compactWidth > 352 && compactWidth <= 448);
+                compare(get("activityPhase").truncated, false);
                 compare(phase.text, "OpenCode");
                 tryCompare(phase,"text","Запись",1800);
                 compare(get("islandClock").text, "19:08");
                 verify(value.text.startsWith("00:") && !phase.truncated);
+                compare(island.width, compactWidth);
                 capture("live-compact");
                 mouseMove(island, 140, 18);
                 island.expanded = true;
@@ -111,6 +115,11 @@ ShellRoot {
                 const title = get("activityTitle");
                 verify(deck.visible && !get("weatherCity").visible);
                 compare(title.text, "Запись экрана");
+                const center = item => item.y + item.height / 2;
+                const axis = center(get("activityAction"));
+                for (const name of ["activityIcon", "activityCopy", "activityCounter"])
+                    verify(Math.abs(center(get(name)) - axis) <= 1, name);
+                capture("live-record");
                 function scroll(delta) {
                     mouseWheel(deck, 60, 30, 0, delta);
                     wait(80);
@@ -121,6 +130,7 @@ ShellRoot {
                 capture("live-deck");
                 scroll(-120);
                 compare(title.text, "OpenCode");
+                capture("live-opencode");
                 scroll(120);
                 wait(5200);
                 compare(title.text, "Обновление пакетов");

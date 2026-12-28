@@ -113,7 +113,39 @@ Item {
     readonly property int captionSize: clockLabel.width < 82 ? 13 : 16
     readonly property string track: media.playing ? media.player.trackTitle : ""
     readonly property string heldTitle: media.controlsVisible ? media.player?.trackTitle ?? "" : ""
-    property real naturalWidth: heldTitle && !showingActivity ? Math.max(400, Math.min(448, metrics.advanceWidth * 2 + 140)) : 352
+    FontMetrics {
+        id: activityFont
+        font.family: Tokens.uiFont
+        font.pixelSize: Tokens.label
+    }
+    FontMetrics {
+        id: numberFont
+        font.family: Tokens.numberFont
+        font.pixelSize: Tokens.label
+        font.weight: Font.DemiBold
+    }
+    // Reserve both halves symmetrically. A turn of the carousel never changes the width.
+    readonly property int activityWidth: {
+        let content = 0;
+        if (live.keys.includes("record"))
+            content = 16 + activityFont.advanceWidth("Запись") + 12 + numberFont.advanceWidth("00:00");
+        if (live.keys.includes("assistant"))
+            content = Math.max(content, live.decision ? activityFont.advanceWidth("Подтверждение") : 24 + activityFont.advanceWidth("OpenCode"));
+        if (live.keys.includes("update")) {
+            const total = packageProgress?.total ?? 0;
+            const counter = packageProgress?.percent ? "100%" : total ? total + "/" + total : "";
+            content = Math.max(content, activityFont.advanceWidth(live.stage) + (counter ? 12 + numberFont.advanceWidth(counter) : 0));
+        }
+        if (!live.quiet) {
+            for (const entry of live.tasks) {
+                const title = entry.notice?.summary || entry.sender || "";
+                content = Math.max(content, activityFont.advanceWidth(title.slice(0, 48)) + 12 + numberFont.advanceWidth("100%"));
+            }
+        }
+        return Math.max(380, Math.min(448, fox.width + 2 * (32 + 36 + Math.ceil(content))));
+    }
+    property real naturalWidth: showingActivity ? activityWidth
+        : heldTitle ? Math.max(400, Math.min(448, metrics.advanceWidth * 2 + 140)) : 352
     Behavior on naturalWidth {
         NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.captionMotion; easing.type: Easing.InOutCubic }
     }
@@ -245,12 +277,13 @@ Item {
             visible: island.showingActivity && opacity > 0
             opacity: (1 - island.lyricReveal) * Math.max(0, 1 - 2 * island.progress)
             anchors.right: parent.right
-            anchors.rightMargin: 13
-            width: Math.max(0, clockLabel.width - 20)
+            readonly property int padding: Math.max(10, Math.min(18, (clockLabel.width - 98) / 2))
+            anchors.rightMargin: padding
+            width: Math.max(0, clockLabel.width - 2 * padding)
             height: parent.height
             Accessible.name: live.title + " " + live.detail + " " + live.value
             readonly property bool recording: live.selected === "record"
-            readonly property int inset: recording ? 12 : island.generating && width >= 92 ? 19 : 0
+            readonly property int inset: recording ? (width >= 110 ? 16 : 12) : island.generating && width >= 92 ? 24 : 0
             readonly property int offset: live.step ? 4 : 0
             Connections {
                 target: live
@@ -285,7 +318,7 @@ Item {
             Text {
                 objectName: "activityPhase"
                 x: activity.inset
-                width: Math.max(0, parent.width - x - count.width - (count.width ? 5 : 0))
+                width: Math.max(0, parent.width - x - count.width - (count.width ? (parent.width >= 110 ? 10 : 5) : 0))
                 height: parent.height - activity.offset
                 text: activity.recording && width < 40 ? "" : live.label
                 textFormat: Text.PlainText

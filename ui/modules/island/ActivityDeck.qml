@@ -67,38 +67,38 @@ Item {
             transform: Translate { id: shift }
             anchors.fill: parent
             anchors.leftMargin: 16
-            anchors.rightMargin: 12
-            anchors.bottomMargin: deck.layers ? 13 : 0
+            anchors.rightMargin: 16
+            anchors.bottomMargin: deck.layers ? 16 : 0
             spacing: 12
-            Glyph { kind: deck.live.icon; size: 24; ink: deck.tint }
+            Glyph {
+                objectName: "activityIcon"
+                kind: deck.live.icon
+                size: 24
+                ink: deck.tint
+            }
             ColumnLayout {
+                objectName: "activityCopy"
                 Layout.fillWidth: true
+                Layout.fillHeight: false
+                Layout.alignment: Qt.AlignVCenter
                 spacing: 4
                 IslandLabel {
                     objectName: "activityTitle"
                     Layout.fillWidth: true
+                    lineHeight: 1
                     text: deck.live.title
                     font.pixelSize: Tokens.body
                     font.weight: Font.DemiBold
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                 }
-                RowLayout {
-                    spacing: 6
-                    IslandLabel {
-                        Layout.fillWidth: true
-                        text: deck.live.detail
-                        color: Tokens.muted
-                        wrapMode: Text.NoWrap
-                        elide: Text.ElideRight
-                    }
-                    IslandLabel {
-                        visible: !!text
-                        text: deck.live.value
-                        font.family: Tokens.numberFont
-                        font.features: ({"tnum": 1})
-                        color: Tokens.accent
-                    }
+                IslandLabel {
+                    Layout.fillWidth: true
+                    lineHeight: 1
+                    text: deck.live.detail
+                    color: Tokens.muted
+                    wrapMode: Text.NoWrap
+                    elide: Text.ElideRight
                 }
                 UpdateProgress {
                     Layout.fillWidth: true
@@ -107,6 +107,18 @@ Item {
                     step: deck.live.step
                     reducedMotion: deck.reducedMotion
                 }
+            }
+            IslandLabel {
+                objectName: "activityCounter"
+                visible: !!text
+                text: deck.live.value
+                lineHeight: 1
+                font.family: Tokens.numberFont
+                font.pixelSize: Tokens.body
+                font.weight: Font.DemiBold
+                font.features: ({"tnum": 1})
+                wrapMode: Text.NoWrap
+                color: Tokens.accent
             }
             AbstractButton {
                 id: action
@@ -143,7 +155,7 @@ Item {
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 4
+            anchors.bottomMargin: 5
             visible: deck.layers > 0
             Repeater {
                 model: Math.min(7, deck.live.count)
