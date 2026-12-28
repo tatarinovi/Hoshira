@@ -403,8 +403,18 @@ ColumnLayout {
                         }
                     }
                 }
+                RowLayout {
+                    visible: !!center.link.preferences.idle_screen_minutes
+                    Layout.fillWidth: true
+                    LabelText { Layout.fillWidth: true; text: "Не гасить экран на время паузы"; wrapMode: Text.Wrap }
+                    QuickSwitch {
+                        text: "Не гасить экран на время паузы"
+                        checkedState: center.awake.keepScreen
+                        onClicked: center.awake.keepScreen = !center.awake.keepScreen
+                    }
+                }
                 Caption {
-                    text: center.awake.issue || (center.awake.busy ? "Обновление…" : "Экран гаснет и блокируется по обычным правилам.")
+                    text: center.awake.issue || (center.awake.busy ? "Обновление…" : "Автоблокировка работает по обычным правилам.")
                     color: center.awake.issue ? Tokens.warning : Tokens.muted
                     wrapMode: Text.Wrap
                 }

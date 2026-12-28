@@ -1562,3 +1562,29 @@ fn appearance_policy_and_feature_preferences() {
     }
     assert_eq!(reset["widgets"], after["widgets"]);
 }
+
+#[test]
+fn idle_intervals() {
+    let mut s = Session::new();
+    s.start();
+    for key in [
+        "idle_lock_minutes",
+        "idle_screen_minutes",
+        "idle_sleep_minutes",
+    ] {
+        assert_eq!(s.call(&["config", "get"])["config"]["preferences"][key], 0);
+        let set = |n| json!({(key):n}).to_string();
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &set(1440)])["ok"],
+            true
+        );
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &set(1441)])["error"]["code"],
+            "invalid_value"
+        );
+        assert_eq!(
+            s.call(&["config", "get"])["config"]["preferences"][key],
+            1440
+        );
+    }
+}

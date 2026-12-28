@@ -152,6 +152,12 @@ pub struct Preferences {
     pub notice_sound: bool,
     pub retention_minutes: u16,
     pub quiet_schedule: bool,
+    #[serde(default)]
+    pub idle_lock_minutes: u16,
+    #[serde(default)]
+    pub idle_screen_minutes: u16,
+    #[serde(default)]
+    pub idle_sleep_minutes: u16,
     pub quiet_start: u16,
     pub quiet_end: u16,
     #[serde(default)]
@@ -245,6 +251,9 @@ impl Default for Preferences {
             notice_sound: false,
             retention_minutes: 0,
             quiet_schedule: false,
+            idle_lock_minutes: 0,
+            idle_screen_minutes: 0,
+            idle_sleep_minutes: 0,
             quiet_start: 1320,
             quiet_end: 480,
             theme: Theme::default(),
@@ -359,6 +368,15 @@ impl Preferences {
             || self.weather_city.chars().any(char::is_control)
         {
             return Err(Error::new("invalid_value", "Проверьте название города"));
+        }
+        if self.idle_lock_minutes > 1440
+            || self.idle_screen_minutes > 1440
+            || self.idle_sleep_minutes > 1440
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Интервал бездействия должен быть от 0 до 1440 минут",
+            ));
         }
         if !(1..=2000).contains(&self.attachment_limit_mb) {
             return Err(Error::new(

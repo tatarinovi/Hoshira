@@ -19,6 +19,7 @@ ShellRoot {
     readonly property string primaryOutput: Quickshell.screens.find(s => s.name === core.preferences.primary_output)?.name ?? activeOutput
     DevReload {}
     SessionLock { id: sessionLock; link: core }
+    IdleService { link: core; awake: statusService.awake; secured: sessionLock.secured }
     PolkitService { id: polkit; displayName: shell.activeOutput; locked: sessionLock.locking }
     CursorMotion {
         id: cursorMotion

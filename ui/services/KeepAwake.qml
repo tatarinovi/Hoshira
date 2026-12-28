@@ -11,6 +11,7 @@ Scope {
     readonly property bool active: until > 0
     readonly property string deadline: active ? Qt.formatTime(new Date(until), "HH:mm") : ""
     property string issue: ""
+    property bool keepScreen: false
     property bool waiting: false
     property bool stopping: false
     readonly property bool busy: waiting || stopping
@@ -63,6 +64,7 @@ Scope {
                 awake.issue = "Не удалось отложить сон. Проверьте systemd-inhibit и права в logind.";
             awake.waiting = false;
             awake.until = 0;
+            awake.keepScreen = false;
             awake.stopping = false;
             awake.released();
         }
