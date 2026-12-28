@@ -158,6 +158,19 @@ ShellRoot {
                 tryCompare(deck, "moving", false);
                 scroll(120, get("activityAction:assistant"), 0);
                 verify(weather.visible);
+                const liveCards = deck.live;
+                Tokens.prefs = {island:{
+                    order:["assistant","update","record","tasks","track","date","weather"],
+                    hidden:["weather","date","record"], cycle_seconds:7
+                }};
+                tryCompare(deck, "count", 2);
+                compare(liveCards.keys, ["assistant", "update"]);
+                compare(liveCards.rotation, ["assistant", "update"]);
+                verify(get("islandStopRecording").visible);
+                verify(recordingFixture.recording);
+                Tokens.prefs = {};
+                tryCompare(deck, "count", 3);
+                verify(!get("islandStopRecording").visible);
                 island.media.player = {identity:"Плеер", trackTitle:"Полярный свет", trackArtist:"Северный берег",
                     trackArtUrl:Qt.resolvedUrl("assets/music/wave.webp"), length:246, positionSupported:true,
                     canGoNext:true, canGoPrevious:true, canTogglePlaying:true, isPlaying:true};

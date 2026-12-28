@@ -20,11 +20,12 @@ function monthName(locale, date) {
     return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-function meetingAt(periods, now) {
+function meetingAt(periods, now, minutes = 10) {
+    if (!minutes) return null;
     let upcoming = null;
     let current = null;
     for (const period of periods) {
-        if (period.event.allDay || !(period.until > now && period.from <= now + 600000))
+        if (period.event.allDay || !(period.until > now && period.from <= now + minutes * 60000))
             continue;
         if (period.from > now) {
             if (!upcoming || period.from < upcoming.from)

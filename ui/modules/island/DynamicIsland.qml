@@ -109,7 +109,7 @@ Item {
         : !!homeView?.popupOpen
     readonly property bool typing: pane === "yandex" && !!(dashboard.item as YandexPane)?.editing
     readonly property bool held: hover.hovered || popupOpen || incoming.containsDrag || (expanded && (shelf.sending || typing))
-    readonly property bool showingLyrics: !busy && !live.keys.length && online
+    readonly property bool showingLyrics: !live.settings?.hidden?.includes("track") && !busy && !live.keys.length && online
         && !errorMessage && media.playing && !!media.currentLine
     property real lyricReveal: showingLyrics ? 1 : 0
     Behavior on lyricReveal {
@@ -117,7 +117,7 @@ Item {
     }
     readonly property int captionSize: clockLabel.width < 82 ? 13 : 16
     readonly property string track: media.playing ? media.player.trackTitle : ""
-    readonly property string heldTitle: media.controlsVisible ? media.player?.trackTitle ?? "" : ""
+    readonly property string heldTitle: media.controlsVisible && !live.settings?.hidden?.includes("track") ? media.player?.trackTitle ?? "" : ""
     FontMetrics {
         id: activityFont
         font.family: Tokens.uiFont
@@ -141,7 +141,7 @@ Item {
             const counter = packageProgress?.percent ? "100%" : total ? total + "/" + total : "";
             content = Math.max(content, activityFont.advanceWidth(live.stage) + (counter ? 12 + numberFont.advanceWidth(counter) : 0));
         }
-        if (!live.quiet) {
+        if (!live.quiet && !live.settings?.hidden?.includes("tasks")) {
             for (const entry of live.tasks) {
                 const title = entry.notice?.summary || entry.sender || "";
                 content = Math.max(content, activityFont.advanceWidth(title.slice(0, 48)) + 12 + numberFont.advanceWidth("100%"));
@@ -149,7 +149,8 @@ Item {
         }
         return Math.max(380, Math.min(448, fox.width + 2 * (32 + 36 + Math.ceil(content))));
     }
-    property real naturalWidth: Math.max(live.keys.length ? activityWidth : 352,
+    readonly property bool clockOnly: online && !errorMessage && !live.rotation.length && !busy
+    property real naturalWidth: clockOnly ? 176 : Math.max(live.keys.length ? activityWidth : 352,
         heldTitle ? Math.max(400, Math.min(448, metrics.advanceWidth * 2 + 140)) : 352)
     Behavior on naturalWidth {
         NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.captionMotion; easing.type: Easing.InOutCubic }
@@ -228,8 +229,19 @@ Item {
         y: island.atTop ? 0 : parent.height - height
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         TapHandler {
+            acceptedButtons: Qt.MiddleButton
+            enabled: (Tokens.prefs.island?.shelf_middle ?? true) && !island.shelf.sending
+            onTapped: {
+                island.pane = "shelf";
+                island.expanded = true;
+                island.shelfSelected = true;
+                island.shelfView?.forceActiveFocus();
+            }
+        }
+        TapHandler {
             acceptedButtons: Qt.LeftButton
             onTapped: point => {
+                if (stopRecording.visible && point.position.x >= stopRecording.x) return;
                 if (island.showingActivity && island.progress < 0.5 && point.position.x > fox.x + fox.width) {
                     island.activateActivity(live.selected, false);
                     return;
@@ -273,13 +285,13 @@ Item {
             visible: opacity > 0
             active: visible && !island.reducedMotion
             anchors.verticalCenter: parent.verticalCenter
-            x: (parent.width - width) / 2
+            x: island.clockOnly ? parent.width - width - 10 : (parent.width - width) / 2
             media: island.media
             lookActive: island.expanded && hover.hovered
             lookPosition: mapFromItem(island, hover.point.position.x, hover.point.position.y)
         }
         Repeater {
-            model: [-1, 1]
+            model: island.clockOnly ? [] : [-1, 1]
             Rectangle {
                 required property int modelData
                 anchors.verticalCenter: parent.verticalCenter
@@ -365,7 +377,7 @@ Item {
             objectName: "compactInfo"
             readonly property bool forecast: !island.busy && live.current === "weather" && live.hasWeather
             opacity: (live.compact ? live.reveal : 1) * (1 - island.lyricReveal) * (island.showingActivity ? Math.max(0, 2 * island.progress - 1) : 1)
-            visible: opacity > 0
+            visible: opacity > 0 && !island.clockOnly && !stopRecording.visible && (!island.busy || !live.settings?.hidden?.includes("date") || !island.online || !!island.errorMessage)
             font.pixelSize: island.errorMessage || forecast ? Tokens.body : island.captionSize
             centered: true
             anchors.right: parent.right
@@ -377,6 +389,18 @@ Item {
                 : forecast ? island.weather.temperature + "°" + (island.weather.summary ? " · " + island.weather.summary : "")
                 : live.current === "track" && !island.busy ? island.heldTitle
                 : Qt.locale("ru_RU").toString(island.now, ({"short":"dd MMM","weekday":"ddd, d MMM","numeric":"dd.MM","iso":"yyyy-MM-dd"})[Tokens.prefs.date_format] ?? "dd MMM"))
+        }
+        ActionButton {
+            id: stopRecording
+            objectName: "islandStopRecording"
+            visible: island.expanded && !!island.recorder?.recording && !!live.settings?.hidden?.includes("record")
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            height: Math.min(28, parent.height)
+            text: "Остановить запись"
+            leadingGlyph: "record"
+            onClicked: island.recorder.stop()
         }
         CompactLine {
             objectName: "compactMusicLyrics"

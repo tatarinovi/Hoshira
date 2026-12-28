@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import QtTest
 import "services"
+import "design"
 import "modules/island"
 import "settings"
 
@@ -57,6 +58,21 @@ ShellRoot {
                 pane.now = day;
                 compare(pane.meeting.event.title, "Встреча");
                 compare(meeting.minutes, 10);
+                Tokens.prefs = {island:{meeting_minutes:5}};
+                compare(pane.meeting, null);
+                Tokens.prefs = {island:{meeting_minutes:15}};
+                compare(pane.meeting.event.title, "Встреча");
+                Tokens.prefs = {island:{meeting_minutes:60}};
+                pane.now = time(-11);
+                compare(meeting.unit, "минуту");
+                pane.now = time(-12);
+                compare(meeting.unit, "минуты");
+                pane.now = time(-2);
+                compare(meeting.unit, "минут");
+                pane.now = day;
+                Tokens.prefs = {island:{meeting_minutes:0}};
+                compare(pane.meeting, null);
+                Tokens.prefs = {};
                 verify(findChild(meeting, "calendarJoin").visible);
                 const friday = findChild(week, "calendarWeekDay4");
                 compare(friday.events, 2);

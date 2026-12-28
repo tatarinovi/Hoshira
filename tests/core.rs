@@ -475,6 +475,59 @@ fn privacy_options_are_partial_and_persistent() {
 }
 
 #[test]
+fn island_card_settings() {
+    let mut s = Session::new();
+    s.start();
+    let defaults = s.call(&["config", "get"])["config"]["preferences"]["island"].clone();
+    assert_eq!(defaults["cycle_seconds"], 5);
+    let set = |options: Value| {
+        let patch = json!({"island":options});
+        s.call(&["config", "set", "preferences", &patch.to_string()])
+    };
+    for bad in [
+        json!({"order":["date"]}),
+        json!({"order":["date","date","record","update","assistant","tasks","track"]}),
+        json!({"hidden":["record","record"]}),
+        json!({"hidden":["assistant"]}),
+        json!({"hidden":["invalid"]}),
+        json!({"cycle_seconds":1}),
+        json!({"cycle_seconds":31}),
+        json!({"pause_seconds":121}),
+        json!({"meeting_minutes":61}),
+        json!({"shelf_middle":"yes"}),
+        json!({"unexpected":1}),
+    ] {
+        assert_eq!(set(bad)["error"]["code"], "invalid_value");
+    }
+    let order = json!([
+        "track",
+        "tasks",
+        "assistant",
+        "update",
+        "record",
+        "weather",
+        "date"
+    ]);
+    assert_eq!(
+        set(json!({"order":order,"hidden":["record"],"compact_player":false,"meeting_minutes":0}))
+            ["changed"],
+        true
+    );
+    assert_eq!(
+        set(json!({"cycle_seconds":2,"pause_seconds":5,"shelf_middle":false}))["changed"],
+        true
+    );
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["island"],
+        json!({
+            "order":order,"hidden":["record"],"cycle_seconds":2,"compact_player":false,"pause_seconds":5,"meeting_minutes":0,"shelf_middle":false
+        })
+    );
+}
+
+#[test]
 fn magnifier_settings_round_trip() {
     let mut s = Session::new();
     s.start();

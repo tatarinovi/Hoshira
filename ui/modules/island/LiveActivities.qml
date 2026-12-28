@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../../services"
 import "../../design"
+import "IslandCards.js" as Cards
 
 // Selection belongs to this island. Timers, jobs and actions stay in their services.
 QtObject {
@@ -14,33 +15,32 @@ QtObject {
     required property bool compact
     readonly property bool decision: !quiet && !!assistant?.needsDecision
     readonly property bool answering: !quiet && !!assistant?.showActivity && assistant.generating
-    readonly property var keys: {
-        const list = [];
-        if (recorder?.recording) list.push("record");
-        if (!quiet) {
-            if (update) list.push("update");
-            if (decision || answering) list.push("assistant");
-            for (const entry of tasks) list.push("task:" + entry.key);
-        }
-        return list;
-    }
+    readonly property var settings: Tokens.prefs.island
+    readonly property var keys: rotation.filter(key => !["date", "weather", "track"].includes(key))
     required property bool hasWeather
     required property bool hasTrack
     property string selected: ""
-    readonly property var rotation: ["date"].concat(hasWeather ? ["weather"] : [], keys, hasTrack ? ["track"] : [])
+    readonly property var rotation: Cards.available(settings, {
+        date: true, weather: hasWeather, track: hasTrack,
+        record: recorder?.recording, update: !quiet && !!update, assistant: decision || answering,
+        tasks: quiet ? [] : tasks
+    })
     property string current: "date"
     readonly property bool activity: keys.includes(current)
     onKeysChanged: {
         if (!keys.length) selected = "";
         else if (selected !== "weather" && !keys.includes(selected)) selected = keys[0];
     }
-    onRotationChanged: if (!rotation.includes(current)) current = keys[0] ?? "date"
+    onRotationChanged: {
+        if (!rotation.includes(current)) current = rotation[0] ?? "";
+        if (selected === "weather" && !rotation.includes("weather")) selected = keys[0] ?? "";
+    }
     onDecisionChanged: if (decision && compact) {
         cancelTransition();
         selected = "assistant";
         current = selected;
     }
-    onHasTrackChanged: if (compact && !keys.length && hasTrack) current = "track"
+    onHasTrackChanged: if (compact && !keys.length && hasTrack && !settings?.hidden?.includes("track")) current = "track"
     onSelectedChanged: if (selected && (selected !== "weather" || hasWeather)) current = selected
     onCurrentChanged: {
         if (keys.includes(current)) selected = current;
@@ -51,11 +51,11 @@ QtObject {
         if (!compact && current === "weather" && keys.length) selected = "weather";
         if (compact && selected) {
             if (selected === "weather" && !hasWeather) selected = keys[0] ?? "";
-            current = selected || "date";
+            current = selected || rotation[0] || "";
         }
     }
     readonly property Timer cycle: Timer {
-        interval: 5000
+        interval: 1000 * (live.settings?.cycle_seconds ?? 5)
         running: live.compact && live.rotation.length > 1
         repeat: true
         onTriggered: live.switchTo(live.rotation[(live.rotation.indexOf(live.current) + 1) % live.rotation.length])
