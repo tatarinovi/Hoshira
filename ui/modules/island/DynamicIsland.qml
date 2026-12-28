@@ -15,21 +15,39 @@ Item {
         radius: island.radius
     }
     property CaptureService recorder: null
-    readonly property bool recording: !!recorder?.recording
     property Notices notifications: null
-    readonly property bool allowTasks: !recording && online && !errorMessage && !!notifications
-        && !(notifications.link.gameQuiet && notifications.link.gameOn(outputName))
-    onAllowTasksChanged: if (!allowTasks && pane === "tasks") pane = "home"
-    readonly property bool showActivity: online && !recording && !errorMessage
-        && !launcherView && !assistantView && pane === "home"
-        && !(notifications?.link?.gameQuiet && notifications.link.gameOn(outputName))
-    readonly property bool needsDecision: showActivity && !!assistant?.needsDecision
     property var packageProgress: null
     signal openUpdates()
-    readonly property bool showingUpdate: showActivity && !needsDecision && !!packageProgress
-    readonly property bool generating: showActivity && !showingUpdate && !task && !!assistant?.generating
-    readonly property var task: allowTasks && !showingUpdate && !needsDecision && pane === "home" && !launcherView && !assistantView
-        ? notifications.tasks[0] ?? null : null
+    LiveActivities {
+        id: live
+        recorder: island.recorder
+        assistant: island.assistant
+        update: island.packageProgress
+        tasks: island.notifications?.tasks ?? []
+        quiet: !island.online || !!island.errorMessage
+            || !!(island.notifications?.link?.gameQuiet && island.notifications.link.gameOn(island.outputName))
+        compact: !island.busy && island.visible
+    }
+    readonly property bool showingActivity: !!live.selected && pane === "home" && !launcherView && !assistantView
+    readonly property bool needsDecision: showingActivity && live.selected === "assistant" && live.decision
+    readonly property bool generating: showingActivity && live.selected === "assistant" && live.answering
+    readonly property var task: showingActivity ? live.task : null
+    function activateActivity(fromCard: bool): void {
+        if (live.selected === "record") {
+            if (fromCard) recorder?.stop();
+            else expanded = true;
+        } else if (live.selected === "assistant") {
+            assistant?.returnTo(outputName);
+        } else if (live.selected === "update") {
+            close();
+            openUpdates();
+        } else if (live.task) {
+            pane = "tasks";
+            expanded = true;
+        }
+    }
+    readonly property bool allowTasks: !live.quiet && !!notifications
+    onAllowTasksChanged: if (!allowTasks && pane === "tasks") pane = "home"
     required property WeatherService weather
     property var calendarService: null
     required property FileShelf shelf
@@ -86,7 +104,7 @@ Item {
         : !!(dashboard.item as IslandDashboard)?.popupOpen
     readonly property bool typing: pane === "yandex" && !!(dashboard.item as YandexPane)?.editing
     readonly property bool held: hover.hovered || popupOpen || incoming.containsDrag || (expanded && (shelf.sending || typing))
-    readonly property bool showingLyrics: !busy && !showingUpdate && !task && !needsDecision && !recording && online
+    readonly property bool showingLyrics: !busy && !showingActivity && online
         && !errorMessage && media.playing && !!media.currentLine
     property real lyricReveal: showingLyrics ? 1 : 0
     Behavior on lyricReveal {
@@ -95,7 +113,7 @@ Item {
     readonly property int captionSize: clockLabel.width < 82 ? 13 : 16
     readonly property string track: media.playing ? media.player.trackTitle : ""
     readonly property string heldTitle: media.controlsVisible ? media.player?.trackTitle ?? "" : ""
-    property real naturalWidth: heldTitle ? Math.max(400, Math.min(448, metrics.advanceWidth * 2 + 140)) : 352
+    property real naturalWidth: heldTitle && !showingActivity ? Math.max(400, Math.min(448, metrics.advanceWidth * 2 + 140)) : 352
     Behavior on naturalWidth {
         NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.captionMotion; easing.type: Easing.InOutCubic }
     }
@@ -166,23 +184,8 @@ Item {
         TapHandler {
             acceptedButtons: Qt.LeftButton
             onTapped: point => {
-                if (island.recording && point.position.x <= clockLabel.width) {
-                    island.recorder.stop();
-                    return;
-                }
-                if ((island.needsDecision && point.position.x > fox.x + fox.width)
-                        || (island.generating && point.position.x > header.width - 26)) {
-                    island.assistant.returnTo(island.outputName);
-                    return;
-                }
-                if (island.showingUpdate && point.position.x > fox.x + fox.width) {
-                    island.close();
-                    island.openUpdates();
-                    return;
-                }
-                if (island.task && point.position.x > fox.x + fox.width) {
-                    island.pane = "tasks";
-                    island.expanded = true;
+                if (island.showingActivity && island.progress < 0.5 && point.position.x > fox.x + fox.width) {
+                    island.activateActivity(false);
                     return;
                 }
                 if (island.expanded)
@@ -198,11 +201,11 @@ Item {
             height: parent.height
             opacity: 1 - island.lyricReveal
             visible: opacity > 0
-            text: island.recording ? "■  " + island.recorder.timerText : island.timeText
-            Accessible.name: island.recording ? "Остановить запись " + island.recorder.timerText : island.timeText
+            objectName: "islandClock"
+            text: island.timeText
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 10
-            color: island.recording ? Tokens.warning : island.online ? Tokens.text : Tokens.muted
+            color: island.online ? Tokens.text : Tokens.muted
             font.family: Tokens.numberFont
             font.pixelSize: island.captionSize
             font.features: ({
@@ -237,25 +240,54 @@ Item {
             }
         }
         Item {
-            id: update
-            objectName: "islandUpdate"
-            readonly property var step: island.packageProgress
-            readonly property string stage: ({
-                prepare: "Подготовка", auth: "Запрос прав", sync: "Синхронизация",
-                download: "Загрузка", build: "Сборка AUR", install: "Установка", hooks: "Завершение"
-            })[step?.phase] ?? "Обновление"
-            visible: island.showingUpdate && opacity > 0
-            opacity: 1 - island.lyricReveal
+            id: activity
+            objectName: "islandActivity"
+            visible: island.showingActivity && opacity > 0
+            opacity: (1 - island.lyricReveal) * Math.max(0, 1 - 2 * island.progress)
             anchors.right: parent.right
-            anchors.rightMargin: 16
-            width: Math.max(0, clockLabel.width - 26)
+            anchors.rightMargin: 13
+            width: Math.max(0, clockLabel.width - 20)
             height: parent.height
-            Accessible.name: "Открыть обновления. " + stage + " " + count.text
+            Accessible.name: live.title + " " + live.detail + " " + live.value
+            readonly property bool recording: live.selected === "record"
+            readonly property int inset: recording ? 12 : island.generating && width >= 92 ? 19 : 0
+            readonly property int offset: live.step ? 4 : 0
+            Connections {
+                target: live
+                function onSelectedChanged() {
+                    if (activity.visible && !island.reducedMotion) reveal.restart();
+                }
+            }
+            NumberAnimation {
+                id: reveal
+                target: activity
+                property: "scale"
+                from: 0.94
+                to: 1
+                duration: Tokens.fade
+                easing.type: Easing.OutCubic
+            }
+            Rectangle {
+                visible: activity.recording
+                anchors.verticalCenter: parent.verticalCenter
+                width: 7
+                height: width
+                radius: width / 2
+                color: Tokens.warning
+            }
+            Glyph {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: island.generating && activity.inset > 0
+                kind: "code"
+                ink: Tokens.accent
+                size: 15
+            }
             Text {
-                objectName: "islandUpdatePhase"
-                width: Math.max(0, parent.width - count.width - (count.width ? 5 : 0))
-                height: parent.height - 4
-                text: update.stage + (parent.width > 175 && update.step?.name ? " · " + update.step.name : "")
+                objectName: "activityPhase"
+                x: activity.inset
+                width: Math.max(0, parent.width - x - count.width - (count.width ? 5 : 0))
+                height: parent.height - activity.offset
+                text: activity.recording && width < 40 ? "" : live.label
                 textFormat: Text.PlainText
                 font.family: Tokens.uiFont
                 font.pixelSize: Tokens.label
@@ -263,16 +295,16 @@ Item {
                 minimumPixelSize: 11
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
-                horizontalAlignment: count.width ? Text.AlignLeft : Text.AlignHCenter
-                color: Tokens.text
+                horizontalAlignment: count.width || x ? Text.AlignLeft : Text.AlignHCenter
+                color: island.needsDecision ? Tokens.accent : Tokens.text
             }
             Text {
                 id: count
-                objectName: "islandUpdateCount"
+                objectName: "activityValue"
                 anchors.right: parent.right
-                height: parent.height - 4
-                width: Math.min(implicitWidth, parent.width)
-                text: !update.step?.total ? "" : update.step.current + (update.step.percent ? "%" : "/" + update.step.total)
+                height: parent.height - activity.offset
+                width: Math.min(implicitWidth, Math.max(0, parent.width - activity.inset))
+                text: live.value
                 font.family: Tokens.numberFont
                 font.features: ({"tnum": 1})
                 font.pixelSize: Tokens.label
@@ -282,88 +314,24 @@ Item {
                 color: Tokens.accent
             }
             UpdateProgress {
+                visible: !!live.step
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 8
                 width: parent.width
                 height: 2
-                step: update.step
+                step: live.step
                 reducedMotion: island.reducedMotion
             }
         }
-        Row {
-            id: taskLabel
-            objectName: "islandTask"
-            visible: !!island.task && opacity > 0
-            opacity: 1 - island.lyricReveal
-            width: Math.max(0, clockLabel.width - 18)
-            anchors.right: parent.right
-            anchors.rightMargin: 10
-            height: parent.height
-            spacing: 4
-            Text {
-                width: Math.max(0, taskLabel.width - percentLabel.implicitWidth - taskLabel.spacing)
-                height: parent.height
-                font.family: Tokens.uiFont
-                font.pixelSize: Tokens.label
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                horizontalAlignment: Text.AlignRight
-                verticalAlignment: Text.AlignVCenter
-                color: Tokens.text
-                text: island.task?.notice?.summary || island.task?.sender || ""
-            }
-            Text {
-                id: percentLabel
-                height: parent.height
-                font.family: Tokens.numberFont
-                font.pixelSize: Tokens.label
-                font.weight: Font.DemiBold
-                color: Tokens.accent
-                verticalAlignment: Text.AlignVCenter
-                text: island.task ? "· " + island.task.percent + " %" : ""
-            }
-        }
-        Text {
-            objectName: "assistantDecision"
-            visible: island.needsDecision && opacity > 0
-            opacity: 1 - island.lyricReveal
-            anchors.right: parent.right
-            anchors.rightMargin: 10
-            height: parent.height
-            width: Math.max(0, clockLabel.width - 16)
-            font.family: Tokens.uiFont
-            font.pixelSize: Tokens.label
-            font.weight: Font.Medium
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: 11
-            elide: Text.ElideRight
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            color: Tokens.accent
-            text: width < 134 ? "Подтверждение" : "Нужно подтверждение"
-            Accessible.name: "Открыть запрос OpenCode"
-        }
-        Rectangle {
-            objectName: "assistantGenerating"
-            visible: island.generating
-            width: 7
-            height: width
-            radius: width / 2
-            anchors.right: parent.right
-            anchors.rightMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            color: Tokens.accent
-            Accessible.name: "OpenCode готовит ответ"
-        }
         MarqueeText {
-            opacity: 1 - island.lyricReveal
-            visible: !island.showingUpdate && !island.task && !island.needsDecision && opacity > 0
+            opacity: (1 - island.lyricReveal) * (island.showingActivity ? Math.max(0, 2 * island.progress - 1) : 1)
+            visible: opacity > 0
             font.pixelSize: !!island.errorMessage ? Tokens.body : island.captionSize
             centered: true
             anchors.right: parent.right
-            anchors.rightMargin: island.generating ? 23 : 10
+            anchors.rightMargin: 10
             height: parent.height
-            width: Math.max(0, clockLabel.width - (island.generating ? 33 : 20))
+            width: Math.max(0, clockLabel.width - 20)
             ink: island.errorMessage ? Tokens.warning : Tokens.muted
             text: island.errorMessage || (!island.online ? "Нет связи" : island.heldTitle && !island.busy ? island.heldTitle : Qt.locale("ru_RU").toString(island.now, ({"short":"dd MMM","weekday":"ddd, d MMM","numeric":"dd.MM","iso":"yyyy-MM-dd"})[Tokens.prefs.date_format] ?? "dd MMM"))
         }
@@ -436,6 +404,9 @@ Item {
     Component {
         id: homePage
         IslandDashboard {
+            activities: live
+            reducedMotion: island.reducedMotion
+            onActivateActivity: island.activateActivity(true)
             calendarService: island.calendarService
             media: island.media
             now: island.now

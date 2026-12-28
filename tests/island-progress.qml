@@ -8,7 +8,7 @@ import "design"
 
 ShellRoot {
     CoreLink { id: core }
-    Notices { id: inbox; link: core; islandAvailable: !capture.recording }
+    Notices { id: inbox; link: core; islandAvailable: true }
     CaptureService { id: capture; executable: "" }
     WeatherService { id: weatherData; city: "" }
     FileShelf { id: files }

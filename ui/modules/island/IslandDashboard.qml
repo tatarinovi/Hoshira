@@ -12,6 +12,9 @@ Flickable {
     property var calendarService: null
     function back(): bool { return calendar.back(); }
     required property WeatherService weather
+    required property LiveActivities activities
+    required property bool reducedMotion
+    signal activateActivity()
     signal showWeather()
     signal showYandex()
     required property var media
@@ -51,8 +54,17 @@ Flickable {
                     dashboard.media.pinned = selected;
                 }
             }
+            ActivityDeck {
+                visible: dashboard.activities.count > 0
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                live: dashboard.activities
+                reducedMotion: dashboard.reducedMotion
+                onActivate: dashboard.activateActivity()
+            }
             AbstractButton {
                 id: forecast
+                visible: dashboard.activities.count === 0
                 HoverHandler { enabled: forecast.enabled; cursorShape: Qt.PointingHandCursor }
                 Layout.fillWidth:true
                 implicitHeight: 104

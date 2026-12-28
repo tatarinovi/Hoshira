@@ -25,6 +25,7 @@ ShellRoot {
     AssistantService { id: service; launcher: apps; executable: Quickshell.env("HOME")+"/backend" }
     WeatherService { id: testWeather; city:"" }
     FileShelf { id: testShelf }
+    CaptureService { id: recordingFixture; executable: "" }
     Window {
         id: win
         visible: true
@@ -45,6 +46,7 @@ ShellRoot {
             availableHeight: win.height-28
             compactLimit: 352
             outputName: "second"
+            recorder: recordingFixture
             assistant: service
             asking: service.output === outputName
             launcher: apps
@@ -52,6 +54,9 @@ ShellRoot {
             shelf: testShelf
             weather: testWeather
             media: QtObject {
+                property var player: null
+                property var players: []
+                property real position: 0
                 property bool controlsVisible: false
                 property bool playing: false
                 property bool monitoring: false
@@ -86,6 +91,48 @@ ShellRoot {
                 let ok=false;
                 win.contentItem.grabToImage(result => {ok=result.saveToFile(dir+"/"+name+".png");});
                 tryVerify(() => ok);
+            }
+            function checkActivities() {
+                const phase = get("activityPhase");
+                const value = get("activityValue");
+                mouseMove(win.contentItem, 4, 4);
+                recordingFixture.recording = true;
+                island.packageProgress = {phase:"download", current:64, total:100, percent:true, name:"linux-cachyos"};
+                wait(4100);
+                compare(phase.text, "OpenCode");
+                tryCompare(phase,"text","Запись",1800);
+                compare(get("islandClock").text, "19:08");
+                verify(value.text.startsWith("00:") && !phase.truncated);
+                capture("live-compact");
+                mouseMove(island, 140, 18);
+                island.expanded = true;
+                tryCompare(island,"progress",1);
+                const deck = get("activityDeck");
+                const title = get("activityTitle");
+                verify(deck.visible && !get("weatherCity").visible);
+                compare(title.text, "Запись экрана");
+                function scroll(delta) {
+                    mouseWheel(deck, 60, 30, 0, delta);
+                    wait(80);
+                }
+                scroll(-120);
+                compare(title.text, "Обновление пакетов");
+                compare(value.text, "64%");
+                capture("live-deck");
+                scroll(-120);
+                compare(title.text, "OpenCode");
+                scroll(120);
+                wait(5200);
+                compare(title.text, "Обновление пакетов");
+                recordingFixture.recording = false;
+                compare(title.text, "Обновление пакетов");
+                island.packageProgress = null;
+                compare(title.text, "OpenCode");
+                service.finish();
+                tryVerify(() => !deck.visible && get("weatherCity").visible);
+                mouseMove(win.contentItem, 4, 4);
+                island.close();
+                tryCompare(island, "progress", 0);
             }
             function checkAlignment(name) {
                 const button = get(name);
@@ -390,7 +437,7 @@ ShellRoot {
                 tryCompare(island,"needsDecision",true);
                 compare(service.permissions.length,1);
                 verify(!island.generating);
-                const badge = get("assistantDecision");
+                const badge = get("activityPhase");
                 verify(badge.visible && !badge.text.includes("WidgetWindow"));
                 service.returnTo("absent");
                 compare(service.output,"");
@@ -406,8 +453,9 @@ ShellRoot {
                 service.answering = true;
                 service.close();
                 tryCompare(island,"progress",0);
-                tryCompare(get("assistantGenerating"),"visible",true);
-                service.finish();
+                tryCompare(get("activityPhase"),"text","OpenCode");
+                verify(island.generating && get("islandActivity").visible);
+                checkActivities();
                 verify(!island.generating);
                 service.toggle();
                 tryCompare(island,"progress",1);

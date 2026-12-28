@@ -38,7 +38,8 @@ expect '.task==-1'
 "$bin" config set do_not_disturb false >/dev/null
 expect '.task==41'
 call record true
-expect '.task==-1'
+expect '.values==[41]'
+expect '.task==41'
 call record false
 expect '.task==41'
 notify -r "$id" -h int:value:100 Done

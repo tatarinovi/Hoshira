@@ -187,7 +187,7 @@ wait "$ui" || true
 cp -r ui "$HOME/desktop-test"
 sed -i -e '/import QtQuick$/a import QtTest' -e '/id: tools$/r tests/region-probe.inc' "$HOME/desktop-test/layout/DesktopTools.qml"
 sed -i '/target:"regionTest"/a\        function delayed():void {pickerLoader.item.delay=3; pickerLoader.item.microphone=true; pickerLoader.item.systemAudio=true; pickerLoader.item.confirm();}' "$HOME/desktop-test/layout/DesktopTools.qml"
-sed -i -e '/^import QtQuick$/a import QtTest\nimport Quickshell.Io' -e '/id: island$/a\    TestCase { id: timerTest; when:false; function stop(){mouseClick(clockLabel)} }\n    IpcHandler {target:"islandTimer";function label():string{return clockLabel.text;} function stop():void{timerTest.stop();}}' "$HOME/desktop-test/modules/island/DynamicIsland.qml"
+sed -i -e '/^import QtQuick$/a import QtTest\nimport Quickshell.Io' -e '/id: island$/a\    TestCase { id: timerTest; when:false; function stop(){mouseClick(activity);tryVerify(()=>!!findChild(island,"activityAction") && island.progress===1);mouseClick(findChild(island,"activityAction"))} }\n    IpcHandler {target:"islandTimer";function label():string{return count.text;} function stop():void{timerTest.stop();}}' "$HOME/desktop-test/modules/island/DynamicIsland.qml"
 SORAE_DEV_RELOAD=1 quickshell -p "$HOME/desktop-test" >"$HOME/shell.log" 2>&1 & shell_pid=$!
 shell_ready(){ grep -q 'Configuration Loaded' "$HOME/shell.log" && "$bin" doctor |jq -e '.core.watchers>0' >/dev/null; }
 until_ok shell_ready

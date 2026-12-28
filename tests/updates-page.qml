@@ -108,9 +108,9 @@ ShellRoot {
                 const phase = findChild(page,"upgradePhase");
                 const pkg = findChild(page,"upgradePackage");
                 const fill = findChild(page,"upgradeFill");
-                const indicator = findChild(island,"islandUpdate");
-                const count = findChild(indicator,"islandUpdateCount");
-                const stage = findChild(indicator,"islandUpdatePhase");
+                const indicator = findChild(island,"islandActivity");
+                const count = findChild(indicator,"activityValue");
+                const stage = findChild(indicator,"activityPhase");
                 verify(!card.visible && !indicator.visible);
                 click("upgradeSystem");
                 click("confirmUpgrade");
