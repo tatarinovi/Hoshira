@@ -8,6 +8,18 @@ import "settings/Navigation.js" as Nav
 
 ShellRoot {
     CoreLink { id: core }
+    QtObject { id: speaker; property real volume: 0.4; property bool muted: false }
+    QtObject {
+        id: mediaMock
+        property bool available: true
+        property bool inputAvailable: true
+        property var sink: ({audio: speaker})
+        property var microphone: ({audio: microphoneNode})
+        property QtObject microphoneNode: QtObject { property real volume: 0.7; property bool muted: false }
+    }
+    OsdEvents { id: osd; media: mediaMock; keyboard: "Russian" }
+    SignalSpy { id: changes; target: osd; signalName: "changed" }
+    SignalSpy { id: previews; target: core; signalName: "previewOsd" }
 
     Window {
         visible: true
@@ -65,6 +77,27 @@ ShellRoot {
             function exercise() {
                 tryCompare(core, "ready", true);
                 wait(100);
+                compare(changes.count, 0);
+                speaker.volume = 0.54;
+                speaker.muted = true;
+                tryCompare(changes, "count", 1);
+                compare(Array.from(changes.signalArguments[0]), ["sound", 54, true]);
+                mediaMock.microphoneNode.volume = 0.8;
+                tryCompare(changes, "count", 2);
+                compare(Array.from(changes.signalArguments[1]), ["mic", 80, false]);
+                mediaMock.available = false;
+                wait(25);
+                speaker.muted = false;
+                mediaMock.available = true;
+                wait(25);
+                compare(changes.count, 2);
+                osd.keyboard = "English (US)";
+                compare(Array.from(changes.signalArguments[2]), ["keyboard", 0, false]);
+                const settings = find(zones, o => o.heading === "Экранные индикаторы");
+                settings.set("position", 8);
+                tryVerify(() => core.preferences.osd.position === 8);
+                button(settings, "Предпросмотр").click();
+                compare(Array.from(previews.signalArguments[0]), ["sound"]);
                 const from = button(zones, "Рабочие столы");
                 const to = button(zones, "Слева внизу");
                 const start = from.mapToItem(zones, from.width / 2, from.height / 2);
