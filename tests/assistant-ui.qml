@@ -93,6 +93,11 @@ ShellRoot {
                 win.contentItem.grabToImage(result => {ok=result.saveToFile(dir+"/"+name+".png");});
                 tryVerify(() => ok);
             }
+            function waitForIsland(endpoint) {
+                // QtTest's numeric tryCompare is fuzzy. The dashboard accepts
+                // input only on the final frame, when progress is exactly 1.
+                tryVerify(() => island.progress === endpoint);
+            }
             function checkActivities() {
                 const phase = get("activityPhase");
                 const value = get("activityValue");
@@ -118,7 +123,7 @@ ShellRoot {
                 capture("live-compact");
                 mouseMove(island, 140, 18);
                 island.expanded = true;
-                tryCompare(island,"progress",1);
+                waitForIsland(1);
                 const deck = get("activityDeck");
                 const weather = get("dashboardWeather");
                 const player = get("musicCard");
@@ -136,6 +141,7 @@ ShellRoot {
                 function scroll(delta, target, index) {
                     const pos = target.mapToItem(win.contentItem, target.width / 2, target.height / 2);
                     mouseMove(win.contentItem, pos.x, pos.y);
+                    tryVerify(() => target.enabled && target.hovered);
                     mouseWheel(win.contentItem, pos.x, pos.y, 0, delta);
                     tryCompare(deck, "firstIndex", index);
                     tryCompare(deck, "moving", false);
@@ -260,7 +266,7 @@ ShellRoot {
                 testWeather.forecast = null;
                 mouseMove(win.contentItem, 4, 4);
                 island.close();
-                tryCompare(island, "progress", 0);
+                waitForIsland(0);
             }
             function checkAlignment(name) {
                 const button = get(name);
@@ -531,7 +537,7 @@ ShellRoot {
                 service.toggle();
                 compare(service.output,"second");
                 tryCompare(service,"idle",true);
-                tryCompare(island,"progress",1);
+                waitForIsland(1);
                 let input = get("assistantPrompt");
                 tryCompare(input,"activeFocus",true);
                 const clock = get("assistantClock");
@@ -561,7 +567,7 @@ ShellRoot {
                 capture("assistant-permission");
                 verify(!island.needsDecision);
                 service.close();
-                tryCompare(island,"progress",0);
+                waitForIsland(0);
                 tryCompare(island,"needsDecision",true);
                 compare(service.permissions.length,1);
                 verify(!island.generating);
@@ -571,7 +577,7 @@ ShellRoot {
                 compare(service.output,"");
                 mouseClick(badge);
                 tryCompare(service,"output","second");
-                tryCompare(island,"progress",1);
+                waitForIsland(1);
                 compare(service.permissions.length,1);
                 input = get("assistantPrompt");
                 click("assistantPermission-no");
@@ -580,7 +586,7 @@ ShellRoot {
                 capture("assistant-messages");
                 service.answering = true;
                 service.close();
-                tryCompare(island,"progress",0);
+                waitForIsland(0);
                 tryCompare(get("activityPhase"),"text","OpenCode");
                 verify(island.generating && get("islandActivity").visible);
                 apps.link.setOption("opencode_activity", false);
@@ -590,13 +596,13 @@ ShellRoot {
                 checkActivities();
                 verify(!island.generating);
                 service.toggle();
-                tryCompare(island,"progress",1);
+                waitForIsland(1);
                 input = get("assistantPrompt");
                 input.text="Черновик";
                 service.toggle();
-                tryCompare(island,"progress",0);
+                waitForIsland(0);
                 service.toggle();
-                tryCompare(island,"progress",1);
+                waitForIsland(1);
                 tryCompare(get("assistantPrompt"),"text","Черновик");
                 compare(service.messages.count,3);
                 click("assistantSend");
