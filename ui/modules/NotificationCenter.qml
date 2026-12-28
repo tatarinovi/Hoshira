@@ -184,11 +184,14 @@ ColumnLayout {
         id: scroll
         Layout.fillHeight: true
         Layout.fillWidth: true
+        Layout.preferredHeight: Math.ceil(cards.implicitHeight)
+        Layout.minimumHeight: 0
+        interactive: contentHeight > height
         clip: true
         contentWidth: width
         contentHeight: cards.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: ScrollBar { policy: scroll.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
         ColumnLayout {
             id: cards
             width: scroll.width - (scroll.contentHeight > scroll.height ? 9 : 0)

@@ -29,6 +29,7 @@
         }
         function adjustGroup():void {const m=panel.indicators.media;m.setGroupVolume(m.playbackGroups[0],0.35)}
         function loadPage():void {center.controls.activateLoad()}
+        function fitsPage():bool {return center.opened && center.controls.testFits()}
         function loadReady():bool {return center.controls.page===6 && panel.link.samples.length>1}
         function page(index:int):void {center.controls.page=index}
         function currentPage():int {return center.visible ? center.controls.page : -1}

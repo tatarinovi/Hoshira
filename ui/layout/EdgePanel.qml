@@ -427,12 +427,14 @@ PanelWindow { // qmllint disable uncreatable-type
         closePolicy: Controls.Popup.CloseOnEscape | Controls.Popup.CloseOnPressOutsideParent
         atTop: panel.top
         readonly property var controls: centerLoader.item
-        height: Math.min(!controls || controls.page === 0 ? 374 + 6 * Math.max(0, Tokens.delta) : Math.min(440, Math.max(190, controls.naturalHeight + 32)), panel.displayHeight - 112)
+        readonly property real contentLimit: panel.displayHeight - 112 - topPadding - bottomPadding
+        height: Math.min(contentLimit, Math.ceil(controls?.implicitHeight ?? 0)) + topPadding + bottomPadding
         onOpened: controls?.refresh()
         contentItem: Loader {
             id: centerLoader
             active: center.visible
             sourceComponent: ControlCenter {
+                maximumHeight: center.contentLimit
                 service: panel.indicators
                 outputName: panel.displayName
                 sessionActive: center.opened
@@ -442,6 +444,7 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     PanelPopup {
         id: inbox
+        height: Math.min(panel.displayHeight - 112, Math.max(240, Math.ceil((inboxLoader.item as Item)?.implicitHeight ?? 0) + topPadding + bottomPadding))
         property string trackedOutput: ""
         onVisibleChanged: {
             if (visible) trackedOutput = panel.displayName;
@@ -453,6 +456,7 @@ PanelWindow { // qmllint disable uncreatable-type
         atTop: panel.top
         onOpened: panel.indicators.notices.markRead()
         contentItem: Loader {
+            id: inboxLoader
             active: inbox.visible
             sourceComponent: NotificationCenter {
                 notices: panel.indicators.notices
