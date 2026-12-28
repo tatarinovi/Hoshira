@@ -18,14 +18,10 @@ ShellRoot {
         readonly property var output: perch.display ?? Quickshell.screens[0] ?? null
         readonly property int sw: output?.width ?? 0
         readonly property int sh: output?.height ?? 0
-        readonly property int gap: Math.min(70, Math.round(sh * 0.055))
         screen: output
         visible: root.shown && !!output && !perch.fullscreen && !perch.overview
         color: "transparent"
         anchors { bottom: true; right: true }
-        // qmllint disable missing-property
-        margins.bottom: gap
-        // qmllint enable missing-property
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "sorae-street-lean"
@@ -36,7 +32,7 @@ ShellRoot {
 
         function aim(r: rect): point {
             const eyeX = sw - implicitHeight * 0.107;
-            const eyeY = sh - gap - implicitHeight * 0.872;
+            const eyeY = sh - implicitHeight * 0.869;
             const dx = (r.width ? r.x + r.width / 2 : sw * 0.43) - eyeX;
             const dy = (r.height ? r.y + r.height / 2 : sh * 0.47) - eyeY;
             const distance = Math.max(implicitHeight * 0.25, Math.hypot(dx, dy), 1);

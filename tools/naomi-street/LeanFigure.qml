@@ -39,7 +39,8 @@ Item {
     Item {
         scale: actor.height / 1568
         x: actor.width - 832 * scale
-        y: 32 * scale
+        // Both soles meet the baseline at source y=1530, above the transparent padding.
+        y: actor.height - 1530 * scale
         transformOrigin: Item.TopLeft
         Part { id: ground; source: "lean/ground.png"; x: 150; y: 550 }
         Item {

@@ -57,6 +57,11 @@ first=$(pixels 0 110)
 [[ $(pixels 3 110) == "$(pixels 4 110)" && $(pixels 3 590) != "$(pixels 4 590)" ]]
 capture lean 0 lean
 cmp "$out/lean/0.png" "$out/lean/6.png"
+# Both sneakers must reach the last row, even with transparent source padding.
+ffmpeg -v error -i "$out/lean/0.png" -vf 'alphaextract,crop=187:1:0:417' \
+    -f rawvideo - | od -An -v -tu1 -w187 | awk '{
+        for (i=1; i<=NF; i++) if ($i>170) { if (i<60) left=1; else right=1 }
+    } END { exit !(left && right) }'
 part() {
     ffmpeg -v error -i "$out/lean/$1.png" -vf "crop=$2" -f md5 -
 }
