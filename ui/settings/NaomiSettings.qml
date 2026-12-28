@@ -9,6 +9,7 @@ ColumnLayout {
     id: page
     required property CoreLink link
     readonly property var prefs: link.preferences
+    readonly property bool mist: prefs.naomi_model === "mist"
     readonly property string output: prefs.naomi_output ?? ""
     readonly property var connected: Quickshell.screens.map(screen => screen.name).filter(Boolean)
     readonly property bool missing: !!output && !connected.includes(output)
@@ -25,9 +26,10 @@ ColumnLayout {
                 visible: page.width >= 610
                 spacing: 4
                 Image {
+                    objectName: "naomiModelPreview"
                     Layout.preferredHeight: 164
                     Layout.preferredWidth: 110
-                    source: "../assets/naomi/street/lean.png"
+                    source: page.mist ? "../assets/naomi/mist/standing.png" : "../assets/naomi/street/lean.png"
                     sourceSize.height: 328
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
@@ -37,7 +39,7 @@ ColumnLayout {
                 PageText {
                     objectName: "naomiModelCaption"
                     Layout.alignment: Qt.AlignHCenter
-                    text: "Pulse"
+                    text: page.mist ? "Mist" : "Pulse"
                 }
             }
             ColumnLayout {
@@ -49,7 +51,6 @@ ColumnLayout {
                     onEdited: value => page.link.setOption("naomi_enabled", value)
                 }
                 SettingChoices {
-                    id: modelChoice
                     objectName: "naomiModel"
                     title: "Модель Наоми"
                     current: page.prefs.naomi_model ?? "pulse"
@@ -58,10 +59,10 @@ ColumnLayout {
                 }
                 PageText {
                     objectName: "naomiModelNotice"
-                    visible: modelChoice.current === "mist"
+                    visible: page.mist
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: "Выбор сохранён. До утверждения Mist на рабочем столе остаётся Pulse."
+                    text: "Когда играет музыка, Наоми надевает наушники.\nПоводите курсором над её макушкой, и она улыбнётся."
                 }
                 SettingChoices {
                     title: "Экран Наоми"
@@ -113,6 +114,8 @@ ColumnLayout {
     }
 
     SettingsGroup {
+        objectName: "naomiGaze"
+        visible: !page.mist
         heading: "Взгляд"
         icon: "mouse"
         description: tracking.current

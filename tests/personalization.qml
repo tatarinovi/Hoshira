@@ -274,13 +274,40 @@ ShellRoot {
                 naomi.visible = true;
                 verify(button(naomi, "Pulse").selected);
                 const modelNotice = findChild(naomi, "naomiModelNotice");
+                const modelPreview = findChild(naomi, "naomiModelPreview");
+                const modelCaption = findChild(naomi, "naomiModelCaption");
+                const gaze = findChild(naomi, "naomiGaze");
+                function checkModelPreview(name, path) {
+                    tryCompare(modelCaption, "text", name);
+                    tryVerify(() => modelPreview.status === Image.Ready && modelPreview.source.toString().endsWith(path));
+                    compare(core.preferences.naomi_enabled, false);
+                }
+                checkModelPreview("Pulse", "/naomi/street/lean.png");
                 verify(!modelNotice.visible);
+                verify(gaze.visible);
+                core.send({v:1, op:"set", key:"preferences", value:{naomi_tracking:false, naomi_glance_seconds:27}});
+                tryVerify(() => core.preferences.naomi_tracking === false && core.preferences.naomi_glance_seconds === 27);
                 button(naomi, "Mist").click();
                 tryVerify(() => core.preferences.naomi_model === "mist" && button(naomi, "Mist").selected);
+                checkModelPreview("Mist", "/naomi/mist/standing.png");
                 tryCompare(modelNotice, "visible", true);
+                verify(modelNotice.text.includes("наушники") && modelNotice.text.includes("макушкой"));
+                verify(!gaze.visible);
+                compare(Nav.find("Следить за курсором", false, core.preferences.naomi_model).length, 0);
+                compare(Nav.find("Интервал между поворотами", true, core.preferences.naomi_model).length, 0);
+                compare(core.preferences.naomi_tracking, false);
+                compare(core.preferences.naomi_glance_seconds, 27);
                 reset(naomi, "Модель Наоми");
                 tryVerify(() => core.preferences.naomi_model === "pulse" && button(naomi, "Pulse").selected);
+                checkModelPreview("Pulse", "/naomi/street/lean.png");
                 tryCompare(modelNotice, "visible", false);
+                verify(gaze.visible);
+                compare(Nav.find("Следить за курсором", false, core.preferences.naomi_model)[0][0], 30);
+                compare(Nav.find("Интервал между поворотами", true, core.preferences.naomi_model)[0][0], 30);
+                compare(find(gaze, o => o.text === "Следить за курсором" && !!o.edited).current, false);
+                compare(find(gaze, o => o.title === "Интервал между поворотами").current, 27);
+                reset(gaze, "Следить за курсором");
+                reset(gaze, "Интервал между поворотами");
                 reset(naomi, "Скрывать при демонстрации экрана");
                 tryVerify(() => core.preferences.privacy.naomi);
                 for (const [key, label, initial] of [

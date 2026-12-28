@@ -12,6 +12,7 @@ if [[ -e $lib/ui && ! -L $lib/ui ]]; then
     echo "$lib/ui уже существует и не является ссылкой" >&2
     exit 1
 fi
+tools/build-naomi
 mkdir -p "$lib" "$bin" "$units"
 publish() {
     local staged

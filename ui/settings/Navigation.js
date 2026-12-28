@@ -101,8 +101,6 @@ const targets = [
     [30,"Скрывать в полноэкранном режиме","Наоми Naomi игры"],
     [26,"Приватность при демонстрации","запись экрана скрывать наоми уведомления буфер календарь заметки privacy"],
     [30,"Скрывать при демонстрации экрана","Наоми Naomi приватность запись"],
-    [30,"Следить за курсором","Наоми Naomi взгляд указатель мышь"],
-    [30,"Интервал между поворотами","Наоми Naomi частота взгляд голова реже"],
     [28,"Лимиты ИИ","chatgpt codex cli openrouter ai usage расходы ключ процент частота обновления"],
     [1,"Экранные индикаторы","громкость микрофон яркость раскладка osd"],
     [1,"Раскладка","язык индикатор отдельная капсула keyboard"],
@@ -149,13 +147,18 @@ const targets = [
     [12,"Добавить правило","прозрачность скругление плавающее окно app-id"],[13,"Добавить стол","пространства рабочие столы имя привязка"],[14,"Добавить","старт команды"]
 ];
 function normal(value) { return String(value).toLowerCase().replace(/ё/g,"е").trim(); }
-function find(query, fork) {
+const pulseTargets = [
+    [30,"Следить за курсором","Наоми Naomi Pulse взгляд указатель мышь"],
+    [30,"Интервал между поворотами","Наоми Naomi Pulse частота взгляд голова реже"]
+];
+function find(query, fork, naomiModel) {
     const words = normal(query).split(/\s+/).filter(Boolean);
     const available = order.filter(i => i !== 8 || fork);
     if (!words.length) return available.map(i=>[i,""]);
     const matches = text => words.every(w=>normal(text).includes(w));
     const lens = [11,"Лупа","мышь увеличение масштаб размер форма пиксели сглаживание alt magnifier zoom",1];
-    const direct = (fork ? targets.concat([lens]) : targets).filter(t => available.includes(t[0]) && matches(t[1]+" "+t[2]));
+    const options = targets.concat(fork ? [lens] : [], naomiModel === "mist" ? [] : pulseTargets);
+    const direct = options.filter(t => available.includes(t[0]) && matches(t[1]+" "+t[2]));
     const rank = t => normal(t[1]) === normal(query) ? 2 : matches(t[1]) ? 1 : 0;
     direct.sort((a,b) => rank(b) - rank(a));
     const other = available.filter(i=>matches(pages[i][0]+" "+pages[i][1]) && !direct.some(t=>t[0]===i));

@@ -60,12 +60,19 @@ start_session() {
     trap 'exit 143' TERM HUP
     if [[ $mode == run ]]; then
         build_core
+        tools/build-naomi "$CARGO_TARGET_DIR"
         if "$bin" config get >/dev/null; then
             echo 'Подключаюсь к работающему ядру. При выходе оно останется запущенным.' >&2
         else
             "$bin" core &
             children+=("$!")
         fi
+    fi
+    if [[ -s $CARGO_TARGET_DIR/naomi-mist/Mist.qml ]]; then
+        export SORAE_MIST_DIR="$CARGO_TARGET_DIR/naomi-mist"
+    fi
+    if [[ -x $CARGO_TARGET_DIR/motion/sorae-motion ]]; then
+        export SORAE_MOTION_HELPER="$CARGO_TARGET_DIR/motion/sorae-motion"
     fi
     local initial
     if [[ $poll == 1 ]]; then

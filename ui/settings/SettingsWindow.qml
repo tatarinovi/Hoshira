@@ -61,7 +61,7 @@ Window {
     property int stylePart: 1
     readonly property bool searching: !!search.text.trim()
     readonly property bool narrow: width < 960
-    readonly property var results: searching ? Nav.find(search.text, biri) : standalone ? [] : Nav.entries(category, biri)
+    readonly property var results: searching ? Nav.find(search.text, biri, link.preferences.naomi_model) : standalone ? [] : Nav.entries(category, biri)
     SectionSummary {id: summaries; link: window.link; indicators: window.indicators}
     property int cursor: 0
     property string ruleTarget: ""
@@ -170,7 +170,7 @@ Window {
         function current(): string {return window.visible && pageLoader.status === Loader.Ready ? window.pages[window.section][3] : ""}
         function find(query: string): void {
             if (discard.visible) return;
-            const match = Nav.find(query, window.biri)[0];
+            const match = Nav.find(query, window.biri, window.link.preferences.naomi_model)[0];
             if (match) window.present(match[0], match[1], match[3] ?? -1);
             else {
                 window.present();

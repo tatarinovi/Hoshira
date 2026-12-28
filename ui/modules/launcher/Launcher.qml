@@ -24,7 +24,7 @@ FocusScope {
         if (prefix === "=") return calculation?.copy ? [calculation] : [];
         if (prefix === ":") return Tools.emoji(terms);
         if (prefix === "/") {
-            return Nav.find(terms, service.link.biriDetected).map(target => {
+            return Nav.find(terms, service.link.biriDetected, service.link.preferences?.naomi_model).map(target => {
                 const page = Nav.pages[target[0]];
                 return {target, title: target[1] || page[0], detail: target[1] ? page[0] : page[1] || "Настройки", glyph: page[2]};
             });

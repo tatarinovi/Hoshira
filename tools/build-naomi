@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Дополнения к интерфейсу. На системах без заголовков Qt или Wayland
+# стандартная сборка ядра и запуск оболочки по-прежнему доступны.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out=${1:-target}
+if command -v g++ >/dev/null && pkg-config --exists Qt6Quick Qt6Qml &&
+        [[ -x $(pkg-config --variable=libexecdir Qt6Core)/moc ]]; then
+    tools/build-mist "$out/naomi-mist"
+else
+    echo 'Для сборки анимации Mist нужны g++, заголовки Qt 6 Quick, QML и moc' >&2
+fi
+helper=$out/motion/sorae-motion
+if [[ ! -x $helper ]] || [[ -n $(find integrations/motion tools/build-motion -type f -newer "$helper" -print -quit) ]]; then
+    if command -v rustc >/dev/null && command -v wayland-scanner >/dev/null &&
+            command -v cc >/dev/null &&
+            pkg-config --exists wayland-client libpng; then
+        tools/build-motion "$out/motion"
+    else
+        echo 'Для сборки помощника указателя нужны Wayland, libpng, wayland-scanner, rustc и cc' >&2
+    fi
+fi

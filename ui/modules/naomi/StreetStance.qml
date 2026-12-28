@@ -13,7 +13,6 @@ QtObject {
     property int destination: 0
     readonly property int direction: pose < destination ? 1 : -1
     property bool worn: false
-    property int requested: -1
     property real nextChange: 38 + Math.random() * 24
     property real started: 0
     readonly property bool changing: pose !== destination
@@ -49,23 +48,13 @@ QtObject {
     function otherPose(current: int): int {
         return (current + (Math.random() < 0.5 ? 1 : 2)) % 3;
     }
-    function nextPose(): void {
-        requestPose(otherPose(destination));
-    }
-    function requestPose(target: int): void {
-        if (target < 0 || target > 2 || target === destination) return;
-        if (enabled) {
-            requested = target;
-        } else {
-            // Manual selection still works with reduced motion.
-            destination = target;
-            pose = target;
-            worn = listening;
-        }
+    function startStep(target: int, time: real): void {
+        if (pose === 0) worn = listening;
+        started = time;
+        destination = target;
     }
     onEnabledChanged: {
         if (!enabled) {
-            requested = -1;
             pose = 0;
             destination = 0;
         }
@@ -82,11 +71,7 @@ QtObject {
         // Only the leaning drawing has both hands free to put the headset on.
         const needHands = pose !== 0 && listening !== worn;
         if (busy) return;
-        if (!needHands && requested < 0
-                && (phase < nextChange || glanceTime < 4.8 || glanceTime > interval - 0.2)) return;
-        if (pose === 0) worn = listening;
-        started = phase;
-        destination = needHands ? 0 : requested >= 0 ? requested : otherPose(pose);
-        if (!needHands || requested === 0) requested = -1;
+        if (!needHands && (phase < nextChange || glanceTime < 4.8 || glanceTime > interval - 0.2)) return;
+        startStep(needHands ? 0 : otherPose(pose), phase);
     }
 }

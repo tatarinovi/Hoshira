@@ -28,8 +28,8 @@ compile walk walk-bake
 tools/build-motion "$out/motion"
 "$qt/qsb" --qt6 -o "$out/atlas.frag.qsb" "$src/atlas.frag"
 cp "$src"/*.qml ui/assets/fonts/Onest.ttf "$out/"
-cp ui/services/Naomi{Perch,Pointer}.qml "$out/services/"
-cp ui/layout/Naomi{Hit,Overlay}.qml "$out/layout/"
-cp ui/modules/naomi/{LeanFigure,Street*}.qml "$out/modules/naomi/"
+cp ui/services/Naomi{Perch,Pointer,MistSource}.qml "$out/services/"
+cp ui/layout/NaomiOverlay.qml "$out/layout/"
+cp ui/modules/naomi/{LeanFigure,MistFigure,Street*}.qml "$out/modules/naomi/"
 "$qt/qmllint" -W 0 "$out/Comparison.qml" "$out/shell.qml" "$out/lean.qml" "$out/stances.qml" \
     "$out"/modules/naomi/*.qml "$out"/layout/Naomi*.qml "$out"/services/Naomi*.qml

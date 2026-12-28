@@ -34,14 +34,14 @@ ShellRoot {
                 }
                 if (root.video) {
                     if (index >= 300 && index <= 900 && index % 120 === 60)
-                        figure.requestPose([1, 2, 0, 2, 1, 0][(index - 300) / 120]);
+                        figure.gait.startStep([1, 2, 0, 2, 1, 0][(index - 300) / 120], index / 60);
                     figure.phase = index / 60;
                 } else {
                     // Start music while leaning, stop with hands behind back and
                     // start again from the pockets. No real player is involved.
-                    if ([2, 15, 23, 35].includes(index)) figure.requestPose(1);
-                    if ([10, 26, 40].includes(index)) figure.requestPose(2);
-                    if (index === 18) figure.requestPose(0);
+                    if ([2, 15, 23, 35].includes(index)) figure.gait.startStep(1, stills[index]);
+                    if ([10, 26, 40].includes(index)) figure.gait.startStep(2, stills[index]);
+                    if (index === 18) figure.gait.startStep(0, stills[index]);
                     if (index === 22 || index === 37) surface.listening = true;
                     if (index === 29) surface.listening = false;
                     figure.phase = stills[index];

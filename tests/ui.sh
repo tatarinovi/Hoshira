@@ -334,6 +334,11 @@ connected() { "$bin" desktop get | jq -e '.desktop.workspaces | length > 0' >/de
 until_ok connected
 "$bin" desktop get
 cp -r ui "$HOME/desktop-test"
+# Optional native Mist build, supplied by a developer or a dedicated job.
+if [[ -n ${SORAE_MIST_DIR:-} ]]; then
+    sed -i '/import QtQuick$/a import Quickshell.Io
+/id: surface$/a IpcHandler {target:"naomiTest"; function model():string {return surface.mist?.ready ? "mist" : surface.actor?.ready ? "pulse" : "loading"}}' "$HOME/desktop-test/layout/NaomiOverlay.qml"
+fi
 # Inject only the cast metadata in this private shell. No capture is started.
 sed -i '/id: root$/a IpcHandler { target: "castTest"; function count(n:int): void { root.desktop = Object.assign({}, root.desktop, {active_casts:n, casts_ready:true}) } }' "$HOME/desktop-test/services/CoreLink.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
@@ -412,6 +417,14 @@ naomi_visible() {
 until_ok naomi_visible 0
 "$bin" config set preferences '{"naomi_enabled":true,"naomi_tracking":false}' | jq -e .ok
 until_ok naomi_visible 1
+if [[ -n ${SORAE_MIST_DIR:-} ]]; then
+    naomi_model() { quickshell ipc --pid "$shell_pid" call naomiTest model | grep -qw "$1"; }
+    until_ok naomi_model pulse
+    "$bin" config set preferences '{"naomi_model":"mist"}' | jq -e .ok
+    until_ok naomi_model mist
+    until_ok naomi_visible 1
+    capture naomi-mist
+fi
 cast_count() { quickshell ipc --pid "$shell_pid" call castTest count "$1"; }
 cast_count 2
 until_ok naomi_visible 0
@@ -423,6 +436,12 @@ cast_count 1
 until_ok naomi_visible 0
 cast_count 0
 until_ok naomi_visible 1
+if [[ -n ${SORAE_MIST_DIR:-} ]]; then
+    until_ok naomi_model mist
+    "$bin" config set preferences '{"naomi_model":"pulse"}' | jq -e .ok
+    until_ok naomi_model pulse
+    until_ok naomi_visible 1
+fi
 echo 'Niri: Naomi layer follows sharing, opt-out and last stream stop OK'
 "$bin" config set preferences '{"naomi_output":"unplugged"}' | jq -e .ok
 until_ok naomi_visible 0

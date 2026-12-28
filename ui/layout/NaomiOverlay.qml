@@ -24,7 +24,8 @@ PanelWindow { // qmllint disable uncreatable-type
         interval: 1800
         onTriggered: surface.listening = false
     }
-    property string helper: Quickshell.env("HOME") + "/.local/lib/sorae/sorae-motion"
+    property string helper: Quickshell.env("SORAE_MOTION_HELPER")
+        || Quickshell.env("HOME") + "/.local/lib/sorae/sorae-motion"
 
     readonly property bool requested: !!preferences.naomi_enabled
     readonly property string selected: preferences.naomi_output ?? ""
@@ -34,7 +35,9 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property bool localFocus: perch.outputName === pinned
     readonly property int sw: output?.width ?? 0
     readonly property int sh: output?.height ?? 0
+    readonly property bool useMist: preferences.naomi_model === "mist"
     readonly property LeanFigure actor: scene.item as LeanFigure
+    readonly property MistFigure mist: scene.item as MistFigure
     readonly property bool tracking: pointer.tracking
     function pin(): void {
         if (!requested || selected) initialOutput = "";
@@ -63,29 +66,34 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "sorae-street-lean"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    // Temporary pose review. Keep the transparent area outside the figure
-    // available to applications, including the gap between the feet.
-    mask: Region {
-        NaomiHit { figure: surface.actor; from: 0.76; a: 0.5; b: 0.53; top: 0.035; span: 0.34; tall: 0.16 }
-        NaomiHit { figure: surface.actor; from: 0.74; a: 0.49; b: 0.48; top: 0.19; span: 0.44; tall: 0.20 }
-        NaomiHit { figure: surface.actor; from: 0.61; a: 0.49; b: 0.47; top: 0.34; span: 0.43; tall: 0.16 }
-        NaomiHit { figure: surface.actor; from: 0.45; a: 0.39; b: 0.37; top: 0.46; span: 0.19; tall: 0.22 }
-        NaomiHit { figure: surface.actor; from: 0.56; a: 0.62; b: 0.55; top: 0.46; span: 0.19; tall: 0.22 }
-        NaomiHit { figure: surface.actor; from: 0.35; a: 0.36; b: 0.42; top: 0.65; span: 0.14; tall: 0.23 }
-        NaomiHit { figure: surface.actor; from: 0.31; a: 0.61; b: 0.54; top: 0.65; span: 0.14; tall: 0.23 }
-        NaomiHit { figure: surface.actor; from: 0.16; a: 0.35; b: 0.45; top: 0.86; span: 0.15; tall: 0.13 }
-        NaomiHit { figure: surface.actor; from: 0.32; a: 0.66; b: 0.55; top: 0.86; span: 0.14; tall: 0.12 }
-    }
-    implicitHeight: Math.max(1, Math.round(Math.min(sh * 0.8, sw * 0.9,
+    // Указатель проходит во все окна под обеими моделями.
+    mask: Region {}
+    readonly property int figureHeight: Math.max(1, Math.round(Math.min(sh * 0.8, sw * 0.9,
         Math.max(246, Math.min(sh * 0.29, 440)) * (preferences.naomi_scale ?? 100) / 100)))
-    implicitWidth: Math.ceil(implicitHeight * 700 / 1568)
+    implicitHeight: useMist ? Math.round(figureHeight * 1834 / 1747) : figureHeight
+    implicitWidth: useMist ? Math.round(figureHeight * 1024 / 1747) : Math.ceil(figureHeight * 700 / 1568)
 
+    function stroke(px: real, py: real): void {
+        if (!mist?.ready || !animate) return;
+        const x = px - (sw - implicitWidth);
+        const y = py - (sh - implicitHeight);
+        if (x >= 0 && x < implicitWidth && y >= 0 && y < implicitHeight * 0.2)
+            mist.pointAt(x, y);
+        else mist.leave();
+    }
     NaomiPointer {
         id: pointer
         helper: surface.helper
         outputName: surface.pinned
-        active: surface.visible && !!surface.actor?.followPointer && !!surface.actor?.looking
-            && surface.actor.glanceEnd > 1.28
+        active: surface.visible && surface.animate && (surface.useMist ? !!surface.mist?.ready
+            : !!surface.actor?.followPointer && !!surface.actor?.looking && surface.actor.glanceEnd > 1.28)
+        onPositionChanged: {
+            if (surface.useMist) {
+                const scale = surface.Screen.devicePixelRatio;
+                surface.stroke(position.x / scale, position.y / scale);
+            }
+        }
+        onTrackingChanged: if (!tracking) surface.mist?.leave()
     }
     function aim(r: rect, scale: real): point {
         const x = pointer.tracking ? pointer.position.x / scale : r.width ? r.x + r.width / 2 : sw * 0.43;
@@ -99,7 +107,18 @@ PanelWindow { // qmllint disable uncreatable-type
         id: scene
         anchors.fill: parent
         active: surface.visible
-        sourceComponent: LeanFigure {
+        sourceComponent: surface.useMist ? mistScene : pulseScene
+    }
+    Component {
+        id: mistScene
+        MistFigure {
+            animate: surface.animate
+            musicPlaying: surface.listening
+        }
+    }
+    Component {
+        id: pulseScene
+        LeanFigure {
             id: figure
             musicPlaying: surface.listening
             animateHeadphones: surface.animate
@@ -121,10 +140,5 @@ PanelWindow { // qmllint disable uncreatable-type
                 onTriggered: figure.phase += Math.min(frameTime, 0.1)
             }
         }
-    }
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.RightButton
-        onClicked: surface.actor?.nextPose()
     }
 }

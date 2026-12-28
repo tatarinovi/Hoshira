@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Локальный модуль сцены. Исходная графика доступна по ссылке из сборки.
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+out=${1:-"$root/target/naomi-mist"}
+src="$root/integrations/naomi"
+rig="$root/tools/naomi-2d/mist/standing/rig"
+shared="$rig/../../sitting/rig"
+mkdir -p "$out/native"
+out=$(realpath "$out")
+plugin="$out/native/libsoraemist.so"
+version=$(pkg-config --modversion Qt6Quick)
+if [[ ! -s "$plugin" || ! -s "$out/native/qmldir" || ! -s "$out/Mist.qml" ||
+      ! -r "$out/version" || $(<"$out/version") != "$version" ]] ||
+   [[ -n $(find "$src" "$rig/" "$shared/mesh.h" "$root/tools/build-mist" -type f -newer "$plugin" -print -quit) ]]; then
+    work=$(mktemp -d "$out/build.XXXXXX")
+    trap 'rm -rf -- "$work"' EXIT
+    flags=$(pkg-config --cflags --libs Qt6Quick Qt6Qml)
+    moc=$(pkg-config --variable=libexecdir Qt6Core)/moc
+    # shellcheck disable=SC2046
+    "$moc" $(pkg-config --cflags Qt6Quick Qt6Qml) -I"$rig" "$src/mist.cpp" -o "$work/mist.moc"
+    # shellcheck disable=SC2086
+    g++ -std=c++20 -O3 -Wall -Wextra -Wpedantic -fPIC -shared -Wl,-z,defs \
+        -I"$rig" -I"$shared" -I"$work" "$src/mist.cpp" "$rig/rig.cpp" \
+        $flags -o "$work/libsoraemist.so"
+    printf 'module Sorae.Mist\nplugin soraemist\n' >"$work/qmldir"
+    printf '%s\n' "$version" >"$work/version"
+    cp "$src/Mist.qml" "$work/"
+    mv -fT "$work/libsoraemist.so" "$plugin"
+    mv -fT "$work/qmldir" "$out/native/qmldir"
+    mv -fT "$work/version" "$out/version"
+    mv -fT "$work/Mist.qml" "$out/Mist.qml"
+fi
+ln -sfnT "$(dirname "$rig")" "$out/standing"
