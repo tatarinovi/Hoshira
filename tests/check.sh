@@ -12,9 +12,11 @@ for dir in "${dirs[@]}"; do args+=(-I "$dir"); done
 "$lint" -W 0 "${args[@]}" -i ui/design/qmldir -i ui/services/audio/qmldir ui/*.qml ui/*/*.qml ui/*/*/*.qml
 if command -v node >/dev/null; then
     node tests/fox.cjs
+    node tests/performance.cjs
     node tests/timed-lines.cjs
     node tests/audio-streams.cjs
     node tests/layout.cjs
+    node tests/task-names.cjs
     node tests/banner-placement.cjs
 else
     echo "Пропущены проверки анимации лисы и раскладки (нет Node.js)" >&2

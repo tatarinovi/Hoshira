@@ -139,6 +139,7 @@ impl Config {
         let mut next = self.clone();
         match key {
             "preferences" => next.preferences = self.preferences.patch(value)?,
+            "game_rule" => crate::game::edit(&mut next.preferences.game_apps, value)?,
             "reset_appearance" if value == true => {
                 let defaults = Self::default();
                 next.fonts = defaults.fonts;
@@ -146,6 +147,9 @@ impl Config {
                 let prefs = defaults.preferences;
                 next.preferences = crate::preferences::Preferences {
                     theme: prefs.theme,
+                    theme_mode: prefs.theme_mode,
+                    light_start: prefs.light_start,
+                    dark_start: prefs.dark_start,
                     accent: prefs.accent,
                     tint: prefs.tint,
                     auto_accent: false,
@@ -271,6 +275,12 @@ fn read(path: &Path) -> Result<Option<Config>> {
                 }
                 raw["preferences"] = defaults;
                 raw["version"] = 12.into();
+            }
+            // Older profiles used a single switch for banners and sound.
+            if raw["preferences"].get("game_pause_sound").is_none()
+                && let Some(old) = raw["preferences"]["game_pause_notifications"].as_bool()
+            {
+                raw["preferences"]["game_pause_sound"] = old.into();
             }
             let config: Config = serde_json::from_value(raw).map_err(invalid)?;
             config

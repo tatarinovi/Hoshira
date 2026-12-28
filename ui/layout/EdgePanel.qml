@@ -103,7 +103,7 @@ PanelWindow { // qmllint disable uncreatable-type
     exclusiveZone: barHeight
     implicitHeight: modalOpen ? displayHeight : opening ? maxHeight + 2 * Tokens.gap : barHeight
     color: "transparent"
-    WlrLayershell.keyboardFocus: modalOpen ? WlrKeyboardFocus.Exclusive : opening ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (modalOpen || !!island?.shelfKeyboard) ? WlrKeyboardFocus.Exclusive : opening ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     component ZoneMask: Region {
         required property int index
         readonly property var zone: panel.placement.pills[index]
@@ -248,10 +248,9 @@ PanelWindow { // qmllint disable uncreatable-type
                 implicitWidth: Math.max(Tokens.itemHeight, Math.ceil(contentItem.implicitWidth) + 12)
                 topInset: Math.max(0, (height - Tokens.itemHeight) / 2)
                 bottomInset: topInset
-                background: Rectangle {
+                background: HoverFill {
                     radius: height / 2
-                    color: keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
-                    Behavior on color { ColorAnimation { duration: Tokens.fade } }
+                    targetColor: keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
                 }
                 Accessible.name: "Раскладка " + panel.indicators.keyboard
                 onClicked: languages.present(language)
@@ -407,6 +406,7 @@ PanelWindow { // qmllint disable uncreatable-type
         y: panel.top ? Tokens.gap : parent.height - height - Tokens.gap
         sourceComponent: DynamicIsland {
             id: capsule
+            notifications: panel.indicators.notices
             backdrop.path: panel.link.wallpapers[panel.displayName] ?? panel.link.wallpapers["*"] ?? ""
             backdrop.outputWidth: panel.width
             backdrop.outputHeight: panel.displayHeight

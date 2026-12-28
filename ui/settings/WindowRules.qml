@@ -7,7 +7,7 @@ PresetList {
     id: page
     section: "rules"
     description: "Правила применяются по порядку. Для приложения и заголовка используются регулярные выражения. Размещение меняется при открытии нового окна."
-    emptyText: "Правила для окон в config.kdl пока не заданы."
+    emptyText: "Правила для окон пока не заданы."
     defaults: ({app:"",title:"",workspace:"",radius:null,clip:null,opacity:null,floating:null,maximized:null})
     labelFor: entry => [entry.app,entry.title].filter(x=>!!x).join(" · ") || "Все окна"
     detailFor: entry => {

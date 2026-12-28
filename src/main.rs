@@ -6,21 +6,24 @@ mod capture;
 mod clipboard;
 mod config;
 mod displays;
+mod encoding;
+mod game;
 mod help;
 mod integrations;
 mod ipc;
 mod launcher;
 mod layout;
 mod login;
-mod ngate;
 mod niri;
 mod performance;
 mod preferences;
 mod preset;
 mod rebuild;
 mod session;
+mod shelf;
 mod spectrum;
 mod throne;
+mod thumbnails;
 mod wallpaper;
 use config::{Error, Result};
 use serde_json::{Value, json};
@@ -40,9 +43,11 @@ fn execute() -> Result<Value> {
         ["rebuild"] => return rebuild::run(),
         ["integrations", rest @ ..] => return integrations::run(rest),
         ["rawline", "key"] => return throne::store_key(),
-        ["ngate", action] => return ngate::run(action),
+        ["ngate", action] => return session::ngate(action),
         ["login-sync", path, accent, tint] => return login::sync(path, accent, tint),
         ["wallpaper", "list", path] => return wallpaper::gallery(path),
+        ["wallpaper", "thumbnails", paths @ ..] => return thumbnails::batch(paths),
+        ["shelf", "preview", path] => return shelf::preview(path),
         ["clipboard", "image", path] => return clipboard::image(path),
         ["clipboard", "watch"] => return clipboard::run(),
         ["capture", rest @ ..] => return capture::run(rest),
@@ -59,6 +64,10 @@ fn execute() -> Result<Value> {
         ["brightness", id, level] => return brightness::run(Some((id, level))),
         ["notifications", "list"] => json!({"v":1,"op":"notifications"}),
         ["notifications", "clear"] => json!({"v":1,"op":"clear_notifications"}),
+        ["game"] => json!({"v":1,"op":"get"}),
+        ["game", mode @ ("on" | "auto" | "off")] => {
+            json!({"v":1,"op":"set","key":"preferences","value":{"game_mode":mode}})
+        }
         ["performance"] => json!({"v":1,"op":"performance"}),
         ["doctor"] => return Ok(session::doctor()),
         [
@@ -89,7 +98,16 @@ fn execute() -> Result<Value> {
             ));
         }
     };
-    ipc::call(request)
+    let reply = ipc::call(request)?;
+    if words.first() == Some(&"game") && reply["ok"] == true {
+        let Some(active) = reply["game_active"].as_bool() else {
+            return Err(Error::new("unsupported", "Обновите ядро Sorae"));
+        };
+        return Ok(
+            json!({"v":1,"ok":true,"mode":reply["config"]["preferences"]["game_mode"],"active":active,"sources":reply["game_sources"],"returning":reply["game_returning"]}),
+        );
+    }
+    Ok(reply)
 }
 
 fn main() -> ExitCode {

@@ -38,9 +38,10 @@ ShellRoot {
                     property bool running: false
                     property bool active: false
                     property bool busy: false
-                    property string login: "test"
+                    property bool known: true
+                    property string detail: "NGate"
                     property string error: ""
-                    function toggle() { running = !running; }
+                    function toggle() { running = true; active = !active; }
                     function refresh() {}
                 }
                 property QtObject wireguard: QtObject {
@@ -151,11 +152,11 @@ ShellRoot {
                 tryCompare(net.sakura,"busy",false);
                 verify(agent.selected && !net.sakura.error);
                 control("ngateToggle").click();
-                verify(net.ngate.running && !net.ngate.active && net.throne.active);
+                verify(net.ngate.running && net.ngate.active && net.throne.active);
                 agent.click();
                 verify(agent.selected && !net.sakura.busy && !!net.sakura.error);
                 control("ngateToggle").click();
-                verify(!net.ngate.running);
+                verify(net.ngate.running && !net.ngate.active);
                 control("tunToggle").click();
                 verify(!net.throne.tunEnabled && net.throne.active);
                 control("rawlineToggle").click();

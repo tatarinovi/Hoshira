@@ -4,6 +4,7 @@ import Quickshell
 import QtQuick.Controls
 import QtQuick.Layouts
 import "../../design"
+import "../../services/island/TimedLines.js" as Timed
 
 ColumnLayout {
     id: view
@@ -383,15 +384,8 @@ ColumnLayout {
                     onTriggered: lyricList.tick()
                     onRunningChanged: lyricList.updateClock()
                 }
-                currentIndex: {
-                    if (!synced) return -1;
-                    const now = position;
-                    for (let i=view.lines.length-1;i>=0;i--) {
-                        const t = view.lines[i].time;
-                        if (typeof t === "number" && t >= 0 && t <= now) return i;
-                    }
-                    return -1;
-                }
+                readonly property var stamps: synced ? Timed.timeline(view.lines) : []
+                currentIndex: stamps[Timed.indexAt(stamps, position)]?.row ?? -1
                 function follow(): void {
                     if (!synced || moving || !currentItem) return;
                     const y = currentItem.y + (currentItem.height - height) / 2;

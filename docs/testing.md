@@ -97,3 +97,37 @@ tests/ui.sh
 - В Quickshell 0.3.2 метаданные помечают интерфейс `PanelWindow` как несоздаваемый. В `ui/layout/EdgePanel.qml` и `ui/layout/DesktopWindow.qml` точечно отключена эта диагностика на строке создания окна. Работоспособность проверяет запуск под Wayland.
 
 Стенд этапа — CachyOS, Rust 1.101.0, Quickshell 0.3.2, Qt 6.12.1, KWin 6.8.4, Niri 26.04. На стенде с Biri Quickshell пересобран с Qt 6.12.1. Если при запуске появляется `Quickshell was built against Qt`, проверьте `type -a quickshell` в среде запуска. Используйте пакет под точную версию Qt этой системы или пересоберите Quickshell из исходников в чистом каталоге сборки. Пересборка Rust Core на это предупреждение не влияет.
+
+## Производительность оболочки · 09.0–09.4
+
+После сборки debug из корня проекта запустите проверки в отдельных сеансах.
+
+```sh
+bash tests/check.sh
+SORAE_BENCHMARK=1 bash tests/ui.sh
+bash tests/launcher-terminal.sh
+bash tests/thumbnails.sh
+bash tests/personalization.sh
+```
+
+Стенд использует виртуальные выходы KWin, собственные D-Bus, PipeWire, HOME и ядро. Он добавляет 500 записей к доступному каталогу программ. Число записей зависит от машины. Строки RANKED показывают размер каталога и миллисекунды от открытия до ответа ядра. Сравнивайте отдельно первый запуск и медиану следующих семи. Проверяются одна отправка каталога за восемь открытий и повторная отправка после переподключения. Порог времени зависит от машины. Тест терминала подменяет systemd-run и gtk-launch. Для проверки сгенерированных миниатюр нужны ffmpeg, ffprobe и jq.
+
+Для замера процесса используйте `bash tools/profile.sh PID 10`. В JSON указаны число потоков и открытых дескрипторов, CPU в процентах одного ядра, RSS и PSS в КиБ. Поля cgroup_processes и cgroup_memory_bytes относятся ко всей группе cgroup v2 и могут включать другие приложения. Чтобы пропустить nvidia-smi, задайте SORAE_PROFILE_GPU=0.
+
+## Проверки новых функций оболочки
+
+После сборки запустите нужный сценарий из корня проекта.
+
+| Функция | Команда |
+| --- | --- |
+| [Распознавание выделения](screenshots.md) | `bash tests/capture-ocr.sh` |
+| [Копия записи под лимит](screenshots.md#копия-записи-под-лимит) | `bash tests/capture-compress.sh` |
+| Поиск сочетаний в лаунчере | `bash tests/launcher-shortcuts.sh` |
+| [Контраст часов](widget-contrast.md) | `bash tests/widget-contrast.sh` |
+| [Ход операций](island-progress.md) | `bash tests/island-progress.sh` |
+| Автоматический выбор темы | `bash tests/theme.sh` |
+| [Игровой режим по экранам](game-outputs.md) | `bash tests/visualizer.sh` |
+
+Чтобы проверить оба языка, передайте путь к русской модели через `SORAE_TEST_RUS="$HOME/.local/share/sorae/tessdata/rus.traineddata" bash tests/capture-ocr.sh`. Английская модель для этого сценария должна находиться в `/usr/share/tessdata`.
+
+Для предпросмотра после сборки выполните `bash tests/shelf-cli.sh`, `bash tests/shelf-preview.sh` и `bash tests/island-tools.sh`. Тест интерфейса подменяет запуск внешнего приложения. Перетаскивание из файлового менеджера и реальный обработчик Enter проверяйте отдельно. Тест `bash tests/launcher-shortcuts.sh` также проверяет переход к настройке, калькулятор, выбор и копирование эмодзи.

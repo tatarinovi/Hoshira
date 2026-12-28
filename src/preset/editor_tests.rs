@@ -135,3 +135,24 @@ fn rules_preserve_unknown_options_and_reject_ambiguous_matchers() {
     assert!(entries::update(original, "rules", &json!({"index":0,"unknown":true})).is_err());
     assert!(entries::update(original, "rules", &json!({"index":-1,"app":"x"})).is_err());
 }
+
+#[test]
+fn separate_rules_preserve_order_and_reject_ambiguous_sources() {
+    let original = "window-rule { opacity 0.9; }\nworkspace \"dev\"\nwindow-rule { match app-id=\"X\"; open-floating true; }\n";
+    let (config, rules) = split_rules(original).unwrap();
+    assert_eq!(
+        config,
+        "include \"cfg/window-rules.kdl\"\nworkspace \"dev\"\n"
+    );
+    assert_eq!(
+        entries::read(original, "rules").unwrap(),
+        entries::read(&rules, "rules").unwrap()
+    );
+    let mut files = BTreeMap::from([(CONFIG.to_string(), original.to_string())]);
+    assert_eq!(rules_file(&files).unwrap(), CONFIG);
+    files.insert(RULES.into(), rules);
+    assert!(rules_file(&files).is_err());
+    files.insert(CONFIG.into(), config);
+    assert_eq!(rules_file(&files).unwrap(), RULES);
+    assert!(split_rules("window-rule {}\ninclude \"cfg/layout.kdl\"\n").is_err());
+}

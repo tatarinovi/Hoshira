@@ -20,6 +20,7 @@ struct Workspace {
     name: Option<String>,
     output: Option<String>,
     is_active: bool,
+    active_window_id: Option<u64>,
     is_focused: bool,
 }
 
@@ -45,8 +46,25 @@ struct Keyboard {
 
 #[derive(Deserialize)]
 struct Cast {
+    session_id: Option<u64>,
+    kind: Option<String>,
     stream_id: u64,
     is_active: bool,
+}
+
+impl Cast {
+    fn visible(&self) -> bool {
+        if !self.is_active {
+            return false;
+        }
+        if self.kind.as_deref() == Some("PipeWire")
+            && let Some(session) = self.session_id
+            && let Some(socket) = absolute("NIRI_SOCKET")
+        {
+            return !crate::capture::is_still_frame(&socket, session, self.stream_id);
+        }
+        true
+    }
 }
 
 #[derive(Default)]
@@ -81,6 +99,10 @@ enum Event {
     WorkspacesChanged {
         workspaces: Vec<Workspace>,
     },
+    WorkspaceActiveWindowChanged {
+        workspace_id: u64,
+        active_window_id: Option<u64>,
+    },
     WorkspaceActivated {
         id: u64,
         focused: bool,
@@ -111,11 +133,11 @@ impl Desktop {
             Event::CastsChanged { casts } => {
                 self.active_casts = casts
                     .into_iter()
-                    .filter(|c| c.is_active)
+                    .filter(|c| c.visible())
                     .map(|c| c.stream_id)
                     .collect();
             }
-            Event::CastStartedOrChanged { cast } if cast.is_active => {
+            Event::CastStartedOrChanged { cast } if cast.visible() => {
                 self.active_casts.insert(cast.stream_id);
             }
             Event::CastStopped { stream_id }
@@ -128,6 +150,14 @@ impl Desktop {
             Event::KeyboardLayoutSwitched { idx } => self.keyboard.current_idx = idx,
             Event::OverviewOpenedOrClosed { is_open } => self.overview = is_open,
             Event::WorkspacesChanged { workspaces } => self.workspaces = workspaces,
+            Event::WorkspaceActiveWindowChanged {
+                workspace_id,
+                active_window_id,
+            } => {
+                if let Some(space) = self.workspaces.iter_mut().find(|w| w.id == workspace_id) {
+                    space.active_window_id = active_window_id;
+                }
+            }
             Event::WorkspaceActivated { id, focused } => {
                 let Some(target) = self.workspaces.iter().find(|w| w.id == id) else {
                     return;
@@ -172,7 +202,8 @@ impl Desktop {
             .iter()
             .map(|w| {
                 json!({"id":w.id.to_string(),"index":w.idx,"name":w.name,"output":w.output,
-                "active":w.is_active,"focused":w.is_focused})
+                "active":w.is_active,"focused":w.is_focused,
+                "active_window":w.active_window_id.map(|id|id.to_string())})
             })
             .collect();
         let windows: Vec<_> = self
@@ -188,6 +219,16 @@ impl Desktop {
 }
 
 pub(crate) fn request(path: &Path, request: Value) -> Result<BufReader<UnixStream>> {
+    exchange(path, request).map(|(reader, _)| reader)
+}
+
+pub(crate) fn query(name: &str) -> Result<Value> {
+    let path = absolute("NIRI_SOCKET").ok_or_else(|| Error::new("niri", "Missing NIRI_SOCKET"))?;
+    let (_, mut reply) = exchange(&path, json!(name))?;
+    Ok(reply["Ok"][name].take())
+}
+
+fn exchange(path: &Path, request: Value) -> Result<(BufReader<UnixStream>, Value)> {
     let mut socket = UnixStream::connect(path)?;
     socket.set_write_timeout(Some(Duration::from_secs(1)))?;
     socket.set_read_timeout(Some(Duration::from_secs(1)))?;
@@ -200,7 +241,7 @@ pub(crate) fn request(path: &Path, request: Value) -> Result<BufReader<UnixStrea
         return Err(Error::new("niri", reply["Err"].to_string()));
     }
     reader.get_ref().set_read_timeout(None)?;
-    Ok(reader)
+    Ok((reader, reply))
 }
 
 #[derive(Deserialize)]
@@ -343,6 +384,7 @@ mod tests {
                 name: None,
                 output: Some(output.into()),
                 is_active: active,
+                active_window_id: None,
                 is_focused: id == 3,
             })
             .collect();

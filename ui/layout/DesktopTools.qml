@@ -132,11 +132,33 @@ Scope {
         function current():string {return tools.page;}
         function close():void {locate.stop();if(!tools.editing)tools.page="";}
     }
-    Feedback {id:feedback;screen:tools.display ?? Quickshell.screens[0] ?? null}
+    Feedback {
+        id: feedback
+        screen: tools.display ?? Quickshell.screens[0] ?? null
+        property string recordingPath: ""
+        property int limitMb: 20
+        function offer(path: string): void {
+            const fileName = path.split("/").pop();
+            if (!path.endsWith(".mkv") || recorder.compressing) {
+                present("Сохранено · " + fileName);
+                return;
+            }
+            recordingPath = path;
+            limitMb = tools.link.preferences.attachment_limit_mb ?? 20;
+            const lowQuality = recorder.seconds * 650 > limitMb * 8000;
+            present(lowQuality ? "Видео сохранено. Копия может потерять детали." : "Сохранено · " + fileName,
+                "Копия до " + limitMb + " МБ");
+        }
+        onActivated: {
+            recorder.compress(recordingPath, limitMb);
+            present("Создаём копию…");
+        }
+    }
     ClipboardService {id:clips;link:tools.link;executable:tools.link.executable;onCopied:feedback.present("Скопировано в буфер обмена")}
     CaptureService {
         id:recorder
-        onSavedPathChanged:if(savedPath && !copyRequested)feedback.present("Сохранено · "+savedPath.split("/").pop())
+        onSavedPathChanged: if (savedPath && !copyRequested) feedback.offer(savedPath)
+        onCompressionResult: message => feedback.present(message)
         executable:tools.link.executable
         onDismiss:if(tools.selecting)tools.page=""
         onCopyResult:success=>feedback.present(success?"Снимок сохранён и скопирован":"Снимок сохранён, но копирование не удалось")

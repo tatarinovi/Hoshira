@@ -8,6 +8,8 @@ pub struct NoticeRule {
     pub banner: bool,
     pub sound: bool,
     pub history: bool,
+    #[serde(default = "default_enabled", skip_serializing_if = "is_enabled")]
+    pub progress: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -28,6 +30,8 @@ pub struct Widget {
     pub show_weekday: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub show_seconds: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub local_contrast: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub visualizer_style: Option<VisualizerStyle>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -71,6 +75,24 @@ pub struct CalendarAccount {
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
+pub enum ThemeMode {
+    #[default]
+    Manual,
+    Schedule,
+    Wallpaper,
+}
+fn attachment_limit_mb() -> u16 {
+    20
+}
+fn light_start() -> u16 {
+    480
+}
+fn dark_start() -> u16 {
+    1170
+}
+
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
 pub enum Theme {
     #[default]
     Dark,
@@ -80,6 +102,20 @@ pub enum Theme {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Preferences {
+    #[serde(default)]
+    pub game_mode: crate::game::Mode,
+    #[serde(default)]
+    pub game_scope: crate::game::Scope,
+    #[serde(default = "default_enabled")]
+    pub game_pause_sound: bool,
+    #[serde(default)]
+    pub game_apps: crate::game::Rules,
+    #[serde(default = "default_enabled")]
+    pub game_pause_notifications: bool,
+    #[serde(default = "default_enabled")]
+    pub game_pause_motion: bool,
+    #[serde(default = "default_enabled")]
+    pub game_pause_visualizers: bool,
     #[serde(default)]
     pub integrations: crate::integrations::Options,
     #[serde(default)]
@@ -105,7 +141,7 @@ pub struct Preferences {
     pub primary_output: String,
     #[serde(default)]
     pub wireguard_uuid: String,
-    #[serde(default = "default_cursor_motion_blur")]
+    #[serde(default = "default_enabled")]
     pub cursor_motion_blur: bool,
     pub clock_12h: bool,
     pub date_format: String,
@@ -120,6 +156,14 @@ pub struct Preferences {
     pub quiet_end: u16,
     #[serde(default)]
     pub theme: Theme,
+    #[serde(default = "attachment_limit_mb")]
+    pub attachment_limit_mb: u16,
+    #[serde(default)]
+    pub theme_mode: ThemeMode,
+    #[serde(default = "light_start")]
+    pub light_start: u16,
+    #[serde(default = "dark_start")]
+    pub dark_start: u16,
     pub accent: String,
     pub tint: String,
     pub auto_accent: bool,
@@ -157,7 +201,11 @@ pub enum Indicator {
     Bell,
 }
 
-fn default_cursor_motion_blur() -> bool {
+fn is_enabled(value: &bool) -> bool {
+    *value
+}
+
+fn default_enabled() -> bool {
     true
 }
 
@@ -165,6 +213,13 @@ impl Default for Preferences {
     fn default() -> Self {
         Self {
             integrations: Default::default(),
+            game_mode: crate::game::Mode::Off,
+            game_scope: crate::game::Scope::All,
+            game_pause_sound: true,
+            game_apps: Default::default(),
+            game_pause_notifications: true,
+            game_pause_motion: true,
+            game_pause_visualizers: true,
             auto_width: false,
             pinned_sessions: Vec::new(),
             pinned_models: Vec::new(),
@@ -176,7 +231,7 @@ impl Default for Preferences {
             weather_city: String::new(),
             primary_output: String::new(),
             wireguard_uuid: String::new(),
-            cursor_motion_blur: default_cursor_motion_blur(),
+            cursor_motion_blur: default_enabled(),
             clock_12h: false,
             date_format: "short".into(),
             current_workspace_only: false,
@@ -191,6 +246,10 @@ impl Default for Preferences {
             quiet_start: 1320,
             quiet_end: 480,
             theme: Theme::default(),
+            attachment_limit_mb: attachment_limit_mb(),
+            theme_mode: ThemeMode::default(),
+            light_start: light_start(),
+            dark_start: dark_start(),
             accent: "#a8e6d2".into(),
             tint: "#242d3b".into(),
             auto_accent: false,
@@ -214,6 +273,7 @@ impl Default for Preferences {
 impl Preferences {
     pub fn validate(&self) -> Result<()> {
         self.integrations.validate()?;
+        crate::game::validate(&self.game_apps)?;
         if self
             .hidden_indicators
             .iter()
@@ -297,6 +357,12 @@ impl Preferences {
         {
             return Err(Error::new("invalid_value", "Проверьте название города"));
         }
+        if !(1..=2000).contains(&self.attachment_limit_mb) {
+            return Err(Error::new(
+                "invalid_value",
+                "Лимит вложения должен быть от 1 до 2000 МБ",
+            ));
+        }
         if self.widgets.len() > 16
             || self.widgets.iter().any(|(output, items)| {
                 !valid_name(output)
@@ -308,6 +374,7 @@ impl Preferences {
                         ) || (w.kind != "clock"
                             && (w.show_date.is_some()
                                 || w.show_weekday.is_some()
+                                || w.local_contrast.is_some()
                                 || w.show_seconds.is_some()))
                             || !w.valid_geometry()
                             || w.x > 1000
@@ -329,6 +396,9 @@ impl Preferences {
                 self.date_format.as_str(),
                 "short" | "numeric" | "weekday" | "iso"
             )
+            || self.light_start >= 1440
+            || self.dark_start >= 1440
+            || self.dark_start == self.light_start
             || self.quiet_start >= 1440
             || self.quiet_end >= 1440
             || self.quiet_start == self.quiet_end

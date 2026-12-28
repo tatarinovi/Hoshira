@@ -9,6 +9,25 @@ Scope {
     required property CoreLink link
     property bool own: false
     property var live: ({})
+    property bool islandAvailable: false
+    readonly property bool canShowProgress: islandAvailable && link.ready && !link.needsUpdate
+        && !link.errorMessage && !quiet
+    readonly property var tasks: canShowProgress
+        ? Object.values(live).filter(entry => entry.hasProgress
+            && link.preferences.notice_rules?.[entry.sender]?.progress !== false).reverse() : []
+    function stackTag(n: Notification): string {
+        const tag = n.hints["x-dunst-stack-tag"] || n.hints["x-canonical-private-synchronous"] || n.hints.synchronous;
+        return typeof tag === "string" ? tag : "";
+    }
+    function percentage(n: Notification): int {
+        const value = n.hints.value;
+        if (!Number.isInteger(value) || value < 0 || value > 100 || n.urgency === NotificationUrgency.Critical)
+            return -1;
+        const osd = /volume|brightness|backlight|audio-volume|громкост|яркост/i;
+        if (osd.test([n.hints.category, stackTag(n), n.summary, n.appName].join(" ")))
+            return -1;
+        return value;
+    }
     // Only the visible cards live here. Native actions and expiry stay in live.
     property var banners: []
     readonly property string banner: banners[0]?.summary ?? ""
@@ -71,6 +90,13 @@ Scope {
         command: ["canberra-gtk-play","-i","message-new-instant"]
     }
     onQuietChanged: if (quiet) clearBanners()
+    property string bannerOutput: ""
+    readonly property bool gameSuppressBanners: link.gameQuiet && link.gameOn(bannerOutput)
+    onGameSuppressBannersChanged: {
+        if (!gameSuppressBanners) return;
+        for (const card of banners)
+            if (!card.critical) hideBanner(card.key);
+    }
 
     function setCenterVisible(output: string, visible: bool): void {
         if (openOutputs.includes(output) === visible) return;
@@ -94,9 +120,20 @@ Scope {
     }
     function receive(n: Notification): void {
         n.tracked = true;
-        const key = epoch + "-" + n.id;
+        let key = epoch + "-" + n.id;
+        const tag = stackTag(n);
+        // Some senders use a stack tag with a fresh ID for every update.
+        // Never allow one application to replace another sender's operation.
+        const previous = tag && Object.values(live).find(item => item.tag === tag
+            && item.notice.appName === n.appName && item.notice.desktopEntry === n.desktopEntry
+            && item.percent >= 0 && item.notice !== n);
+        const signature = previous?.lastProgress ?? "";
+        if (previous) {
+            key = previous.key;
+            previous.notice.expire();
+        }
         if (!live[key]) {
-            const entry = lifetime.createObject(root, {key, notice: n});
+            const entry = lifetime.createObject(root, {key, notice: n, lastProgress: signature});
             const copy = Object.assign({}, live);
             copy[key] = entry;
             live = copy;
@@ -104,9 +141,10 @@ Scope {
             // from the same D-Bus delivery before replacing the card and history.
             for (const signal of [n.summaryChanged, n.bodyChanged, n.appNameChanged,
                      n.appIconChanged, n.imageChanged, n.desktopEntryChanged, n.actionsChanged,
-                     n.expireTimeoutChanged, n.hintsChanged, n.transientChanged])
+                     n.expireTimeoutChanged, n.hintsChanged, n.transientChanged, n.urgencyChanged])
                 signal.connect(entry.scheduleUpdate);
             n.closed.connect(() => {
+                if (root.live[key] !== entry) return;
                 root.hideBanner(key);
                 const next = Object.assign({}, root.live);
                 delete next[key];
@@ -114,7 +152,7 @@ Scope {
                 entry.destroy();
             });
         }
-        publish(key, n, true);
+        publish(key, n, !previous);
     }
     function historyIcon(n: Notification): string {
         const name = (n.appIcon || "").replace(/^image:\/\/icon\//, "");
@@ -130,11 +168,19 @@ Scope {
         entry.expiry.reset(n.expireTimeout < 0 ? 8000 : n.expireTimeout);
         const app = n.appName.slice(0, 80) || "Приложение";
         const rule = link.preferences.notice_rules?.[app];
-        if (initial && !quiet && link.preferences.notice_sound && rule?.sound !== false && !n.hints["suppress-sound"] && !chime.running)
+        entry.sender = app;
+        entry.tag = stackTag(n);
+        const value = percentage(n);
+        entry.percent = value === 100 ? -1 : value;
+        const inIsland = entry.percent >= 0 && canShowProgress && rule?.progress !== false;
+        const critical = n.urgency === NotificationUrgency.Critical;
+        const announce = !quiet && (!gameSuppressBanners || critical);
+        const audible = !quiet && (!link.gameMute || critical);
+        if (!inIsland && initial && audible && link.preferences.notice_sound && rule?.sound !== false && !n.hints["suppress-sound"] && !chime.running)
             chime.running = true;
-        if (!quiet && !centerVisible && rule?.banner !== false) {
+        if (!inIsland && announce && !centerVisible && rule?.banner !== false) {
             const card = {
-                key, app, summary: n.summary.slice(0, 200) || app,
+                key, app, critical, summary: n.summary.slice(0, 200) || app,
                 body: n.body.slice(0, 900), icon: n.appIcon, image: n.image,
                 desktopEntry: n.desktopEntry
             };
@@ -146,7 +192,14 @@ Scope {
         } else {
             hideBanner(key);
         }
-        if (link.ready && !n.transient && rule?.history !== false)
+        // The archive stores text, not the percentage. Avoid broadcasting the
+        // entire history on each value-only change.
+        const archive = link.ready && !n.transient && rule?.history !== false;
+        const signature = archive && inIsland ? JSON.stringify([app, n.summary.slice(0, 200),
+            n.body.slice(0, 900), n.appIcon, n.desktopEntry]) : "";
+        if (signature && signature === entry.lastProgress) return;
+        entry.lastProgress = signature;
+        if (archive)
             link.send({
                 v: 1,
                 op: "notify",
@@ -188,6 +241,11 @@ Scope {
             id: entry
             required property string key
             required property Notification notice
+            property string lastProgress: ""
+            property string sender: ""
+            property string tag: ""
+            property int percent: -1
+            readonly property bool hasProgress: percent >= 0
             property double received: 0
             property bool paused: false
             readonly property Deadline expiry: Deadline {

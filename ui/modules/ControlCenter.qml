@@ -34,7 +34,7 @@ ColumnLayout {
     readonly property DisplayLevels backlight: service.backlight
     function refresh(): void {
         system.loadProfiles();
-        center.backlight.refresh();
+        center.backlight.readCache();
     }
     function reset(): void {
         if (discovery && service.adapter)
@@ -47,7 +47,6 @@ ColumnLayout {
         if (page === 1) {
             wg.refresh();
             rawline.inspect();
-            center.service.ngate.refresh();
             center.service.sakura.refresh();
         }
         scroll.contentY = 0;
@@ -193,6 +192,29 @@ ColumnLayout {
                         detail: [center.service.present ? center.service.percent + " %" : "", center.profiles[system.current]].filter(Boolean).join(" · ") || "Яркость"
                         selected: system.current === "power-saver"
                         onClicked: center.page = 2
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    visible: center.link.coreApi >= 9
+                    Glyph { kind: "game"; ink: center.link.gameActive ? Tokens.accent : Tokens.muted }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        LabelText { Layout.fillWidth: true; text: "Игровой режим" }
+                        Caption { text: center.link.gameStatus }
+                    }
+                    Repeater {
+                        model: [["off", "Выкл."], ["auto", "Авто"], ["on", "Вкл."]]
+                        ActionButton {
+                            required property var modelData
+                            text: modelData[1]
+                            selected: (center.link.preferences.game_mode ?? "off") === modelData[0]
+                            enabled: center.link.ready && !center.link.needsUpdate
+                            Accessible.name: "Игровой режим · " + text
+                            onClicked: center.link.setOption("game_mode", modelData[0])
+                        }
                     }
                 }
                 ColumnLayout {
@@ -351,7 +373,7 @@ ColumnLayout {
                     ActionButton {
                         text: center.backlight.writing ? "Сохранение…" : center.backlight.busy ? "Чтение…" : "Обновить"
                         enabled: !!center.link.executable && !center.backlight.busy
-                        onClicked: center.backlight.refresh(true)
+                        onClicked: center.backlight.probe()
                     }
                 }
                 Repeater {
@@ -378,8 +400,8 @@ ColumnLayout {
                     }
                 }
                 Caption {
-                    visible: !!center.backlight.errorText
-                    text: center.backlight.errorText
+                    visible: !!center.backlight.errorText || (!center.backlight.displays.length && !center.backlight.busy)
+                    text: center.backlight.errorText || "Нажмите «Обновить», чтобы прочитать яркость мониторов."
                     wrapMode: Text.Wrap
                     color: Tokens.warning
                 }

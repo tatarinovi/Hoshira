@@ -33,3 +33,7 @@ assert.equal(timing.matchLrc([sample],"Example","Demo feat. Other",120).length,2
 assert.equal(timing.matchLrc([sample],"Example","Other",120).length,0)
 assert.equal(timing.matchLrc([sample],"Example","Demo",70).length,0)
 assert.equal(timing.matchLrc([sample],"Unknown","Demo",120).length,0)
+
+const mixed = timing.timeline([1, null, 4, 2, 2, -1, 5].map(time => ({time})))
+for (const [time, row] of [[0,-1],[1,0],[2,4],[4,4],[5,6],[1,0]])
+    assert.equal(mixed[timing.indexAt(mixed,time)]?.row ?? -1,row)

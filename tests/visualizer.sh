@@ -50,9 +50,11 @@ pipewire >"$HOME/audio.log" 2>&1 &
 until_ok test -S "$PIPEWIRE_RUNTIME_DIR/pipewire-0"
 wireplumber -p policy >"$HOME/policy.log" 2>&1 &
 cp -r ui "$HOME/test"
-cp tests/{widgets,visualizer,desktop-save}.qml "$HOME/test/"
+cp tests/{widgets,visualizer,desktop-save,game-outputs}.qml "$HOME/test/"
 timeout 8 quickshell -p "$HOME/test/widgets.qml" >"$HOME/widgets.log" 2>&1
 grep WIDGET_PASS "$HOME/widgets.log"
+timeout 8 quickshell -p "$HOME/test/game-outputs.qml" >"$HOME/game.log" 2>&1
+grep GAME_OUTPUTS_PASS "$HOME/game.log"
 for pass in write read; do
     "$SORAE_TEST_BINARY" core >"$HOME/core.log" 2>&1 & core=$!
     until_ok test -S "$XDG_RUNTIME_DIR/sorae.sock"
@@ -77,6 +79,14 @@ ffmpeg -v error -f lavfi -i "sine=frequency=440:duration=5" -af "volume=0.45+0.4
 pw-play --target sorae_test "$HOME/signal.wav" & source=$!
 until_ok state "2:true:true:true:true"
 until_ok monitors 1
+probe game true false
+until_ok state "2:true:true:true:true"
+probe game false true
+until_ok state "0:false:false:false:false"
+until_ok monitors 0
+probe game false false
+until_ok state "2:true:true:true:true"
+until_ok monitors 1
 if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then
     sleep 2.8
     probe shot "$SORAE_TEST_SHOTS/visualizer.png"
@@ -93,5 +103,5 @@ until_ok monitors 0
 probe hide
 until_ok state "0:false:false:false:false"
 until_ok monitors 0
-if grep -E "TypeError|ReferenceError|Unable to assign|Binding loop|ERROR scene|recursive rearrange" "$HOME"/{levels,widgets}.log; then exit 1;fi
+if grep -E "TypeError|ReferenceError|Unable to assign|Binding loop|ERROR scene|recursive rearrange" "$HOME"/{levels,widgets,game}.log; then exit 1;fi
 echo "VISUALIZER_PASS"

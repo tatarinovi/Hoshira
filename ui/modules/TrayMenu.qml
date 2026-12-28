@@ -69,9 +69,8 @@ PanelPopup {
                         popup.close();
                     }
                 }
-                background: Rectangle {
-                    color: action.hovered ? Tokens.hover : "transparent"
-                    Behavior on color { ColorAnimation { duration: Tokens.fade } }
+                background: HoverFill {
+                    targetColor: action.hovered ? Tokens.hover : "transparent"
                     radius: Tokens.gap
                 }
                 contentItem: Item {

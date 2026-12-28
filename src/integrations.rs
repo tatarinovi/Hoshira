@@ -114,9 +114,28 @@ pub struct Palette {
 fn palette(c: &Config, colors: Option<&str>) -> Result<Palette> {
     let prefs = &c.preferences;
     let o = &prefs.integrations;
-    let light = prefs.theme == crate::preferences::Theme::Light;
+    let mut light = prefs.theme == crate::preferences::Theme::Light;
     let [accent, secondary, background, foreground, muted, warning]: [String; 6] = match colors {
-        Some(raw) => serde_json::from_str(raw).map_err(|e| Error::new("invalid_value", e))?,
+        Some(raw) => {
+            #[derive(serde::Deserialize)]
+            #[serde(untagged)]
+            enum Input {
+                Legacy([String; 6]),
+                Resolved { colors: [String; 6], light: bool },
+            }
+            match serde_json::from_str(raw).map_err(|e| Error::new("invalid_value", e))? {
+                Input::Legacy(list) => list,
+                Input::Resolved {
+                    colors,
+                    light: resolved,
+                } => {
+                    if prefs.theme_mode != crate::preferences::ThemeMode::Manual {
+                        light = resolved;
+                    }
+                    colors
+                }
+            }
+        }
         None => [
             prefs.accent.clone(),
             "#9580cb".into(),

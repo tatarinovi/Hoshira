@@ -4,9 +4,13 @@ import QtTest
 import "services"
 import "design"
 import "settings"
+import "design/Tone.js" as Tone
 
 ShellRoot {
+    id: suite
+    property string primary: "A"
     CoreLink { id: core }
+    Binding { target: Tokens; property: "wallpaperLuma"; value: Tone.average(core.luminanceMaps[suite.primary], 0, 0, 1, 1) }
     CoreLink { id: second }
     Binding { target: Tokens; property: "prefs"; value: core.preferences }
     Binding { target: Tokens; property: "fonts"; value: core.fonts }
@@ -20,6 +24,16 @@ ShellRoot {
         height: 1700
         color: Tokens.panel
         StylePage { id: page; width: parent.width; link: core }
+        Image {
+            id: stripe; source: Qt.resolvedUrl("stripe.ppm"); width: 160; height: 20
+            visible: false; fillMode: Image.PreserveAspectCrop
+        }
+        Image {
+            id: cropped; source: stripe.source; width: 20; height: 20
+            visible: false; fillMode: Image.PreserveAspectCrop
+        }
+        OutputLight { id: left; link: core; frame: stripe; outputName: "A"; editing: false }
+        OutputLight { id: right; link: core; frame: cropped; outputName: "B"; editing: false }
         Timer { interval: 100; running: true; onTriggered: test.exercise() }
         TestCase {
             id: test
@@ -49,6 +63,57 @@ ShellRoot {
             }
             function exercise() {
                 try { runChecks(); } catch (e) { console.error(e.message, e.stack); Qt.exit(1); }
+            }
+            function automaticTheme() {
+                verify(!left.active && !right.active);
+                right.editing = true;
+                tryVerify(() => core.luminanceMaps.B?.length === 2304);
+                verify(!left.active);
+                right.editing = false;
+                tryVerify(() => !core.luminanceMaps.B);
+                find(page,"По времени").click();
+                tryVerify(() => second.preferences.theme_mode === "schedule");
+                for (const [minute,light] of [[479,false],[480,true],[1169,true],[1170,false]]) {
+                    Tokens.minuteOfDay = minute;
+                    compare(Tokens.light,light);
+                    compare(JSON.parse(core.integrations.colors).light,light);
+                }
+                const lightTime = findChild(page,"light_start");
+                for (const bad of ["19:30","25:01","1"]) {
+                    lightTime.text = bad;
+                    verify(!lightTime.valid);
+                    lightTime.editingFinished();
+                    compare(lightTime.text, "08:00");
+                }
+                for (const [field,value,minute] of [["light_start","21:00",1260],["dark_start","06:00",360]]) {
+                    const input = findChild(page,field);
+                    verify(input.visible);
+                    input.text = value;
+                    input.editingFinished();
+                    tryVerify(() => second.preferences[field] === minute);
+                }
+                for (const [minute,light] of [[359,true],[360,false],[1259,false],[1260,true]]) {
+                    Tokens.minuteOfDay = minute;
+                    compare(Tokens.light,light);
+                }
+                find(page,"По яркости обоев").click();
+                tryVerify(() => second.preferences.theme_mode === "wallpaper");
+                tryVerify(() => core.luminanceMaps.A?.length && core.luminanceMaps.B?.length);
+                verify(Tokens.wallpaperLuma > 0.65 && Tokens.light);
+                suite.primary = "B";
+                verify(Tokens.wallpaperLuma < 0.15 && !Tokens.light);
+                cropped.width = stripe.width;
+                tryVerify(() => Tokens.wallpaperLuma > 0.65 && Tokens.light);
+                suite.primary = "absent";
+                compare(Tokens.wallpaperLuma, -1);
+                compare(Tokens.light, core.preferences.theme === "light");
+                suite.primary = "A";
+                find(page,"Фиксированная").click();
+                tryVerify(() => second.preferences.theme_mode === "manual");
+                tryVerify(() => !Object.keys(core.luminanceMaps).length);
+                find(page,"Восстановить оформление по умолчанию").click();
+                tryVerify(() => core.preferences.light_start === 480 && core.preferences.dark_start === 1170);
+                console.log("AUTO_THEME_PASS");
             }
             function runChecks() {
                 tryCompare(core, "ready", true);
@@ -98,6 +163,7 @@ ShellRoot {
                 mouseClick(find(page,"Восстановить оформление по умолчанию"));
                 tryVerify(() => core.preferences.accent === dark[0]);
                 compare([Tokens.accent, Tokens.tint, Tokens.panel, Tokens.text].map(c=>c.toString()), dark);
+                automaticTheme();
                 console.log("THEME_PASS");
                 Qt.quit();
             }

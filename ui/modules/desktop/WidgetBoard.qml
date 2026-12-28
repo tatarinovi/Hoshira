@@ -2,9 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../../design"
 import "Board.js" as Board
+import "../../design/Tone.js" as Tone
 
 Item {
     id: board
+    property string outputName: ""
+    property var luminanceGrid: []
     required property var items
     required property var clock
     required property var weather
@@ -41,6 +44,7 @@ Item {
         model:board.items.length
         WidgetFace {
             id: card
+            outputName: board.outputName
             required property int index
             objectName: "desktopCard-" + index
             spec:board.items[index] ?? ({kind:"",width:0,height:0,x:0,y:0,opacity:0,text:""})
@@ -57,6 +61,15 @@ Item {
             height: edges ? areaH : Math.min(spec.height,areaH)
             x: Board.position(spec.x,areaW-width) - (visual ? board.x : 0)
             y: Board.position(spec.y,areaH-height) - (visual ? board.y : 0)
+            // Use output coordinates, including the board's safe-area margins.
+            wallpaperLuma: {
+                if (kind !== "clock" || !spec.local_contrast) return -1;
+                if (drag.start) return drag.start.luma;
+                const screen = board.parent;
+                if (!screen?.width || !screen.height) return -1;
+                return Tone.average(board.luminanceGrid, (board.x + x) / screen.width,
+                    (board.y + y) / screen.height, width / screen.width, height / screen.height);
+            }
             z: board.depth(index)
             border.width: board.editing ? 1 : 0
             border.color: Tokens.divider
@@ -83,7 +96,7 @@ Item {
                     board.select(card.index);
                     if (!movable || event.button!==Qt.LeftButton) return;
                     origin=mapToItem(board,event.x,event.y);
-                    start=({x:card.x+(card.visual?board.x:0),y:card.y+(card.visual?board.y:0),w:width,h:height});
+                    start=({luma:card.wallpaperLuma,x:card.x+(card.visual?board.x:0),y:card.y+(card.visual?board.y:0),w:width,h:height});
                     resizing=event.x>width-30 && event.y>height-30;
                     board.beginMove();
                 }

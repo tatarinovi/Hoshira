@@ -142,10 +142,48 @@ echo 'Capture: Niri screenshot, regions, fractional scaling, output and window v
 niri msg output winit scale 1.0
 normal_scale(){ niri msg --json outputs |jq -e ".winit.logical.scale==1" >/dev/null; }
 until_ok normal_scale
-kill "$ui"
-wait "$ui" || true
 "$bin" core >"$HOME/core.log" 2>&1 &
 until_ok test -S "$XDG_RUNTIME_DIR/sorae.sock"
+# Observe all transitions, including transient ones, on the private compositor.
+python3 - "$bin" <<'PYTEST'
+import json, os, socket, subprocess, sys, time
+with socket.socket(socket.AF_UNIX) as sock:
+    sock.settimeout(4)
+    sock.connect(os.environ["XDG_RUNTIME_DIR"] + "/sorae.sock")
+    sock.sendall(b'{"v":1,"op":"watch","desktop":true}\n')
+    events = sock.makefile("rb")
+    previous = None
+    def next_count():
+        global previous
+        while True:
+            state = json.loads(events.readline()).get("desktop")
+            if state and state["active_casts"] != previous:
+                previous = state["active_casts"]
+                return previous
+    def freeze():
+        reply = subprocess.check_output([sys.argv[1],"capture","freeze","winit","false"],input=b"cancel\n")
+        assert json.loads(reply.splitlines()[0])["event"] == "frozen"
+    assert next_count() == 0
+    freeze()
+    with subprocess.Popen([sys.argv[1],"capture","record","winit","false"],
+                          stdin=subprocess.PIPE,stdout=subprocess.PIPE) as video:
+        assert json.loads(video.stdout.readline())["event"] == "recording"
+        assert next_count() == 1
+        freeze()
+        time.sleep(.8)
+        result, _ = video.communicate(b"stop\n", timeout=10)
+        assert video.returncode == 0, result
+    assert next_count() == 0
+    sock.settimeout(.25)
+    try:
+        extra = next_count()
+        raise AssertionError(("unexpected indicator transition", extra))
+    except TimeoutError:
+        pass
+print("CAPTURE_INDICATOR_PASS")
+PYTEST
+kill "$ui"
+wait "$ui" || true
 cp -r ui "$HOME/desktop-test"
 sed -i -e '/import QtQuick$/a import QtTest' -e '/id: tools$/r tests/region-probe.inc' "$HOME/desktop-test/layout/DesktopTools.qml"
 sed -i '/target:"regionTest"/a\        function delayed():void {pickerLoader.item.delay=3; pickerLoader.item.microphone=true; pickerLoader.item.systemAudio=true; pickerLoader.item.confirm();}' "$HOME/desktop-test/layout/DesktopTools.qml"

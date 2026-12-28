@@ -8,6 +8,7 @@ const battery = "M5 6 H16 Q19 6 19 9 V15 Q19 18 16 18 H5 Q2 18 2 15 V9 Q2 6 5 6 
 const speaker = "M3 9 H6 L11 5 V19 L6 15 H3 Z";
 const slash = " M3 3 L21 21";
 const paths = {
+    game: "M8 6 H16 Q19 6 20 10 L21.5 16 Q22 19 19.5 19 Q18 19 15 15.5 H9 Q6 19 4.5 19 Q2 19 2.5 16 L4 10 Q5 6 8 6 Z M6.5 11 H10 M8.25 9.25 V12.75 M14.5 12 h0.2 M17 10 h0.2",
     home: "M3 10 L12 2.8 L21 10 V19 Q21 21 19 21 H15 V14 H9 V21 H5 Q3 21 3 19 Z",
     shield: "M12 2 L21 6 V11 C21 16 17 20 12 22 C7 20 3 16 3 11 V6 Z M8 12 L11 15 L16 9",
     account: "M16 7.5 A4 4 0 1 1 8 7.5 A4 4 0 1 1 16 7.5 M4 21 C4 12 20 12 20 21",

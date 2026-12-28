@@ -117,8 +117,8 @@ ColumnLayout {
                 contentItem: LabelText { text: chip.text; font.pixelSize: Tokens.caption; color: chip.selected ? Tokens.accent : Tokens.muted; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
                 onClicked: {
                     if (!entry.agent) page.rawline.setTunEnabled(!page.rawline.tunEnabled);
-                    else if (page.ng.running && (page.sakura.active || page.sakura.partial))
-                        page.sakura.error = "Сначала отключите VPN переключателем NGate.";
+                    else if ((page.ng.active || !page.ng.known) && (page.sakura.active || page.sakura.partial))
+                        page.sakura.error = "Сначала проверьте и отключите VPN в NGate.";
                     else page.sakura.toggle();
                 }
                 Hint {
@@ -311,19 +311,12 @@ ColumnLayout {
         toggleName: "ngateToggle"
         highlighted: checkedState
         checkedState: page.ng.active
-        allowed: !page.ng.busy && (page.ng.running || (!!page.ng.login && !page.sakura.busy && (!page.sakura.available || page.sakura.active)))
-        detail: checkedState ? "Подключён" : page.ng.running ? "Подтвердите вход на телефоне"
-            : !page.ng.login ? "Настроить в разделе «Сеть»" : page.sakura.available && !page.sakura.active ? "Службы выкл." : "Выключен"
+        allowed: !page.ng.busy && !page.sakura.busy && (checkedState || !page.sakura.available || page.sakura.active)
+        detail: !checkedState && page.sakura.available && !page.sakura.active ? "Службы выкл." : page.ng.detail
         onSwitched: {
             page.sakura.error = "";
             page.ng.toggle();
         }
-    }
-    Timer {
-        running: page.visible && page.ng.running
-        repeat: true
-        interval: page.ng.active ? 5000 : 1200
-        onTriggered: page.ng.refresh()
     }
     LabelText {
         text: [page.wg.error, page.rawline.error, page.ng.error, page.sakura.error].filter(Boolean).join("\n")

@@ -60,3 +60,15 @@ function matchLrc(items, title, artist, duration) {
     }
     return []
 }
+
+// Match the last eligible display row even for duplicate or unordered timestamps.
+function timeline(rows) {
+    const index = []
+    rows.forEach((row, i) => {
+        const time = row?.time
+        if (!Number.isFinite(time) || time < 0) return
+        while (index.length && index[index.length - 1].time >= time) index.pop()
+        index.push({time, row: i})
+    })
+    return index
+}

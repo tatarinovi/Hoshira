@@ -32,7 +32,9 @@ Scope {
         }
     }
     required property bool active
+    property bool motionActive: active
     property var coreLink: null
+    readonly property bool pauseVisualizers: !!coreLink?.gamePauseVisualizers
     readonly property var playerModel: Mpris.players
     readonly property var players: playerModel.values.filter(p => !!p.trackTitle)
     property var pinned: null
@@ -126,7 +128,7 @@ Scope {
     readonly property bool available: Pipewire.ready && !!sink?.audio
     readonly property bool muted: available && !!sink?.audio?.muted
     readonly property real volume: available ? sink?.audio?.volume ?? 0 : 0
-    readonly property bool monitoring: active && playing && available && !Tokens.reducedMotion
+    readonly property bool monitoring: motionActive && playing && available && !Tokens.reducedMotion
     readonly property real energy: monitoring && !muted ? Math.min(1, Math.sqrt(Math.max(0, meter.peak))) : 0
     readonly property real cpu: sampler.load
     signal beat(real strength)
@@ -138,7 +140,7 @@ Scope {
     }
     CpuSampler {
         id: sampler
-        active: root.active && !Tokens.reducedMotion
+        active: root.motionActive && !Tokens.reducedMotion
     }
     PwObjectTracker {
         objects: [root.sink, root.microphone].filter(node => !!node)

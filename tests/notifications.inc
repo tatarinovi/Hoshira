@@ -1,6 +1,33 @@
 # Only called on the private bus, after the external notification fixture has quit.
 notification_ready() { busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus NameHasOwner s org.freedesktop.Notifications | grep -q 'b true'; }
 until_ok notification_ready
+# Game mode suppresses presentation only. Urgency and user DND still apply.
+game_banner() { [[ $(launcher_call panel-winit-top banner) == "$1" ]]; }
+notify-send -a GameTest -t 10000 "BeforeGame"
+until_ok game_banner BeforeGame
+"$bin" game on | jq -e '.active'
+until_ok game_banner ""
+notify-send -a GameTest -t 10000 "NormalGame"
+game_history() { "$bin" notifications list | jq -e '.notifications[0].summary=="NormalGame"' >/dev/null; }
+until_ok game_history
+game_banner ""
+notify-send -a GameTest -u critical -t 10000 "CriticalGame"
+until_ok game_banner CriticalGame
+"$bin" config set preferences '{"game_pause_notifications":false}' | jq -e .game_active
+notify-send -a GameTest -t 10000 "AllowedGame"
+until_ok game_banner AllowedGame
+"$bin" config set preferences '{"game_pause_notifications":true}' | jq -e .game_active
+until_ok game_banner CriticalGame
+"$bin" config set do_not_disturb true | jq -e .game_active
+until_ok game_banner ""
+notify-send -a GameTest -u critical -t 10000 "QuietGame"
+sleep .2
+game_banner ""
+"$bin" game off | jq -e '.active==false'
+"$bin" config get | jq -e '.config.do_not_disturb'
+"$bin" config set do_not_disturb false | jq -e .ok
+"$bin" notifications clear
+echo "Game: preserved history, critical alerts, independent presentation and DND OK"
 notify-send -a "Sorae" -t 15000 --action=read=Открыть "Сборка завершена" "Все проверки пройдены" >"$HOME/action.log" &
 has_notice() { "$bin" notifications list | jq -e '.unread and .notifications[0].summary=="Сборка завершена"' >/dev/null; }
 until_ok has_notice

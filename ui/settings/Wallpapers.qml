@@ -301,13 +301,11 @@ ColumnLayout {
                             size: 36
                             stroke: 1.5
                         }
-                        Image {
+                        WallpaperPreview {
                             anchors.fill: parent
-                            source: tile.fileIsDir ? "" : page.fileUrl(tile.filePath)
+                            gallery: gallerySource
+                            original: tile.fileIsDir ? "" : tile.filePath
                             sourceSize: Qt.size(320, 180)
-                            fillMode: Image.PreserveAspectCrop
-                            clip: true
-                            asynchronous: true
                         }
                         Rectangle {
                             anchors.fill: parent

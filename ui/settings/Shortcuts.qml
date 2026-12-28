@@ -3,66 +3,50 @@ import QtQuick
 import QtQuick.Layouts
 import "../design"
 import "../services"
+import "../services/ShortcutInfo.js" as Info
 import "ShortcutCapture.js" as Capture
 
 ColumnLayout {
     id: page
+    objectName: "shortcutPage"
     required property string executable
     property string editing: ""
     property bool removing: false
-    readonly property string query: search.text.trim().toLowerCase()
-    readonly property var matches: (source.value ?? []).filter(entry =>
-        [entry.key, entry.action, title(entry.action)].join(" ").toLowerCase().includes(query))
+    property string pendingKey: ""
+    property bool singleBinding: false
+    readonly property var matches: singleBinding && editing ? (source.value ?? []).filter(entry => entry.key === editing)
+        : Info.matches(source.value ?? [], search.text, source.modifier)
     spacing: 10
 
     function edit(key: string): void {
         editing = key;
+        if (!key) singleBinding = false;
         removing = false;
         source.issue = "";
         source.feedback = "";
     }
-    function title(action: string): string {
-        const [name, arg] = action.split(/\s+/);
-        const names = {
-            "close-window": "Закрыть окно", "toggle-overview": "Обзор рабочих столов",
-            "focus-column-left": "Перейти к колонке слева", "focus-column-right": "Перейти к колонке справа",
-            "focus-window-up": "Перейти к окну выше", "focus-window-down": "Перейти к окну ниже",
-            "move-column-left": "Сдвинуть колонку влево", "move-column-right": "Сдвинуть колонку вправо",
-            "move-window-up": "Переместить окно вверх", "move-window-down": "Переместить окно вниз",
-            "focus-monitor-left": "Перейти на левый монитор", "focus-monitor-right": "Перейти на правый монитор",
-            "focus-workspace": "Рабочий стол " + arg, "move-column-to-workspace": "Перенести колонку на стол " + arg,
-            "focus-workspace-down": "Следующий рабочий стол", "focus-workspace-up": "Предыдущий рабочий стол",
-            "focus-workspace-previous": "Вернуться на прошлый стол",
-            "expand-column-to-available-width": "Расширить колонку", "center-column": "Центрировать колонку",
-            "toggle-window-floating": "Плавающее окно", "fullscreen-window": "На весь экран",
-            "set-column-width": "Изменить ширину колонки " + (arg ?? "").replace(/"/g, ""),
-            "toggle-keyboard-shortcuts-inhibit": "Перехват сочетаний клавиш",
-            "quit": "Завершить сеанс", "power-off-monitors": "Погасить мониторы"
-        };
-        if (name === "spawn") {
-            if (action.includes('"launcher" "toggle"'))
-                return "Открыть лаунчер";
-            if (action.includes('"media"'))
-                return action.includes('"next"') ? "Следующий трек" : action.includes('"previous"') ? "Предыдущий трек" : "Пуск или пауза";
-            if (action.includes('"brightness"'))
-                return action.includes('"up"') ? "Увеличить яркость" : "Уменьшить яркость";
-            if (action.includes('"wpctl"')) {
-                if (action.includes('"set-mute"'))
-                    return action.includes("_SOURCE@") ? "Переключить микрофон" : "Переключить звук";
-                if (action.includes('"set-volume"'))
-                    return action.includes("%+") ? "Громче" : "Тише";
-            }
-            return "Запустить " + (arg ?? "").replace(/"/g, "").split("/").pop();
-        }
-        return names[name] ?? action;
+    function requestEdit(key: string): void {
+        pendingKey = key;
+        if (!source.busy) source.refresh();
     }
     PresetFile {
         id: source
         executable: page.executable
         section: "shortcuts"
         onAccepted: {
+            page.singleBinding = false;
             page.editing = "";
             page.removing = false;
+            const key = page.pendingKey;
+            if (!key) return;
+            page.pendingKey = "";
+            if (!value.some(entry => entry.key === key)) {
+                source.issue = "Сочетание уже изменилось. Выберите его из обновлённого списка.";
+                return;
+            }
+            search.clear();
+            page.singleBinding = true;
+            page.edit(key);
         }
     }
     SettingsGroup {
@@ -230,7 +214,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
         PageText {
-            text: form.duplicate ? "Занято · " + page.title(form.duplicate.action) : source.issue
+            text: form.duplicate ? "Занято · " + Info.title(form.duplicate.action) : source.issue
             visible: !!text
             color: Tokens.warning
             Layout.fillWidth: true
@@ -294,7 +278,7 @@ ColumnLayout {
                     implicitHeight: 60
                     selected: page.editing === row.modelData.key
                     enabled: !source.busy && (!page.editing || selected)
-                    Accessible.name: page.title(row.modelData.action) + " · " + row.modelData.key
+                    Accessible.name: Info.title(row.modelData.action) + " · " + row.modelData.key
                     onClicked: page.edit(selected ? "" : row.modelData.key)
                     contentItem: RowLayout {
                         spacing: 14
@@ -306,7 +290,7 @@ ColumnLayout {
                                 color: Tokens.text
                                 font.pixelSize: Tokens.body
                                 font.weight: Font.Medium
-                                text: page.title(row.modelData.action)
+                                text: Info.title(row.modelData.action)
                             }
                             PageText {
                                 Layout.fillWidth: true

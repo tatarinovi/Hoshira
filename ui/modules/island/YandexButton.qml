@@ -15,9 +15,8 @@ AbstractButton {
     Accessible.name: text
     readonly property color ink: accent ? Tokens.accentInk : button.hovered ? Tokens.accent : Tokens.text
     Hint { showing: button.hovered; text: button.text }
-    background: Rectangle {
-        color: button.accent ? Tokens.accent : button.hovered ? Tokens.hover : Tokens.surface
-        Behavior on color { ColorAnimation { duration: Tokens.fade } }
+    background: HoverFill {
+        targetColor: button.accent ? Tokens.accent : button.hovered ? Tokens.hover : Tokens.surface
         radius: Tokens.gap
         border.color: Tokens.accent
         border.width: button.visualFocus ? 1 : 0

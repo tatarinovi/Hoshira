@@ -37,11 +37,20 @@ PanelWindow { // qmllint disable uncreatable-type
         anchors.fill: parent
         path: desktop.wallpaper
         radius: desktop.blurRadius
+        pauseMotion: desktop.link.gamePauseMotion && desktop.link.gameOn(desktop.outputName)
+    }
+    OutputLight {
+        link: desktop.link
+        frame: backdrop.front
+        outputName: desktop.outputName
+        editing: desktop.tools.editing && desktop.tools.output === desktop.outputName
     }
     // Only the backdrop stays stationary during Niri workspace transitions.
     // The transparent bottom surface routes input to these same items.
     WidgetBoard {
         id: cards
+        outputName: desktop.outputName
+        luminanceGrid: desktop.link.luminanceMaps[desktop.outputName] ?? []
         visible: !desktop.link.desktop?.overview && !(desktop.tools.editing && desktop.tools.output === desktop.outputName)
         anchors.fill: parent
         anchors.margins: 16

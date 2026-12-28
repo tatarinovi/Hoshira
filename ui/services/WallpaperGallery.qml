@@ -14,6 +14,49 @@ QtObject {
                     : decodeURIComponent(StandardPaths.writableLocation(StandardPaths.PicturesLocation).toString().slice(7)))
     signal listed(var paths)
     signal failed(string message)
+    // Only delegates created by the view enter this queue. Ignore stale replies.
+    readonly property var waiting: []
+    property var batch: []
+    property bool supported: true
+    function cancel(item: var): void {
+        const i = waiting.indexOf(item);
+        if (i >= 0) waiting.splice(i, 1);
+    }
+    function enqueue(item: var): void {
+        cancel(item);
+        waiting.push(item);
+        Qt.callLater(pump);
+    }
+    function pump(): void {
+        if (batch.length || previews.running || !waiting.length) return;
+        if (!supported || !link.executable) {
+            for (const item of waiting.splice(0)) if (item) item.resolved = true;
+            return;
+        }
+        batch = waiting.splice(0, 4).filter(Boolean).map(item => ({item, path: item.original}));
+        if (!batch.length) {
+            Qt.callLater(pump);
+            return;
+        }
+        previews.command = [link.executable, "wallpaper", "thumbnails", ...batch.map(job => job.path)];
+        previews.running = true;
+    }
+    readonly property Process previews: Process {
+        stdout: StdioCollector { id: result }
+        onExited: {
+            let files = [];
+            try { files = JSON.parse(result.text).files ?? []; } catch (_) {}
+            if (files.length !== gallery.batch.length) gallery.supported = false;
+            gallery.batch.forEach((job, i) => {
+                if (job.item && job.item.original === job.path) {
+                    job.item.thumbnail = files[i] || "";
+                    job.item.resolved = true;
+                }
+            });
+            gallery.batch = [];
+            Qt.callLater(gallery.pump);
+        }
+    }
 
     function fileUrl(path: string): url {
         return "file://" + path.split("/").map(s => encodeURIComponent(s)).join("/");

@@ -4,6 +4,7 @@ import QtQuick
 import "../../design"
 import "../../services/island"
 import "FoxSprite.js" as Sprite
+import "FoxFrames.js" as Frames
 
 // Pixel-art kitsune drawn in code (FoxSprite.js): lies, stands or walks. Independent
 // controller channels (breath, tail, head, pointer parallax, rest/walk/stride)
@@ -21,29 +22,13 @@ Item {
     readonly property color darkInk: Tokens.fox.dark
     readonly property color eyeInk: Tokens.fox.eye
     readonly property color tailTipInk: Tokens.accent
-    property var cells: []
-    // Only the torso moves once the resting pose has settled. Cache the
-    // palette indices, not the colours, at 1/20 pixel breath increments.
-    readonly property var breaths: []
-    function frame(pose: var): var {
-        if (pose.rest !== 1 || Math.abs(pose.x) + Math.abs(pose.y) + Math.abs(pose.tail) + Math.abs(pose.head) > 0.001)
-            return Sprite.render(pose);
-        const index = Math.round(pose.breath * 20);
-        if (!breaths[index])
-            breaths[index] = Sprite.render({ rest: 1, breath: index / 20 });
-        return breaths[index];
-    }
+    property var runs: []
     function rebuild() {
-        const next = frame(behavior.pose);
-        if (next === cells)
+        const next = Frames.frame(behavior.pose);
+        const previous = runs;
+        if (next === previous || (next.length === previous.length && next.every((v, i) => previous[i] === v)))
             return;
-        let same = cells.length === next.length;
-        for (let i = 0; same && i < next.length; i++)
-            if (cells[i] !== next[i])
-                same = false;
-        if (same)
-            return;
-        cells = next;
+        runs = next;
         drawing.requestPaint();
     }
     implicitWidth: 52
@@ -94,20 +79,10 @@ Item {
             ctx.translate((width - Sprite.W * scale) / 2, (height - Sprite.H * scale) / 2);
             ctx.scale(scale, scale);
             const colors = [null, root.bodyInk, root.lightInk, root.darkInk, root.shadeInk, root.bodyInk, root.tailTipInk, root.eyeInk];
-            const cells = root.cells;
-            for (let y = 0; y < Sprite.H; y++) {
-                let x = 0;
-                while (x < Sprite.W) {
-                    const id = cells[y * Sprite.W + x];
-                    let end = x + 1;
-                    while (end < Sprite.W && cells[y * Sprite.W + end] === id)
-                        end++;
-                    if (id) {
-                        ctx.fillStyle = colors[id];
-                        ctx.fillRect(x, y, end - x, 1);
-                    }
-                    x = end;
-                }
+            const runs = root.runs;
+            for (let i = 0; i < runs.length; i += 4) {
+                ctx.fillStyle = colors[runs[i]];
+                ctx.fillRect(runs[i+1], runs[i+2], runs[i+3], 1);
             }
         }
         onWidthChanged: requestPaint()

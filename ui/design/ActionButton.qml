@@ -30,12 +30,11 @@ T.AbstractButton {
     focusPolicy: Qt.StrongFocus
     Accessible.name: text
     opacity: enabled ? 1 : 0.45
-    background: Rectangle {
+    background: HoverFill {
         radius: Tokens.radius
-        color: action.down ? Tokens.selected : action.selected ? Tokens.panelSelection : action.hovered ? Tokens.hover : Tokens.surface
+        targetColor: action.down ? Tokens.selected : action.selected ? Tokens.panelSelection : action.hovered ? Tokens.hover : Tokens.surface
         border.width: action.visualFocus ? 1 : 0
         border.color: Tokens.accent
-        Behavior on color { ColorAnimation { duration: Tokens.fade } }
     }
     contentItem: Text {
         text: action.text

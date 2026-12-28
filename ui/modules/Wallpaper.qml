@@ -11,8 +11,11 @@ Item {
     readonly property url requested: path ? "file://" + path.split("/").map(s => encodeURIComponent(s)).join("/") : builtin
     readonly property bool software: GraphicsInfo.api === GraphicsInfo.Software
     property url failedSource: ""
+    property bool pauseMotion: false
+    readonly property bool reducedMotion: pauseMotion || Tokens.reducedMotion
     property real amount: radius / 64
     Behavior on amount {
+        enabled: !root.reducedMotion
         NumberAnimation {
             duration: Tokens.overviewMotion
             easing.type: Easing.InOutQuad
@@ -41,7 +44,7 @@ Item {
             failedSource = requested;
             Qt.callLater(prepare);
         } else if (nextFrame.status === Image.Ready) {
-            if (front.source.toString() && Tokens.wallpaperMotion) dissolve.start();
+            if (front.source.toString() && !reducedMotion && Tokens.wallpaperMotion) dissolve.start();
             else commit();
         }
     }
@@ -62,12 +65,7 @@ Item {
         easing.type: Easing.InOutCubic
         onFinished: root.commit()
     }
-    Connections {
-        target: Tokens
-        function onReducedMotionChanged(): void {
-            if (Tokens.reducedMotion && dissolve.running) dissolve.complete();
-        }
-    }
+    onReducedMotionChanged: if (reducedMotion && dissolve.running) dissolve.complete()
     Item {
         anchors.fill: parent
         // Blur the composition once, including while both frames are visible.

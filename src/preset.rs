@@ -18,6 +18,7 @@ use std::{
 
 const BINDS: &str = "cfg/keybinds.kdl";
 const LAYOUT: &str = "cfg/layout.kdl";
+const RULES: &str = "cfg/window-rules.kdl";
 const CONFIG: &str = "config.kdl";
 
 fn unsupported() -> Error {
@@ -91,6 +92,10 @@ impl Drop for Stage {
 pub(crate) fn validate(root: &Path, file: &str, text: &str) -> Result<()> {
     let mut files = snapshot(root, file)?;
     files.insert(file.into(), text.into());
+    validate_files(root, files)
+}
+
+fn validate_files(root: &Path, files: BTreeMap<String, String>) -> Result<()> {
     let path = root.join(format!(".sorae-validate-{}", std::process::id()));
     fs::DirBuilder::new().mode(0o700).create(&path)?;
     let stage = Stage(path);
@@ -423,11 +428,96 @@ fn update_geometry(text: &str, patch: &Value) -> Result<String> {
     Ok(next)
 }
 
+fn rules_file(files: &BTreeMap<String, String>) -> Result<&'static str> {
+    if !files.contains_key(RULES) {
+        return Ok(CONFIG);
+    }
+    if parse(&files[CONFIG])?
+        .children
+        .iter()
+        .any(|n| n.name == "window-rule")
+    {
+        return Err(Error::new(
+            "unsupported",
+            "Соберите пользовательские правила окон в cfg/window-rules.kdl.",
+        ));
+    }
+    Ok(RULES)
+}
+
+fn split_rules(config: &str) -> Result<(String, String)> {
+    let tree = parse(config)?;
+    let mut next = config.to_owned();
+    let mut rules = String::new();
+    let mut spans = Vec::new();
+    for node in tree.children {
+        // Moving a rule across an include could change precedence.
+        if node.name == "include" && !spans.is_empty() {
+            return Err(unsupported());
+        }
+        if node.name == "window-rule" {
+            let mut span = node.span();
+            rules.push_str(&config[span.clone()]);
+            rules.push('\n');
+            if config[span.end..].starts_with('\n') {
+                span.end += 1;
+            }
+            spans.push(span);
+        }
+    }
+    let include = format!("include \"{RULES}\"\n");
+    if spans.is_empty() {
+        next.push('\n');
+        next.push_str(&include);
+    }
+    for (i, span) in spans.into_iter().enumerate().rev() {
+        next.replace_range(span, if i == 0 { &include } else { "" });
+    }
+    Ok((next, rules))
+}
+
+fn migrate_rules(root: &Path) -> Result<Value> {
+    let dir = File::open(root)?;
+    dir.try_lock()
+        .map_err(|_| Error::new("busy", "Другая запись Niri ещё не закончена."))?;
+    let initial = snapshot(root, CONFIG)?;
+    if rules_file(&initial)? == RULES {
+        return Ok(json!({"ok":true,"v":1,"changed":false,"file":RULES}));
+    }
+    let old = &initial[CONFIG];
+    let (next, rules) = split_rules(old)?;
+    let mut staged = initial.clone();
+    staged.insert(CONFIG.into(), next.clone());
+    staged.insert(RULES.into(), rules.clone());
+    validate_files(root, staged)?;
+    if snapshot(root, CONFIG)? != initial {
+        return Err(conflict());
+    }
+    // Publish the include last. Never replace a detached rules file.
+    let mut file = OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(root.join(RULES))?;
+    file.write_all(rules.as_bytes())?;
+    file.sync_all()?;
+    File::open(root.join("cfg"))?.sync_all()?;
+    write_atomic(&root.join("config.kdl.sorae-backup"), old)?;
+    if snapshot(root, CONFIG)? != initial || read(&root.join(RULES))? != rules {
+        return Err(conflict());
+    }
+    write_atomic(&root.join(CONFIG), &next)?;
+    Ok(json!({"ok":true,"v":1,"changed":true,"file":RULES}))
+}
+
 pub fn run(args: &[&str]) -> Result<Value> {
     let root = root()?;
     let Some(&section) = args.first() else {
         return Err(invalid());
     };
+    if args == ["migrate-rules"] {
+        return migrate_rules(&root);
+    }
     let file = match section {
         "shortcuts" => BINDS,
         "geometry" => LAYOUT,
@@ -442,6 +532,11 @@ pub fn run(args: &[&str]) -> Result<Value> {
         }
     };
     let files = snapshot(&root, file)?;
+    let file = if section == "rules" {
+        rules_file(&files)?
+    } else {
+        file
+    };
     let old = &files[file];
     let modifier = if section == "shortcuts" {
         mod_key(&files)?

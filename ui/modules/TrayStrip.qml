@@ -46,15 +46,14 @@ Item {
             height: 4
             policy: icons.contentWidth > icons.width ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
         }
-        delegate: Rectangle {
+        delegate: HoverFill {
             id: tile
             required property var modelData
             readonly property string label: modelData.tooltipTitle || modelData.title || modelData.id
             width: Tokens.itemHeight
             height: width
             radius: Tokens.gap
-            color: pointer.containsMouse ? Tokens.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Tokens.fade } }
+            targetColor: pointer.containsMouse ? Tokens.hover : "transparent"
             Accessible.name: label
             function dispatch(button: int): void {
                 strip.service.press(modelData, button, menu);

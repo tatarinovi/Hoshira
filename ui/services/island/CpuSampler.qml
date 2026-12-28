@@ -21,7 +21,7 @@ QtObject {
     function consume(contents: string) {
         if (!active)
             return
-        const fields = contents.split("\n")[0].trim().split(/\s+/)
+        const fields = contents.split("\n", 1)[0].trim().split(/\s+/)
         if (fields.length < 9 || fields[0] !== "cpu") {
             resetBaseline()
             return

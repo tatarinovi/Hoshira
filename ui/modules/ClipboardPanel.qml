@@ -158,13 +158,12 @@ Item {
                     color: Tokens.muted
                     text: entry.pinned ? "Закреплено" : "Недавние"
                 }
-                Rectangle {
+                HoverFill {
                     id: row
                     width: entry.width
                     height: 42 + Tokens.delta
-                    color: over.hovered ? Tokens.hover : entry.active ? Qt.alpha(Tokens.accent, 0.1) : "transparent"
+                    targetColor: over.hovered ? Tokens.hover : entry.active ? Qt.alpha(Tokens.accent, 0.1) : "transparent"
                     radius: Tokens.radius
-                    Behavior on color { ColorAnimation { duration: Tokens.fade } }
                     Accessible.role: Accessible.Button
                     Accessible.name: "Скопировать · " + caption.text
                     Accessible.onPressAction: panel.choose(entry.index)

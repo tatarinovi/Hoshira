@@ -7,22 +7,25 @@ import "../design"
 PanelWindow { // qmllint disable uncreatable-type
     id: notice
     property string message:""
+    property string actionText: ""
+    signal activated()
     function clear():void {hide.stop();}
-    function present(value:string):void {
+    function present(value:string, action = ""):void {
+        actionText=action;
         message=value;
         hide.restart();
     }
-    Timer {id:hide;interval:2300}
+    Timer {id:hide;interval:notice.actionText ? 10000 : 2300}
     visible:body.opacity>0 || hide.running
     color:"transparent"
-    implicitWidth:Math.min(460,label.implicitWidth+74)
-    implicitHeight:64
+    implicitWidth:Math.min(560,label.implicitWidth+74+(button.visible ? button.width+10 : 0))
+    implicitHeight:notice.actionText ? 72 : 64
     anchors.bottom:true
     exclusionMode:ExclusionMode.Normal
     WlrLayershell.namespace:"sorae-feedback"
     WlrLayershell.layer:WlrLayer.Overlay
     WlrLayershell.keyboardFocus:WlrKeyboardFocus.None
-    mask:Region {}
+    mask:Region { item: button.visible && hide.running ? button : null }
     Rectangle {
         id:body
         anchors.fill:parent;anchors.margins:6
@@ -32,11 +35,22 @@ PanelWindow { // qmllint disable uncreatable-type
         Behavior on opacity {NumberAnimation {duration:Tokens.fade}}
         transform:Translate {y:Tokens.reducedMotion ? 0 : (1-body.opacity)*6}
         Glyph {anchors.left:parent.left;anchors.leftMargin:14;anchors.verticalCenter:parent.verticalCenter;kind:"check";ink:Tokens.accent}
+        ActionButton {
+            id:button
+            visible:!!notice.actionText
+            text:notice.actionText
+            selected:true
+            anchors.right:parent.right
+            anchors.rightMargin:10
+            anchors.verticalCenter:parent.verticalCenter
+            onClicked:{notice.clear();notice.activated();}
+        }
         Text {
             id:label
-            anchors.left:parent.left;anchors.right:parent.right;anchors.leftMargin:44;anchors.rightMargin:12;anchors.verticalCenter:parent.verticalCenter
+            anchors.left:parent.left;anchors.right:button.visible ? button.left : parent.right;anchors.leftMargin:44;anchors.rightMargin:12;anchors.verticalCenter:parent.verticalCenter
             text:notice.message;color:Tokens.text;font.family:Tokens.uiFont;font.pixelSize:Tokens.body
             textFormat:Text.PlainText;elide:Text.ElideMiddle
+            wrapMode:Text.Wrap;maximumLineCount:2
         }
     }
 }

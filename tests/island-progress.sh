@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ${1:-} != --session ]]; then
+    home=$(mktemp -d /tmp/sorae-progress.XXXXXXXX)
+    trap 'rm -rf -- "$home"' EXIT
+    export HOME=$home XDG_RUNTIME_DIR=$home/run XDG_CONFIG_HOME=$home/config XDG_CACHE_HOME=$home/cache
+    export XDG_DATA_HOME=$home/data XDG_STATE_HOME=$home/state QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
+    unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION DBUS_SESSION_BUS_ADDRESS
+    mkdir -m700 "$home/run"
+    cp -a ui "$home/"
+    cp tests/island-progress.qml "$home/ui/test.qml"
+    timeout 30 dbus-run-session -- bash "$0" --session
+    exit
+fi
+[[ "$HOME" == /tmp/sorae-progress.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]]
+export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
+bin=${CARGO_TARGET_DIR:-target}/debug/sorae
+"$bin" core >"$HOME/core.log" 2>&1 & core=$!
+quickshell -p "$HOME/ui/test.qml" >"$HOME/ui.log" 2>&1 & shell=$!
+trap 'kill "$shell" "$core" 2>/dev/null || true; wait || true; tail -20 "$HOME/ui.log"' EXIT
+call() { quickshell ipc --pid "$shell" call progress "$@"; }
+expect() {
+    for _ in {1..50}; do
+        if call state 2>/dev/null | grep "^{" | jq -e "$1" |grep -q true; then return; fi
+        sleep .05
+    done
+    echo "Expected $1"; call state; exit 1
+}
+expect '.ready'
+notify() { notify-send -a Files -t 0 "$@"; }
+id=$(notify -p -h int:value:0 Copy)
+expect '.values==[0] and .banner=="" and .task==0'
+notify -r "$id" -h int:value:41 Copy
+expect '.values==[41] and .count==1'
+[[ $("$bin" notifications list | jq '.notifications | length') == 1 ]]
+"$bin" config set do_not_disturb true >/dev/null
+expect '.task==-1'
+"$bin" config set do_not_disturb false >/dev/null
+expect '.task==41'
+call record true
+expect '.task==-1'
+call record false
+expect '.task==41'
+notify -r "$id" -h int:value:100 Done
+expect '.values==[] and .banner=="Done"'
+notify -h int:value:80 Volume
+expect '.banner=="Volume" and .values==[]'
+notify -h int:value:32 -h string:x-dunst-stack-tag:job Archive
+expect '.values==[32]'
+notify -h int:value:56 -h string:x-dunst-stack-tag:job --action=stop=Stop Archive >"$HOME/action" &
+expect '.values==[56] and .count==3'
+notify-send -a Other -t 0 -h int:value:22 -h string:x-dunst-stack-tag:job Second -p >"$HOME/second"
+expect '.values==[22,56]'
+notify-send -a Other -t 0 -h int:value:100 -r "$(cat "$HOME/second")" Second
+expect '.values==[56]'
+call open
+expect '.pane=="tasks"'
+for _ in {1..30}; do
+    if call invoke | grep -q true; then break; fi
+    sleep .05
+done
+expect '.values==[]'
+grep -q '^stop$' "$HOME/action"
+"$bin" config set preferences '{"notice_rules":{"Files":{"history":true,"sound":true,"banner":true,"progress":false}}}' | jq -e '.ok'
+notify -h int:value:75 Disabled
+expect '.values==[] and .banner=="Disabled"'
+! grep -E 'TypeError|ReferenceError|Unable to assign|Binding loop|ERROR' "$HOME/ui.log"
+echo ISLAND_PROGRESS_PASS

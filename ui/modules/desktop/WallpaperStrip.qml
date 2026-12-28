@@ -21,7 +21,7 @@ FocusScope {
 
     Component.onCompleted: {
         forceActiveFocus();
-        gallery.load();
+        gallerySource.load();
     }
     function shared(path: string): bool {
         return link.wallpapers["*"] === path && Object.keys(link.wallpapers).length === 1;
@@ -33,7 +33,7 @@ FocusScope {
             return;
         }
         pending = path;
-        gallery.save(path, true);
+        gallerySource.save(path, true);
     }
     Keys.onEscapePressed: dismiss()
     Keys.onReturnPressed: (list.currentItem as Thumbnail)?.click()
@@ -54,7 +54,7 @@ FocusScope {
         }
     }
     WallpaperGallery {
-        id: gallery
+        id: gallerySource
         link: strip.link
         output: strip.output
         onFailed: message => strip.failed(message)
@@ -131,15 +131,12 @@ FocusScope {
                 visible: false
                 layer.enabled: tile.rounded
             }
-            Image {
+            WallpaperPreview {
                 id: picture
                 anchors.fill: parent
-                source: gallery.fileUrl(tile.modelData)
+                gallery: gallerySource
+                original: tile.modelData
                 sourceSize: Qt.size(512, 288)
-                asynchronous: true
-                cache: false
-                fillMode: Image.PreserveAspectCrop
-                clip: true
                 layer.enabled: tile.rounded
                 layer.effect: MultiEffect {
                     maskEnabled: true
@@ -150,8 +147,8 @@ FocusScope {
                 anchors.fill: parent
                 color: "transparent"
                 radius: mask.radius
-                border.width: tile.modelData === gallery.current || tile.cursor ? 2 : 0
-                border.color: tile.modelData === gallery.current ? Tokens.accent : Tokens.text
+                border.width: tile.modelData === gallerySource.current || tile.cursor ? 2 : 0
+                border.color: tile.modelData === gallerySource.current ? Tokens.accent : Tokens.text
             }
         }
     }

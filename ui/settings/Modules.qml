@@ -102,6 +102,35 @@ ColumnLayout {
             }
         }
     }
+    GameSettings { link: page.link }
+    SettingsGroup {
+        heading: "Запись экрана"
+        icon: "record"
+        description: "Сжатие создаёт отдельную копию. Оригинал остаётся на диске."
+        RowLayout {
+            Layout.fillWidth: true
+            PageText { Layout.fillWidth: true; text: "Лимит вложения, МБ" }
+            Field {
+                id: limit
+                Accessible.name: "Лимит вложения, МБ"
+                Layout.preferredWidth: 90
+                maximumLength: 4
+                validator: IntValidator { bottom: 1; top: 2000 }
+                text: String(page.prefs.attachment_limit_mb ?? 20)
+                color: acceptableInput ? Tokens.text : Tokens.warning
+                onEditingFinished: {
+                    if (acceptableInput && Number(text) !== page.prefs.attachment_limit_mb)
+                        page.link.setOption("attachment_limit_mb", Number(text));
+                    text = Qt.binding(() => String(page.prefs.attachment_limit_mb ?? 20));
+                }
+            }
+            ResetButton {
+                field: "Лимит вложения"
+                enabled: (page.prefs.attachment_limit_mb ?? 20) !== 20
+                onClicked: page.link.setOption("attachment_limit_mb", 20)
+            }
+        }
+    }
     CalendarControls { link: page.link }
     SettingsGroup {
         heading: "Буфер обмена"

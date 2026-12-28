@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Templates as T
 import "../services"
 import "../design"
+import "TaskNames.js" as TaskNames
 
 Flickable {
     id: strip
@@ -39,7 +40,7 @@ Flickable {
                 readonly property var app: strip.workspace ? null : strip.launcher.application(appId)
                 readonly property string title: modelData.title || text
                 readonly property color ink: selected || hovered ? Tokens.text : Tokens.muted
-                text: strip.workspace ? (modelData.name || String(modelData.index)) : (app?.name || appId.split(".").pop() || modelData.title || "Окно " + modelData.id)
+                text: strip.workspace ? (modelData.name || String(modelData.index)) : TaskNames.label(appId, modelData.title, app?.name, modelData.id)
                 Accessible.name: title
                 Hint { showing: entry.hovered && !entry.pressed && (entry.title !== entry.text || label.truncated); text: entry.title }
                 height: Tokens.itemHeight
@@ -48,14 +49,9 @@ Flickable {
                 width: Math.min(Tokens.taskWidth, Math.max(Tokens.itemHeight, label.implicitWidth + iconInset + Tokens.gap * 3))
                 hoverEnabled: true
                 onClicked: strip.activate(modelData.id)
-                background: Rectangle {
+                background: HoverFill {
                     radius: height / 2
-                    color: entry.selected ? Tokens.panelSelection : entry.hovered ? Tokens.hover : "transparent"
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Tokens.reducedMotion ? 0 : Tokens.motion
-                        }
-                    }
+                    targetColor: entry.selected ? Tokens.panelSelection : entry.hovered ? Tokens.hover : "transparent"
                 }
                 contentItem: Item {
                     TaskGlyph {

@@ -1,11 +1,57 @@
 // One-shot helper. Only accept device identifiers discovered in sysfs.
-use crate::config::{Error, Result};
+use crate::config::{self, Error, Result};
 use serde_json::{Value, json};
 use std::{
     fs,
     path::{Path, PathBuf},
     process::Command,
 };
+
+#[derive(serde::Deserialize, serde::Serialize)]
+struct Reading {
+    id: String,
+    level: u32,
+}
+
+fn cache_path() -> Option<PathBuf> {
+    config::absolute("XDG_CACHE_HOME")
+        .or_else(|| config::absolute("HOME").map(|home| home.join(".cache")))
+        .map(|base| base.join("sorae/brightness.json"))
+}
+
+// Informational only. Never use a cached bus or level to address a monitor.
+fn cache_readings(path: &Path, readings: &[Reading]) -> Result<()> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    config::replace(
+        path,
+        &serde_json::to_vec(readings).map_err(|e| Error::new("brightness", e))?,
+    )
+}
+
+fn remember(path: &Path, id: &str, level: u32) -> Result<()> {
+    let mut readings: Vec<Reading> = fs::read(path)
+        .ok()
+        .and_then(|data| serde_json::from_slice(&data).ok())
+        .unwrap_or_default();
+    if let Some(old) = readings.iter_mut().find(|r| r.id == id) {
+        old.level = level;
+    } else {
+        readings.push(Reading {
+            id: id.into(),
+            level,
+        });
+    }
+    cache_readings(path, &readings)
+}
+
+fn confirmed(id: &str, level: u32) -> Value {
+    if let Some(path) = cache_path() {
+        let _ = remember(&path, id, level);
+    }
+    json!({"ok":true,"v":1,"id":id,"level":level})
+}
 
 enum Device {
     Panel(PathBuf),
@@ -211,7 +257,9 @@ pub fn step(up: bool) -> Result<Value> {
         };
         (next != level).then_some(next)
     })?;
-    Ok(json!({"ok":true,"v":1,"id":id,"level":level,"output":output}))
+    let mut reply = confirmed(id, level);
+    reply["output"] = json!(output);
+    Ok(reply)
 }
 
 pub fn run(change: Option<(&str, &str)>) -> Result<Value> {
@@ -226,21 +274,41 @@ pub fn run(change: Option<(&str, &str)>) -> Result<Value> {
             .iter()
             .find(|(name, _)| name == id)
             .ok_or_else(|| Error::new("brightness", "Unknown device"))?;
-        return Ok(json!({"ok":true,"v":1,"id":id,"level":device.level(|_|Some(percent))?}));
+        return Ok(confirmed(id, device.level(|_| Some(percent))?));
     }
     let levels: Vec<_> = devices
         .iter()
         .filter_map(|(id, d)| {
-            d.level(|_| None)
-                .ok()
-                .map(|level| json!({"id":id,"level":level}))
+            d.level(|_| None).ok().map(|level| Reading {
+                id: id.clone(),
+                level,
+            })
         })
         .collect();
+    if let Some(path) = cache_path() {
+        let _ = cache_readings(&path, &levels);
+    }
     Ok(json!({"ok":true,"v":1,"devices":levels}))
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cache_preserves_other_displays() {
+        let dir = std::env::temp_dir().join(format!("sorae-brightness-{}", std::process::id()));
+        let path = dir.join("levels.json");
+        remember(&path, "card2-DP-3", 45).unwrap();
+        remember(&path, "card2-DP-4", 60).unwrap();
+        remember(&path, "card2-DP-3", 70).unwrap();
+        let rows: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(
+            rows,
+            json!([{"id":"card2-DP-3","level":70},{"id":"card2-DP-4","level":60}])
+        );
+        fs::remove_file(path).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
+
     #[test]
     fn detect_without_ddc_link() {
         let report = "Display 1\n   I2C bus: /dev/i2c-14\n   DRM connector: card2-DP-3\n\nDisplay 2\n   I2C bus: /dev/i2c-15\n   DRM connector: card2-DP-4\n";
