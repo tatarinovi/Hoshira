@@ -113,8 +113,9 @@ cp tests/sound-page.qml "$HOME/probe/"
 # independent frame clock so delegate creation never waits for KWin in CI.
 env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen timeout 10 quickshell -p "$HOME/probe/sound-page.qml" >"$HOME/sound-page.log" 2>&1 || { cat "$HOME/sound-page.log"; exit 1; }
 grep SOUND_PAGE_PASS "$HOME/sound-page.log"
+# Keep editor geometry and synthetic mouse positions independent of KWin decorations.
 cp tests/widgets.qml "$HOME/probe/"
-timeout 10 quickshell -p "$HOME/probe/widgets.qml" >"$HOME/widgets.log" 2>&1 || { cat "$HOME/widgets.log";exit 1; }
+env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen timeout 12 quickshell -p "$HOME/probe/widgets.qml" >"$HOME/widgets.log" 2>&1 || { cat "$HOME/widgets.log";exit 1; }
 grep WIDGET_PASS "$HOME/widgets.log"
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: root$/r tests/notice-strip.inc' "$HOME/probe/modules/NoticeStrip.qml"

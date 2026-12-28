@@ -29,7 +29,17 @@ ShellRoot {
         }
         WidgetFace {id:sample;visible:false;width:260;height:158;spec:({kind:"clock",opacity:70});clock:time;weather:weatherService;media:editor.media}
         Field {id:input;anchors.right:parent.right;width:190;text:"Тест"}
-        Timer {interval:300;running:true;onTriggered:test.exercise()}
+        Timer {
+            interval: 300
+            running: true
+            onTriggered: {
+                try { test.exercise(); }
+                catch (error) {
+                    console.error("WIDGET_FAIL", error.stack, win.width, win.height, editor.selected);
+                    Qt.exit(1);
+                }
+            }
+        }
         TestCase {
             id:test
             when:false
