@@ -1,0 +1,449 @@
+{
+  "pose": "sitting",
+  "size": [
+    1024,
+    1920
+  ],
+  "input": "base.png",
+  "inputSha256": "ef81083808de50945a333a6957656fae256dae78917a55646b2a8385f957f32a",
+  "origin": "top-left",
+  "order": "back-to-front",
+  "pngOffset": [
+    0,
+    0
+  ],
+  "units": "px",
+  "bounds": "xyxy-exclusive",
+  "psd": "Naomi-MIST-sitting.psd",
+  "layers": [
+    {
+      "index": 0,
+      "name": "Hair_Back",
+      "file": "layers/00_Hair_Back.png",
+      "bounds": [
+        347,
+        71,
+        669,
+        404
+      ],
+      "source": "back hair",
+      "medianDepth": 0.5921568870544434
+    },
+    {
+      "index": 1,
+      "name": "Neck",
+      "file": "layers/01_Neck.png",
+      "bounds": [
+        462,
+        292,
+        564,
+        416
+      ],
+      "source": "neck",
+      "medianDepth": 0.7490196228027344
+    },
+    {
+      "index": 2,
+      "name": "Skirt_Back",
+      "file": "layers/02_Skirt_Back.png",
+      "bounds": [
+        286,
+        872,
+        767,
+        1047
+      ],
+      "source": "bottomwear",
+      "medianDepth": 0.7803921699523926
+    },
+    {
+      "index": 3,
+      "name": "Leg_R",
+      "file": "layers/03_Leg_R.png",
+      "bounds": [
+        523,
+        881,
+        775,
+        1433
+      ],
+      "source": "legwear",
+      "medianDepth": 0.7882353067398071
+    },
+    {
+      "index": 4,
+      "name": "Sandal_R",
+      "file": "layers/04_Sandal_R.png",
+      "bounds": [
+        559,
+        1400,
+        654,
+        1641
+      ],
+      "source": "footwear",
+      "medianDepth": 0.8078431487083435
+    },
+    {
+      "index": 5,
+      "name": "Leg_L",
+      "file": "layers/05_Leg_L.png",
+      "bounds": [
+        343,
+        889,
+        598,
+        1535
+      ],
+      "source": "legwear",
+      "medianDepth": 0.7882353067398071
+    },
+    {
+      "index": 6,
+      "name": "Sandal_L",
+      "file": "layers/06_Sandal_L.png",
+      "bounds": [
+        393,
+        1504,
+        503,
+        1758
+      ],
+      "source": "footwear",
+      "medianDepth": 0.8078431487083435
+    },
+    {
+      "index": 7,
+      "name": "Arm_L",
+      "file": "layers/07_Arm_L.png",
+      "bounds": [
+        240,
+        405,
+        401,
+        994
+      ],
+      "source": "handwear",
+      "medianDepth": 0.929411768913269
+    },
+    {
+      "index": 8,
+      "name": "Hand_L",
+      "file": "layers/08_Hand_L.png",
+      "bounds": [
+        141,
+        976,
+        290,
+        1090
+      ],
+      "source": "handwear",
+      "medianDepth": 0.929411768913269
+    },
+    {
+      "index": 9,
+      "name": "UpperArm_R",
+      "file": "layers/09_UpperArm_R.png",
+      "bounds": [
+        625,
+        414,
+        710,
+        737
+      ],
+      "source": "handwear",
+      "medianDepth": 0.929411768913269
+    },
+    {
+      "index": 10,
+      "name": "Torso",
+      "file": "layers/10_Torso.png",
+      "bounds": [
+        367,
+        374,
+        651,
+        785
+      ],
+      "source": "topwear",
+      "medianDepth": 0.729411780834198
+    },
+    {
+      "index": 11,
+      "name": "Skirt",
+      "file": "layers/11_Skirt.png",
+      "bounds": [
+        277,
+        737,
+        775,
+        1049
+      ],
+      "source": "bottomwear",
+      "medianDepth": 0.7803921699523926
+    },
+    {
+      "index": 12,
+      "name": "Arm_R",
+      "file": "layers/12_Arm_R.png",
+      "bounds": [
+        578,
+        690,
+        696,
+        874
+      ],
+      "source": "handwear",
+      "medianDepth": 0.929411768913269
+    },
+    {
+      "index": 13,
+      "name": "Hand_R",
+      "file": "layers/13_Hand_R.png",
+      "bounds": [
+        558,
+        842,
+        679,
+        973
+      ],
+      "source": "handwear",
+      "medianDepth": 0.929411768913269
+    },
+    {
+      "index": 14,
+      "name": "Ear_L",
+      "file": "layers/14_Ear_L.png",
+      "bounds": [
+        417,
+        241,
+        457,
+        296
+      ],
+      "source": "ears",
+      "medianDepth": 0.47550979256629944
+    },
+    {
+      "index": 15,
+      "name": "Ear_R",
+      "file": "layers/15_Ear_R.png",
+      "bounds": [
+        575,
+        241,
+        610,
+        296
+      ],
+      "source": "ears",
+      "medianDepth": 0.47550979256629944
+    },
+    {
+      "index": 16,
+      "name": "Face",
+      "file": "layers/16_Face.png",
+      "bounds": [
+        433,
+        149,
+        602,
+        357
+      ],
+      "source": "face",
+      "medianDepth": 0.4745098054409027
+    },
+    {
+      "index": 17,
+      "name": "Sclera_L",
+      "file": "layers/17_Sclera_L.png",
+      "bounds": [
+        458,
+        236,
+        497,
+        257
+      ],
+      "source": "eyewhite",
+      "medianDepth": 0.3137255012989044
+    },
+    {
+      "index": 18,
+      "name": "Iris_L",
+      "file": "layers/18_Iris_L.png",
+      "bounds": [
+        468,
+        236,
+        490,
+        257
+      ],
+      "source": "irides",
+      "medianDepth": 0.29411765933036804
+    },
+    {
+      "index": 19,
+      "name": "Lashes_L",
+      "file": "layers/19_Lashes_L.png",
+      "bounds": [
+        445,
+        227,
+        502,
+        264
+      ],
+      "source": "eyelash",
+      "medianDepth": 0.3529411852359772
+    },
+    {
+      "index": 20,
+      "name": "Brow_L",
+      "file": "layers/20_Brow_L.png",
+      "bounds": [
+        442,
+        210,
+        507,
+        225
+      ],
+      "source": "eyebrow",
+      "medianDepth": 0.5509804487228394
+    },
+    {
+      "index": 21,
+      "name": "Sclera_R",
+      "file": "layers/21_Sclera_R.png",
+      "bounds": [
+        541,
+        236,
+        580,
+        258
+      ],
+      "source": "eyewhite",
+      "medianDepth": 0.3137255012989044
+    },
+    {
+      "index": 22,
+      "name": "Iris_R",
+      "file": "layers/22_Iris_R.png",
+      "bounds": [
+        548,
+        236,
+        570,
+        257
+      ],
+      "source": "irides",
+      "medianDepth": 0.29411765933036804
+    },
+    {
+      "index": 23,
+      "name": "Lashes_R",
+      "file": "layers/23_Lashes_R.png",
+      "bounds": [
+        538,
+        226,
+        593,
+        264
+      ],
+      "source": "eyelash",
+      "medianDepth": 0.3529411852359772
+    },
+    {
+      "index": 24,
+      "name": "Brow_R",
+      "file": "layers/24_Brow_R.png",
+      "bounds": [
+        541,
+        210,
+        592,
+        226
+      ],
+      "source": "eyebrow",
+      "medianDepth": 0.5509804487228394
+    },
+    {
+      "index": 25,
+      "name": "Nose",
+      "file": "layers/25_Nose.png",
+      "bounds": [
+        507,
+        256,
+        536,
+        299
+      ],
+      "source": "nose",
+      "medianDepth": 0.4058823585510254
+    },
+    {
+      "index": 26,
+      "name": "Mouth",
+      "file": "layers/26_Mouth.png",
+      "bounds": [
+        497,
+        298,
+        544,
+        329
+      ],
+      "source": "mouth",
+      "medianDepth": 0.3960784375667572
+    },
+    {
+      "index": 27,
+      "name": "Fringe",
+      "file": "layers/27_Fringe.png",
+      "bounds": [
+        378,
+        87,
+        613,
+        320
+      ],
+      "source": "front hair",
+      "medianDepth": 0.1725490242242813
+    },
+    {
+      "index": 28,
+      "name": "Lock_L",
+      "file": "layers/28_Lock_L.png",
+      "bounds": [
+        393,
+        216,
+        469,
+        326
+      ],
+      "source": "front hair",
+      "medianDepth": 0.1725490242242813
+    },
+    {
+      "index": 29,
+      "name": "Lock_R",
+      "file": "layers/29_Lock_R.png",
+      "bounds": [
+        541,
+        166,
+        614,
+        310
+      ],
+      "source": "front hair",
+      "medianDepth": 0.1725490242242813
+    },
+    {
+      "index": 30,
+      "name": "Bang",
+      "file": "layers/30_Bang.png",
+      "bounds": [
+        474,
+        118,
+        559,
+        276
+      ],
+      "source": "front hair",
+      "medianDepth": 0.1725490242242813
+    },
+    {
+      "index": 31,
+      "name": "Braid",
+      "file": "layers/31_Braid.png",
+      "bounds": [
+        525,
+        368,
+        674,
+        697
+      ],
+      "source": "back hair",
+      "medianDepth": 0.5921568870544434
+    },
+    {
+      "index": 32,
+      "name": "Bow",
+      "file": "layers/32_Bow.png",
+      "bounds": [
+        550,
+        367,
+        657,
+        429
+      ],
+      "source": "back hair",
+      "medianDepth": 0.5921568870544434
+    }
+  ]
+}

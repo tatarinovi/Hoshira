@@ -1,0 +1,423 @@
+{
+  "pose": "standing",
+  "size": [
+    1024,
+    1920
+  ],
+  "input": "base.png",
+  "inputSha256": "f5aa143d330046e301428d508fd46afe4e1538c948d238c499801cf9911fbbd5",
+  "origin": "top-left",
+  "order": "back-to-front",
+  "pngOffset": [
+    0,
+    0
+  ],
+  "units": "px",
+  "bounds": "xyxy-exclusive",
+  "psd": "Naomi-MIST-standing.psd",
+  "layers": [
+    {
+      "index": 0,
+      "name": "Hair_Back",
+      "file": "layers/00_Hair_Back.png",
+      "bounds": [
+        362,
+        87,
+        655,
+        390
+      ],
+      "source": "back hair",
+      "medianDepth": 0.6823529601097107
+    },
+    {
+      "index": 1,
+      "name": "Neck",
+      "file": "layers/01_Neck.png",
+      "bounds": [
+        468,
+        289,
+        556,
+        397
+      ],
+      "source": "neck",
+      "medianDepth": 0.7647058963775635
+    },
+    {
+      "index": 2,
+      "name": "Leg_R",
+      "file": "layers/02_Leg_R.png",
+      "bounds": [
+        522,
+        910,
+        665,
+        1826
+      ],
+      "source": "legwear",
+      "medianDepth": 0.8470588326454163
+    },
+    {
+      "index": 3,
+      "name": "Sandal_R",
+      "file": "layers/03_Sandal_R.png",
+      "bounds": [
+        540,
+        1661,
+        627,
+        1834
+      ],
+      "source": "footwear",
+      "medianDepth": 0.8666666746139526
+    },
+    {
+      "index": 4,
+      "name": "Leg_L",
+      "file": "layers/04_Leg_L.png",
+      "bounds": [
+        355,
+        909,
+        499,
+        1826
+      ],
+      "source": "legwear",
+      "medianDepth": 0.8470588326454163
+    },
+    {
+      "index": 5,
+      "name": "Sandal_L",
+      "file": "layers/05_Sandal_L.png",
+      "bounds": [
+        390,
+        1661,
+        477,
+        1834
+      ],
+      "source": "footwear",
+      "medianDepth": 0.8666666746139526
+    },
+    {
+      "index": 6,
+      "name": "Arm_L",
+      "file": "layers/06_Arm_L.png",
+      "bounds": [
+        271,
+        405,
+        412,
+        918
+      ],
+      "source": "handwear",
+      "medianDepth": 0.9529411792755127
+    },
+    {
+      "index": 7,
+      "name": "Hand_L",
+      "file": "layers/07_Hand_L.png",
+      "bounds": [
+        253,
+        900,
+        307,
+        1058
+      ],
+      "source": "handwear",
+      "medianDepth": 0.9529411792755127
+    },
+    {
+      "index": 8,
+      "name": "Arm_R",
+      "file": "layers/08_Arm_R.png",
+      "bounds": [
+        614,
+        405,
+        749,
+        919
+      ],
+      "source": "handwear",
+      "medianDepth": 0.9529411792755127
+    },
+    {
+      "index": 9,
+      "name": "Hand_R",
+      "file": "layers/09_Hand_R.png",
+      "bounds": [
+        713,
+        901,
+        767,
+        1057
+      ],
+      "source": "handwear",
+      "medianDepth": 0.9529411792755127
+    },
+    {
+      "index": 10,
+      "name": "Torso",
+      "file": "layers/10_Torso.png",
+      "bounds": [
+        367,
+        366,
+        641,
+        773
+      ],
+      "source": "topwear",
+      "medianDepth": 0.7647058963775635
+    },
+    {
+      "index": 11,
+      "name": "Skirt",
+      "file": "layers/11_Skirt.png",
+      "bounds": [
+        308,
+        702,
+        713,
+        1065
+      ],
+      "source": "bottomwear",
+      "medianDepth": 0.729411780834198
+    },
+    {
+      "index": 12,
+      "name": "Ear_L",
+      "file": "layers/12_Ear_L.png",
+      "bounds": [
+        421,
+        241,
+        457,
+        293
+      ],
+      "source": "ears",
+      "medianDepth": 0.4794313609600067
+    },
+    {
+      "index": 13,
+      "name": "Ear_R",
+      "file": "layers/13_Ear_R.png",
+      "bounds": [
+        570,
+        240,
+        600,
+        293
+      ],
+      "source": "ears",
+      "medianDepth": 0.4794313609600067
+    },
+    {
+      "index": 14,
+      "name": "Face",
+      "file": "layers/14_Face.png",
+      "bounds": [
+        443,
+        149,
+        588,
+        350
+      ],
+      "source": "face",
+      "medianDepth": 0.47843137383461
+    },
+    {
+      "index": 15,
+      "name": "Sclera_L",
+      "file": "layers/15_Sclera_L.png",
+      "bounds": [
+        461,
+        237,
+        499,
+        259
+      ],
+      "source": "eyewhite",
+      "medianDepth": 0.3529411852359772
+    },
+    {
+      "index": 16,
+      "name": "Iris_L",
+      "file": "layers/16_Iris_L.png",
+      "bounds": [
+        470,
+        237,
+        490,
+        257
+      ],
+      "source": "irides",
+      "medianDepth": 0.2980392277240753
+    },
+    {
+      "index": 17,
+      "name": "Lashes_L",
+      "file": "layers/17_Lashes_L.png",
+      "bounds": [
+        449,
+        229,
+        503,
+        262
+      ],
+      "source": "eyelash",
+      "medianDepth": 0.4274509847164154
+    },
+    {
+      "index": 18,
+      "name": "Brow_L",
+      "file": "layers/18_Brow_L.png",
+      "bounds": [
+        449,
+        214,
+        506,
+        226
+      ],
+      "source": "eyebrow",
+      "medianDepth": 0.5333333611488342
+    },
+    {
+      "index": 19,
+      "name": "Sclera_R",
+      "file": "layers/19_Sclera_R.png",
+      "bounds": [
+        536,
+        238,
+        572,
+        260
+      ],
+      "source": "eyewhite",
+      "medianDepth": 0.3529411852359772
+    },
+    {
+      "index": 20,
+      "name": "Iris_R",
+      "file": "layers/20_Iris_R.png",
+      "bounds": [
+        543,
+        237,
+        563,
+        257
+      ],
+      "source": "irides",
+      "medianDepth": 0.2980392277240753
+    },
+    {
+      "index": 21,
+      "name": "Lashes_R",
+      "file": "layers/21_Lashes_R.png",
+      "bounds": [
+        534,
+        229,
+        585,
+        263
+      ],
+      "source": "eyelash",
+      "medianDepth": 0.4274509847164154
+    },
+    {
+      "index": 22,
+      "name": "Brow_R",
+      "file": "layers/22_Brow_R.png",
+      "bounds": [
+        536,
+        214,
+        583,
+        228
+      ],
+      "source": "eyebrow",
+      "medianDepth": 0.5333333611488342
+    },
+    {
+      "index": 23,
+      "name": "Nose",
+      "file": "layers/23_Nose.png",
+      "bounds": [
+        503,
+        259,
+        532,
+        295
+      ],
+      "source": "nose",
+      "medianDepth": 0.37254902720451355
+    },
+    {
+      "index": 24,
+      "name": "Mouth",
+      "file": "layers/24_Mouth.png",
+      "bounds": [
+        496,
+        301,
+        539,
+        322
+      ],
+      "source": "mouth",
+      "medianDepth": 0.47743138670921326
+    },
+    {
+      "index": 25,
+      "name": "Fringe",
+      "file": "layers/25_Fringe.png",
+      "bounds": [
+        379,
+        100,
+        611,
+        346
+      ],
+      "source": "front hair",
+      "medianDepth": 0.21568627655506134
+    },
+    {
+      "index": 26,
+      "name": "Lock_L",
+      "file": "layers/26_Lock_L.png",
+      "bounds": [
+        410,
+        213,
+        471,
+        341
+      ],
+      "source": "front hair",
+      "medianDepth": 0.21568627655506134
+    },
+    {
+      "index": 27,
+      "name": "Lock_R",
+      "file": "layers/27_Lock_R.png",
+      "bounds": [
+        536,
+        166,
+        611,
+        306
+      ],
+      "source": "front hair",
+      "medianDepth": 0.21568627655506134
+    },
+    {
+      "index": 28,
+      "name": "Bang",
+      "file": "layers/28_Bang.png",
+      "bounds": [
+        476,
+        128,
+        558,
+        281
+      ],
+      "source": "front hair",
+      "medianDepth": 0.21568627655506134
+    },
+    {
+      "index": 29,
+      "name": "Braid",
+      "file": "layers/29_Braid.png",
+      "bounds": [
+        514,
+        359,
+        668,
+        661
+      ],
+      "source": "back hair",
+      "medianDepth": 0.6823529601097107
+    },
+    {
+      "index": 30,
+      "name": "Bow",
+      "file": "layers/30_Bow.png",
+      "bounds": [
+        545,
+        358,
+        642,
+        413
+      ],
+      "source": "back hair",
+      "medianDepth": 0.6823529601097107
+    }
+  ]
+}
