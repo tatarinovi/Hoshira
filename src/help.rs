@@ -237,25 +237,58 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ),
     (
         "Служебное",
+        "spectrum [SINK]",
+        "Поток спектра или аудиоданных PipeWire",
+    ),
+    (
+        "Служебное",
+        "assistant resume",
+        "Возобновление диалога OpenCode через JSONL",
+    ),
+    (
+        "Служебное",
+        "assistant-shell [guard]",
+        "Выполнение команды помощника из stdin",
+    ),
+    (
+        "Служебное",
+        "assistant-context DIR QUERY",
+        "Поиск файлов проекта",
+    ),
+    (
+        "Служебное",
+        "assistant-context --paste",
+        "Изображение из буфера обмена",
+    ),
+    (
+        "Служебное",
         "displays guard JSON",
         "Внутренний процесс отката для displays preview",
     ),
 ];
 
-pub fn print() {
-    println!("Sorae Shell  ·  sorae КОМАНДА [АРГУМЕНТЫ]");
+pub fn print(mut out: impl std::io::Write) -> std::io::Result<()> {
+    writeln!(
+        out,
+        "Sorae Shell  ·  sorae [--human | --json] КОМАНДА [АРГУМЕНТЫ]"
+    )?;
+    writeln!(
+        out,
+        "В терминале выводится текст, в канале или файле — JSON. Потоковые команды сохраняют свой формат."
+    )?;
     let mut previous = "";
     for &(group, usage, description) in COMMANDS {
         if group != previous {
-            println!("\n{group}");
+            writeln!(out, "\n{group}")?;
             previous = group;
         }
         if usage.len() > 35 {
-            println!("  {usage}\n      {description}");
+            writeln!(out, "  {usage}\n      {description}")?;
         } else {
-            println!("  {usage:35}  {description}");
+            writeln!(out, "  {usage:35}  {description}")?;
         }
     }
+    Ok(())
 }
 
 pub fn json() -> Value {

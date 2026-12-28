@@ -30,10 +30,10 @@ fn capture(sink: &str) -> io::Result<()> {
     Err(err)
 }
 
-pub fn run(args: &[String]) -> ExitCode {
+pub fn run(args: &[&str]) -> ExitCode {
     let result = match args {
         [] => analyse(),
-        [sink] if !sink.is_empty() && sink != "0" => capture(sink),
+        [sink] if !sink.is_empty() && *sink != "0" => capture(sink),
         _ => return ExitCode::FAILURE,
     };
     match result {

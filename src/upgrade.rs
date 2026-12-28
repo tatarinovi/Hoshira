@@ -51,7 +51,7 @@ impl Drop for Stage {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
-fn shell(gui: bool) -> Result<Value> {
+fn shell(gui: bool, json_output: bool) -> Result<Value> {
     let repo = updates::project()?;
     let previous = clean_main(&repo)?;
     if !gui {
@@ -108,6 +108,9 @@ fn shell(gui: bool) -> Result<Value> {
             .stdout(Stdio::null())
             .stderr(Stdio::null());
     }
+    if !gui && json_output {
+        cargo.stdout(io::stderr());
+    }
     let status = cargo
         .current_dir(&src)
         .args([
@@ -158,7 +161,7 @@ fn shell(gui: bool) -> Result<Value> {
 
 fn graphical(target: &str) -> Result<Value> {
     let mut command = match target {
-        "sorae" => return shell(true),
+        "sorae" => return shell(true, true),
         "system" => {
             let mut cmd = Command::new("pkexec");
             cmd.args([
@@ -220,7 +223,7 @@ fn graphical(target: &str) -> Result<Value> {
     Ok(json!({"v":1,"ok":true,"action":"upgrade","target":target}))
 }
 
-pub fn run(args: &[&str]) -> Result<Value> {
+pub fn run(args: &[&str], json_output: bool) -> Result<Value> {
     let target = match args {
         [target @ ("sorae" | "system"), "--gui"] => return graphical(target),
         ["all", "--gui", "--allow-aur-builds"] => return graphical("all"),
@@ -244,11 +247,18 @@ pub fn run(args: &[&str]) -> Result<Value> {
             "Запустите обновление в интерактивном терминале.",
         ));
     }
+    let interactive = |name: &str| {
+        let mut cmd = Command::new(name);
+        if json_output {
+            cmd.stdout(io::stderr());
+        }
+        cmd
+    };
     let status = match target {
-        "sorae" => return shell(false),
-        "system" => Command::new("sudo").args(["pacman", "-Syu"]).status()?,
-        "all" => match Command::new("paru").arg("-Syu").status() {
-            Err(e) if e.kind() == io::ErrorKind::NotFound => Command::new("yay")
+        "sorae" => return shell(false, json_output),
+        "system" => interactive("sudo").args(["pacman", "-Syu"]).status()?,
+        "all" => match interactive("paru").arg("-Syu").status() {
+            Err(e) if e.kind() == io::ErrorKind::NotFound => interactive("yay")
                 .arg("-Syu")
                 .status()
                 .map_err(|_| Error::new("helper", "Не найден paru или yay."))?,

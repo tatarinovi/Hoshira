@@ -16,6 +16,7 @@ mod launcher;
 mod layout;
 mod login;
 mod niri;
+mod output;
 mod performance;
 mod preferences;
 mod preset;
@@ -31,20 +32,17 @@ mod upgrade;
 mod wallpaper;
 use config::{Error, Result};
 use serde_json::{Value, json};
-use std::process::ExitCode;
+use std::{
+    io::{self, IsTerminal, Write},
+    process::{ExitCode, Stdio},
+};
 
-fn execute() -> Result<Value> {
-    let args = std::env::args_os()
-        .skip(1)
-        .map(|arg| {
-            arg.into_string()
-                .map_err(|_| Error::new("usage", "Arguments must be UTF-8"))
-        })
-        .collect::<Result<Vec<_>>>()?;
-    let words: Vec<_> = args.iter().map(String::as_str).collect();
-    let request = match words.as_slice() {
-        ["help" | "--help" | "-h", "--json"] => return Ok(help::json()),
-        ["upgrade", args @ ..] => return upgrade::run(args),
+fn execute(words: &[&str], human: bool) -> Result<Value> {
+    let request = match words {
+        ["help" | "--help" | "-h"] | ["help" | "--help" | "-h", "--json"] => {
+            return Ok(help::json());
+        }
+        ["upgrade", args @ ..] => return upgrade::run(args, !human),
         ["rebuild"] => return rebuild::run(),
         ["integrations", rest @ ..] => return integrations::run(rest),
         ["rawline", "key"] => return throne::store_key(),
@@ -76,13 +74,25 @@ fn execute() -> Result<Value> {
         ["performance"] => json!({"v":1,"op":"performance"}),
         ["performance", "top", metric] => return processes::top(metric),
         ["models" | "translate", ..] => {
-            // Run the optional language helper in place. Translation reads text from stdin only.
             use std::os::unix::process::CommandExt;
-            let error = std::process::Command::new("python3")
+            let mut helper = std::process::Command::new("python3");
+            helper
                 .args(["-IB", "-c", include_str!("languages.py")])
-                .args(&args)
-                .exec();
-            return Err(Error::new("unavailable", format!("Python 3: {error}")));
+                .args(words);
+            if !human {
+                // Quickshell must be able to cancel the helper directly.
+                return Err(Error::new(
+                    "unavailable",
+                    format!("Python 3: {}", helper.exec()),
+                ));
+            }
+            let result = helper
+                .stdin(Stdio::inherit())
+                .stderr(Stdio::inherit())
+                .output()?;
+            return serde_json::from_slice(&result.stdout).map_err(|_| {
+                Error::new("language", "Не удалось получить ответ языкового модуля.")
+            });
         }
         ["updates", rest @ ..] => return updates::run(rest),
         ["diagnostics"] => return Ok(diagnostics::report()),
@@ -127,32 +137,63 @@ fn execute() -> Result<Value> {
     Ok(reply)
 }
 
-fn main() -> ExitCode {
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("spectrum")) {
-        return spectrum::run(&std::env::args().skip(2).collect::<Vec<_>>());
+fn run() -> io::Result<ExitCode> {
+    let mut argv = std::env::args_os().skip(1).peekable();
+    let mut human = match argv.peek().and_then(|s| s.to_str()) {
+        Some("--human") => {
+            argv.next();
+            true
+        }
+        Some("--json") => {
+            argv.next();
+            false
+        }
+        _ => io::stdout().is_terminal(),
+    };
+    let raw: Vec<_> = argv.collect();
+    let args: Option<Vec<_>> = raw.iter().map(|s| s.to_str()).collect();
+    let words = args.as_deref().unwrap_or_default();
+    // Streaming protocols are independent of whether stdout is a terminal.
+    match words {
+        ["spectrum", ..] => return Ok(spectrum::run(&words[1..])),
+        ["assistant-shell", rest @ ..] => return Ok(assistant_shell::run(rest)),
+        ["assistant"] | ["assistant", "resume"] => return Ok(assistant::run(words.len() == 2)),
+        ["clipboard", "watch"]
+        | ["displays", "preview" | "guard", ..]
+        | ["capture", "freeze" | "record" | "record-region", ..] => human = false,
+        ["help" | "--help" | "-h", "--json"] => human = false,
+        ["help" | "--help" | "-h"] if human => {
+            help::print(io::stdout().lock())?;
+            return Ok(ExitCode::SUCCESS);
+        }
+        _ => {}
     }
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("assistant-shell")) {
-        return assistant_shell::run();
+    let reply = if args.is_some() {
+        execute(words, human)
+    } else {
+        Err(Error::new("usage", "Аргументы должны быть в UTF-8."))
     }
-    if std::env::args_os().skip(1).eq(["assistant"])
-        || std::env::args_os().skip(1).eq(["assistant", "resume"])
-    {
-        return assistant::run();
+    .unwrap_or_else(ipc::failure);
+    let mut out = io::stdout().lock();
+    if human {
+        output::write(&mut out, words, &reply)?;
+    } else {
+        writeln!(out, "{reply}")?;
     }
-    let mut args = std::env::args_os().skip(1);
-    if args
-        .next()
-        .is_some_and(|arg| matches!(arg.to_str(), Some("help" | "--help" | "-h")))
-        && args.next().is_none()
-    {
-        help::print();
-        return ExitCode::SUCCESS;
-    }
-    let reply = execute().unwrap_or_else(ipc::failure);
-    println!("{reply}");
-    if reply["ok"] == true {
+    Ok(if reply["ok"] == true {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
+    })
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(code) => code,
+        Err(e) if e.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("Ошибка вывода Sorae — {e}");
+            ExitCode::FAILURE
+        }
     }
 }
