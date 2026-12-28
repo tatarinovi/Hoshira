@@ -11,6 +11,7 @@ Window {
     id: window
     required property CoreLink link
     required property StatusService indicators
+    property AssistantService assistant: null
     title: "Настройки Sorae"
     flags: Qt.Window | Qt.FramelessWindowHint
     readonly property bool compact: height < 705
@@ -421,6 +422,7 @@ Window {
                     const props = idx === Nav.home ? {link: window.link, indicators: window.indicators}
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
                         : idx<4 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 || idx===23 ? {link:window.link} : {executable:window.link.executable};
+                    if (idx===3) props.assistant = window.assistant;
                     if (idx===0) props.part = Qt.binding(() => window.stylePart);
                     if (idx===7 || idx===8) {props.fork=idx===8;props.link=window.link;}
                     if (idx===4 || idx===5 || idx===19 || idx===20 || window.pages[idx][3] === "InputDevices") props.link=window.link;
@@ -437,7 +439,7 @@ Window {
                         window.shortcutTarget = "";
                     }
                     if (window.section === 3 && loadedPage) {
-                        loadedPage.tab = window.targetTab === 1 ? 1 : 0;
+                        loadedPage.tab = window.targetTab >= 0 && window.targetTab <= 6 ? window.targetTab : 0;
                         scroll.contentY = 0;
                     }
                     if (window.targetTab>=0 && window.section===11 && loadedPage) loadedPage.tab=window.targetTab;

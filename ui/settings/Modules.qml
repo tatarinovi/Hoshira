@@ -10,21 +10,57 @@ ColumnLayout {
     readonly property var prefs: link.preferences
     spacing: 16
     property int tab: 0
+    property AssistantService assistant: null
+    // Tabs 1 and 2 are also addressed by the panel and settings search.
+    readonly property bool ai: tab === 1 || tab === 2
+    GridLayout {
+        Layout.fillWidth: true
+        columns: page.width >= 676 + 36 * Tokens.delta ? 6 : 3
+        columnSpacing: 6
+        rowSpacing: 6
+        Repeater {
+            model: [
+                [0, "Остров", "modules", "islandTab"],
+                [3, "Календарь", "clock", "calendarTab"],
+                [4, "Запуск и задачи", "window", "launchTab"],
+                [5, "Инструменты", "capture", "toolsTab"],
+                [6, "Игры", "game", "gamesTab"],
+                [1, "ИИ", "ai_usage", "usageTab"]
+            ]
+            ActionButton {
+                required property var modelData
+                objectName: modelData[3]
+                Layout.fillWidth: true
+                text: modelData[1]
+                leadingGlyph: page.width < 500 + 26 * Tokens.delta ? "" : modelData[2]
+                selected: modelData[0] === 1 ? page.ai : page.tab === modelData[0]
+                onClicked: if (!selected) page.tab = modelData[0]
+            }
+        }
+    }
     RowLayout {
+        visible: page.ai
         spacing: 6
         ActionButton {
-            text: "Общие"
-            leadingGlyph: "modules"
-            selected: page.tab === 0
-            onClicked: page.tab = 0
-        }
-        ActionButton {
-            objectName: "usageTab"
+            objectName: "limitsTab"
             text: "Лимиты ИИ"
             leadingGlyph: "ai_usage"
             selected: page.tab === 1
             onClicked: page.tab = 1
         }
+        ActionButton {
+            objectName: "opencodeTab"
+            text: "OpenCode"
+            leadingGlyph: "code"
+            selected: page.tab === 2
+            onClicked: page.tab = 2
+        }
+    }
+    Loader {
+        Layout.fillWidth: true
+        active: page.tab === 2
+        visible: active
+        sourceComponent: OpenCodeSettings { link: page.link; assistant: page.assistant }
     }
     Loader {
         Layout.fillWidth: true
@@ -72,7 +108,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        visible: page.tab === 0
+        visible: page.tab === 5
         heading: "Скриншотер"
         icon: "capture"
         description: page.prefs.shot_color ? "Новые снимки используют выбранный цвет." : "Цвет разметки следует за системным акцентом."
@@ -92,7 +128,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        visible: page.tab === 0
+        visible: page.tab === 4
         heading: "Лаунчер и трей"
         icon: "search"
         SettingToggle {
@@ -107,7 +143,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        visible: page.tab === 0
+        visible: page.tab === 4
         heading: "Приложения"
         icon: "window"
         SettingRange {
@@ -150,9 +186,9 @@ ColumnLayout {
             }
         }
     }
-    GameSettings { visible: page.tab === 0; link: page.link }
+    GameSettings { visible: page.tab === 6; link: page.link }
     SettingsGroup {
-        visible: page.tab === 0
+        visible: page.tab === 5
         heading: "Запись экрана"
         icon: "record"
         description: "Сжатие создаёт отдельную копию. Оригинал остаётся на диске."
@@ -180,9 +216,9 @@ ColumnLayout {
             }
         }
     }
-    CalendarControls { visible: page.tab === 0; link: page.link }
+    CalendarControls { visible: page.tab === 3; link: page.link }
     SettingsGroup {
-        visible: page.tab === 0
+        visible: page.tab === 5
         heading: "Буфер обмена"
         icon: "clipboard"
         description: "До 50 записей в памяти. После перезапуска оболочки запись возобновится с пустой историей."

@@ -35,7 +35,12 @@ test "$1" = store && test "$3 $4 $5 $6" = "service sorae account openrouter" || 
 test "$(cat)" = "test-only" || exit 2
 touch "$HOME/key-saved"
 SH
-chmod +x "$tmp/backend" "$tmp/secret-tool"
+cat >"$tmp/assistant" <<'SH'
+#!/bin/sh
+echo '{"event":"ready","id":"fresh","models":[{"id":"local/a","name":"Small"},{"id":"local/b","name":"Large"}],"model":"local/a"}'
+while read -r line; do exit 1; done
+SH
+chmod +x "$tmp/backend" "$tmp/secret-tool" "$tmp/assistant"
 export PATH="$tmp:$PATH"
 bin="${CARGO_TARGET_DIR:-target}/debug/sorae"
 "$bin" core >"$tmp/core.log" 2>&1 </dev/null &
