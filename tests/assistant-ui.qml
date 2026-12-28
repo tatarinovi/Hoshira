@@ -87,6 +87,39 @@ ShellRoot {
                 win.contentItem.grabToImage(result => {ok=result.saveToFile(dir+"/"+name+".png");});
                 tryVerify(() => ok);
             }
+            function checkSteps() {
+                const shown = name => !!findChild(win.contentItem, name)?.visible;
+                tryVerify(() => shown("assistantSteps"));
+                const row = service.messages.get(2);
+                compare(row.role, "action");
+                compare(row.phase, "completed");
+                compare(row.steps.count, 2);
+                for (const i of [0, 1]) {
+                    verify(!shown("assistantStep-" + i));
+                    verify(!shown("assistantDetail-" + i));
+                }
+
+                click("assistantSteps");
+                tryVerify(() => shown("assistantStep-0") && shown("assistantStep-1"));
+                verify(!shown("assistantStep-2"));
+                verify(!shown("assistantDetail-0") && !shown("assistantDetail-1"));
+                const details = ["Прочитано 42 строки", "Найдено 2 экрана"];
+                for (const i of [0, 1]) {
+                    const detail = "assistantDetail-" + i;
+                    click("assistantStep-" + i);
+                    tryVerify(() => shown(detail));
+                    verify(get(detail).text.includes(details[i]));
+                    verify(!shown("assistantDetail-" + (1 - i)));
+                    capture("assistant-step-" + i);
+                    click("assistantStep-" + i);
+                    tryVerify(() => !shown(detail));
+                    verify(shown("assistantStep-0") && shown("assistantStep-1"));
+                }
+                click("assistantSteps");
+                tryVerify(() => !shown("assistantStep-0") && !shown("assistantStep-1"));
+                compare(service.messages.count, 3);
+                compare(service.messages.get(2).steps.count, 2);
+            }
             function checkModels() {
                 click("assistantModel");
                 const list = get("assistantChoices");
@@ -287,6 +320,7 @@ ShellRoot {
                 input = get("assistantPrompt");
                 click("assistantPermission-no");
                 tryCompare(service,"idle",true);
+                checkSteps();
                 capture("assistant-messages");
                 service.answering = true;
                 service.close();

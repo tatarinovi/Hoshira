@@ -28,6 +28,10 @@ read_frame
 send '"method":"session/update","params":{"sessionId":"other","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"unrelated"}}}'
 send '"method":"session/update","params":{"sessionId":"a","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"one"}}}'
 send '"method":"session/update","params":{"sessionId":"a","update":{"sessionUpdate":"tool_call","toolCallId":"tool","title":"Read","status":"pending"}}'
+send '"method":"session/update","params":{"sessionId":"a","update":{"sessionUpdate":"tool_call_update","toolCallId":"tool","kind":"read","title":"Read secret-input","status":"in_progress","locations":[{"path":"src/lib.rs","line":12},{"path":"../../secret-input"},{"path":"/etc/secret-input"},{"path":".env"}],"rawInput":{"filePath":"secret-input"}}}'
+send '"method":"session/update","params":{"sessionId":"a","update":{"sessionUpdate":"tool_call_update","toolCallId":"tool","status":"completed","content":[{"type":"content","content":{"type":"text","text":"secret-output"}}],"rawOutput":{"metadata":{"exit":0,"output":"secret-output"}}}}'
+send '"method":"session/update","params":{"sessionId":"a","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"secret-thought"}}}'
+send '"method":"session/update","params":{"sessionId":"a","update":{"sessionUpdate":"tool_call","toolCallId":"other","kind":"think","title":"secret-thought","content":[{"type":"diff","path":"secret-thought"}]}}'
 send '"id":"ask","method":"session/request_permission","params":{"sessionId":"a","toolCall":{"title":"Read?"},"options":[{"optionId":"deny","kind":"reject_once","name":"No"}]}'
 read_frame
 send '"id":5,"result":{"stopReason":"end_turn"}'
@@ -40,6 +44,7 @@ read_frame
 send '"id":9,"result":{"sessions":[{"sessionId":"b","cwd":"/tmp","title":"Saved"}]}'
 read_frame
 send '"method":"session/update","params":{"sessionId":"b","update":{"sessionUpdate":"user_message_chunk","content":{"type":"text","text":"replay"}}}'
+send '"method":"session/update","params":{"sessionId":"b","update":{"sessionUpdate":"tool_call","toolCallId":"edit","title":"secret-command","kind":"edit","status":"completed","content":[{"type":"diff","path":"/tmp/src/main.rs","oldText":"secret-original","newText":"secret-edit"}]}}'
 send '"id":10,"result":{"models":{"currentModelId":"b","availableModels":[{"modelId":"b","name":"B"}]}}'
 read_frame
 send '"id":11,"error":{"code":-32000,"message":"auth"}'
@@ -85,6 +90,20 @@ IFS= read -r line || :
     send(json!({"command":"prompt","text":"test\nline"}));
     assert_eq!(read("text")["text"], "one");
     assert_eq!(read("action")["title"], "Read");
+    let step = read("action");
+    assert_eq!(step["id"], "tool");
+    assert_eq!(step["kind"], "read");
+    assert_eq!(step["detail"], "src/lib.rs:12");
+    assert!(!step.to_string().contains("secret"));
+    let result = read("action");
+    assert_eq!(result["detail"], "Код выхода: 0");
+    assert_eq!(result["title"], "");
+    assert_eq!(result["status"], "completed");
+    assert!(result.get("kind").is_none());
+    assert!(!result.to_string().contains("secret"));
+    let private = read("action");
+    assert!(private.get("detail").is_none());
+    assert!(!private.to_string().contains("secret"));
     let permission = read("permission");
     send(json!({"command":"permission","id":permission["id"],"option":"yes"}));
     assert_eq!(read("error")["command"], "permission");
@@ -98,6 +117,9 @@ IFS= read -r line || :
     assert_eq!(read("history")["sessions"][0]["id"], "b");
     send(json!({"command":"load","id":"b","directory":"/tmp"}));
     assert_eq!(read("user")["text"], "replay");
+    let edit = read("action");
+    assert_eq!(edit["detail"], "src/main.rs · Изменений: 1");
+    assert!(!edit.to_string().contains("secret"));
     assert_eq!(read("ready")["model"], "b");
     send(json!({"command":"new","directory":"relative"}));
     assert_eq!(read("error")["command"], "new");

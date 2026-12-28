@@ -1,0 +1,107 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Templates as T
+import "../../design"
+
+Column {
+    id: group
+    required property var steps
+    required property string phase
+    required property bool expanded
+    signal toggle()
+    spacing: 3
+
+    function label(kind:string):string {
+        return ({read:"Чтение файла",edit:"Изменение файла",delete:"Удаление",move:"Перемещение",
+            search:"Поиск",execute:"Запуск команды",fetch:"Запрос данных",switch_mode:"Смена режима",
+            think:"Анализ"})[kind] || "Действие";
+    }
+    function phaseLabel(status:string):string {
+        return ({completed:"Готово",failed:"Ошибка",pending:"В очереди",cancelled:"Остановлено",unknown:"Без результата"})[status] || "В работе";
+    }
+    component Line: T.AbstractButton {
+        id: line
+        required property bool opened
+        required property string phase
+        property bool header: false
+        width: parent.width
+        height: 34 + Tokens.delta
+        leftPadding: 9
+        rightPadding: 9
+        focusPolicy: Qt.NoFocus
+        hoverEnabled: true
+        Accessible.name: text + " · " + group.phaseLabel(phase)
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
+        background: HoverFill {
+            radius: Tokens.radius
+            targetColor: line.hovered ? Tokens.hover : line.header ? Tokens.surface : "transparent"
+        }
+        contentItem: RowLayout {
+            spacing: 9
+            Glyph {
+                size: 16
+                kind: line.phase==="failed" ? "close" : line.phase==="completed" ? "check" : "command"
+                ink: line.phase==="failed" ? Tokens.warning : Tokens.accent
+            }
+            IslandLabel {
+                Layout.fillWidth: true
+                text: line.text
+                maximumLineCount: 1
+                elide: Text.ElideMiddle
+            }
+            IslandLabel {
+                text: group.phaseLabel(line.phase)
+                font.pixelSize: Tokens.caption
+                color: line.phase==="failed" ? Tokens.warning : Tokens.muted
+            }
+            Glyph {
+                kind: "next"
+                size: 15
+                ink: Tokens.muted
+                rotation: line.opened ? 90 : 0
+                Behavior on rotation { NumberAnimation { duration: Tokens.hintMotion } }
+            }
+        }
+    }
+    Line {
+        objectName: "assistantSteps"
+        text: "Шаги агента  ·  "+(group.steps?.count ?? 0)
+        phase: group.phase
+        opened: group.expanded
+        header: true
+        onClicked: group.toggle()
+    }
+    Repeater {
+        model: group.expanded ? group.steps : null
+        delegate: Column {
+            id: step
+            required property int index
+            required property string kind
+            required property string detail
+            required property string title
+            required property string status
+            required property bool opened
+            x: 14
+            width: group.width - x
+            readonly property string action: group.label(kind || title)
+            Line {
+                objectName: "assistantStep-"+step.index
+                text: (step.index+1)+".  "+(step.title && step.title!==step.kind && step.title!=="execute" ? step.title : step.action)
+                phase: step.status
+                opened: step.opened
+                onClicked: group.steps.setProperty(step.index,"opened",!step.opened)
+            }
+            IslandLabel {
+                objectName: "assistantDetail-"+step.index
+                visible: step.opened
+                x: 34
+                width: parent.width-x-10
+                bottomPadding: 8
+                color: Tokens.muted
+                wrapMode: Text.Wrap
+                text: step.detail || step.action+" · "+group.phaseLabel(step.status)+"\nOpenCode не передал дополнительных сведений."
+            }
+        }
+    }
+}

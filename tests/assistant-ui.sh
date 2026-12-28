@@ -66,7 +66,9 @@ for line in sys.stdin:
         send('text',text='Нашёл причину в привязке к выходу. ')
         send('text',text='Можно сохранить раскладку при отключении экрана.')
         send('action',id='read',title='WidgetWindow.qml',status='pending')
-        send('action',id='read',title='WidgetWindow.qml',status='completed')
+        send('action',id='outputs',title='Список экранов',status='in_progress')
+        send('action',id='read',title='WidgetWindow.qml',status='completed',detail='Прочитано 42 строки')
+        send('action',id='outputs',title='Список экранов',status='completed',detail='Найдено 2 экрана')
         send('permission',id='ask',title='Изменить файл WidgetWindow.qml?',options=[dict(id='no',name='Отклонить',kind='reject_once'),dict(id='yes',name='Разрешить один раз',kind='allow_once')])
     elif op=='permission':
         assert data['option']=='no'

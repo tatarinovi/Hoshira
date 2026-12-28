@@ -216,6 +216,9 @@ FocusScope {
                 ScrollBar.vertical: ScrollBar {}
                 delegate: Item {
                     id: message
+                    required property int index
+                    required property var steps
+                    required property bool expanded
                     required property string role
                     required property string body
                     required property string phase
@@ -223,7 +226,21 @@ FocusScope {
                     readonly property bool tool: role === "action"
                     readonly property bool shell: role === "local" && !!phase
                     width: thread.width - 8
-                    height: content.implicitHeight + (tool ? 12 : user ? 14 : 0)
+                    height: tool ? group.height : content.implicitHeight + (user ? 14 : 0)
+                    Loader {
+                        id: group
+                        active: message.tool
+                        width: parent.width
+                        sourceComponent: AssistantSteps {
+                            steps: message.steps
+                            phase: message.phase
+                            expanded: message.expanded
+                            onToggle: {
+                                pane.following = false;
+                                pane.service.messages.setProperty(message.index,"expanded",!message.expanded);
+                            }
+                        }
+                    }
                     TextMetrics {
                         id: measure
                         font.family: Tokens.uiFont
@@ -232,16 +249,17 @@ FocusScope {
                     }
                     Rectangle {
                         id: surface
+                        visible: !message.tool
                         anchors.right: parent.right
                         width: !message.user ? message.width : message.body.includes("\n") || message.body.length > 128
                             ? message.width*0.86 : Math.min(message.width*0.86, Math.max(50,Math.ceil(measure.advanceWidth)+30))
                         height: parent.height
-                        color: message.user ? Tokens.accent : message.tool ? Tokens.surface : "transparent"
+                        color: message.user ? Tokens.accent : "transparent"
                         radius: Tokens.radius+2
                         ColumnLayout {
                             id: content
                             anchors.verticalCenter: parent.verticalCenter
-                            x: message.user ? 12 : message.tool ? 8 : 0
+                            x: message.user ? 12 : 0
                             width: surface.width - 2*x
                             spacing: 3
                             RowLayout {
@@ -259,12 +277,6 @@ FocusScope {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
-                                Glyph {
-                                    visible: message.tool
-                                    kind: message.phase==="completed" ? "check" : message.phase==="failed" ? "close" : "command"
-                                    ink: message.phase==="failed" ? Tokens.warning : Tokens.accent
-                                    size: 18
-                                }
                                 AssistantMarkdown {
                                     Layout.fillWidth: true
                                     Layout.minimumWidth: 0
