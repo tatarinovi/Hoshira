@@ -72,6 +72,34 @@ for frame in 1 2 3 5; do
     ffmpeg -v error -i "$out/lean/$frame.png" -vf 'alphaextract,crop=1:24:186:87' \
         -f rawvideo - | od -An -tu1 | awk '{for(i=1;i<=NF;i++) if($i>170) hit=1} END {exit !hit}'
 done
+capture stances 0 stances
+stance() { grep -q "STANCE $1 $2 $3 $4$" "$tmp/stances.log"; }
+stance 1 0 false 0   # postpone until the glance ends
+stance 6 1 false 0
+stance 9 1 false 0
+stance 12 2 false 0
+stance 18 0 false 0
+stance 22 1 false 1  # music continues across both changes
+stance 25 2 false 1
+stance 26 2 true 1   # headphones stay on until the hands are free
+stance 28 0 false 0
+stance 30 1 false 0
+stance 31 1 true 0
+stance 33 0 false 1
+# The actual drawing changes completely outside the visible surface.
+for frame in 3 4 11 16; do
+    ffmpeg -v error -i "$out/stances/$frame.png" -vf alphaextract -f rawvideo - |
+        od -An -tu1 | awk '{for(i=1;i<=NF;i++) if ($i+0) hit=1} END {exit hit}'
+done
+for frame in 6 12 22 25; do
+    ffmpeg -v error -i "$out/stances/$frame.png" -vf 'alphaextract,crop=187:1:0:417' \
+        -f rawvideo - | od -An -tu1 | awk '{for(i=1;i<=NF;i++) if($i>140) hit=1} END {exit !hit}'
+done
+cmp "$out/stances/0.png" "$out/stances/18.png"
+if [[ ${SORAE_STANCE_VIDEO:-0} == 1 ]]; then
+    capture stance-frames 1 stances
+    [[ -f $out/stance-frames/899.png ]]
+fi
 if [[ ${SORAE_LEAN_VIDEO:-0} == 1 ]]; then
     capture lean-frames 1 lean
     [[ -f $out/lean-frames/899.png ]]
@@ -165,7 +193,7 @@ else
     wait "$player"
 fi
 unset player
-for file in "$tmp"/{stills,live,frames,lean,edge,client,lean-frames}.log; do
+for file in "$tmp"/{stills,live,frames,lean,edge,client,lean-frames,stances,stance-frames}.log; do
     if [[ -f $file ]] && grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$file"; then exit 1; fi
 done
 echo STREET_PASS

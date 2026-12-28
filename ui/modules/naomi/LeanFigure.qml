@@ -7,6 +7,27 @@ Item {
     // The eyes move first. The head follows slowly and stays inside the collar.
     required property point direction
     property bool musicPlaying: false
+    property bool animateHeadphones: true
+    property bool automaticPoses: false
+    readonly property real headphonesProgress: musicRig.progress
+    readonly property int pose: stance.pose
+    readonly property bool changingPose: stance.changing
+    readonly property bool wearHeadphones: pose === 0 && !changingPose ? musicPlaying : stance.worn
+    readonly property real bodyScale: pose ? 1.625 : 1
+    readonly property real bodyX: pose === 1 ? 135 : 228
+    readonly property real bodyY: 1530 - 952 * bodyScale
+    readonly property real jawX: pose ? bodyX + (pose === 1 ? 216 : 169) * bodyScale : 667
+    readonly property real jawY: pose ? bodyY + (pose === 1 ? 160 : 164) * bodyScale : 249
+    readonly property string folder: "../../assets/naomi/street/"
+        + (pose === 1 ? "pose-a/" : pose === 2 ? "pose-b/" : "")
+    StreetStance {
+        id: stance
+        enabled: actor.automaticPoses
+        phase: actor.phase
+        glanceTime: actor.glanceTime
+        listening: actor.musicPlaying
+        busy: actor.headphonesProgress !== (actor.wearHeadphones ? 1 : 0)
+    }
     property bool followPointer: false
     property bool pointerHere: false
     property point headDirection: direction
@@ -22,7 +43,7 @@ Item {
     onPointerHereChanged: if (!pointerHere && cue && followPointer)
         glanceEnd = Math.min(glanceEnd, glanceTime)
     readonly property bool ready: ground.status === Image.Ready && jacket.status === Image.Ready
-        && bob.status === Image.Ready && head.status === Image.Ready && whites.status === Image.Ready
+        && bob.ready && head.status === Image.Ready && whites.status === Image.Ready
         && irises.status === Image.Ready && lids.status === Image.Ready
     readonly property real breath: (1 - Math.cos(phase * 2 * Math.PI / 5)) / 2
     readonly property real turn: look(glanceTime, 0.13, 0.48)
@@ -49,19 +70,27 @@ Item {
         smooth: true
     }
 
-    // Keep the weight on the same foot and the shoulder against the right edge.
-    readonly property real headphonesProgress: musicRig.progress
+    // All three drawings share the same baseline, face and hair.
     Item {
         scale: actor.height / 1568
-        x: actor.width - 832 * scale
+        x: actor.width - (832 - 720 * stance.shift) * scale
         // Both soles meet the baseline at source y=1530, above the transparent padding.
-        y: actor.height - 1530 * scale
+        y: actor.height - (1530 + stance.lift) * scale
         transformOrigin: Item.TopLeft
-        Part { id: ground; source: "../../assets/naomi/street/ground.png"; x: 150; y: 550 }
+        Part {
+            id: ground
+            source: actor.folder + "ground.png"
+            transformOrigin: Item.TopLeft
+            scale: actor.bodyScale
+            x: actor.pose ? actor.bodyX : 150
+            y: actor.pose ? actor.bodyY : 550
+        }
         Item {
+            y: actor.pose ? -4 * actor.breath : 0
             transform: Rotation {
-                origin.x: 832; origin.y: 332
-                angle: 1.26 * actor.breath
+                origin.x: actor.pose ? actor.jawX : 832
+                origin.y: actor.pose ? 570 : 332
+                angle: (actor.pose ? 0.32 * actor.nod : 1.26 * actor.breath) + stance.sway
             }
             Item {
                 id: skull
@@ -75,28 +104,34 @@ Item {
                         angle: 90 * (1 - musicRig.raised)
                     }
                 }
-                x: 6 * actor.headDirection.x * actor.turn
-                y: -2 * actor.breath + actor.headDirection.y * 7 * actor.turn
+                x: actor.jawX - 667 + 6 * actor.headDirection.x * actor.turn
+                y: actor.jawY - 249 - 2 * actor.breath + actor.headDirection.y * 7 * actor.turn
                 transform: Rotation {
                     id: turnHead
                     origin.x: 668; origin.y: 240
-                    angle: -actor.tilt * actor.turn + 0.6 * actor.nod - actor.breath
+                    angle: (actor.pose === 2 ? -3 : 0) - actor.tilt * actor.turn + 0.6 * actor.nod - actor.breath
                 }
-                Part {
+                StreetHair {
                     id: bob
-                    source: "../../assets/naomi/street/bob.png"
                     x: 500; y: 0
-                    transform: Rotation {
-                        origin.x: 168; origin.y: 84
-                        angle: 0.95 * actor.nod + 4 * (actor.turn - actor.follow)
-                    }
+                    nod: actor.nod
+                    turn: actor.turn
+                    follow: actor.follow
+                    phase: actor.phase
                 }
             }
-            Part { id: jacket; source: "../../assets/naomi/street/jacket.png"; x: 400; y: 200 }
+            Part {
+                id: jacket
+                source: actor.folder + (actor.pose && actor.wearHeadphones ? "jacket-listening.png" : "jacket.png")
+                transformOrigin: Item.TopLeft
+                scale: actor.bodyScale
+                x: actor.pose ? actor.bodyX : 400
+                y: actor.pose ? actor.bodyY : 200
+            }
             Part {
                 source: "../../assets/naomi/street/folded.png"
                 x: 400; y: 391
-                visible: musicRig.active < 1
+                visible: actor.pose === 0 && musicRig.active < 1
                 opacity: 1 - musicRig.active
                 z: 2
             }
@@ -130,9 +165,11 @@ Item {
             // first so that the other hand can clear the fold of the sleeve.
             Item {
                 id: musicRig
+                visible: actor.pose === 0 || actor.wearHeadphones
                 readonly property real active: actor.ease(Math.min(progress, 1 - progress), .081)
-                property real progress: actor.musicPlaying ? 1 : 0
+                property real progress: actor.wearHeadphones ? 1 : 0
                 Behavior on progress {
+                    enabled: actor.animateHeadphones
                     SmoothedAnimation {
                         velocity: 1000 / 1350
                         maximumEasingTime: 24
@@ -166,47 +203,49 @@ Item {
                     rotation: -10 * musicRig.raised
                 }
 
-                component Arm: Item {
-                    id: arm
-                    visible: musicRig.active > 0
-                    required property bool striped
-                    readonly property real side: striped ? 1 : -1
-                    readonly property real delay: striped ? .032 : 0
-                    readonly property real reach: actor.ease(musicRig.progress - delay, .26)
-                        * actor.ease(1 - musicRig.progress - delay, .26)
-                    readonly property point cup: striped ? musicRig.cupL : musicRig.cupR
-                    readonly property real turn: striped
-                        ? (-61 - 18 * musicRig.raised) * reach
-                        : (58 + 13 * musicRig.raised) * reach
-                    readonly property point wrist: striped ? Qt.point(673, 517) : Qt.point(578, 458)
-                    readonly property real tx: cup.x - side * (35 - 15 * musicRig.raised)
-                    readonly property real ty: cup.y + 40
-                    x: wrist.x + (tx - wrist.x) * reach - (striped ? 0 : 28 * Math.sin(Math.PI * reach))
-                    y: wrist.y + (ty - wrist.y) * reach
-                    Item {
-                        width: 70
-                        height: 77 + arm.reach * (25 + musicRig.raised * 47)
-                        clip: true
-                        Part { source: "../../assets/naomi/street/palm.png" }
-                        x: -27; y: -83 + (1 - arm.reach) * 14
-                        transform: [
-                            Scale { origin.x: 27; xScale: arm.side },
-                            Rotation { origin.x: 27; origin.y: 83; angle: arm.side * (43 - 24 * arm.reach - 11 * musicRig.raised) }
-                        ]
-                        opacity: actor.ease(arm.reach - .32, .17)
-                    }
-                    Item {
-                        y: 47 * musicRig.raised * arm.reach
-                        transform: Rotation { angle: arm.turn }
-                        Part {
-                            source: arm.striped ? "../../assets/naomi/street/forearm-left.png" : "../../assets/naomi/street/forearm-right.png"
-                            x: (arm.striped ? 425 : 555) - arm.wrist.x
-                            y: (arm.striped ? 440 : 420) - arm.wrist.y
+                Repeater {
+                    model: 2
+                    delegate: Item {
+                        id: arm
+                        visible: musicRig.active > 0
+                        required property int index
+                        readonly property bool striped: index === 0
+                        readonly property real side: striped ? 1 : -1
+                        readonly property real delay: striped ? .032 : 0
+                        readonly property real reach: actor.ease(musicRig.progress - delay, .26)
+                            * actor.ease(1 - musicRig.progress - delay, .26)
+                        readonly property point cup: striped ? musicRig.cupL : musicRig.cupR
+                        readonly property real turn: striped
+                            ? (-61 - 18 * musicRig.raised) * reach
+                            : (58 + 13 * musicRig.raised) * reach
+                        readonly property point wrist: striped ? Qt.point(673, 517) : Qt.point(578, 458)
+                        readonly property real tx: cup.x - side * (35 - 15 * musicRig.raised)
+                        readonly property real ty: cup.y + 40
+                        x: wrist.x + (tx - wrist.x) * reach - (striped ? 0 : 28 * Math.sin(Math.PI * reach))
+                        y: wrist.y + (ty - wrist.y) * reach
+                        Item {
+                            width: 70
+                            height: 77 + arm.reach * (25 + musicRig.raised * 47)
+                            clip: true
+                            Part { source: "../../assets/naomi/street/palm.png" }
+                            x: -27; y: -83 + (1 - arm.reach) * 14
+                            transform: [
+                                Scale { origin.x: 27; xScale: arm.side },
+                                Rotation { origin.x: 27; origin.y: 83; angle: arm.side * (43 - 24 * arm.reach - 11 * musicRig.raised) }
+                            ]
+                            opacity: actor.ease(arm.reach - .32, .17)
+                        }
+                        Item {
+                            y: 47 * musicRig.raised * arm.reach
+                            transform: Rotation { angle: arm.turn }
+                            Part {
+                                source: arm.striped ? "../../assets/naomi/street/forearm-left.png" : "../../assets/naomi/street/forearm-right.png"
+                                x: (arm.striped ? 425 : 555) - arm.wrist.x
+                                y: (arm.striped ? 440 : 420) - arm.wrist.y
+                            }
                         }
                     }
                 }
-                Arm { striped: true }
-                Arm { striped: false }
             }
         }
     }

@@ -13,6 +13,9 @@ compile bake bake
 compile lean lean-bake
 "$out/bake" ui/assets/naomi/city/model.png "$out"
 "$out/lean-bake" ui/assets/naomi/street/lean.png "$out/assets/naomi/street"
+compile hair/bake hair-bake
+mkdir -p "$out/assets/naomi/street/hair"
+"$out/hair-bake" "$out/assets/naomi/street/bob.png" "$out/assets/naomi/street/hair"
 for pose in pose-a pose-b; do
     compile "$pose/bake" "$pose-bake"
     mkdir -p "$out/assets/naomi/street/$pose"
@@ -23,6 +26,6 @@ tools/build-motion "$out/motion"
 cp "$src"/*.qml ui/assets/fonts/Onest.ttf "$out/"
 cp ui/services/Naomi{Perch,Pointer}.qml "$out/services/"
 cp ui/layout/NaomiOverlay.qml "$out/layout/"
-cp ui/modules/naomi/LeanFigure.qml "$out/modules/naomi/"
-"$qt/qmllint" -W 0 "$out/Comparison.qml" "$out/shell.qml" "$out/lean.qml" \
-    "$out/modules/naomi/LeanFigure.qml" "$out/layout/NaomiOverlay.qml" "$out"/services/Naomi*.qml
+cp ui/modules/naomi/{LeanFigure,Street*}.qml "$out/modules/naomi/"
+"$qt/qmllint" -W 0 "$out/Comparison.qml" "$out/shell.qml" "$out/lean.qml" "$out/stances.qml" \
+    "$out"/modules/naomi/*.qml "$out/layout/NaomiOverlay.qml" "$out"/services/Naomi*.qml

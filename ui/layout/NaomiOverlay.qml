@@ -78,8 +78,8 @@ PanelWindow { // qmllint disable uncreatable-type
     function aim(r: rect, scale: real): point {
         const x = pointer.tracking ? pointer.position.x / scale : r.width ? r.x + r.width / 2 : sw * 0.43;
         const y = pointer.tracking ? pointer.position.y / scale : r.height ? r.y + r.height / 2 : sh * 0.47;
-        const dx = x - (sw - implicitHeight * 0.107);
-        const dy = y - (sh - implicitHeight * 0.869);
+        const dx = x - (sw - implicitHeight * (832 - (actor?.jawX ?? 667)) / 1568);
+        const dy = y - (sh - implicitHeight * (1530 - (actor?.jawY ?? 249) + 82) / 1568);
         const distance = Math.max(implicitHeight * 0.22, Math.hypot(dx, dy), 1);
         return Qt.point(dx / distance, dy / distance);
     }
@@ -90,6 +90,8 @@ PanelWindow { // qmllint disable uncreatable-type
         sourceComponent: LeanFigure {
             id: figure
             musicPlaying: surface.listening
+            animateHeadphones: surface.animate
+            automaticPoses: surface.animate
             followPointer: surface.animate && (surface.preferences.naomi_tracking ?? true)
             pointerHere: pointer.tracking
             interval: surface.preferences.naomi_glance_seconds ?? 15
