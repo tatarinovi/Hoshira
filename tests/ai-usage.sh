@@ -2,7 +2,11 @@
 # Test the limits view without an account, user profile, or network.
 set -euo pipefail
 tmp=$(mktemp -d /tmp/sorae-usage.XXXXXXXX)
-trap 'rm -rf -- "$tmp"' EXIT
+cleanup() {
+    if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
+    rm -rf -- "$tmp"
+}
+trap cleanup EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
 mkdir -m700 "$XDG_RUNTIME_DIR"
@@ -23,8 +27,20 @@ else
     exit 1
 fi
 SH
-chmod +x "$tmp/backend"
+cat > "$tmp/secret-tool" <<'SH'
+#!/bin/sh
+test "$1" = store && test "$3 $4 $5 $6" = "service sorae account openrouter" || exit 1
+test "$(cat)" = "test-only" || exit 2
+touch "$HOME/key-saved"
+SH
+chmod +x "$tmp/backend" "$tmp/secret-tool"
+export PATH="$tmp:$PATH"
+bin="${CARGO_TARGET_DIR:-target}/debug/sorae"
+"$bin" core >"$tmp/core.log" 2>&1 </dev/null &
+pid=$!
+for _ in {1..100}; do [[ -S $XDG_RUNTIME_DIR/sorae.sock ]] && break; sleep .03; done
 timeout 12 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
+test -e "$tmp/key-saved"
 grep -q AI_USAGE_PASS "$tmp/log"
 ! grep -E 'ERROR|WARN scene|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/log"
 [[ $(cat "$tmp/calls") == $'--json ai-usage --codex-only\n--json ai-usage\n--json ai-usage --codex-only\n--json ai-usage' ]]

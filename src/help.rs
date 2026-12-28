@@ -20,12 +20,12 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     (
         "Общее",
         "ai-usage",
-        "Лимиты Codex CLI и расходы ключа OpenRouter",
+        "Лимиты ChatGPT и расходы ключа OpenRouter",
     ),
     (
         "Общее",
         "ai-usage --codex-only",
-        "Проверить только лимиты Codex CLI",
+        "Проверить только лимиты ChatGPT",
     ),
     ("Общее", "doctor", "Диагностика ядра и окружения"),
     (

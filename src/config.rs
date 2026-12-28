@@ -73,6 +73,7 @@ pub struct Config {
     pub version: u32,
     pub show_seconds: bool,
     pub ai_usage_percent: bool,
+    pub ai_usage_minutes: u8,
     pub do_not_disturb: bool,
     #[serde(default)]
     pub panel_style: PanelStyle,
@@ -96,6 +97,7 @@ impl Default for Config {
             layouts: layout::defaults(),
             show_seconds: false,
             ai_usage_percent: true,
+            ai_usage_minutes: 5,
         }
     }
 }
@@ -134,6 +136,16 @@ pub fn config_path() -> Result<PathBuf> {
         .or_else(|| absolute("HOME").map(|p| p.join(".config")))
         .ok_or_else(|| Error::new("environment", "Missing absolute XDG_CONFIG_HOME or HOME"))?;
     Ok(dir.join("sorae/config.json"))
+}
+
+fn usage_minutes(minutes: u64) -> Result<u8> {
+    match minutes {
+        0 | 1 | 5 | 15 | 30 | 60 => Ok(minutes as u8),
+        _ => Err(Error::new(
+            "invalid_value",
+            "ai_usage_minutes must be 0, 1, 5, 15, 30 or 60",
+        )),
+    }
 }
 
 impl Config {
@@ -198,6 +210,9 @@ impl Config {
                 next.do_not_disturb = value
                     .as_bool()
                     .ok_or_else(|| Error::new("invalid_value", "Expected boolean"))?
+            }
+            "ai_usage_minutes" => {
+                next.ai_usage_minutes = usage_minutes(value.as_u64().unwrap_or(u64::MAX))?;
             }
             "ai_usage_percent" => {
                 next.ai_usage_percent = value.as_bool().ok_or_else(|| {
@@ -285,6 +300,7 @@ fn read(path: &Path) -> Result<Option<Config>> {
             if version != Some(13) {
                 raw["version"] = 13.into();
                 raw["ai_usage_percent"] = true.into();
+                raw["ai_usage_minutes"] = 5.into();
             }
             // Older profiles used a single switch for banners and sound.
             if raw["preferences"].get("game_pause_sound").is_none()
@@ -300,6 +316,8 @@ fn read(path: &Path) -> Result<Option<Config>> {
             config
                 .fonts
                 .validate()
+                .map_err(|e| Error::new("invalid_config", e.message))?;
+            usage_minutes(config.ai_usage_minutes.into())
                 .map_err(|e| Error::new("invalid_config", e.message))?;
             if config.surface_opacity > 100 {
                 return Err(Error::new("invalid_config", "Expected opacity 0..100"));

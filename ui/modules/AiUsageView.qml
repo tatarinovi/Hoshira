@@ -93,10 +93,10 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 14
             spacing: 12
-            Heading { glyph: "code"; title: "Codex CLI"; note: view.windows.length ? "Осталось" : "" }
+            Heading { glyph: "code"; title: "ChatGPT"; note: view.windows.length ? "Осталось" : "" }
             Notice {
                 visible: !view.windows.length
-                text: view.service.codex?.error || (view.service.busy ? "Получаем лимиты…" : "Лимиты недоступны")
+                text: view.service.codex?.error || (view.service.busy ? "Получаем лимиты…" : view.service.minutes ? "Лимиты недоступны" : "Нажмите «Обновить»")
             }
             RowLayout {
                 visible: view.windows.length > 0
@@ -183,7 +183,7 @@ ColumnLayout {
             }
             Notice {
                 visible: !view.router || !!view.router.error
-                text: view.router?.error || (view.service.busy ? "Получаем расходы…" : "Нет данных")
+                text: view.router?.error || (view.service.busy ? "Получаем расходы…" : view.service.minutes ? "Нет данных" : "Нажмите «Обновить»")
             }
             RowLayout {
                 visible: !!view.router && !view.router.error

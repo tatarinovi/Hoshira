@@ -10,18 +10,25 @@ SettingsGroup {
     required property CoreLink link
     heading: "Лимиты ИИ"
     icon: "ai_usage"
-    description: "Для Codex используется текущий вход в Codex CLI. OpenRouter показывает расходы одного ключа."
+    SettingChoices {
+        objectName: "aiUsageInterval"
+        title: "Частота обновления"
+        current: group.link.aiUsageMinutes
+        initial: 5
+        options: [[1,"1 мин"],[5,"5 мин"],[15,"15 мин"],[30,"30 мин"],[60,"1 час"],[0,"Вручную"]]
+        onChosen: value => group.link.send({v: 1, op: "set", key: "ai_usage_minutes", value})
+    }
     RowLayout {
-        PageText { Layout.fillWidth: true; text: "Остаток лимита Codex рядом со значком" }
+        PageText { Layout.fillWidth: true; text: "Остаток лимита ChatGPT рядом со значком" }
         ResetButton {
-            field: "Процент Codex"
+            field: "Процент ChatGPT"
             hint: "Показывать"
             enabled: !group.link.aiUsagePercent
             onClicked: group.link.send({v: 1, op: "set", key: "ai_usage_percent", value: true})
         }
         QuickSwitch {
             objectName: "aiUsagePercent"
-            text: "Процент Codex"
+            text: "Процент ChatGPT"
             checkedState: group.link.aiUsagePercent
             enabled: !group.link.needsUpdate
             onClicked: group.link.send({v: 1, op: "set", key: "ai_usage_percent", value: !checkedState})

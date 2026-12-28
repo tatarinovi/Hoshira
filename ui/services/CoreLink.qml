@@ -82,6 +82,7 @@ Scope {
     }
     property int coreApi: 0
     readonly property bool needsUpdate: ready && coreApi < requiredApi
+    property int aiUsageMinutes: 5
     property bool aiUsagePercent: true
     property bool showSeconds: false
     property var layouts: ({})
@@ -229,6 +230,7 @@ Scope {
                     root.surfaceOpacity = message.config.surface_opacity ?? 62;
                     root.panelStyle = message.config.panel_style ?? "capsules";
                     root.quiet = message.config.do_not_disturb ?? false;
+                    root.aiUsageMinutes = message.config.ai_usage_minutes ?? 5;
                     root.aiUsagePercent = message.config.ai_usage_percent ?? true;
                     root.showSeconds = message.config.show_seconds;
                     if (JSON.stringify(root.layouts) !== JSON.stringify(message.config.layouts ?? {}))

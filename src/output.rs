@@ -6,7 +6,7 @@ use std::{
 };
 
 fn ai_usage(report: &Value) -> String {
-    let mut view = String::from("Codex CLI");
+    let mut view = String::from("ChatGPT");
     let codex = &report["codex"];
     if let Some(err) = codex["error"].as_str() {
         view.push_str(&format!("\n  {err}"));

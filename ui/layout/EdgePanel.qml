@@ -289,7 +289,7 @@ PanelWindow { // qmllint disable uncreatable-type
                 id: badge
                 text: "Лимиты ИИ"
                 readonly property string percent: panel.link.aiUsagePercent ? panel.usage.percent : ""
-                Accessible.name: text + (percent ? ". Codex, осталось " + percent : "")
+                Accessible.name: text + (percent ? ". ChatGPT, осталось " + percent : "")
                 implicitWidth: Math.max(Tokens.itemHeight, contentItem.implicitWidth + 14)
                 topInset: Math.max(0, (height - Tokens.itemHeight) / 2)
                 bottomInset: topInset
@@ -381,11 +381,12 @@ PanelWindow { // qmllint disable uncreatable-type
         atTop: panel.top
         width: Math.min(440 + 14 * Math.max(0, Tokens.delta), parent.Screen.width - 16)
         height: Math.min(418 + 10 * Math.max(0, Tokens.delta), panel.displayHeight - 112)
-        onOpened: panel.usage.refresh(false)
         contentItem: Loader {
             active: limits.visible
             sourceComponent: AiUsageView {
                 service: panel.usage
+                Component.onCompleted: service.openMenus++
+                Component.onDestruction: if (service) service.openMenus--
                 onSettings: {
                     limits.close();
                     panel.link.openSettingField(1, "Лимиты ИИ", -1);

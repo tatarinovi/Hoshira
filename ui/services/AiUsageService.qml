@@ -8,6 +8,9 @@ Scope {
     id: usage
     required property string executable
     required property bool badgeVisible
+    property int minutes: 5
+    property int openMenus: 0
+    readonly property int interval: minutes * 60000
     property var codex: null
     property var openrouter: null
     property double fullRefresh: 0
@@ -19,27 +22,42 @@ Scope {
         ? Math.round(codex.primary.remaining) + "%" : ""
 
     function refresh(manual: bool, background = false): void {
-        if (!executable) return;
+        if (!executable || (!manual && !interval)) return;
         const age = Date.now() - (background ? badgeRefresh : fullRefresh);
-        if (!manual && age >= 0 && age < (background ? 240000 : 60000)) return;
+        if (!manual && age >= 0 && age < interval) return;
         if (busy) {
             if (badgeOnly && !background) pendingFull = true;
             return;
         }
         pendingFull = false;
         busy = true;
+        update.stop();
         badgeOnly = background;
         query.command = [executable, "--json", "ai-usage"].concat(background ? ["--codex-only"] : []);
         query.running = true;
     }
 
     Timer {
-        interval: 300000
-        triggeredOnStart: true
-        repeat: true
-        running: usage.badgeVisible && !!usage.executable
-        onTriggered: usage.refresh(false, true)
+        id: update
+        onTriggered: { usage.refresh(false, usage.openMenus < 1); usage.schedule(); }
     }
+    function schedule(): void {
+        update.stop();
+        if (!interval || !executable || (!badgeVisible && openMenus < 1) || busy) return;
+        const previous = openMenus > 0 ? fullRefresh : badgeRefresh;
+        const age = Date.now() - previous;
+        update.interval = age < 0 ? 1 : Math.max(1, interval - age);
+        update.start();
+    }
+    onIntervalChanged: Qt.callLater(schedule)
+    onExecutableChanged: Qt.callLater(schedule)
+    onBadgeVisibleChanged: Qt.callLater(schedule)
+    onOpenMenusChanged: {
+        if (openMenus > 0) refresh(false);
+        schedule();
+    }
+    Component.onCompleted: schedule()
+    onBusyChanged: if (!busy) Qt.callLater(schedule)
     Process {
         id: query
         stdout: StdioCollector {
@@ -51,7 +69,7 @@ Scope {
                 usage.badgeRefresh = Date.now();
                 if (!usage.badgeOnly) {
                     usage.openrouter = result?.openrouter ?? failure;
-                    usage.fullRefresh = result?.ok ? usage.badgeRefresh : 0;
+                    usage.fullRefresh = usage.badgeRefresh;
                 }
             }
         }

@@ -111,7 +111,7 @@ KeyboardOverlay.qml выводит уведомление о смене язык
 
 ## Хранение и восстановление
 
-Схема v13 содержит `version: 13`, `ai_usage_percent: boolean`, `preferences`, `fonts`, `surface_opacity` (0–100), `panel_style` (по умолчанию capsules), `do_not_disturb: boolean`, `show_seconds: boolean`, `layouts`, `wallpapers` и `overview_blur`. [Пример раскладки](usage.md#размещение-на-мониторах). Файлы v1–v12 преобразуются при чтении в памяти. Следующая запись и резервная копия используют v13. По умолчанию секунды скрыты. Неизвестные поля отклоняются. Номер схемы и версия протокола независимы. При добавлении несовместимого поля нужна явная миграция и тест на старый файл.
+Схема v13 содержит `version: 13`, `ai_usage_percent: boolean`, `ai_usage_minutes`, `preferences`, `fonts`, `surface_opacity` (0–100), `panel_style` (по умолчанию capsules), `do_not_disturb: boolean`, `show_seconds: boolean`, `layouts`, `wallpapers` и `overview_blur`. [Пример раскладки](usage.md#размещение-на-мониторах). Файлы v1–v12 преобразуются при чтении в памяти. Следующая запись и резервная копия используют v13. По умолчанию секунды скрыты. Неизвестные поля отклоняются. Номер схемы и версия протокола независимы. При добавлении несовместимого поля нужна явная миграция и тест на старый файл.
 
 Пути следуют [XDG Base Directory](https://specifications.freedesktop.org/basedir/latest/). Относительный или пустой XDG_CONFIG_HOME игнорируется. Без абсолютного приватного XDG_RUNTIME_DIR запуск завершается ошибкой. Это намеренное ограничение для пользовательской Wayland-сессии.
 

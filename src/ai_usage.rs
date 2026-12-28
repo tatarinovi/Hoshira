@@ -8,7 +8,7 @@ use std::{
 };
 
 type Snapshot = Result<Value, &'static str>;
-const CODEX_FAILED: &str = "Нет ответа Codex CLI";
+const CODEX_FAILED: &str = "Нет ответа ChatGPT";
 const ROUTER_FAILED: &str = "Не удалось связаться с OpenRouter";
 const BAD_DATA: &str = "Неожиданный ответ сервиса";
 
@@ -31,14 +31,14 @@ fn codex() -> Snapshot {
         .map(PathBuf::from)
         .or_else(|| home.as_ref().map(|h| h.join(".codex")));
     if !config.is_some_and(|path| path.is_dir()) {
-        return Err("Войдите в Codex CLI");
+        return Err("Войдите в ChatGPT");
     }
     let executable = env::split_paths(&env::var_os("PATH").unwrap_or_default())
         .filter(|dir| dir.is_absolute())
         .map(|dir| dir.join("codex"))
         .chain([PathBuf::from("/usr/lib/chatgpt/resources/codex")])
         .find(|path| path.is_file())
-        .ok_or("Codex CLI не найден")?;
+        .ok_or("ChatGPT не найден")?;
     // Do not inherit the shell's project directory or start a conversation.
     let mut child = Command::new("timeout")
         .args(["-k", "1", "8"])
@@ -85,7 +85,7 @@ fn exchange(mut input: impl Write, output: impl BufRead) -> Snapshot {
             continue;
         }
         if reply.get("error").is_some() {
-            return Err("Проверьте вход в Codex CLI и доступ к лимитам");
+            return Err("Проверьте вход в ChatGPT и доступ к лимитам");
         }
         let result = reply.get("result").ok_or(BAD_DATA)?;
         if expected == 2 {
@@ -95,7 +95,7 @@ fn exchange(mut input: impl Write, output: impl BufRead) -> Snapshot {
             let primary = window(&limits["primary"]);
             let secondary = window(&limits["secondary"]);
             if primary.is_none() && secondary.is_none() {
-                return Err("Codex не вернул лимиты");
+                return Err("ChatGPT не вернул лимиты");
             }
             return Ok(json!({"primary":primary,"secondary":secondary}));
         }

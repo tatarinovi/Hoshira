@@ -102,6 +102,7 @@ ShellRoot {
     }
     AiUsageService {
         id: sharedUsage
+        minutes: core.aiUsageMinutes
         executable: core.executable
         badgeVisible: core.ready && core.aiUsagePercent && !sessionLock.locking && Quickshell.screens.some(s =>
             Object.values(core.layouts[s.name] ?? core.layouts["*"] ?? {}).some(items => items.includes("ai_usage")))

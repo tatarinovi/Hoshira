@@ -49,7 +49,8 @@ fn mode(raw: &str) -> &str {
 fn label(key: &str) -> &str {
     match key {
         "surface_opacity" => "Непрозрачность",
-        "ai_usage_percent" => "Остаток Codex в панели",
+        "ai_usage_percent" => "Остаток ChatGPT в панели",
+        "ai_usage_minutes" => "Обновление лимитов ИИ, мин",
         "show_seconds" => "Секунды",
         "do_not_disturb" => "Не беспокоить",
         "layouts" => "Панели по экранам",

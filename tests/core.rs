@@ -287,6 +287,7 @@ fn ai_usage_layout_and_percent_migrate_once() {
     s.stop();
     old["version"] = json!(12);
     old.as_object_mut().unwrap().remove("ai_usage_percent");
+    old.as_object_mut().unwrap().remove("ai_usage_minutes");
     old["layouts"] = json!({
         "*":{"top_right":["tray","indicators"]},
         "DP-1":{"bottom_left":["sound","control","notifications"]},
@@ -320,6 +321,20 @@ fn ai_usage_layout_and_percent_migrate_once() {
     let event = recv(&mut client);
     assert_eq!(event["event"], "changed");
     assert_eq!(event["config"]["ai_usage_percent"], false);
+    assert_eq!(config["ai_usage_minutes"], 5);
+    for invalid in ["null", "true", "4", "-1", "256", "1.2"] {
+        assert_eq!(
+            s.call(&["config", "set", "ai_usage_minutes", invalid])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    for minutes in [1, 5, 15, 30, 60, 0] {
+        assert_eq!(
+            s.call(&["config", "set", "ai_usage_minutes", &minutes.to_string()])["changed"],
+            true
+        );
+        assert_eq!(recv(&mut client)["config"]["ai_usage_minutes"], minutes);
+    }
     let custom = json!({
         "*":{"top_right":["tray","control"]},
         "DP-1":{"top_left":["ai_usage"],"bottom_left":["sound","control","notifications"]}
@@ -333,6 +348,7 @@ fn ai_usage_layout_and_percent_migrate_once() {
     let saved = s.call(&["config", "get"]);
     assert_eq!(saved["config"]["layouts"], custom);
     assert_eq!(saved["config"]["ai_usage_percent"], false);
+    assert_eq!(saved["config"]["ai_usage_minutes"], 0);
 }
 
 #[test]
