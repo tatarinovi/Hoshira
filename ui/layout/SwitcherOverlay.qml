@@ -10,10 +10,12 @@ PanelWindow { // qmllint disable uncreatable-type
     id: overlay
     required property WindowSwitcher controller
     readonly property int count: controller.entries.length
-    readonly property int slotsShown: Math.min(count, 5)
-    readonly property int span: Math.min(316, Math.floor(((controller.monitor?.width ?? 1920) * 0.9 - 96) / 5))
+    readonly property int availableWidth: Math.floor((controller.monitor?.width ?? 1920) * 0.9 - 96)
+    readonly property int thumbnailScale: controller.link.preferences.switcher?.thumbnail_scale ?? 100
+    readonly property int span: Math.round(Math.min(316, Math.floor(availableWidth / 5)) * thumbnailScale / 100)
+    readonly property int slotsShown: Math.min(count, span * 5 <= availableWidth ? 5 : 3)
     readonly property int cardHeight: Math.round(span * 0.58) + 58
-    readonly property int first: Math.max(0, Math.min(count - slotsShown, controller.index - 2))
+    readonly property int first: Math.max(0, Math.min(count - slotsShown, controller.index - Math.floor(slotsShown / 2)))
     readonly property bool overflow: count > slotsShown
     screen: controller.monitor
     visible: controller.revealed

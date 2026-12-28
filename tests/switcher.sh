@@ -113,6 +113,41 @@ until_ok matches test selected "$a"
 echo SA >&3
 until_ok committed "$a" "$c" "$b"
 matches test reveals 3
+# Move the most recent alternative away. Filtering must skip it without changing MRU.
+normal=$(ipc test span)
+niri msg action move-window-to-workspace --window-id "$c" --focus false 2
+"$bin" config set preferences '{"switcher":{"thumbnail_scale":75,"current_workspace_only":true}}' | jq -e .ok
+until_ok matches test options "75,true"
+until_ok matches test localWindows 2
+echo atT >&3
+until_ok matches switcher visible true
+until_ok matches test entries "$a,$b"
+until_ok matches test selected "$b"
+until_ok matches test frames 2
+(( $(ipc test span) < normal ))
+echo eEA >&3
+until_ok matches switcher visible false
+until_ok committed "$a" "$c" "$b"
+# The single window on the other workspace must not trigger the fallback command.
+niri msg action focus-window --id "$c"
+until_ok matches test localWindows 1
+until_ok committed "$c" "$a" "$b"
+matches switcher next true
+matches test entries ""
+until_ok committed "$c" "$a" "$b"
+niri msg action focus-window --id "$a"
+until_ok committed "$a" "$c" "$b"
+"$bin" config set preferences '{"switcher":{"thumbnail_scale":125,"current_workspace_only":false}}' | jq -e .ok
+until_ok matches test options "125,false"
+echo atT >&3
+until_ok matches switcher visible true
+until_ok matches test entries "$a,$c,$b"
+until_ok matches test selected "$c"
+(( $(ipc test span) > normal ))
+echo eEA >&3
+until_ok matches switcher visible false
+"$bin" config set preferences '{"switcher":{"thumbnail_scale":100}}' | jq -e .ok
+until_ok matches test options "100,false"
 # Keep the visible strip bounded when the window count exceeds five.
 {
     echo 'import QtQuick'

@@ -5,6 +5,22 @@ use serde_json::Value;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
+pub struct SwitcherOptions {
+    pub thumbnail_scale: u8,
+    pub current_workspace_only: bool,
+}
+
+impl Default for SwitcherOptions {
+    fn default() -> Self {
+        Self {
+            thumbnail_scale: 100,
+            current_workspace_only: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
 pub struct OsdOptions {
     pub output: String,
     pub position: u8,
@@ -233,6 +249,8 @@ pub struct Preferences {
     #[serde(default)]
     pub magnifier: MagnifierOptions,
     #[serde(default)]
+    pub switcher: SwitcherOptions,
+    #[serde(default)]
     pub osd: OsdOptions,
     pub clock_12h: bool,
     pub date_format: String,
@@ -352,6 +370,7 @@ impl Default for Preferences {
             wireguard_uuid: String::new(),
             cursor_motion_blur: default_enabled(),
             magnifier: MagnifierOptions::default(),
+            switcher: SwitcherOptions::default(),
             osd: OsdOptions::default(),
             clock_12h: false,
             date_format: "short".into(),
@@ -418,6 +437,12 @@ impl Preferences {
             return Err(Error::new(
                 "invalid_value",
                 "Проверьте порядок карточек и интервалы острова",
+            ));
+        }
+        if !matches!(self.switcher.thumbnail_scale, 75 | 100 | 125) {
+            return Err(Error::new(
+                "invalid_value",
+                "Размер миниатюр Alt+Tab должен быть 75, 100 или 125 %",
             ));
         }
         if !self.magnifier.valid() {
@@ -687,7 +712,7 @@ impl Preferences {
         for (k, v) in entries {
             if matches!(
                 k.as_str(),
-                "integrations" | "magnifier" | "privacy" | "island" | "osd"
+                "integrations" | "magnifier" | "privacy" | "island" | "osd" | "switcher"
             ) && let Some(options) = v.as_object()
             {
                 for (key, value) in options {

@@ -10,6 +10,7 @@ Scope {
     required property string activeOutput
     property string lib: Quickshell.env("HOME") + "/.local/lib/sorae"
     property var order: []
+    property string workspace: ""
     property string output: ""
     property string selected: ""
     property bool revealed: false
@@ -17,7 +18,8 @@ Scope {
     readonly property var monitor: Quickshell.screens.find(s => s.name === output) ?? null
     readonly property var entries: {
         if (!order.length) return [];
-        const byId = new Map(link.windows.map(w => [w.id, w]));
+        const candidates = workspace ? link.windows.filter(w => w.workspace === workspace) : link.windows;
+        const byId = new Map(candidates.map(w => [w.id, w]));
         return order.map(id => byId.get(id)).filter(w => !!w);
     }
     readonly property int index: Math.max(0, entries.findIndex(w => w.id === selected))
@@ -42,6 +44,10 @@ Scope {
             if (gate.running || !link.desktop.recent_windows?.length) return false;
             output = activeOutput;
             if (!monitor) return false;
+            // Freeze the workspace with the MRU order before the gate takes keyboard focus.
+            const local = link.preferences.switcher?.current_workspace_only ?? false;
+            workspace = local ? (link.spaces.find(s => s.focused)?.id ?? "") : "";
+            if (local && !workspace) return true;
             order = link.desktop.recent_windows.slice();
             if (entries.length < 2) { cancel(); return true; }
             gate.running = true;

@@ -116,6 +116,8 @@ fn label(key: &str) -> &str {
         "naomi_hide_fullscreen" => "Скрывать в полном экране",
         "wireguard_uuid" => "Профиль WireGuard",
         "cursor_motion_blur" => "Шлейф курсора",
+        "switcher" => "Окна Alt+Tab",
+        "thumbnail_scale" => "Размер миниатюр",
         "magnifier" => "Лупа",
         "osd" => "Экранные индикаторы",
         "zoom" => "Увеличение",
@@ -234,7 +236,8 @@ fn setting(key: &str, v: &Value) -> String {
             "light_start" | "dark_start" | "quiet_start" | "quiet_end" => {
                 format!("{:02}:{:02}", n / 60, n % 60)
             }
-            "surface_opacity" | "opacity" | "motion" | "naomi_scale" | "zoom" => format!("{n} %"),
+            "surface_opacity" | "opacity" | "motion" | "naomi_scale" | "zoom"
+            | "thumbnail_scale" => format!("{n} %"),
             "hover_ms" => format!("{n} мс"),
             "banner_seconds" | "naomi_glance_seconds" | "cycle_seconds" | "pause_seconds" => {
                 format!("{n} с")
@@ -290,9 +293,8 @@ fn category(key: &str) -> &'static str {
     match key {
         "accent" | "auto_accent" | "auto_tint" | "tint" | "theme" | "theme_mode"
         | "light_start" | "dark_start" | "text_size" | "spacing" | "radius" | "motion"
-        | "motion_durations" | "hover_ms" | "cursor_motion_blur" | "magnifier" | "osd" => {
-            "Оформление и движение"
-        }
+        | "motion_durations" | "hover_ms" | "cursor_motion_blur" | "magnifier" | "osd"
+        | "switcher" => "Оформление и движение",
         "auto_width" | "primary_output" | "gallery_folder" | "rotation_folder"
         | "rotation_minutes" | "widgets" | "weather_city" | "calendar" | "clock_12h"
         | "date_format" | "island" => "Рабочий стол",
