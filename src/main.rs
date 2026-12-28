@@ -67,6 +67,7 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
         ["displays", rest @ ..] => return displays::run(rest),
         ["preset", rest @ ..] => return preset::run(rest),
         ["startup", raw] => return preset::startup::run(raw),
+        ["open-app", args @ ..] => return preset::startup::open_app(args),
         ["effects", rest @ ..] => return preset::effects::run(rest),
         ["assistant-context", rest @ ..] => return assistant_context::run(rest),
         ["assistant", "toggle"] => return session::open_ui("assistant", "toggle"),

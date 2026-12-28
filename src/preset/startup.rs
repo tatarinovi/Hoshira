@@ -1,4 +1,4 @@
-//! A short-lived launcher for entries that need placement, a delay or network.
+//! One-shot launches for startup entries and application shortcuts.
 use super::{Error, Result, Value, absolute, invalid, json};
 use crate::niri;
 use serde::{Deserialize, Serialize};
@@ -160,12 +160,107 @@ pub(crate) fn run(raw: &str) -> Result<Value> {
     if launch.workspace.is_empty() {
         return Err(command.exec().into());
     }
+    let id = place(command, &launch.workspace, false)?;
+    Ok(json!({"ok":true,"v":1,"window":id.to_string()}))
+}
+
+fn recent_window(windows: &Value, app: &str) -> Option<String> {
+    windows
+        .as_array()?
+        .iter()
+        .filter_map(|win| {
+            if !win["app_id"].as_str()?.eq_ignore_ascii_case(app) {
+                return None;
+            }
+            let time = &win["focus_timestamp"];
+            Some((
+                win["is_focused"] == true,
+                time["secs"].as_u64(),
+                time["nanos"].as_u64(),
+                win["id"].as_u64()?,
+            ))
+        })
+        .max()
+        .map(|(_, _, _, id)| id.to_string())
+}
+
+fn check_launch(status: std::process::ExitStatus) -> Result<()> {
+    if status.success() {
+        Ok(())
+    } else {
+        Err(Error::new(
+            "launch",
+            "Проверьте, что приложение установлено и доступно в меню.",
+        ))
+    }
+}
+
+pub(crate) fn open_app(args: &[&str]) -> Result<Value> {
+    let usage = || {
+        Error::new(
+            "usage",
+            "sorae open-app DESKTOP_ID [--focus] [--workspace NAME]",
+        )
+    };
+    let (&app, mut rest) = args.split_first().ok_or_else(usage)?;
+    if app.is_empty()
+        || app.starts_with('-')
+        || app.contains('/')
+        || app.chars().any(char::is_control)
+        || app.len() > 247
+    {
+        return Err(usage());
+    }
+    let mut focus = false;
+    let mut workspace = None;
+    while !rest.is_empty() {
+        match rest {
+            ["--focus", tail @ ..] if !focus => {
+                focus = true;
+                rest = tail;
+            }
+            ["--workspace", name, tail @ ..]
+                if workspace.is_none()
+                    && !name.is_empty()
+                    && !name.starts_with("--")
+                    && name.trim() == *name
+                    && name.len() <= 4096
+                    && !name.chars().any(char::is_control) =>
+            {
+                workspace = Some(*name);
+                rest = tail;
+            }
+            _ => return Err(usage()),
+        }
+    }
+    if focus
+        && absolute("NIRI_SOCKET").is_some()
+        && let Some(id) = recent_window(&niri::query("Windows")?, app)
+    {
+        niri::focus(niri::Target::Window, &id)?;
+        return Ok(json!({"ok":true,"v":1,"focused":true,"window":id}));
+    }
+    let mut command = Command::new("gtk-launch");
+    command.arg(format!("{app}.desktop")).stdout(Stdio::null());
+    let window = if let Some(name) = workspace {
+        Some(place(command, name, true)?.to_string())
+    } else {
+        check_launch(command.status()?)?;
+        None
+    };
+    Ok(json!({"ok":true,"v":1,"focused":false,"window":window}))
+}
+
+fn place(mut command: Command, workspace: &str, wait_launcher: bool) -> Result<u64> {
     // Subscribe before spawning, even if the core is still starting. Failure
     // to place an application must not suppress the launch or steal focus.
     let socket = absolute("NIRI_SOCKET").ok_or_else(|| Error::new("niri", "Нет соединения с Niri"));
     let stream =
         socket.and_then(|path| niri::request(&path, json!("EventStream")).map(|s| (path, s)));
     let mut child = command.process_group(0).stdout(Stdio::null()).spawn()?;
+    if wait_launcher {
+        check_launch(child.wait()?)?;
+    }
     let (path, events) = stream?;
     let id = wait_for_window(events, child.id());
     let _ = child.try_wait();
@@ -173,15 +268,28 @@ pub(crate) fn run(raw: &str) -> Result<Value> {
     niri::request(
         &path,
         json!({"Action":{"MoveWindowToWorkspace":{
-            "window_id": id, "reference":{"Name":launch.workspace}, "focus": false
+            "window_id": id, "reference":{"Name":workspace}, "focus": false
         }}}),
     )?;
-    Ok(json!({"ok":true,"v":1,"window":id.to_string()}))
+    Ok(id)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn focus_prefers_active_then_recent_without_partial_matches() {
+        let mut windows = json!([
+            {"id":1,"app_id":"kitty","is_focused":true},
+            {"id":2,"app_id":"Kitty","focus_timestamp":{"secs":3,"nanos":9}},
+            {"id":3,"app_id":"kitty","focus_timestamp":{"secs":3,"nanos":5}},
+            {"id":4,"app_id":"kitty-other","focus_timestamp":{"secs":10,"nanos":0}}
+        ]);
+        assert_eq!(recent_window(&windows, "kitty").as_deref(), Some("1"));
+        windows[0]["is_focused"] = json!(false);
+        assert_eq!(recent_window(&windows, "kitty").as_deref(), Some("2"));
+        assert_eq!(recent_window(&windows, "kit"), None);
+    }
     #[test]
     fn only_a_new_window_from_our_launch_is_eligible() {
         let leader = std::process::id();

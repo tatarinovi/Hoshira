@@ -133,6 +133,11 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("Рабочий стол", "desktop open", "Меню рабочего стола"),
     (
         "Рабочий стол",
+        "open-app DESKTOP_ID [--focus] [--workspace NAME]",
+        "Открыть приложение или перейти к его окну",
+    ),
+    (
+        "Рабочий стол",
         "wallpaper list PATH",
         "Изображения в папке галереи и её подпапках",
     ),
@@ -293,7 +298,7 @@ fn section(group: &'static str, command: &str) -> (u8, &'static str) {
     match command {
         "help" | "doctor" | "diagnostics" | "performance" | "game" => (1, "Диагностика и нагрузка"),
         "settings" | "config" | "integrations" | "login-sync" => (2, "Настройки и оформление"),
-        "desktop" | "focus" | "wallpaper" | "shelf" | "lock" => (3, "Рабочий стол"),
+        "desktop" | "open-app" | "focus" | "wallpaper" | "shelf" | "lock" => (3, "Рабочий стол"),
         "launcher" | "notifications" => (4, "История и уведомления"),
         "brightness" | "displays" if group != "Служебное" => (5, "Мониторы"),
         "preset" | "effects" => (6, "Niri и Biri"),

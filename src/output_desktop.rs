@@ -543,6 +543,8 @@ pub fn render(args: &[&str], r: &Value) -> Option<String> {
     Some(match args {
         ["desktop", "get"] => desktop(&r["desktop"]),
         ["desktop", "open"] => "Запрошено меню рабочего стола".into(),
+        ["open-app", app, ..] if r["focused"] == true => format!("Переход к окну · {app}"),
+        ["open-app", app, ..] => format!("Запуск приложения · {app}"),
         ["desktop", "widgets"] => "Запрошен редактор виджетов".into(),
         ["desktop", "clipboard"] => "Запрошена панель буфера обмена".into(),
         ["desktop", "capture" | "screenshot"] => "Запрошен выбор области снимка".into(),
