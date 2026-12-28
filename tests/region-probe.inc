@@ -24,7 +24,7 @@
             return null;
         }
         function press(label){
-            const button=search(pickerLoader.item,item=>item.click && item.text.startsWith(label));
+            const button=search(pickerLoader.item,item=>item.click && (item.tip ?? item.text ?? "").startsWith(label));
             if(!button)throw new Error("Missing "+label);
             mouseClick(button);
         }
@@ -55,8 +55,8 @@
         function frozenPath():string {return pickerLoader.item?.framePath ?? "";}
         function marks():string {return dragTest.marks();}
         function draw():void {dragTest.draw();}
-        function undo():void {dragTest.press("Ctrl+Z");}
-        function redo():void {dragTest.press("Ctrl+Y");}
+        function undo():void {dragTest.press("Отменить · Ctrl+Z");}
+        function redo():void {dragTest.press("Правка"); dragTest.wait(60); dragTest.press("Повторить · Ctrl+Y");}
         function save():void {dragTest.press("Сохранить ·");}
         function cancel():void {dragTest.mouseClick(pickerLoader.item,80,80,Qt.RightButton);}
         function state():string {return tools.page==="screenshot" && !pickerLoader.item ? "waiting" : tools.page;}
