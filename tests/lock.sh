@@ -23,6 +23,12 @@ export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
 echo 'hotkey-overlay { skip-at-startup; }' >"$HOME/config.kdl"
 parent= compositor= shell=
 cleanup() {
+    local status=$?
+    if (( status )); then
+        for file in "$HOME/niri.log" "$HOME/parent.log" "$HOME/log"; do
+            if [[ -f "$file" ]]; then echo "=== $file ===" >&2; tail -n 100 "$file" >&2; fi
+        done
+    fi
     for pid in "$shell" "$compositor" "$parent"; do
         if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
     done
@@ -51,6 +57,8 @@ for _ in {1..100}; do
 done
 [[ -S "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]] || { cat "$HOME/niri.log"; exit 1; }
 [[ -S "$XDG_RUNTIME_DIR/wayland-1" && -z ${WAYLAND_SOCKET:-} ]] || exit 2
+export NIRI_SOCKET="$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock"
+niri msg --json outputs
 export XDG_SESSION_ID=10
 cp -r ui "$HOME/ui"
 mkdir -m700 "$HOME/pam"
@@ -75,9 +83,15 @@ ShellRoot {
         id: lock
         link: core
         property bool denied: false
-        onProblemChanged: if (secured && problem && !denied) {
-            denied = true;
-            console.log("DENIED");
+        onLockingChanged: console.log("LOCKING", locking)
+        onAcceptingChanged: console.log("PAM_ACCEPTING", accepting)
+        onProblemChanged: {
+            console.log("PAM_STATUS", problem);
+            if (secured && problem && !denied) {
+                if (problem !== "Проверьте пароль и раскладку") { Qt.exit(3); return; }
+                denied = true;
+                console.log("DENIED");
+            }
         }
         onSecuredChanged: {
             if (secured) console.log("SECURE");
@@ -94,7 +108,8 @@ await_line() {
         if ! kill -0 "$shell" 2>/dev/null; then break; fi
         sleep .06
     done
-    cat "$HOME/log"; exit 1
+    echo "Timed out waiting for: $1" >&2
+    exit 1
 }
 await_line "Configuration Loaded"
 if [[ ${SORAE_TEST_LOGIND:-0} == 1 ]]; then
