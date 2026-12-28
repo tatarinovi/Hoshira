@@ -126,5 +126,8 @@ function find(query, fork) {
     const rank = t => normal(t[1]) === normal(query) ? 2 : matches(t[1]) ? 1 : 0;
     direct.sort((a,b) => rank(b) - rank(a));
     const other = available.filter(i=>matches(pages[i][0]+" "+pages[i][1]) && !direct.some(t=>t[0]===i));
+    // An exact page name takes priority over keywords on other pages.
+    const exact = other.find(i => normal(pages[i][0]) === normal(query));
+    if (exact !== undefined) return [[exact,""], ...direct, ...other.filter(i => i !== exact).map(i => [i,""])];
     return direct.concat(other.map(i=>[i,""]));
 }
