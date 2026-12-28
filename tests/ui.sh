@@ -324,6 +324,8 @@ connected() { "$bin" desktop get | jq -e '.desktop.workspaces | length > 0' >/de
 until_ok connected
 "$bin" desktop get
 cp -r ui "$HOME/desktop-test"
+# Inject only the cast metadata in this private shell. No capture is started.
+sed -i '/id: root$/a IpcHandler { target: "castTest"; function count(n:int): void { root.desktop = Object.assign({}, root.desktop, {active_casts:n, casts_ready:true}) } }' "$HOME/desktop-test/services/CoreLink.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: page$/a IpcHandler {target:"indicatorTest";function move(key:string,zone:string,index:int):void {page.move(key,zone,index)}}' "$HOME/desktop-test/settings/Zones.qml"
 sed -i '/id: strip$/a function canChoose(){return !!list.itemAtIndex(0)?.enabled;} function pick(){list.itemAtIndex(0).click();}' "$HOME/desktop-test/modules/desktop/WallpaperStrip.qml"
@@ -400,6 +402,18 @@ naomi_visible() {
 until_ok naomi_visible 0
 "$bin" config set preferences '{"naomi_enabled":true,"naomi_tracking":false}' | jq -e .ok
 until_ok naomi_visible 1
+cast_count() { quickshell ipc --pid "$shell_pid" call castTest count "$1"; }
+cast_count 2
+until_ok naomi_visible 0
+"$bin" config set preferences '{"privacy":{"naomi":false}}' | jq -e .ok
+until_ok naomi_visible 1
+"$bin" config set preferences '{"privacy":{"naomi":true}}' | jq -e .ok
+until_ok naomi_visible 0
+cast_count 1
+until_ok naomi_visible 0
+cast_count 0
+until_ok naomi_visible 1
+echo 'Niri: Naomi layer follows sharing, opt-out and last stream stop OK'
 "$bin" config set preferences '{"naomi_output":"unplugged"}' | jq -e .ok
 until_ok naomi_visible 0
 "$bin" config set preferences '{"naomi_output":"","naomi_scale":85}' | jq -e .ok
