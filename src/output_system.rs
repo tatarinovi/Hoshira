@@ -80,6 +80,8 @@ fn label(key: &str) -> &str {
         "game_pause_notifications" => "Без баннеров",
         "game_pause_visualizers" => "Пауза визуализаторов",
         "integrations" => "Интеграции",
+        "activity_tracking" => "Статистика активности",
+        "mic_ducking" => "Приглушение при работе микрофона",
         "auto_width" => "Автоширина окон",
         "pinned_sessions" => "Закреплённые диалоги",
         "opencode_model" => "Модель по умолчанию",
@@ -289,9 +291,9 @@ fn category(key: &str) -> &'static str {
         | "light_start" | "dark_start" | "text_size" | "spacing" | "radius" | "motion"
         | "motion_durations" | "hover_ms" | "cursor_motion_blur" | "magnifier" | "osd"
         | "switcher" => "Оформление и движение",
-        "auto_width" | "primary_output" | "gallery_folder" | "rotation_folder"
-        | "rotation_minutes" | "widgets" | "weather_city" | "calendar" | "clock_12h"
-        | "date_format" | "island" => "Рабочий стол",
+        "activity_tracking" | "mic_ducking" | "auto_width" | "primary_output"
+        | "gallery_folder" | "rotation_folder" | "rotation_minutes" | "widgets"
+        | "weather_city" | "calendar" | "clock_12h" | "date_format" | "island" => "Рабочий стол",
         "notice_rules" | "notice_sound" | "quiet_schedule" | "quiet_start" | "quiet_end"
         | "retention_minutes" | "banner_seconds" => "Уведомления",
         "opencode_model" | "opencode_activity" | "recent_models" | "pinned_models"

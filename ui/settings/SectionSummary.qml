@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import "../design"
 import "../services"
+import "Navigation.js" as Nav
 
 QtObject {
     id: summary
@@ -28,6 +29,7 @@ QtObject {
         if (!link.ready) return "";
         switch (index) {
         case 0: return style(part);
+        case Nav.activity: return link.activityTracking ? "Учёт включён" : "Учёт выключен";
         case 1: return link.panelStyle === "capsules" ? "Капсулы" : "Сплошной фон";
         case 2: return Object.keys(link.wallpapers).some(key => key !== "*") ? "По мониторам" : "На всех экранах";
         case 3: return "Часы и погода";
