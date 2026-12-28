@@ -17,6 +17,7 @@ ShellRoot {
         ToolsSettings { id: toolsPage; width: parent.width; link: core; visible: false }
         GameSettings { id: gamesPage; width: parent.width; link: core; visible: false }
         Modules { id: modules; width: parent.width; link: core; visible: false }
+        NaomiSettings { id: naomi; width: parent.width; link: core; visible: false }
         StylePage { id: stylePage; width: parent.width; link: core; visible: false }
         Loader {
             id: strip
@@ -194,6 +195,37 @@ ShellRoot {
                 reset(modules, "Лиса следит за курсором");
                 compare(core.preferences.fox_tracking, true);
                 modules.visible = false;
+                naomi.visible = true;
+                for (const [key, label, initial] of [
+                    ["naomi_enabled", "Показывать Наоми", false],
+                    ["naomi_tracking", "Следить за курсором", true],
+                    ["naomi_hide_fullscreen", "Скрывать в полноэкранном режиме", true]
+                ]) {
+                    const row = find(naomi, obj => obj.text === label && !!obj.edited);
+                    compare(row.current, initial);
+                    find(row, obj => !!obj.click).click();
+                    tryVerify(() => core.preferences[key] === !initial);
+                    reset(naomi, label);
+                    compare(core.preferences[key], initial);
+                }
+                for (const [key, title, initial] of [
+                    ["naomi_scale", "Размер Наоми", 100],
+                    ["naomi_glance_seconds", "Интервал между поворотами", 15]
+                ]) {
+                    const row = find(naomi, obj => obj.title === title);
+                    const slider = find(row, obj => !!obj.moved);
+                    mouseClick(slider, slider.width * 0.8, slider.height / 2);
+                    tryVerify(() => core.preferences[key] > initial);
+                    reset(naomi, title);
+                    compare(core.preferences[key], initial);
+                }
+                core.setOption("naomi_output","DP-Test");
+                tryCompare(naomi, "output", "DP-Test");
+                verify(naomi.missing && button(naomi,"DP-Test · отключён").selected);
+                reset(naomi,"Экран Наоми");
+                tryCompare(naomi, "output", "");
+                verify(button(naomi,"Активный при включении").selected);
+                naomi.visible = false;
                 gamesPage.visible = true;
                 const gameId = () => find(gamesPage, obj => obj.placeholderText === "app_id игры");
                 tryVerify(() => !!gameId());

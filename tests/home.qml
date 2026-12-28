@@ -162,7 +162,7 @@ ShellRoot {
             findChild(settings.contentItem,"category-2").click();
             tryCompare(settings,"section",3);
             for (const [section, keyword] of [[24,"CalDAV"], [25,"лаунчер"], [26,"Скриншотер"],
-                                             [27,"Steam"], [28,"OpenRouter"], [29,"OpenCode"]]) {
+                                             [27,"Steam"], [28,"OpenRouter"], [29,"OpenCode"], [30,"Naomi"]]) {
                 const title = Nav.pages[section][0];
                 tryVerify(() => !!button(title));
                 button(title).click();
@@ -170,6 +170,19 @@ ShellRoot {
                 compare(Nav.category(section),Nav.category(3));
                 compare(Nav.find(keyword,false)[0][0],section);
             }
+            if (dir) {
+                for (const [theme,w,h] of [["dark",800,510],["light",1240,860]]) {
+                    core.setOption("theme",theme);
+                    tryVerify(() => core.preferences.theme===theme);
+                    settings.width=w;
+                    settings.height=h;
+                    wait(250);
+                    grabImage(settings.contentItem).save(dir+"/naomi-"+theme+"-"+w+".png");
+                }
+            }
+            search.text="Наоми курсор";
+            search.accepted();
+            tryCompare(settings,"lastTarget","Следить за курсором");
             findChild(settings.contentItem,"category-1").click();
             tryCompare(settings,"section",0);
             button("Шрифты").click();
