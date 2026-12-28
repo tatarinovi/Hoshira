@@ -15,7 +15,8 @@ Scope {
     property string issue: ""
     property string note: ""
     property string operation: ""
-    readonly property bool busy: !!operation || installer.running
+    property var progress: null
+    readonly property bool busy: !!operation || installer.running || !!progress
     readonly property string subtitle: {
         if (installer.running) return "Идёт обновление…";
         if (operation === "status") return "Читаем сохранённые данные…";
@@ -95,6 +96,23 @@ Scope {
         return target === "all" && available("aur") && (available("pacman") ||
             (sources.pacman?.state === "current" && !sources.pacman.stale));
     }
+    // stderr also contains diagnostics from systemd and helpers. Display only
+    // whitelisted progress events and never carry a counter over into a new phase.
+    function readProgress(line: string): void {
+        if (!progress || line.length > 4096) return;
+        let event;
+        try { event = JSON.parse(line); } catch (_) { return; }
+        if (event?.event !== "progress" ||
+                !["auth","sync","download","build","install","hooks","prepare"].includes(event.phase)) return;
+        const counted = Number.isSafeInteger(event.current) && Number.isSafeInteger(event.total)
+            && event.total > 0 && event.current >= 0 && event.current <= event.total;
+        const name = typeof event.package === "string" && /^[a-zA-Z0-9_+@.:-]{1,200}$/.test(event.package)
+            ? event.package : "";
+        const percent = !counted && Number.isSafeInteger(event.percent) && event.percent >= 0 && event.percent <= 100;
+        progress = {phase:event.phase, name:name, percent,
+            current:counted ? event.current : percent ? event.percent : 0,
+            total:counted ? event.total : percent ? 100 : 0};
+    }
     function upgrade(target: string, allowAur = false): void {
         if (!canUpgrade(target) || (target === "all" && !allowAur)) return;
         const keys = target === "sorae" ? ["sorae"] : target === "all" ? ["pacman","aur"] : ["pacman"];
@@ -102,8 +120,8 @@ Scope {
             issue = "Данные устарели. Повторите проверку перед установкой.";
             return;
         }
-        note = target === "sorae" ? "Сборка Sorae… При успехе интерфейс перезагрузится."
-            : "Идёт обновление. Подтвердите права в окне polkit.";
+        note = target === "sorae" ? "Сборка Sorae… При успехе интерфейс перезагрузится." : "";
+        progress = target === "sorae" ? null : {phase:"prepare", name:"", current:0, total:0};
         const args = ["env","systemd-run","--user","--wait","--pipe","--quiet","--collect",
             "--unit=sorae-upgrade","--expand-environment=no","--",link.executable,"upgrade",target,"--gui"];
         if (target === "all") args.push("--allow-aur-builds");
@@ -113,7 +131,7 @@ Scope {
     Process {
         id: installer
         stdout: StdioCollector { id: result }
-        stderr: SplitParser { onRead: data => {} }
+        stderr: SplitParser { onRead: data => service.readProgress(data) }
         onExited: code => {
             try {
                 const info = JSON.parse(result.text);
@@ -124,6 +142,7 @@ Scope {
             }
             // A cancelled transaction may already have applied some packages.
             service.sources = {};
+            service.progress = null;
             if (service.enabled) Qt.callLater(service.request, "check");
         }
     }

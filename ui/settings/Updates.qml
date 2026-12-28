@@ -92,7 +92,7 @@ ColumnLayout {
                     wrapMode: Text.Wrap
                     text: review.isShell
                         ? "Обновить чистую ветку main, пересобрать ядро и перезагрузить интерфейс. Сохраните работу перед запуском."
-                        : "Пакетов в списке — " + review.rows.length + ". Состав может измениться. Стандартные вопросы будут подтверждены автоматически. Polkit может запросить права несколько раз."
+                        : "Пакетов в списке — " + review.rows.length + ". Состав может измениться. Стандартные вопросы будут подтверждены автоматически." + (review.target === "all" ? " Для установки AUR и зависимостей polkit может запросить права повторно." : "")
                 }
                 SettingToggle {
                     visible: !review.isShell && page.service.canUpgrade("all") && page.service.canUpgrade("system")
@@ -365,6 +365,94 @@ ColumnLayout {
                 text: "Обновить систему"
                 enabled: page.service.canUpgrade("system") || page.service.canUpgrade("all")
                 onClicked: review.ask(page.service.canUpgrade("all") ? "all" : "system")
+            }
+        }
+        Rectangle {
+            id: installCard
+            objectName: "packageProgress"
+            readonly property var step: page.service.progress
+            readonly property bool counted: !!step?.total
+            readonly property var phases: ({
+                prepare: ["workspace", "Подготовка обновления"],
+                auth: ["shield", "Подтвердите права в окне polkit"],
+                sync: ["reset", "Синхронизация репозиториев"],
+                download: ["cloud", "Загрузка пакетов"],
+                build: ["code", "Сборка пакетов AUR"],
+                install: ["workspace", "Установка пакетов"],
+                hooks: ["settings", "Завершение установки"]
+            })
+            readonly property var stage: phases[step?.phase ?? "prepare"]
+            visible: !!step
+            Layout.fillWidth: true
+            implicitHeight: details.implicitHeight + 26
+            color: Qt.alpha(Tokens.accent, 0.085)
+            radius: Tokens.radius
+            ColumnLayout {
+                id: details
+                anchors.fill: parent
+                anchors.margins: 13
+                spacing: 11
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 9
+                    Glyph { kind: installCard.stage[0]; ink: Tokens.accent; size: 18 }
+                    PageText {
+                        objectName: "upgradePhase"
+                        text: installCard.stage[1]
+                        heading: true
+                        font.pixelSize: Tokens.body
+                    }
+                    PageText {
+                        objectName: "upgradePackage"
+                        Layout.fillWidth: true
+                        elide: Text.ElideMiddle
+                        text: installCard.step?.name ?? ""
+                    }
+                    PageText {
+                        objectName: "upgradeCount"
+                        visible: installCard.counted
+                        text: !installCard.counted ? "" : installCard.step.percent ? installCard.step.current + "%" : installCard.step.current + " из " + installCard.step.total
+                        color: Tokens.accent
+                        font.family: Tokens.numberFont
+                        font.weight: Font.Medium
+                        font.features: ({"tnum":1})
+                    }
+                }
+                Rectangle {
+                    id: track
+                    Layout.fillWidth: true
+                    implicitHeight: 6
+                    radius: 3
+                    color: Qt.alpha(Tokens.accent, 0.17)
+                    Rectangle {
+                        objectName: "upgradeFill"
+                        property real portion: installCard.counted ? installCard.step.current / installCard.step.total : 0
+                        width: track.width * portion
+                        height: track.height
+                        radius: track.radius
+                        color: Tokens.accent
+                        visible: installCard.counted
+                        Behavior on portion {
+                            enabled: installCard.counted
+                            NumberAnimation { duration: Tokens.fade; easing.type: Easing.OutQuad }
+                        }
+                    }
+                    Rectangle {
+                        visible: !installCard.counted
+                        width: track.width * 0.28
+                        height: track.height
+                        radius: track.radius
+                        color: Tokens.accent
+                        property real fraction: 0
+                        x: (track.width - width) * (Tokens.reducedMotion ? 0.5 : fraction)
+                        SequentialAnimation on fraction {
+                            running: installCard.visible && !installCard.counted && !Tokens.reducedMotion
+                            loops: Animation.Infinite
+                            NumberAnimation { from: 0; to: 1; duration: 880; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 1; to: 0; duration: 880; easing.type: Easing.InOutSine }
+                        }
+                    }
+                }
             }
         }
         Group { sourceKey: "pacman"; title: "Репозитории" }

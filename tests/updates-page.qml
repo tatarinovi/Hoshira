@@ -66,9 +66,31 @@ ShellRoot {
                 click("upgradeSorae");
                 click("confirmUpgrade");
                 tryVerify(() => service.canUpgrade("system") && service.note.includes("завершено"));
+                const card = findChild(page,"packageProgress");
+                const counter = findChild(page,"upgradeCount");
+                const phase = findChild(page,"upgradePhase");
+                const pkg = findChild(page,"upgradePackage");
+                const fill = findChild(page,"upgradeFill");
+                verify(!card.visible);
                 click("upgradeSystem");
                 click("confirmUpgrade");
+                tryVerify(() => card.visible && phase.text.includes("polkit"));
+                verify(!counter.visible && !service.canUpgrade("system"));
+                tryCompare(phase,"text","Загрузка пакетов");
+                compare(pkg.text,"linux-cachyos");
+                compare(counter.text,"2 из 8");
+                tryCompare(fill,"portion",0.25);
+                if (shot) {
+                    let done = false;
+                    win.contentItem.grabToImage(r => done = r.saveToFile(shot+"/progress.png"));
+                    tryVerify(() => done);
+                }
+                tryCompare(counter,"text","81%");
+                tryCompare(fill,"portion",0.81);
+                tryCompare(phase,"text","Установка пакетов");
+                verify(!counter.visible && !fill.visible && !pkg.text);
                 tryVerify(() => service.canUpgrade("system") && service.note.includes("завершено"));
+                verify(!card.visible);
                 core.preferences = {update_aur:true, update_interval_hours:6};
                 check();
                 verify(service.canUpgrade("all"));
@@ -88,7 +110,11 @@ ShellRoot {
                 verify(!confirm.enabled);
                 consent.edited(true);
                 click("confirmUpgrade");
+                tryCompare(phase,"text","Сборка пакетов AUR");
+                compare(pkg.text,"aur-package-1");
+                verify(!counter.visible);
                 tryVerify(() => service.canUpgrade("all") && service.note.includes("завершено"));
+                verify(!card.visible);
                 tryVerify(() => service.sources.pacman?.state === "error",4000);
                 verify(!service.canUpgrade("system") && !service.canUpgrade("all"));
                 core.preferences = {update_interval_hours:0, update_aur:false};
