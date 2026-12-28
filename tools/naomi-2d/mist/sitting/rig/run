@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Локальный просмотр и экспорт Sitting. Запуск из любого каталога.
+set -euo pipefail
+
+src=$(cd "$(dirname "$0")" && pwd)
+pose=$(dirname "$src")
+root=$(cd "$src/../../../../.." && pwd)
+if [[ ! -d "$root/tools/naomi-2d/mist/sitting/rig" ]]; then
+    root=$(dirname "$pose")
+fi
+work=${MIST_OUTPUT:-"$root/target/naomi-sitting-rig"}
+mkdir -p "$work"
+app="$work/naomi-sitting"
+mode=${1:-view}
+if (($#)); then shift; fi
+
+for f in "$src"/*.cpp "$src"/*.h "$src/run"; do
+    if [[ ! -x "$app" || "$f" -nt "$app" ]]; then
+        flags=$(pkg-config --cflags --libs Qt6Widgets)
+        # shellcheck disable=SC2086
+        g++ -std=c++20 -O3 -Wall -Wextra -Wpedantic -fPIC \
+            "$src"/{main,rig,viewer}.cpp $flags -o "$app.$$"
+        mv "$app.$$" "$app"
+        break
+    fi
+done
+
+encode() {
+    local video="$work/export/Naomi-MIST-Sitting"
+    mkdir -p "$work/export"
+    local common=(-nostdin -hide_banner -loglevel warning -y -framerate 30 -start_number 0
+                  -i "$work/frames/%03d.png" -frames:v 240 -an)
+    ffmpeg "${common[@]}" \
+        -vf 'split[frame][mask];[mask]alphaextract[a];[frame]format=yuv420p[yuv];[yuv][a]alphamerge,format=yuva420p' \
+        -c:v libvpx-vp9 -pix_fmt yuva420p -lossless 1 \
+        -auto-alt-ref 0 -threads 6 -row-mt 1 -cpu-used 4 -g 120 "$video-alpha.webm"
+    ffmpeg "${common[@]}" \
+        -filter_complex 'color=c=0x10151d:s=1024x1920:r=30:d=8,format=rgb24[bg];[bg][0:v]overlay=format=rgb:shortest=1,format=yuv420p' \
+        -c:v libx264 -preset medium -threads 6 -crf 13 -movflags +faststart "$video-dark.mp4"
+    # Сравниваем весь альфа-канал после декодирования WebM с исходными PNG.
+    local expected actual
+    expected=$(ffmpeg "${common[@]}" -vf alphaextract -f hash -hash sha256 -)
+    actual=$(ffmpeg -v error -nostdin -c:v libvpx-vp9 -i "$video-alpha.webm" \
+        -vf alphaextract -f hash -hash sha256 -)
+    if [[ -z "$actual" || "$actual" != "$expected" ]]; then
+        echo "Ошибка при проверке прозрачности WebM" >&2
+        exit 1
+    fi
+    echo "Альфа-канал совпадает по всем кадрам. $actual"
+}
+
+case "$mode" in
+    view)  exec "$app" "$pose" view ;;
+    check) exec "$app" "$pose" check "$work" ;;
+    render) exec "$app" "$pose" render "$work/frames" "$@" ;;
+    wire) exec "$app" "$pose" wire "$work/wire" "$@" ;;
+    export)
+        "$app" "$pose" render "$work/frames"
+        encode
+        ;;
+    *) echo "Доступны view, check, render [кадры], wire [кадры], export" >&2; exit 2 ;;
+esac

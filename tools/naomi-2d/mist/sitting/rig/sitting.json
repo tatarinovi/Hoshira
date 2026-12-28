@@ -1,0 +1,42 @@
+{
+    "name": "Naomi MIST · Sitting",
+    "anchors": {
+        "waist": [511, 747],
+        "neck": [514, 380],
+        "head": [515, 309],
+        "ribbon": [608, 382],
+        "knee": [530, 1031],
+        "ankle": [444, 1520]
+    },
+    "breathLift": 6.6,
+    "headRollDegrees": 1.65,
+    "yawDegrees": 2.4,
+    "nodDegrees": 1.6,
+    "braidSwingDegrees": 2.3,
+    "braidLagSeconds": 0.41,
+    "legSwingDegrees": 2.45,
+    "ankleDegrees": 1.35,
+    "blinks": [
+        {"center": 1.83, "close": 0.086, "hold": 0.054, "open": 0.142},
+        {"center": 5.57, "close": 0.103, "hold": 0.062, "open": 0.165}
+    ],
+    "surfaces": [
+        ["HairBack", 12, "Hair_Back"],
+        ["Neck", 8, "Neck"],
+        ["SkirtRear", 20, "Skirt_Back"],
+        ["FarLeg", 16, "Leg_R", "Sandal_R"],
+        ["NearLeg", 12, "Leg_L", "Sandal_L"],
+        ["Support", 12, "Arm_L", "Hand_L"],
+        ["UpperArm", 12, "UpperArm_R"],
+        ["Torso", 12, "Torso"],
+        ["Skirt", 16, "Skirt"],
+        ["Forearm", 12, "Arm_R", "Hand_R"],
+        ["Portrait", 6, "Ear_L", "Ear_R", "Face", "Sclera_L", "Iris_L", "Lashes_L", "Brow_L", "Sclera_R", "Iris_R", "Lashes_R", "Brow_R", "Nose", "Mouth"],
+        ["Fringe", 8, "Fringe"],
+        ["LockLeft", 6, "Lock_L"],
+        ["LockRight", 6, "Lock_R"],
+        ["Bang", 6, "Bang"],
+        ["Braid", 7, "Braid"],
+        ["Bow", 7, "Bow"]
+    ]
+}
