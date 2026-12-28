@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naomi MIST · Смущение</title>
+<style>
+  body { margin: 0; background: #203040; display: grid; min-height: 100vh; place-items: center }
+  main { display: grid }
+  img { grid-area: 1/1; height: min(94vh, 887px, 214vw) }
+  img + img {
+    mask-image: radial-gradient(ellipse 14% 6% at 48.5% 14%, black 70%, transparent);
+    opacity: 0;
+    transition: opacity 240ms ease-in-out;
+  }
+</style>
+<main aria-label="Наоми постепенно краснеет и прикрывает глаза">
+  <img src="01-neutral.png" alt="Наоми смотрит прямо">
+  <img src="02-warm.png" alt="">
+  <img src="03-shy.png" alt="">
+  <img src="04-closed.png" alt="">
+</main>
+<script>
+  const poses = document.querySelectorAll('img');
+  const cycle = [[0, 1300], [1, 540], [2, 460], [3, 1600], [2, 420], [1, 680]];
+  function show(step) {
+    const [active, duration] = cycle[step];
+    poses.forEach((pose, index) => pose.style.opacity = Number(index <= active));
+    setTimeout(show, duration, (step + 1) % cycle.length);
+  }
+  window.addEventListener('load', () => show(0));
+</script>
+</html>
