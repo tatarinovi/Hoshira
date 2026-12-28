@@ -62,6 +62,15 @@ ShellRoot {
                 compare(inbox.sender, "");
                 click("Очистить все");
                 tryCompare(inbox, "total", 0);
+                const longBody = "Строка сообщения. ".repeat(32);
+                core.send({v:1,op:"notify",key:"long",app:"Чат",summary:"Проверка",body:longBody});
+                tryCompare(inbox, "count", 1);
+                tryVerify(() => !!find(inbox, obj => obj.text === longBody));
+                const preview = find(inbox, obj => obj.text === longBody);
+                tryCompare(preview, "lineCount", 2);
+                verify(preview.truncated);
+                mouseClick(preview, 12, 8);
+                tryVerify(() => preview.lineCount > 5 && !preview.truncated);
                 console.log("NOTIFICATION_FILTERS_PASS");
                 Qt.quit();
             }
