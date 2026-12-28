@@ -26,6 +26,7 @@ struct Workspace {
 
 #[derive(Clone, Deserialize, Debug, PartialEq)]
 struct Window {
+    focus_timestamp: Option<FocusStamp>,
     #[serde(default)]
     layout: auto_width::Layout,
     is_floating: Option<bool>,
@@ -36,6 +37,12 @@ struct Window {
     title: Option<String>,
     app_id: Option<String>,
     is_focused: bool,
+}
+
+#[derive(Clone, Copy, Deserialize, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct FocusStamp {
+    secs: u64,
+    nanos: u32,
 }
 
 #[derive(Default, Deserialize)]
@@ -71,6 +78,7 @@ impl Cast {
 
 #[derive(Default)]
 struct Desktop {
+    recent: Vec<u64>,
     active_casts: HashSet<u64>,
     casts_ready: bool,
     keyboard: Keyboard,
@@ -131,6 +139,13 @@ enum Event {
 }
 
 impl Desktop {
+    // Biri delays focus timestamps. Seed from them once and apply subsequent
+    // focus changes immediately, without reordering panel buttons.
+    fn remember(&mut self, id: u64) {
+        self.recent.retain(|entry| *entry != id);
+        self.recent.insert(0, id);
+    }
+
     fn apply(&mut self, event: Event) {
         match event {
             Event::CastsChanged { casts } => {
@@ -176,9 +191,15 @@ impl Desktop {
                     }
                 }
             }
-            Event::WindowsChanged { windows } => self.windows = windows,
+            Event::WindowsChanged { windows } => {
+                let mut ordered: Vec<_> = windows.iter().collect();
+                ordered.sort_by_key(|w| std::cmp::Reverse((w.is_focused, w.focus_timestamp)));
+                self.recent = ordered.iter().map(|w| w.id).collect();
+                self.windows = windows;
+            }
             Event::WindowOpenedOrChanged { window } => {
                 if window.is_focused {
+                    self.remember(window.id);
                     for w in &mut self.windows {
                         w.is_focused = false;
                     }
@@ -186,12 +207,23 @@ impl Desktop {
                 if let Some(old) = self.windows.iter_mut().find(|w| w.id == window.id) {
                     *old = window
                 } else {
+                    if !window.is_focused {
+                        self.recent.push(window.id);
+                    }
                     self.windows.push(window);
                 }
             }
             Event::WindowLayoutsChanged { .. } | Event::ConfigLoaded { .. } => (),
-            Event::WindowClosed { id } => self.windows.retain(|w| w.id != id),
+            Event::WindowClosed { id } => {
+                self.windows.retain(|w| w.id != id);
+                self.recent.retain(|entry| *entry != id);
+            }
             Event::WindowFocusChanged { id } => {
+                if let Some(id) = id
+                    && self.windows.iter().any(|w| w.id == id)
+                {
+                    self.remember(id);
+                }
                 for w in &mut self.windows {
                     w.is_focused = Some(w.id) == id;
                 }
@@ -218,7 +250,8 @@ impl Desktop {
                 "title":w.title,"app_id":w.app_id,"focused":w.is_focused})
             })
             .collect();
-        json!({"active_casts":self.active_casts.len(),"casts_ready":self.casts_ready,"keyboard":self.keyboard.names.get(self.keyboard.current_idx),"keyboard_layouts":self.keyboard.names,"keyboard_index":self.keyboard.current_idx,"workspaces":workspaces,"windows":windows,"overview":self.overview})
+        let recent: Vec<_> = self.recent.iter().map(u64::to_string).collect();
+        json!({"recent_windows":recent,"active_casts":self.active_casts.len(),"casts_ready":self.casts_ready,"keyboard":self.keyboard.names.get(self.keyboard.current_idx),"keyboard_layouts":self.keyboard.names,"keyboard_index":self.keyboard.current_idx,"workspaces":workspaces,"windows":windows,"overview":self.overview})
     }
 }
 
@@ -332,6 +365,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn recent_windows_keep_order_across_overlay_focus() {
+        let mut d = Desktop::default();
+        let list = [1, 2, 3]
+            .map(|id| json!({"id":id,"is_focused":id==1,"focus_timestamp":{"secs":3,"nanos":id}}));
+        d.apply(serde_json::from_value(json!({"WindowsChanged":{"windows":list}})).unwrap());
+        assert_eq!(d.snapshot()["recent_windows"], json!(["1", "3", "2"]));
+        d.apply(Event::WindowFocusChanged { id: Some(2) });
+        d.apply(Event::WindowFocusChanged { id: None });
+        assert_eq!(d.snapshot()["recent_windows"], json!(["2", "1", "3"]));
+        d.apply(Event::WindowClosed { id: 1 });
+        assert_eq!(d.snapshot()["recent_windows"], json!(["2", "3"]));
+    }
+
+    #[test]
     fn cursor_stream_does_not_hide_the_desktop() {
         let mut d = Desktop::default();
         assert_eq!(d.snapshot()["casts_ready"], false);
@@ -427,6 +474,7 @@ mod tests {
         for (workspace, title) in [(1, "old"), (3, "new")] {
             state.apply(Event::WindowOpenedOrChanged {
                 window: Window {
+                    focus_timestamp: None,
                     layout: Default::default(),
                     is_floating: Some(false),
                     is_sticky: false,
