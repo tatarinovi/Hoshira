@@ -20,7 +20,7 @@ if [ "$1 $2" = "displays list" ]; then
     echo '{"ok":true,"outputs":{"Test":{"model":"Virtual","modes":[{"width":2560,"height":1440,"refresh_rate":60000}],"vrr_supported":false}},"plan":{"Test":{"mode":{"width":2560,"height":1440,"refresh_rate":60000},"scale":1,"x":0,"y":0,"vrr":false,"transform":"normal"}}}'
     exit 0
 fi
-[ "$1 $2" = "preset shortcuts" ] && [ "$#" -eq 2 ] || exit 1
+[ "$1" = preset ] && [ "$#" -eq 2 ] || exit 1
 exec "$SORAE_PRESET" "$@"
 SH
 chmod +x "$tmp/test-cli"
@@ -32,6 +32,8 @@ import Quickshell
 QtObject {
     property string executable: Quickshell.env("HOME") + "/test-cli"
     property var preferences: ({})
+    property var windows: []
+    property var wallpapers: ({})
     property bool biriDetected: false
     function detectBiri() {}
     signal openSettingField(int page, string label, int tab)

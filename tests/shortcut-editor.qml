@@ -10,6 +10,8 @@ ShellRoot {
         height: 900
         Shortcuts {
             id: board
+            property string selected: ""
+            onOpenRule: appId => selected = appId
             width: parent.width
             executable: Quickshell.env("SORAE_CLI")
         }
@@ -35,7 +37,7 @@ ShellRoot {
             function check() {
                 const editor = () => findChild(board,"shortcutEditor");
                 const chord = () => findChild(board,"shortcutChord");
-                tryVerify(() => board.entries.length === 2);
+                tryVerify(() => board.entries.length === 3);
                 board.edit("Mod+WheelScrollDown");
                 tryVerify(() => !!editor());
                 compare(editor().command,"focus-workspace-down");
@@ -48,14 +50,30 @@ ShellRoot {
                 button(board,"Программа").click();
                 tryVerify(() => editor()?.results.some(a => a.id === "test.sorae"));
                 editor().choose(editor().results.find(a => a.id === "test.sorae"));
-                button(board,"Код").click();
+                const placement = () => findChild(board,"rulePlacement");
+                tryVerify(() => placement()?.desk === "Код");
+                verify(!button(board,"Код"));
                 chord().text = "Super+T";
                 button(board,"Сохранить").click();
-                tryVerify(() => board.entries.length === 3 && !board.editing);
+                tryVerify(() => board.entries.length === 4 && !board.editing);
                 board.edit("Mod+T");
-                tryVerify(() => editor()?.workspace === "Код");
+                tryVerify(() => editor()?.workspace === "");
                 compare(editor().appId,"test.sorae");
                 verify(editor().reuse);
+                verify(!board.hasChanges);
+                button(board,"Правила окон").click();
+                compare(board.selected,"test.sorae");
+                button(board,"Отмена").click();
+                wait(100);
+                board.edit("Mod+M");
+                tryVerify(() => placement()?.conflict);
+                verify(!board.hasChanges && editor().command.includes("--workspace"));
+                button(board,"Снять назначение").click();
+                verify(board.hasChanges && !editor().command.includes("--workspace"));
+                button(board,"Команда").click();
+                verify(!editor().command.includes("--workspace"));
+                button(board,"Сохранить").click();
+                tryVerify(() => !board.editing);
                 console.log("EDITOR_PASS");
             }
         }

@@ -15,6 +15,8 @@ ShellRoot {
         }
         Autostart {
             id: apps
+            property string selected: ""
+            onOpenRule: appId => selected = appId
             visible: false
             width: parent.width
             executable: board.executable
@@ -64,23 +66,24 @@ ShellRoot {
                 compare(board.rows[1].output,"DP-4");
                 board.visible = false;
                 apps.visible = true;
-                button(apps,"Обновить").click();
-                tryVerify(() => apps.spaces.length === 3 && button(apps,"Обновить").enabled);
-                apps.openEntry(-1,"Тест");
+                tryVerify(() => button(apps,"Добавить").enabled);
+                apps.openEntry(0);
+                const placement = findChild(apps,"rulePlacement");
+                tryVerify(() => placement?.conflict);
+                verify(!apps.hasChanges);
+                button(apps,"Правила окон").click();
+                compare(apps.selected,"test.sorae");
+                button(apps,"Снять назначение").click();
+                verify(!placement.conflict && apps.hasChanges);
+                button(apps,"Сохранить").click();
+                tryVerify(() => !apps.dirty && button(apps,"Добавить").enabled);
+                apps.openEntry(-1);
                 button(apps,"Своя команда").click();
                 apps.change("command","kitty");
                 apps.change("delay",3);
+                verify(!button(apps,"Код"));
                 button(apps,"Сохранить").click();
                 tryVerify(() => !apps.dirty);
-                apps.visible = false;
-                board.visible = true;
-                button(board,"Обновить").click();
-                tryVerify(() => board.apps.length === 1 && !board.busy);
-                compare(board.apps[0].workspace,"Тест");
-                wait(100);
-                dragTo("startupHandle-0","Код");
-                tryVerify(() => board.apps[0].workspace === "Код" && !board.busy);
-                compare(board.apps[0].delay,3);
                 console.log("WORKSPACE_PAGES_PASS");
             }
         }

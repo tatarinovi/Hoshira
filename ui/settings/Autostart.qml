@@ -9,23 +9,22 @@ import "../services"
 ColumnLayout {
     id: page
     required property string executable
-    signal openRules()
+    signal openRule(string appId)
     property int indexEditing: -2
     property bool picking: false
     property bool removing: false
     property bool advanced: false
-    property var pending: null
     property var draft: ({})
     readonly property bool dirty: indexEditing !== -2
     readonly property var original: indexEditing < 0
         ? ({command:"", shell:true, enabled:true, network:false, delay:0, workspace:"", app_id:""})
         : (startup.value?.[indexEditing] ?? {})
     readonly property var values: Object.assign({}, original, draft)
-    readonly property var spaces: (desks.value ?? []).filter(row => !!row.name && !row.readonly)
-    readonly property bool missing: !!values.workspace && !spaces.some(row => row.name === values.workspace)
+    readonly property bool hasChanges: dirty && Object.keys(draft).length > 0
+    readonly property string ruleId: desktopId(values) || values.app_id || commandId(values)
     readonly property var chosen: application(values)
     readonly property bool fromCatalog: !!chosen && !!desktopId(values)
-    readonly property bool valid: !!values.command?.trim() && !missing
+    readonly property bool valid: !!values.command?.trim()
     spacing: 12
 
     function desktopId(row: var): string {
@@ -36,6 +35,17 @@ ColumnLayout {
                 return args[1].replace(/\.desktop$/, "");
         } catch (_) {}
         return "";
+    }
+    function commandId(row: var): string {
+        if (!row.command || row.readonly) return "";
+        // Only offer a direct command when its executable matches a desktop ID.
+        let executable = row.command;
+        if (!row.shell) {
+            try { executable = JSON.parse(row.command)[0]; } catch (_) { return ""; }
+        }
+        if (typeof executable !== "string" || !/^[a-zA-Z0-9_./-]+$/.test(executable)) return "";
+        const id = executable.split("/").pop();
+        return DesktopEntries.applications.values.some(a => a.id === id) ? id : "";
     }
     function application(row: var): var {
         const id = desktopId(row) || row.app_id;
@@ -56,23 +66,14 @@ ColumnLayout {
         draft = {};
         search.clear();
     }
-    function openEntry(index: int, workspace: string, revision = ""): void {
-        if (!startup.value) {
-            pending = {index, workspace, revision};
-            return;
-        }
-        const row = startup.value[index];
-        if (index >= 0 && (!row || row.readonly || (revision && revision !== startup.revision))) {
-            startup.issue = "Список изменился. Выберите запись заново.";
-            return;
-        }
+    function openEntry(index: int): void {
+        if (!startup.value || startup.busy || (index >= 0 && (!startup.value[index] || startup.value[index].readonly))) return;
         finish();
         startup.issue = "";
         startup.feedback = "";
         indexEditing = index;
         if (index < 0) {
             picking = true;
-            if (workspace) draft = {workspace};
             search.forceActiveFocus();
         }
     }
@@ -99,14 +100,9 @@ ColumnLayout {
         id: startup
         section: "autostart"
         executable: page.executable
-        onAccepted: {
-            const request = page.pending;
-            page.pending = null;
-            if (page.dirty) page.finish();
-            if (request) page.openEntry(request.index, request.workspace, request.revision);
-        }
+        onAccepted: if (page.dirty) page.finish()
     }
-    PresetFile { id: desks; section: "workspaces"; executable: page.executable }
+    PresetFile { id: windowRules; section: "rules"; executable: page.executable }
 
     component EntryButton: ActionButton {
         id: button
@@ -159,9 +155,9 @@ ColumnLayout {
         }
         ActionButton {
             visible: !page.dirty
-            enabled: !startup.busy && !desks.busy
+            enabled: !startup.busy && !windowRules.busy
             text: "Обновить"
-            onClicked: { startup.refresh(); desks.refresh(); }
+            onClicked: { startup.refresh(); windowRules.refresh(); }
         }
         ActionButton {
             visible: !page.dirty
@@ -169,7 +165,7 @@ ColumnLayout {
             leadingGlyph: "plus"
             text: "Добавить"
             selected: true
-            onClicked: page.openEntry(-1, "")
+            onClicked: page.openEntry(-1)
         }
         ActionButton {
             visible: page.picking
@@ -199,9 +195,9 @@ ColumnLayout {
     }
     PageText {
         Layout.fillWidth: true
-        text: startup.issue || desks.issue || startup.feedback
+        text: startup.issue || startup.feedback
         visible: !!text
-        color: startup.issue || desks.issue ? Tokens.warning : Tokens.accent
+        color: startup.issue ? Tokens.warning : Tokens.accent
         wrapMode: Text.Wrap
     }
 
@@ -230,10 +226,10 @@ ColumnLayout {
                 EntryButton {
                     app: line.modelData.app
                     text: line.modelData.name
-                    detail: line.row.readonly ? "Только чтение" : (line.row.workspace || "Автоматически")
-                        + "  ·  " + (line.row.network ? "После сети" : "При входе")
+                    detail: line.row.readonly ? "Только чтение" : (line.row.network ? "После сети" : "При входе")
                         + (line.row.delay ? " + " + line.row.delay + " с" : "")
-                    onClicked: page.openEntry(line.modelData.index, "")
+                        + (line.row.workspace ? "  ·  Старое назначение · " + line.row.workspace : "")
+                    onClicked: page.openEntry(line.modelData.index)
                 }
                 QuickSwitch {
                     visible: !line.row.readonly
@@ -246,7 +242,7 @@ ColumnLayout {
     }
     SettingsGroup {
         visible: page.picking
-        heading: page.values.workspace ? "Добавить на стол «" + page.values.workspace + "»" : "Установленные приложения"
+        heading: "Установленные приложения"
         icon: "autostart"
         PageText { visible: !apps.count; text: "Нет совпадений" }
         ListView {
@@ -336,36 +332,17 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        visible: page.dirty && !page.picking
-        heading: "Рабочий стол"
+        visible: page.dirty && !page.picking && (!!page.ruleId || !!page.original.workspace)
+        heading: "Размещение окна"
         icon: "workspace"
         enabled: !startup.busy
-        description: page.spaces.length ? "Размещение при входе в сеанс." : "Добавьте именованные столы в разделе «Рабочие столы»."
-        Flow {
-            Layout.fillWidth: true
-            spacing: Tokens.gap
-            Repeater {
-                model: [{name:"", output:""}, ...page.spaces]
-                ActionButton {
-                    required property var modelData
-                    width: Math.min(implicitWidth, parent.width)
-                    text: !modelData.name ? "Автоматически" : modelData.name + (modelData.output ? " · " + modelData.output : "")
-                    selected: (page.values.workspace ?? "") === modelData.name
-                    onClicked: page.change("workspace", modelData.name)
-                }
-            }
-        }
-        PageText {
-            Layout.fillWidth: true
-            visible: page.missing && !desks.busy
-            text: "Стол «" + page.values.workspace + "» недоступен. Выберите другой."
-            color: Tokens.warning
-            wrapMode: Text.Wrap
-        }
-        ActionButton {
-            text: "Всегда открывать на одном столе → Правила окон"
-            Layout.maximumWidth: parent.width
-            onClicked: page.openRules()
+        RulePlacement {
+            rules: windowRules
+            appId: page.ruleId
+            previous: page.original.workspace ?? ""
+            legacy: page.values.workspace ?? ""
+            onOpenRule: appId => page.openRule(appId)
+            onClearLegacy: page.change("workspace","")
         }
     }
     ActionButton {

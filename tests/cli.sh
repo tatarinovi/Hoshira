@@ -116,7 +116,7 @@ sorae --human assistant-context "" --json | grep 'Контекст проект�
 sorae core >"$root/core.log" 2>&1 </dev/null &
 pid=$!
 for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
-sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 21' >/dev/null
+sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 22' >/dev/null
 sorae --human config set preferences '{"magnifier":{"zoom":300,"size":320,"shape":"square"}}' >"$root/lens"
 grep -q 'Лупа' "$root/lens"
 grep -q 'Увеличение .*300 %' "$root/lens"

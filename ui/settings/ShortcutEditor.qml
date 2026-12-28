@@ -12,7 +12,8 @@ SettingsGroup {
     required property PresetFile file
     required property var entry
     required property var actions
-    required property var spaces
+    required property PresetFile rules
+    signal openRule(string appId)
     required property int initialMode
     required property string preset
     signal cancel()
@@ -37,6 +38,7 @@ SettingsGroup {
         : Info.applicationCommand(file.executable,appId,reuse,workspace)
     readonly property string savedKey: chord.text.trim() === Info.chord(original,file.modifier) ? original
         : chord.text.trim().split("+").map(part => part.toLowerCase() === file.modifier.toLowerCase() ? "Mod" : part).join("+")
+    readonly property bool hasChanges: savedKey !== original || command !== action
     readonly property var duplicate: (file.value ?? []).find(item => item.key !== original &&
         Capture.canonical(item.key,file.modifier) === Capture.canonical(chord.text,file.modifier))
     readonly property bool locked: !!entry.options?.includes("allow-when-locked=true")
@@ -53,7 +55,11 @@ SettingsGroup {
     enabled: !file.busy
     function choose(item: var): void {
         if (mode === 0) selectedAction = item.action;
-        else { appId = item.id; changedApp = true; }
+        else if (item.id !== appId) {
+            appId = item.id;
+            changedApp = true;
+            workspace = "";
+        }
         choosing = false;
         query.clear();
     }
@@ -68,7 +74,7 @@ SettingsGroup {
                 selected: form.mode === index
                 Layout.fillWidth: true
                 onClicked: {
-                    if (index === 2 && !raw.text) raw.text = form.command;
+                    if (index === 2 && !raw.custom && form.command) raw.text = form.command;
                     form.mode = index;
                     form.choosing = !form.command;
                     query.clear();
@@ -78,6 +84,8 @@ SettingsGroup {
     }
     Field {
         id: raw
+        property bool custom: false
+        onTextEdited: custom = true
         visible: form.mode === 2
         Layout.fillWidth: true
         text: form.action
@@ -149,13 +157,14 @@ SettingsGroup {
         resetValue: form.program?.focus ?? true
         onEdited: state => form.reuse = state
     }
-    SettingChoices {
-        visible: form.mode === 1 && !!form.appId && !form.choosing && (form.spaces.length > 0 || !!form.workspace)
-        title: "Новые окна"
-        options: [["","Текущий стол"],...form.spaces.filter(s => s.name).map(s => [s.name,s.name])]
-        current: form.workspace
-        initial: form.program?.workspace ?? ""
-        onChosen: value => form.workspace = value
+    RulePlacement {
+        visible: form.mode === 1 && !form.choosing && (!!appId || !!previous)
+        rules: form.rules
+        appId: form.appId || form.program?.id || ""
+        previous: form.program?.workspace ?? ""
+        legacy: form.workspace
+        onOpenRule: appId => form.openRule(appId)
+        onClearLegacy: form.workspace = ""
     }
     PageText {
         Layout.fillWidth: true
