@@ -26,18 +26,13 @@ QtObject {
     }
     required property bool hasWeather
     required property bool hasTrack
-    readonly property var cards: keys.concat(["weather"])
-    readonly property int count: cards.length
     property string selected: ""
-    readonly property int index: Math.max(0, cards.indexOf(selected))
-    readonly property var task: selected.startsWith("task:")
-        ? tasks.find(entry => "task:" + entry.key === selected) ?? null : null
     readonly property var rotation: ["date"].concat(hasWeather ? ["weather"] : [], keys, hasTrack ? ["track"] : [])
     property string current: "date"
     readonly property bool activity: keys.includes(current)
     onKeysChanged: {
         if (!keys.length) selected = "";
-        else if (!cards.includes(selected)) selected = keys[0];
+        else if (selected !== "weather" && !keys.includes(selected)) selected = keys[0];
     }
     onRotationChanged: if (!rotation.includes(current)) current = keys[0] ?? "date"
     onDecisionChanged: if (decision && compact) {
@@ -79,7 +74,6 @@ QtObject {
     }
     function commitSelection(): void {
         if (compact && rotation.includes(pending)) current = pending;
-        else if (!compact && cards.includes(pending) && keys.length) selected = pending;
         pending = "";
     }
     function switchTo(key: string): void {
@@ -87,34 +81,42 @@ QtObject {
             pending = key;
             return;
         }
-        if (key === (compact ? current : selected)) return;
+        if (key === current) return;
         pending = key;
         if (Tokens.reducedMotion || !Tokens.fade) commitSelection();
         else transition.restart();
     }
-    function advance(direction: int): void {
-        const start = pending && cards.includes(pending) ? cards.indexOf(pending) : index;
-        if (count > 1) switchTo(cards[(start + direction + count) % count]);
-    }
 
-    readonly property var step: selected === "update" ? update
-        : task ? {current: task.percent, total: 100, percent: true} : null
     readonly property string stage: ({
         prepare: "Подготовка", auth: "Запрос прав", sync: "Синхронизация",
         download: "Загрузка", build: "Сборка AUR", install: "Установка", hooks: "Завершение"
     })[update?.phase] ?? "Обновление"
-    readonly property string title: selected === "record" ? "Запись экрана"
-        : selected === "update" ? "Обновление пакетов"
-        : selected === "assistant" ? "OpenCode" : task?.notice?.summary || task?.sender || ""
-    readonly property string detail: selected === "record" ? "Идёт запись"
-        : selected === "update" ? stage + (update?.name ? " · " + update.name : "")
-        : selected === "assistant" ? (decision ? "Нужно подтверждение" : "Выполняет задачу")
-        : task?.sender || "Операция"
+
+    // The compact slot and expanded tiles read the same service data independently.
+    function describe(key: string): var {
+        const entry = key.startsWith("task:") ? tasks.find(item => "task:" + item.key === key) ?? null : null;
+        const progress = key === "update" ? update : entry ? {current: entry.percent, total: 100, percent: true} : null;
+        return {
+            task: entry,
+            step: progress,
+            title: key === "record" ? "Запись экрана" : key === "update" ? "Обновление пакетов"
+                : key === "assistant" ? "OpenCode" : entry?.notice?.summary || entry?.sender || "",
+            detail: key === "record" ? "Идёт запись"
+                : key === "update" ? stage + (update?.name ? " · " + update.name : "")
+                : key === "assistant" ? (decision ? "Нужно подтверждение" : "Выполняет задачу")
+                : entry?.sender || "Операция",
+            value: key === "record" ? recorder?.timerText ?? ""
+                : !progress?.total ? "" : progress.current + (progress.percent ? "%" : "/" + progress.total),
+            icon: key === "record" ? "record" : key === "assistant" ? "code" : key === "update" ? "reset" : "workspace"
+        };
+    }
+    readonly property var info: describe(selected)
+    readonly property var task: info.task
+    readonly property var step: info.step
+    readonly property string title: info.title
+    readonly property string detail: info.detail
+    readonly property string value: info.value
     readonly property string label: selected === "record" ? "Запись"
         : selected === "update" ? stage
         : selected === "assistant" && decision ? "Подтверждение" : title
-    readonly property string value: selected === "record" ? recorder?.timerText ?? ""
-        : !step?.total ? "" : step.current + (step.percent ? "%" : "/" + step.total)
-    readonly property string icon: selected === "record" ? "record"
-        : selected === "assistant" ? "code" : selected === "update" ? "reset" : "workspace"
 }

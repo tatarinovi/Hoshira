@@ -14,3 +14,28 @@ function isDayOff(date) {
     return date.getDay() === 0 || date.getDay() === 6 ||
         holidays.includes(key) || (transfers[year] ?? []).includes(key);
 }
+
+function monthName(locale, date) {
+    const name = locale.standaloneMonthName(date.getMonth());
+    return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function meetingAt(periods, now) {
+    let upcoming = null;
+    let current = null;
+    for (const period of periods) {
+        if (period.event.allDay || !(period.until > now && period.from <= now + 600000))
+            continue;
+        if (period.from > now) {
+            if (!upcoming || period.from < upcoming.from)
+                upcoming = period;
+        } else if (!current || period.from > current.from) {
+            current = period;
+        }
+    }
+    return upcoming ?? current;
+}
+
+function canJoin(link) {
+    return /^https?:\/\/[^/?#@\\\s]+(?:[/?#][^\s\\]*)?$/i.test(link ?? "");
+}

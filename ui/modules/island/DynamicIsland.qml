@@ -35,16 +35,17 @@ Item {
     readonly property bool needsDecision: showingActivity && live.selected === "assistant" && live.decision
     readonly property bool generating: showingActivity && live.selected === "assistant" && live.answering
     readonly property var task: showingActivity ? live.task : null
-    function activateActivity(fromCard: bool): void {
-        if (live.selected === "record") {
+    function activateActivity(key: string, fromCard: bool): void {
+        if (!live.keys.includes(key)) return;
+        if (key === "record") {
             if (fromCard) recorder?.stop();
             else expanded = true;
-        } else if (live.selected === "assistant") {
+        } else if (key === "assistant") {
             assistant?.returnTo(outputName);
-        } else if (live.selected === "update") {
+        } else if (key === "update") {
             close();
             openUpdates();
-        } else if (live.task) {
+        } else if (key.startsWith("task:")) {
             pane = "tasks";
             expanded = true;
         }
@@ -55,6 +56,7 @@ Item {
     property var calendarService: null
     required property FileShelf shelf
     property string pane: "home"
+    readonly property IslandDashboard homeView: dashboard.item as IslandDashboard
     readonly property ShelfPane shelfView: dashboard.item as ShelfPane
     property bool shelfSelected: false
     readonly property bool shelfKeyboard: pane === "shelf" && expanded && shelfSelected
@@ -104,7 +106,7 @@ Item {
         pane = "home";
     }
     readonly property bool popupOpen: pane === "yandex" ? !!(dashboard.item as YandexPane)?.popupOpen
-        : !!(dashboard.item as IslandDashboard)?.popupOpen
+        : !!homeView?.popupOpen
     readonly property bool typing: pane === "yandex" && !!(dashboard.item as YandexPane)?.editing
     readonly property bool held: hover.hovered || popupOpen || incoming.containsDrag || (expanded && (shelf.sending || typing))
     readonly property bool showingLyrics: !busy && !live.keys.length && online
@@ -153,12 +155,16 @@ Item {
         NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.captionMotion; easing.type: Easing.InOutCubic }
     }
     readonly property real closedWidth: Math.min(compactLimit, naturalWidth)
-    property real openWidth: Math.min(assistantView ? Math.min(880, Math.max(704, Math.round(availableWidth * 0.52))) : pane === "yandex" ? 768 : 680, availableWidth)
+    property real openWidth: Math.min(availableWidth,
+        assistantView ? Math.min(880, Math.max(704, Math.round(availableWidth * 0.52)))
+        : pane === "yandex" ? 768 : homeView?.preferredWidth ?? 680)
     Behavior on openWidth {
         enabled: island.progress === 1 && !island.reducedMotion
         NumberAnimation { duration: Tokens.islandResize; easing.type: Easing.OutCubic }
     }
-    property real openHeight: Math.min(availableHeight, assistantView ? availableHeight : launcherView ? ((searchLoader.item as Launcher)?.implicitHeight ?? 382) : pane === "yandex" ? 476 : 422)
+    property real openHeight: Math.min(availableHeight, assistantView ? availableHeight
+        : launcherView ? ((searchLoader.item as Launcher)?.implicitHeight ?? 382)
+        : pane === "yandex" ? 476 : homeView?.preferredHeight ?? 422)
     Behavior on openHeight {
         enabled: island.progress === 1 && !island.reducedMotion
         NumberAnimation {
@@ -172,7 +178,7 @@ Item {
     function navigateBack(): void {
         if (shelfView?.previewing) shelfView.previewing = false;
         else if (pane === "tasks" || pane === "shelf") pane = "home";
-        else if (!(dashboard.item as IslandDashboard)?.back()) close();
+        else if (!homeView?.back()) close();
     }
     function close(): void {
         dismissed = hover.hovered;
@@ -220,7 +226,7 @@ Item {
             acceptedButtons: Qt.LeftButton
             onTapped: point => {
                 if (island.showingActivity && island.progress < 0.5 && point.position.x > fox.x + fox.width) {
-                    island.activateActivity(false);
+                    island.activateActivity(live.selected, false);
                     return;
                 }
                 if (!island.busy && live.current === "weather" && live.hasWeather
@@ -438,7 +444,7 @@ Item {
         IslandDashboard {
             activities: live
             reducedMotion: island.reducedMotion
-            onActivateActivity: island.activateActivity(true)
+            onActivateActivity: key => island.activateActivity(key, true)
             calendarService: island.calendarService
             media: island.media
             now: island.now

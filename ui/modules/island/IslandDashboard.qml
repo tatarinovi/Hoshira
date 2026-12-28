@@ -2,7 +2,6 @@
 // Adapted from Nayori for Sorae on 2026-12-27. See LICENSES/Nayori.md.
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Layouts
 import "../../design"
 import "../../services"
@@ -10,154 +9,165 @@ import "../../services"
 Flickable {
     id: dashboard
     property var calendarService: null
-    function back(): bool { return calendar.back(); }
     required property WeatherService weather
     required property LiveActivities activities
     required property bool reducedMotion
-    signal activateActivity()
-    signal showWeather()
-    signal showYandex()
     required property var media
     required property date now
+    signal activateActivity(string key)
+    signal showWeather()
+    signal showYandex()
+
     readonly property bool popupOpen: music.popupOpen
     readonly property bool narrow: width < 540
+    readonly property bool hasMeeting: !!datePane.meeting
+    readonly property bool hasActivities: activities.keys.length > 0
+    property bool fullCalendar: false
+    readonly property int resizeTime: reducedMotion ? 0 : Tokens.islandResize
+    readonly property int fadeTime: reducedMotion ? 0 : Tokens.islandFade
+    readonly property int extra: Math.max(0, Tokens.delta)
+    // Match the viewport below the header. Only the target sizes drive the shell,
+    // so a resize animation never feeds its intermediate height back to the window.
+    readonly property int preferredWidth: fullCalendar ? 768 : 724 + (hasMeeting ? 32 : 0) + (hasActivities ? 12 : 0)
+    readonly property int preferredHeight: Tokens.islandHeight + 24 + (fullCalendar
+        ? calendarPage.height : mainHeight(hasMeeting, hasActivities) + (hasActivities ? 84 : 0))
+    function mainHeight(meeting: real, jobs: real): real {
+        return 284 + 35 * meeting - 12 * jobs + extra * 8 + (narrow ? 282 : 0);
+    }
+    property real meetingReveal: hasMeeting ? 1 : 0
+    property real jobsReveal: hasActivities ? 1 : 0
+    Behavior on meetingReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.OutCubic } }
+    Behavior on jobsReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.OutCubic } }
+
+    function showDate(day: date): void {
+        fullCalendar = true;
+        contentY = 0;
+        datePane.selectDay(day);
+    }
+    function back(): bool {
+        if (!fullCalendar) return false;
+        if (!datePane.split && datePane.back()) return true;
+        fullCalendar = false;
+        contentY = 0;
+        return true;
+    }
+
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-    contentHeight: grid.height
+    contentHeight: fullCalendar ? calendarPage.height : home.height
     contentWidth: width
-    GridLayout {
-        id: grid
-        width: parent.width
-        height: Math.max(implicitHeight, dashboard.height)
-        columns: dashboard.narrow ? 1 : 2
-        columnSpacing: 16
-        rowSpacing: columnSpacing
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.preferredWidth: 310
-            Layout.fillHeight: true
-            spacing: grid.columnSpacing
-            MusicCard {
-                id: music
-                Layout.fillWidth: true
-                Layout.preferredHeight: 205
-                Layout.fillHeight: true
-                player: dashboard.media.player
-                players: dashboard.media.players
-                trackPosition: dashboard.media.position
-                yandex: dashboard.media.yandex ?? null
-                onShowYandex: {
-                    dashboard.media.pinned = dashboard.media.activeExternal ? dashboard.media.yandex.player : null;
-                    dashboard.showYandex();
-                }
-                onPlayerSelected: selected => {
-                    dashboard.media.pinned = selected;
-                }
+    Item {
+        id: home
+        readonly property real rowHeight: dashboard.mainHeight(dashboard.meetingReveal, dashboard.jobsReveal)
+        width: dashboard.width
+        height: rowHeight + dashboard.jobsReveal * 84
+        enabled: !dashboard.fullCalendar
+        opacity: dashboard.fullCalendar ? 0 : 1
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: dashboard.fadeTime } }
+
+        MusicCard {
+            id: music
+            width: dashboard.narrow ? home.width : Math.round((home.width - 14) * (0.52 - 0.08 * dashboard.meetingReveal))
+            height: dashboard.narrow ? 268 : home.rowHeight
+            player: dashboard.media.player
+            players: dashboard.media.players
+            trackPosition: dashboard.media.position
+            yandex: dashboard.media.yandex ?? null
+            onShowYandex: {
+                dashboard.media.pinned = dashboard.media.activeExternal ? dashboard.media.yandex.player : null;
+                dashboard.showYandex();
             }
-            ActivityDeck {
+            onPlayerSelected: selected => dashboard.media.pinned = selected
+        }
+        Item {
+            id: context
+            x: dashboard.narrow ? 0 : music.width + 14
+            y: dashboard.narrow ? music.height + 14 : 0
+            width: home.width - x
+            height: home.rowHeight - y
+            AgendaWeek {
+                id: week
+                width: parent.width
+                height: 105 + dashboard.extra * 3
+                calendar: datePane
+                onOpenDate: day => dashboard.showDate(day)
+            }
+            MeetingCard {
+                id: appointment
+                y: week.height + 12
+                width: parent.width
+                height: 86 + dashboard.extra * 3
+                calendar: datePane
+                opacity: dashboard.meetingReveal
+                enabled: dashboard.hasMeeting
+                visible: opacity > 0
+                onOpenDate: day => dashboard.showDate(day)
+            }
+            WeatherCard {
+                y: appointment.y + (appointment.height + 12) * dashboard.meetingReveal
+                width: parent.width
+                height: parent.height - y
+                weather: dashboard.weather
+                onClicked: dashboard.showWeather()
+            }
+        }
+        ActivityDeck {
+            y: home.rowHeight + 12
+            width: home.width
+            height: 72
+            visible: opacity > 0
+            opacity: dashboard.jobsReveal
+            enabled: dashboard.hasActivities
+            live: dashboard.activities
+            reducedMotion: dashboard.reducedMotion
+            onActivate: key => dashboard.activateActivity(key)
+        }
+    }
+
+    Item {
+        id: calendarPage
+        objectName: "dashboardCalendar"
+        width: dashboard.width
+        height: 386 + dashboard.extra * 12
+        enabled: dashboard.fullCalendar
+        opacity: dashboard.fullCalendar ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: dashboard.fadeTime } }
+        RowLayout {
+            width: parent.width
+            height: 34
+            spacing: 10
+            IslandAction {
+                objectName: "calendarReturn"
+                text: "Назад"
+                implicitWidth: 34
+                implicitHeight: 34
+                contentItem: Glyph { kind: "back"; size: 18 }
+                padding: 8
+                onClicked: dashboard.back()
+            }
+            IslandLabel {
                 Layout.fillWidth: true
-                Layout.fillHeight: true
-                live: dashboard.activities
-                reducedMotion: dashboard.reducedMotion
-                onActivate: dashboard.activateActivity()
-                weatherCard: AbstractButton {
-                    id: forecast
-                    anchors.fill: parent
-                    HoverHandler { enabled: forecast.enabled; cursorShape: Qt.PointingHandCursor }
-                    text:"Погода"
-                    hoverEnabled:true
-                    readonly property var dataSource:dashboard.weather
-                    readonly property bool ready:dataSource.temperature!==null
-                    readonly property var day:dataSource.days[0]
-                    Accessible.name:ready ? dataSource.place+", "+dataSource.temperature+"°, "+dataSource.summary : "Погода"
-                    onClicked:dashboard.showWeather()
-                    background: CardBackdrop {
-                        id: backdrop
-                        fill: forecast.ready ? "transparent" : Tokens.surface
-                        WeatherScene {
-                            anchors.fill: parent
-                            visible: forecast.ready
-                            corner: backdrop.software ? backdrop.radius : 0
-                            phase: dashboard.weather.phase
-                            code: dashboard.weather.code
-                        }
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: backdrop.software ? backdrop.radius : 0
-                            color: Tokens.hover
-                            opacity: forecast.hovered || forecast.visualFocus ? 0.55 : 0
-                            Behavior on opacity { NumberAnimation { duration: Tokens.fade } }
-                        }
-                    }
-                    topPadding: dashboard.activities.count > 1 ? 6 : 14
-                    bottomPadding: dashboard.activities.count > 1 ? 22 : 14
-                    leftPadding: 20
-                    rightPadding: 20
-                    contentItem: ColumnLayout {
-                        spacing: 0
-                        IslandLabel {
-                            id: cityName
-                            objectName: "weatherCity"
-                            Layout.fillWidth: true
-                            color: forecast.ready ? "white" : Tokens.text
-                            font.pixelSize: Tokens.body
-                            font.weight: Font.DemiBold
-                            fontSizeMode: Text.HorizontalFit
-                            minimumPixelSize: 11
-                            text: forecast.dataSource.location?.name?.split(", ")[0] || forecast.dataSource.city || "Погода"
-                            wrapMode: Text.NoWrap
-                            elide: Text.ElideRight
-                            style: forecast.ready ? Text.Raised : Text.Normal
-                            styleColor: "#80000000"
-                            Hint { showing: forecast.hovered && cityName.truncated; text: cityName.text }
-                        }
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 18
-                            IslandLabel {
-                                visible: forecast.ready
-                                color: "white"
-                                font.family: Tokens.numberFont
-                                Layout.preferredWidth: Math.max(implicitWidth, forecast.availableWidth * 0.28)
-                                font.pixelSize: 34
-                                font.weight: Font.DemiBold
-                                text: (forecast.dataSource.temperature ?? "") + "°"
-                            }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.rightMargin: forecast.ready ? forecast.availableWidth * 0.12 : 0
-                                spacing: 3
-                                IslandLabel {
-                                    Layout.fillWidth: true
-                                    lineHeight: 1.05
-                                    font.pixelSize: Tokens.label
-                                    color: forecast.ready ? "white" : Tokens.muted
-                                    maximumLineCount: 2
-                                    elide: Text.ElideRight
-                                    text: !forecast.dataSource.city ? "Укажите город в настройках" :
-                                        forecast.dataSource.issue || (forecast.ready ? forecast.dataSource.summary : "Обновление…")
-                                }
-                                IslandLabel {
-                                    lineHeight: 1.05
-                                    visible: !!forecast.day
-                                    font.family: Tokens.numberFont
-                                    font.pixelSize: Tokens.caption
-                                    color: "#ddffffff"
-                                    text: forecast.day ? forecast.day.min+"° / "+forecast.day.max+"°" : ""
-                                }
-                            }
-                        }
-                    }
-                }
+                text: "Календарь"
+                font.pixelSize: Tokens.subtitle
+                font.weight: Font.DemiBold
+                lineHeight: 1
+            }
+            IslandAction {
+                objectName: "calendarToday"
+                text: "Сегодня"
+                implicitHeight: 32
+                onClicked: datePane.selectDay(dashboard.now)
             }
         }
         CalendarPane {
-            id: calendar
+            id: datePane
+            y: 46
+            width: parent.width
+            height: parent.height - y
+            split: !dashboard.narrow
             service: dashboard.calendarService
-            Layout.fillWidth: true
-            Layout.preferredWidth: 290
-            Layout.fillHeight: true
-            Layout.preferredHeight: 325
             now: dashboard.now
         }
     }
