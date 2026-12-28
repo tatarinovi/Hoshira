@@ -8,6 +8,7 @@ Scope {
     id: levels
     required property string executable
     readonly property string topology: Quickshell.screens.map(s => s.name).sort().join("\n")
+    readonly property var outputs: topology.split("\n").filter(name => /^(?:eDP|DP|HDMI|DVI|LVDS|USB-C)-/.test(name))
     property var displays: []
     property string errorText: ""
     property int revision: 0
@@ -54,19 +55,40 @@ Scope {
         detectPending = true;
         pump();
     }
+    function reading(output: string): var {
+        if (/^(eDP|LVDS)-/.test(output)) {
+            const panels = displays.filter(d => !d.id.startsWith("card"));
+            if (panels.length) return panels.length === 1 ? panels[0] : null;
+        }
+        const matches = displays.filter(d => d.id.replace(/^card\d+-/, "") === output);
+        return matches.length === 1 ? matches[0] : null;
+    }
+    // Pending values are only a preview. An unsuccessful write restores the last reading.
+    function preview(output: string): var {
+        const queued = pending.find(change => change.output === output);
+        if (queued) return queued.level;
+        if (current?.revision === revision && current.output === output) return current.level;
+        return reading(output)?.level ?? null;
+    }
     function adjust(id: string, level: int): void {
-        if (!executable || !displays.some(d => d.id === id)) return;
-        pending = pending.filter(change => change.id !== id).concat([{id,level}]);
+        const output = id.replace(/^card\d+-/, "");
+        if (!executable || !outputs.includes(output) || level < 1 || level > 100) return;
+        if (preview(output) === level) return;
+        pending = pending.filter(change => change.output !== output).concat([{output,level}]);
         pump();
     }
     function pump(): void {
         if (busy || !executable || !(pending.length || detectPending)) return;
         const change = pending[0];
-        if (change) pending = pending.slice(1);
-        else detectPending = false;
-        current = {revision, id:change?.id};
+        if (change && cooldown.running) return;
+        const id = change?.output ?? "";
+        current = {revision, id, output:change?.output, level:change?.level};
+        if (change) {
+            pending = pending.slice(1);
+            cooldown.restart();
+        } else detectPending = false;
         errorText = "";
-        task.command = change ? [executable,"brightness",change.id,String(change.level)] : [executable,"brightness"];
+        task.command = change ? [executable,"brightness",id,String(change.level)] : [executable,"brightness"];
         task.running = true;
     }
     function finish(code: int, output: string): void {
@@ -75,7 +97,10 @@ Scope {
                 const data = JSON.parse(output);
                 if (code !== 0 || !data.ok) throw new Error();
                 if (current.id) {
-                    displays = displays.map(d => d.id === data.id ? data : d);
+                    if (!Number.isInteger(data.level) || data.level < 0 || data.level > 100
+                            || typeof data.id !== "string") throw new Error();
+                    displays = displays.some(d => d.id === data.id)
+                        ? displays.map(d => d.id === data.id ? data : d) : displays.concat([data]);
                 } else {
                     if (!Array.isArray(data.devices)) throw new Error();
                     if (JSON.stringify(data.devices) !== JSON.stringify(displays)) displays = data.devices;
@@ -88,6 +113,7 @@ Scope {
         current = null;
         Qt.callLater(pump);
     }
+    Timer { id: cooldown; interval: 36; onTriggered: levels.pump() }
     Process {
         id: task
         stdout: StdioCollector { id: reply }

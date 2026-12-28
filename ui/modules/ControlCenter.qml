@@ -29,8 +29,19 @@ ColumnLayout {
     readonly property var network: service.rows.find(r => ["wifi", "wired"].includes(r.icon))
     readonly property var bluetooth: service.devices?.values.find(d => d.connected)
     readonly property var profiles: ({"performance": "Мощность", "balanced": "Баланс", "power-saver": "Экономия"})
-    readonly property var display: center.backlight.displays.find(d => d.id.replace(/^card\d+-/, "") === outputName
-        || (outputName.startsWith("eDP-") && !d.id.startsWith("card")))
+    component BrightnessSlider: LevelSlider {
+        required property string output
+        readonly property var reading: center.backlight.preview(output)
+        readonly property string label: reading === null ? "—" : Math.round(value) + " %"
+        Layout.fillWidth: true
+        from: 1
+        to: 100
+        stepSize: 1
+        enabled: !!center.link.executable && center.backlight.outputs.includes(output)
+        value: reading ?? 1
+        Accessible.name: "Яркость " + output
+        onMoved: center.backlight.adjust(output, Math.round(value))
+    }
     readonly property var titles: ["Центр управления", "Сеть", "Питание и яркость", "Bluetooth", "Громкость", "Сеанс", "Нагрузка системы"]
     readonly property real naturalHeight: body.implicitHeight + 44
     signal closePanel
@@ -280,20 +291,9 @@ ColumnLayout {
                             text: "Яркость дисплеев"
                             onClicked: center.page = 2
                         }
-                        LevelSlider {
-                            id: quickLight
-                            Layout.fillWidth: true
-                            from: 1
-                            to: 100
-                            stepSize: 1
-                            enabled: !center.backlight.writing && !!center.display
-                            value: center.display?.level ?? 1
-                            Accessible.name: "Яркость " + center.outputName
-                            onPressedChanged: if (!pressed && enabled && Math.round(value) !== center.display.level)
-                                center.backlight.adjust(center.display.id, Math.round(value))
-                        }
+                        BrightnessSlider { id: quickLight; output: center.outputName }
                         ValueButton {
-                            text: center.display ? Math.round(quickLight.value) + " %" : center.backlight.busy ? "…" : "—"
+                            text: quickLight.label
                             onClicked: center.page = 2
                             Accessible.name: "Дисплеи и яркость"
                         }
@@ -431,26 +431,16 @@ ColumnLayout {
                     }
                 }
                 Repeater {
-                    model: center.backlight.displays
+                    model: center.backlight.outputs
                     ColumnLayout {
                         id: display
                         required property var modelData
                         Layout.fillWidth: true
                         LabelText {
                             font.family: Tokens.numberFont
-                            text: display.modelData.id + "  ·  " + Math.round(light.value) + " %"
+                            text: display.modelData + "  ·  " + light.label
                         }
-                        LevelSlider {
-                            id: light
-                            enabled: !center.backlight.writing
-                            Layout.fillWidth: true
-                            from: 1
-                            to: 100
-                            stepSize: 1
-                            value: display.modelData.level
-                            onPressedChanged: if (!pressed && enabled && value !== display.modelData.level)
-                                center.backlight.adjust(display.modelData.id, Math.round(value))
-                        }
+                        BrightnessSlider { id: light; output: display.modelData }
                     }
                 }
                 Caption {
