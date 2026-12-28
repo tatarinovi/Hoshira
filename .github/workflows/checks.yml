@@ -1,4 +1,4 @@
-name: Fast
+name: 'CI: Fast'
 
 on:
   push:
@@ -14,17 +14,18 @@ concurrency:
 
 jobs:
   fast:
-    name: Rust unit, QML lint, JavaScript
+    name: Fast checks
     runs-on: ubuntu-latest
     container: archlinux:base
     timeout-minutes: 20
     steps:
-      - name: Установить зависимости
+      - name: Install dependencies
         run: pacman -Syu --noconfirm --needed git gcc rust nodejs qt6-declarative quickshell
 
-      - uses: actions/checkout@v6
+      - name: Check out repository
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Проверить сборку, unit-тесты и линтеры
+      - name: Run Rust, QML, and JavaScript checks
         run: bash tests/check.sh fast

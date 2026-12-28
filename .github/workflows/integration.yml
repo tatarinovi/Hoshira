@@ -1,4 +1,4 @@
-name: Integration
+name: 'CI: Integration'
 
 on:
   push:
@@ -15,31 +15,32 @@ concurrency:
 
 jobs:
   core:
-    name: IPC, ACP, Niri config
+    name: Core integration tests
     runs-on: ubuntu-latest
     container: archlinux:base
     timeout-minutes: 20
     steps:
-      - name: Установить зависимости
+      - name: Install dependencies
         run: pacman -Syu --noconfirm --needed git gcc rust niri
 
-      - uses: actions/checkout@v6
+      - name: Check out repository
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Проверить интеграционные тесты
+      - name: Run core integration tests
         run: |
           cargo test --locked --test core --test assistant --test assistant_shell
           cargo test --locked --bin sorae preset
           cargo test --locked --test core -- --ignored --exact notification_retention
 
   wayland:
-    name: Wayland UI, PAM, OpenCode
+    name: Wayland integration tests
     runs-on: ubuntu-latest
     container: archlinux:base
     timeout-minutes: 25
     steps:
-      - name: Установить зависимости тестового стенда
+      - name: Install test environment dependencies
         run: |
           pacman -Syu --noconfirm --needed git gcc rust nodejs python python-dbus python-gobject jq dbus niri kwin qt6-declarative qt6-wayland quickshell mesa pipewire pipewire-audio wireplumber libnotify ttf-dejavu libcap
           # KWin ships with CAP_SYS_NICE, outside Docker's default bounding set.
@@ -50,21 +51,22 @@ jobs:
           test -z "$(getcap "$kwin")"
           useradd --create-home sorae-ci
 
-      - uses: actions/checkout@v6
+      - name: Check out repository
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Собрать ядро
+      - name: Build core
         id: build
         run: cargo build --locked
 
-      - name: Проверить OpenCode UI
+      - name: Run OpenCode UI tests
         run: runuser -u sorae-ci -- bash tests/assistant-ui.sh
 
-      - name: Проверить блокировку с тестовым PAM
+      - name: Run lock screen PAM tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: runuser -u sorae-ci -- bash tests/lock.sh
 
-      - name: Проверить оболочку в виртуальной сессии
+      - name: Run virtual desktop UI tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: runuser -u sorae-ci -- bash tests/ui.sh

@@ -1,4 +1,4 @@
-name: Performance
+name: 'CI: Performance'
 
 on:
   push:
@@ -15,28 +15,29 @@ concurrency:
 
 jobs:
   core:
-    name: Core benchmark (release)
+    name: Core performance benchmark
     runs-on: ubuntu-latest
     container: archlinux:base
     timeout-minutes: 15
     steps:
-      - name: Установить зависимости
+      - name: Install dependencies
         run: pacman -Syu --noconfirm --needed git gcc rust python
 
-      - uses: actions/checkout@v6
+      - name: Check out repository
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: Собрать release
+      - name: Build release binary
         run: cargo build --locked --release
 
-      - name: Измерить ресурсы и IPC
+      - name: Measure core resources and IPC
         run: |
           mkdir -p performance-results
           python tests/benchmark.py --binary target/release/sorae --output performance-results/core.json
           python tests/benchmark.py --summary performance-results/core.json >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Сохранить результаты
+      - name: Upload benchmark results
         if: always()
         uses: actions/upload-artifact@v4
         with:
