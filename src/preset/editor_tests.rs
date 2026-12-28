@@ -156,3 +156,78 @@ fn separate_rules_preserve_order_and_reject_ambiguous_sources() {
     assert_eq!(rules_file(&files).unwrap(), RULES);
     assert!(split_rules("window-rule {}\ninclude \"cfg/layout.kdl\"\n").is_err());
 }
+
+#[test]
+fn startup_managed_entries_roundtrip_and_reject_invalid_settings() {
+    let patch = json!({"index":-1,"command":r#"["gtk-launch","org.telegram.desktop.desktop"]"#,
+        "shell":false, "enabled":false, "workspace":"Связь", "delay":300, "network":true, "app_id":"org.telegram.desktop"});
+    let file = entries::update("// keep\n", "autostart", &patch).unwrap();
+    assert!(file.starts_with("// keep\n\n/-spawn-at-startup "));
+    let read = entries::read(&file, "autostart").unwrap();
+    for (field, expected) in patch.as_object().unwrap() {
+        if field != "index" {
+            assert_eq!(read[0][field], *expected);
+        }
+    }
+    let next = entries::update(&file, "autostart", &json!({"index":0,"enabled":true})).unwrap();
+    assert_eq!(next, file.replace("/-spawn", "spawn"));
+    let plain = entries::update(
+        &file,
+        "autostart",
+        &json!({"index":0,"workspace":"","app_id":"","delay":0,"network":false}),
+    )
+    .unwrap();
+    assert_eq!(
+        plain,
+        "// keep\n\n/-spawn-at-startup \"gtk-launch\" \"org.telegram.desktop.desktop\"\n"
+    );
+    for invalid in [
+        json!({"index":0,"delay":301}),
+        json!({"index":0,"delay":-1}),
+        json!({"index":0,"delay":1.5}),
+        json!({"index":0,"network":42}),
+        json!({"index":0,"app_id":"x\ny"}),
+    ] {
+        assert!(entries::update(&file, "autostart", &invalid).is_err());
+    }
+    let external = r#"spawn-at-startup "~/.local/bin/sorae" "startup" "invalid""#;
+    assert_eq!(
+        entries::read(external, "autostart").unwrap()[0]["readonly"],
+        true
+    );
+    assert!(entries::update(external, "autostart", &json!({"index":0,"delete":true})).is_err());
+}
+
+#[test]
+fn startup_references_checked_under_the_preset_lock() {
+    let path = std::env::temp_dir().join(format!("sorae-reference-{}", std::process::id()));
+    fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
+    let _dir = Stage(path.clone());
+    fs::create_dir(path.join("cfg")).unwrap();
+    let cfg = "include \"cfg/autostart.kdl\"\nworkspace \"One\"\n";
+    fs::write(path.join(CONFIG), cfg).unwrap();
+    let file = entries::update(
+        "",
+        "autostart",
+        &json!({"index":-1,"command":"kitty","workspace":"One","enabled":false}),
+    )
+    .unwrap();
+    fs::write(path.join(AUTOSTART), &file).unwrap();
+    let stale = entries::update(&file, "autostart", &json!({"index":0,"workspace":"Two"})).unwrap();
+    assert_eq!(
+        commit(&path, AUTOSTART, &file, &stale).unwrap_err().code,
+        "workspace"
+    );
+    for patch in [
+        json!({"index":0,"name":"Two"}),
+        json!({"index":0,"delete":true}),
+    ] {
+        let removed = entries::update(cfg, "workspaces", &patch).unwrap();
+        assert_eq!(
+            commit(&path, CONFIG, cfg, &removed).unwrap_err().code,
+            "workspace"
+        );
+    }
+    assert_eq!(read(&path.join(CONFIG)).unwrap(), cfg);
+    assert_eq!(read(&path.join(AUTOSTART)).unwrap(), file);
+}

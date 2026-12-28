@@ -3,6 +3,7 @@ pub(crate) mod effects;
 mod entries;
 pub(crate) mod nodes;
 mod options;
+pub(crate) mod startup;
 mod workspace_order;
 use crate::config::{Error, Result, absolute};
 use nodes::{Node, parse};
@@ -17,6 +18,7 @@ use std::{
     process::Command,
 };
 
+const AUTOSTART: &str = "cfg/autostart.kdl";
 const BINDS: &str = "cfg/keybinds.kdl";
 const LAYOUT: &str = "cfg/layout.kdl";
 const RULES: &str = "cfg/window-rules.kdl";
@@ -62,6 +64,16 @@ pub(crate) fn snapshot(root: &Path, file: &str) -> Result<BTreeMap<String, Strin
             return Err(unsupported());
         };
         let path = config[arg.clone()].trim_matches('"');
+        if path == "~/.local/lib/sorae/sorae-switcher.kdl" {
+            // Permit only our own installed, unmodified optional Alt+Tab include.
+            let dir = absolute("HOME").ok_or_else(unsupported)?;
+            if read(&dir.join(&path[2..]))?
+                != include_str!("../integrations/switcher/sorae-switcher.kdl")
+            {
+                return Err(unsupported());
+            }
+            continue;
+        }
         let Some(name) = path.strip_prefix("cfg/") else {
             return Err(unsupported());
         };
@@ -305,6 +317,31 @@ pub(crate) fn commit_locked(root: &Path, file: &str, old: &str, new: &str) -> Re
     if old == new {
         return Ok(());
     }
+    if matches!(file, CONFIG | AUTOSTART)
+        && let Some(startup) = initial.get(AUTOSTART)
+    {
+        let config = &initial[CONFIG];
+        let before = startup::orphans(config, startup)?;
+        let after = if file == CONFIG {
+            startup::orphans(new, startup)?
+        } else {
+            startup::orphans(config, new)?
+        };
+        // Stale external edits must remain repairable one row at a time.
+        if after
+            .iter()
+            .any(|(name, count)| *count > before.get(name).copied().unwrap_or_default())
+        {
+            return Err(Error::new(
+                "workspace",
+                if file == CONFIG {
+                    "Сначала переназначьте приложения этого стола в разделе «Автозапуск»."
+                } else {
+                    "Рабочий стол не найден. Обновите список рабочих столов."
+                },
+            ));
+        }
+    }
     validate(root, file, new)?;
     if snapshot(root, file)? != initial {
         return Err(conflict());
@@ -523,7 +560,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         "shortcuts" => BINDS,
         "geometry" => LAYOUT,
         "input" => "cfg/input.kdl",
-        "autostart" => "cfg/autostart.kdl",
+        "autostart" => AUTOSTART,
         "workspaces" | "rules" => CONFIG,
         _ => {
             return Err(Error::new(
