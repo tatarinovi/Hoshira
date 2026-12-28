@@ -18,10 +18,14 @@ def chest():
         y = 201-.115*abs(x)
         ridge = exp(-((z-y)/3.1)**2)*smooth(0,14,abs(x))*(1-smooth(28,58,abs(x)))
         return x,f+1.42*ridge*max(0,cos(a)),z
+    def skin_tone(h,a):
+        warmth = smooth(154,191,h)
+        shadow = .26*exp(-((h-202+4*abs(sin(a)))/2.8)**2)*abs(sin(a))*max(0,cos(a))
+        return shade(srgb("ffd7bf"), (.44+.56*warmth)*(1-shadow))
     loft(skin, [(135,0,-6,15,15),(151,0,-7,18,18),(173,0,-9,19,19),
                 (185,0,-8,24,23),(198,0,-7,49,30),(211,0,-6,74,40),
                 (223,0,-3,78,47),(236,0,1,75,52),(249,0,3,65,48)],
-         "Porcelain",56,4,clavicle)
+         "Blush",56,5,clavicle,skin_tone)
     skin.finish()
     jersey = Surface("Square neck • silk jersey", "04 Outfit", trunk)
     def neckline(p,a):

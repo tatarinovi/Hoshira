@@ -8,6 +8,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from studio import SCENE as scene, S, ROOT, collection, palette, world, parts
 import portrait
+import hair
 
 if not bpy.app.background or bpy.data.filepath:
     raise RuntimeError("Use a fresh background session to avoid overwriting edits")
@@ -21,7 +22,7 @@ bpy.ops.object.delete(use_global=False)
 palette()
 portrait.face()
 blinks = [portrait.eye(s) for s in (-1, 1)]
-portrait.hair()
+hair.bob()
 for key in blinks:
     key.value = 0
 
