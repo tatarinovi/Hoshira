@@ -96,6 +96,11 @@ fn label(key: &str) -> &str {
         "primary_output" => "Основной экран",
         "wireguard_uuid" => "Профиль WireGuard",
         "cursor_motion_blur" => "Шлейф курсора",
+        "magnifier" => "Лупа",
+        "zoom" => "Увеличение",
+        "size" => "Размер",
+        "shape" => "Форма",
+        "crisp" => "Чёткие пиксели",
         "clock_12h" => "12-часовой формат",
         "date_format" => "Формат даты",
         "current_workspace_only" => "Только текущий стол",
@@ -180,6 +185,8 @@ fn setting(key: &str, v: &Value) -> String {
             ("theme_mode", "manual") => "вручную",
             ("theme_mode", "wallpaper") => "по обоям",
             ("theme_mode", "schedule") => "по расписанию",
+            ("shape", "circle") => "круг",
+            ("shape", "square") => "квадрат",
             ("panel_style", "capsules") => "капсулы",
             ("panel_style", "solid") => "сплошная",
             ("shot_color", "") => "системный акцент",
@@ -205,7 +212,7 @@ fn setting(key: &str, v: &Value) -> String {
             "light_start" | "dark_start" | "quiet_start" | "quiet_end" => {
                 format!("{:02}:{:02}", n / 60, n % 60)
             }
-            "surface_opacity" | "opacity" | "motion" => format!("{n} %"),
+            "surface_opacity" | "opacity" | "motion" | "zoom" => format!("{n} %"),
             "hover_ms" => format!("{n} мс"),
             "banner_seconds" => format!("{n} с"),
             "attachment_limit_mb" => format!("{n} МБ"),
@@ -215,7 +222,8 @@ fn setting(key: &str, v: &Value) -> String {
             key if key.ends_with("_minutes") && n == 0 => "выключено".into(),
             key if key.ends_with("_minutes") => format!("{n} мин"),
             "cursor_size" if n == 0 => "системный".into(),
-            "text_size" | "task_width" | "shot_weight" | "radius" | "spacing" | "cursor_size" => {
+            "text_size" | "task_width" | "shot_weight" | "radius" | "spacing" | "cursor_size"
+            | "size" => {
                 format!("{n} px")
             }
             _ => n.to_string(),
@@ -258,7 +266,9 @@ fn category(key: &str) -> &'static str {
     match key {
         "accent" | "auto_accent" | "auto_tint" | "tint" | "theme" | "theme_mode"
         | "light_start" | "dark_start" | "text_size" | "spacing" | "radius" | "motion"
-        | "motion_durations" | "hover_ms" | "cursor_motion_blur" => "Оформление и движение",
+        | "motion_durations" | "hover_ms" | "cursor_motion_blur" | "magnifier" => {
+            "Оформление и движение"
+        }
         "auto_width" | "primary_output" | "gallery_folder" | "rotation_folder"
         | "rotation_minutes" | "widgets" | "weather_city" | "calendar" | "clock_12h"
         | "date_format" => "Рабочий стол",
