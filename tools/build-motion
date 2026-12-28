@@ -2,8 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 src="$PWD/integrations/motion"
-mkdir -p target/motion
-cd target/motion
+out=${1:-target/motion}
+mkdir -p "$out"
+cd "$out"
 for p in ext-image-capture-source ext-image-copy-capture; do
     # Omit the unrelated foreign-toplevel manager and its protocol dependency.
     sed '/<interface name="ext_foreign_toplevel/,$d' "$src/$p.xml" > "$p.xml"

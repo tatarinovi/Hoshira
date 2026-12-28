@@ -162,6 +162,8 @@ CLI пересылает `sorae ngate status|open|connect|disconnect` устан
 
 ## Motion Blur указателя
 
+Для [Наоми](naomi.md) предусмотрен отдельный режим `sorae-motion --position ИМЯ_ВЫХОДА`. Он создаёт объект указателя только для заданного монитора и возвращает пару координат в пикселях буфера либо `leave`. В этом режиме помощник не вызывает `get_capture_session`, не получает буферы и не строит шлейф. Оболочка переводит координаты в логические с учётом масштаба. Поток существует лишь на время взгляда.
+
 Опциональный помощник собирается командой `tools/build-motion` до `tools/install-session`. Нужны rustc, cc, wayland-scanner, заголовки libwayland-client и libpng. XML в integrations/motion взяты из [wayland-protocols/staging](https://gitlab.freedesktop.org/wayland/wayland-protocols/-/tree/main/staging), лицензии сохранены в файлах. Проверка — `tests/motion.sh`.
 
 Адаптер client.c подписывается на события положения и запрашивает только буфер изображения указателя через get_capture_session объекта cursor_session. Пиксели передаются в памяти. Biri учитывает такие подписки как ExtImageCopyCaptureCursor и может показывать индикатор захвата после движения даже в покое. Захвата кадров рабочего стола нет. Для каждого выхода main.rs интерполирует последние 26 мс в физических координатах. В stdout идут строки output (ID и имя), image (ID, смещение точки клика, PNG в base64), move (ID и пары координат). Не записывайте этот поток в журнал.

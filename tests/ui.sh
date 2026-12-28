@@ -393,13 +393,30 @@ has_window() { "$bin" desktop get | jq -e '.desktop.windows | length == 1' >/dev
 until_ok has_window
 two_panels() { [[ $(niri msg layers | grep -c 'Namespace: "quickshell"') -eq 2 ]]; }
 until_ok two_panels
+naomi_visible() {
+    niri msg -j layers | jq -e --argjson count "$1" \
+        '[.[] | select(.namespace == "sorae-street-lean")] | length == $count' >/dev/null
+}
+until_ok naomi_visible 0
+"$bin" config set preferences '{"naomi_enabled":true,"naomi_tracking":false}' | jq -e .ok
+until_ok naomi_visible 1
+"$bin" config set preferences '{"naomi_output":"unplugged"}' | jq -e .ok
+until_ok naomi_visible 0
+"$bin" config set preferences '{"naomi_output":"","naomi_scale":85}' | jq -e .ok
+until_ok naomi_visible 1
 niri msg action fullscreen-window
+until_ok naomi_visible 0
 capture fullscreen
 if command -v ffmpeg >/dev/null; then
     # The white client must cover both panels, including the island.
     ffmpeg -v error -i "$HOME/fullscreen.png" -vf 'crop=iw-32:ih-12:16:6,signalstats,metadata=print:file=-' \
         -frames:v 1 -f null - | awk -F= '/YAVG=/ {ok=$2>233} END {exit !ok}'
 fi
+"$bin" config set preferences '{"naomi_hide_fullscreen":false}' | jq -e .ok
+until_ok naomi_visible 1
+"$bin" config set preferences '{"naomi_enabled":false,"naomi_tracking":true,"naomi_scale":100,"naomi_hide_fullscreen":true}' | jq -e .ok
+until_ok naomi_visible 0
+echo 'Niri: Naomi enable, missing display, fullscreen and disable OK'
 niri msg action fullscreen-window
 until_ok two_panels
 echo 'Niri: fullscreen and panel return OK'

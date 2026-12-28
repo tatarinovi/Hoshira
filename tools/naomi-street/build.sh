@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 src=tools/naomi-street
 out=${1:-target/naomi-street}
-mkdir -p "$out/lean"
+mkdir -p "$out"/{assets/naomi/street,services,layout,modules/naomi}
 qt=${QT_TOOLS:-/usr/lib/qt6/bin}
 compile() {
     g++ -std=c++20 -O2 -fPIC -Wall -Wextra "$src/$1.cpp" -o "$out/$2" $(pkg-config --cflags --libs Qt6Gui)
@@ -12,7 +12,12 @@ compile() {
 compile bake bake
 compile lean lean-bake
 "$out/bake" ui/assets/naomi/city/model.png "$out"
-"$out/lean-bake" "$src/lean.png" "$out/lean"
+"$out/lean-bake" ui/assets/naomi/street/lean.png "$out/assets/naomi/street"
+tools/build-motion "$out/motion"
 "$qt/qsb" --qt6 -o "$out/atlas.frag.qsb" "$src/atlas.frag"
-cp "$src"/*.qml ui/services/NaomiPerch.qml ui/assets/fonts/Onest.ttf "$out/"
-"$qt/qmllint" -W 0 "$out/Comparison.qml" "$out/shell.qml" "$out/LeanFigure.qml" "$out/lean.qml"
+cp "$src"/*.qml ui/assets/fonts/Onest.ttf "$out/"
+cp ui/services/Naomi{Perch,Pointer}.qml "$out/services/"
+cp ui/layout/NaomiOverlay.qml "$out/layout/"
+cp ui/modules/naomi/LeanFigure.qml "$out/modules/naomi/"
+"$qt/qmllint" -W 0 "$out/Comparison.qml" "$out/shell.qml" "$out/lean.qml" \
+    "$out/modules/naomi/LeanFigure.qml" "$out/layout/NaomiOverlay.qml" "$out"/services/Naomi*.qml

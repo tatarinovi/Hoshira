@@ -74,7 +74,7 @@ for frame in 1 2 3 5; do
 done
 if [[ ${SORAE_LEAN_VIDEO:-0} == 1 ]]; then
     capture lean-frames 1 lean
-    [[ -f $out/lean-frames/599.png ]]
+    [[ -f $out/lean-frames/899.png ]]
 fi
 if [[ ${SORAE_NAOMI_VIDEO:-0} == 1 ]]; then
     capture frames 1
@@ -96,12 +96,21 @@ wait_scene() { expect ".ready==$1 and .loaded==$1"; }
 "$qs" -p "$tmp/app/lean.qml" >"$tmp/edge.log" 2>&1 & player=$!
 wait_scene true
 niri msg create-virtual-output --name HEADLESS-2 --width 1920 --height 1080
+expect '.looking and .tracking and .turn > 0.5'
+niri msg -j casts | jq -e 'length == 0'
 niri msg action focus-monitor HEADLESS-2
-expect '.ready and .output == "HEADLESS-1" and (.focused|not)'
+expect '.ready and .output == "HEADLESS-1" and (.focused|not) and (.tracking|not)'
 niri msg -j layers | jq -e 'any(.[]; .namespace == "sorae-street-lean" and .output == "HEADLESS-1")'
+call hide
+wait_scene false
+call reveal
+expect '.looking and .skipped and .gaze == 0 and .turn == 0'
 niri msg action focus-monitor HEADLESS-1
-expect '.ready and .output == "HEADLESS-1" and .focused'
+expect '.ready and .output == "HEADLESS-1" and .focused and .skipped'
+sleep .7
+expect '.looking and .skipped and .gaze == 0 and .turn == 0'
 niri msg remove-virtual-output HEADLESS-2
+expect '(.looking|not) and (.tracking|not)'
 "$qs" -p "$tmp/app/shell.qml" >"$tmp/client.log" 2>&1 & client=$!
 for i in {1..100}; do
     if niri msg -j windows | jq -e 'length == 1' >/dev/null; then break; fi

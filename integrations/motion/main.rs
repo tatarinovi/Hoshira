@@ -98,9 +98,19 @@ unsafe extern "C" fn sprite(id: u32, hot_x: i32, hot_y: i32, ptr: *const u8, len
 #[cfg(not(test))]
 fn main() {
     unsafe extern "C" {
-        fn watch() -> i32;
+        fn watch(output: *const std::ffi::c_char) -> i32;
     }
-    std::process::exit(unsafe { watch() });
+    let mut args = std::env::args_os().skip(1);
+    let output = match (args.next(), args.next(), args.next()) {
+        (None, None, None) => None,
+        (Some(mode), Some(name), None) if mode == "--position" && !name.is_empty() => {
+            Some(std::ffi::CString::new(name.as_encoded_bytes()).expect("argv contains no NUL"))
+        }
+        _ => std::process::exit(2),
+    };
+    // SAFETY: the optional output name stays alive for the full Wayland dispatch loop.
+    let name = output.as_ref().map_or(std::ptr::null(), |s| s.as_ptr());
+    std::process::exit(unsafe { watch(name) });
 }
 #[test]
 fn speed_and_expiry() {

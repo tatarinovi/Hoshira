@@ -3,14 +3,17 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Standalone preview only. Retain geometry, never window titles or app IDs.
+// Retain geometry, never window titles or app IDs. A pinned companion follows
+// the active workspace on its own output, independent of keyboard focus.
 Scope {
     id: perch
 
     property bool enabled: false
+    property string pinned: ""
+    onPinnedChanged: Qt.callLater(state.update)
     readonly property string outputName: enabled ? state.output : ""
     readonly property bool overview: enabled && state.overview
-    readonly property var display: Quickshell.screens.find(s => s.name === outputName)
+    readonly property var display: Quickshell.screens.find(s => s.name === (pinned || outputName))
     // Niri has no explicit fullscreen field. Allow for fractional scale rounding.
     readonly property bool fullscreen: !!display && state.rect.width > 0
         && state.rect.x <= 1 && state.rect.y <= 1
@@ -21,6 +24,8 @@ Scope {
     QtObject {
         id: state
         property var workspaces: ({})
+        property var active: ({})
+        property var selected: ({})
         property var windows: ({})
         property var workspaceId: null
         property var windowId: null
@@ -30,6 +35,8 @@ Scope {
 
         function clear(): void {
             workspaces = {};
+            active = {};
+            selected = {};
             windows = {};
             workspaceId = windowId = null;
             overview = false;
@@ -38,12 +45,13 @@ Scope {
         }
         function update(): void {
             output = workspaces[workspaceId] ?? "";
-            const win = windows[windowId];
+            const ws = perch.pinned ? active[perch.pinned] : workspaceId;
+            const win = windows[ws === workspaceId ? windowId : selected[ws]];
             const layout = win?.layout;
             const pos = layout?.tile_pos_in_workspace_view;
             const size = layout?.window_size;
             const offset = layout?.window_offset_in_tile ?? [0, 0];
-            rect = output && win?.workspace === workspaceId && pos && size
+            rect = ws != null && win?.workspace === ws && pos && size
                 && size[0] > 0 && size[1] > 0
                 ? Qt.rect(pos[0] + offset[0], pos[1] + offset[1], size[0], size[1])
                 : Qt.rect(0, 0, 0, 0);
@@ -58,13 +66,22 @@ Scope {
             try { event = JSON.parse(line); } catch (_) { return; }
             if (event.WorkspacesChanged) {
                 workspaces = {};
+                active = {};
+                selected = {};
                 workspaceId = null;
                 for (const ws of event.WorkspacesChanged.workspaces) {
                     workspaces[ws.id] = ws.output;
+                    if (ws.is_active) active[ws.output] = ws.id;
+                    selected[ws.id] = ws.active_window_id;
                     if (ws.is_focused) workspaceId = ws.id;
                 }
-            } else if (event.WorkspaceActivated?.focused) {
-                workspaceId = event.WorkspaceActivated.id;
+            } else if (event.WorkspaceActivated) {
+                const ws = event.WorkspaceActivated;
+                active[workspaces[ws.id]] = ws.id;
+                if (ws.focused) workspaceId = ws.id;
+            } else if (event.WorkspaceActiveWindowChanged) {
+                const change = event.WorkspaceActiveWindowChanged;
+                selected[change.workspace_id] = change.active_window_id;
             } else if (event.WindowsChanged) {
                 windows = {};
                 windowId = null;

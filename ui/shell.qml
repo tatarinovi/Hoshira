@@ -21,6 +21,12 @@ ShellRoot {
     SessionLock { id: sessionLock; link: core }
     IdleService { link: core; awake: statusService.awake; secured: sessionLock.secured }
     PolkitService { id: polkit; displayName: shell.activeOutput; locked: sessionLock.locking }
+    NaomiOverlay {
+        preferences: core.preferences
+        musicPlaying: sharedMedia.playing
+        paused: !core.ready || sessionLock.locking || polkit.pending
+        animate: !Tokens.userReducedMotion && !(core.gamePauseMotion && core.gameOn(pinned))
+    }
     CursorMotion {
         id: cursorMotion
         enabled: core.ready && (core.preferences.cursor_motion_blur ?? true)

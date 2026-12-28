@@ -19,6 +19,8 @@ static struct wl_shm *shm;
 static struct wl_pointer *pointer;
 static struct ext_output_image_capture_source_manager_v1 *sources;
 static struct ext_image_copy_capture_manager_v1 *manager;
+// Non-null in position-only mode. Never request a capture session in this mode.
+static const char *target;
 typedef struct Output {
   struct Output *next;
   uint32_t id, w, h;
@@ -31,6 +33,7 @@ typedef struct Output {
   void *mem;
   size_t size;
   bool argb;
+  bool selected;
 } Output;
 static Output *outputs;
 static void release(Output *o) {
@@ -124,8 +127,20 @@ static void done(void *d, Session *s) {
 static void stopped(void *d, Session *s) { release(d); }
 static const struct ext_image_copy_capture_session_v1_listener sessions = {
     size, format, device, dma, done, stopped};
-static void reset(void *d, Cursor *c) { motion(((Output *)d)->id, 0, 0, true); }
+static void reset(void *d, Cursor *c) {
+  if (target) {
+    puts("leave");
+    fflush(stdout);
+    return;
+  }
+  motion(((Output *)d)->id, 0, 0, true);
+}
 static void position(void *d, Cursor *c, int x, int y) {
+  if (target) {
+    printf("%d %d\n", x, y);
+    fflush(stdout);
+    return;
+  }
   Output *o = d;
   if (motion(o->id, x, y, false) && o->buffer && !o->frame)
     request(o);
@@ -144,12 +159,16 @@ static void mode(void *d, struct wl_output *o, uint32_t f, int w, int h,
 static void scale(void *d, struct wl_output *o, int s) {}
 static void description(void *d, struct wl_output *o, const char *s) {}
 static void name(void *d, struct wl_output *out, const char *s) {
+  if (target) {
+    ((Output *)d)->selected = !strcmp(target, s);
+    return;
+  }
   printf("output %u %s\n", ((Output *)d)->id, s);
   fflush(stdout);
 }
 static void complete(void *d, struct wl_output *out) {
   Output *o = d;
-  if (o->cursor || !pointer || !manager || !sources || !shm)
+  if (o->cursor || !pointer || !manager || !sources || (target ? !o->selected : !shm))
     return;
   struct ext_image_capture_source_v1 *src =
       ext_output_image_capture_source_manager_v1_create_source(sources, out);
@@ -157,6 +176,8 @@ static void complete(void *d, struct wl_output *out) {
       manager, src, pointer);
   ext_image_capture_source_v1_destroy(src);
   ext_image_copy_capture_cursor_session_v1_add_listener(o->cursor, &cursors, o);
+  if (target)
+    return;
   // Only the cursor object's session can be requested here. No output frames.
   o->session =
       ext_image_copy_capture_cursor_session_v1_get_capture_session(o->cursor);
@@ -197,21 +218,23 @@ static void removed(void *d, struct wl_registry *r, uint32_t id) {
       ext_image_copy_capture_session_v1_destroy(o->session);
     if (o->cursor)
       ext_image_copy_capture_cursor_session_v1_destroy(o->cursor);
-    motion(id, 0, 0, true);
+    if (!target || o->selected)
+      reset(o, NULL);
     wl_output_release(o->out);
     free(o);
     return;
   }
 }
 static const struct wl_registry_listener registry_events = {global, removed};
-int watch(void) {
+int watch(const char *output) {
+  target = output;
   struct wl_display *display = wl_display_connect(NULL);
   if (!display)
     return 1;
   struct wl_registry *r = wl_display_get_registry(display);
   wl_registry_add_listener(r, &registry_events, NULL);
   if (wl_display_roundtrip(display) < 0 || !pointer || !sources || !manager ||
-      !shm)
+      (!target && !shm))
     return 2;
   while (wl_display_dispatch(display) >= 0) {
   }
