@@ -20,12 +20,15 @@ Item {
     readonly property bool allowTasks: !recording && online && !errorMessage && !!notifications
         && !(notifications.link.gameQuiet && notifications.link.gameOn(outputName))
     onAllowTasksChanged: if (!allowTasks && pane === "tasks") pane = "home"
-    readonly property bool showAssistantStatus: online && !recording && !errorMessage
+    readonly property bool showActivity: online && !recording && !errorMessage
         && !launcherView && !assistantView && pane === "home"
         && !(notifications?.link?.gameQuiet && notifications.link.gameOn(outputName))
-    readonly property bool needsDecision: showAssistantStatus && !!assistant?.needsDecision
-    readonly property bool generating: showAssistantStatus && !task && !!assistant?.generating
-    readonly property var task: allowTasks && !needsDecision && pane === "home" && !launcherView && !assistantView
+    readonly property bool needsDecision: showActivity && !!assistant?.needsDecision
+    property var packageProgress: null
+    signal openUpdates()
+    readonly property bool showingUpdate: showActivity && !needsDecision && !!packageProgress
+    readonly property bool generating: showActivity && !showingUpdate && !task && !!assistant?.generating
+    readonly property var task: allowTasks && !showingUpdate && !needsDecision && pane === "home" && !launcherView && !assistantView
         ? notifications.tasks[0] ?? null : null
     required property WeatherService weather
     property var calendarService: null
@@ -83,7 +86,7 @@ Item {
         : !!(dashboard.item as IslandDashboard)?.popupOpen
     readonly property bool typing: pane === "yandex" && !!(dashboard.item as YandexPane)?.editing
     readonly property bool held: hover.hovered || popupOpen || incoming.containsDrag || (expanded && (shelf.sending || typing))
-    readonly property bool showingLyrics: !busy && !task && !needsDecision && !recording && online
+    readonly property bool showingLyrics: !busy && !showingUpdate && !task && !needsDecision && !recording && online
         && !errorMessage && media.playing && !!media.currentLine
     property real lyricReveal: showingLyrics ? 1 : 0
     Behavior on lyricReveal {
@@ -172,6 +175,11 @@ Item {
                     island.assistant.returnTo(island.outputName);
                     return;
                 }
+                if (island.showingUpdate && point.position.x > fox.x + fox.width) {
+                    island.close();
+                    island.openUpdates();
+                    return;
+                }
                 if (island.task && point.position.x > fox.x + fox.width) {
                     island.pane = "tasks";
                     island.expanded = true;
@@ -226,6 +234,60 @@ Item {
                 color: Tokens.islandBorder
                 opacity: 1 - island.lyricReveal
                 visible: opacity > 0
+            }
+        }
+        Item {
+            id: update
+            objectName: "islandUpdate"
+            readonly property var step: island.packageProgress
+            readonly property string stage: ({
+                prepare: "Подготовка", auth: "Запрос прав", sync: "Синхронизация",
+                download: "Загрузка", build: "Сборка AUR", install: "Установка", hooks: "Завершение"
+            })[step?.phase] ?? "Обновление"
+            visible: island.showingUpdate && opacity > 0
+            opacity: 1 - island.lyricReveal
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            width: Math.max(0, clockLabel.width - 26)
+            height: parent.height
+            Accessible.name: "Открыть обновления. " + stage + " " + count.text
+            Text {
+                objectName: "islandUpdatePhase"
+                width: Math.max(0, parent.width - count.width - (count.width ? 5 : 0))
+                height: parent.height - 4
+                text: update.stage + (parent.width > 175 && update.step?.name ? " · " + update.step.name : "")
+                textFormat: Text.PlainText
+                font.family: Tokens.uiFont
+                font.pixelSize: Tokens.label
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 11
+                elide: Text.ElideRight
+                verticalAlignment: Text.AlignVCenter
+                horizontalAlignment: count.width ? Text.AlignLeft : Text.AlignHCenter
+                color: Tokens.text
+            }
+            Text {
+                id: count
+                objectName: "islandUpdateCount"
+                anchors.right: parent.right
+                height: parent.height - 4
+                width: Math.min(implicitWidth, parent.width)
+                text: !update.step?.total ? "" : update.step.current + (update.step.percent ? "%" : "/" + update.step.total)
+                font.family: Tokens.numberFont
+                font.features: ({"tnum": 1})
+                font.pixelSize: Tokens.label
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+                verticalAlignment: Text.AlignVCenter
+                color: Tokens.accent
+            }
+            UpdateProgress {
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 8
+                width: parent.width
+                height: 2
+                step: update.step
+                reducedMotion: island.reducedMotion
             }
         }
         Row {
@@ -295,7 +357,7 @@ Item {
         }
         MarqueeText {
             opacity: 1 - island.lyricReveal
-            visible: !island.task && !island.needsDecision && opacity > 0
+            visible: !island.showingUpdate && !island.task && !island.needsDecision && opacity > 0
             font.pixelSize: !!island.errorMessage ? Tokens.body : island.captionSize
             centered: true
             anchors.right: parent.right

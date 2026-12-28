@@ -9,3 +9,4 @@ Hint 1.0 Hint.qml
 PopupSurface 1.0 PopupSurface.qml
 QuickCard 1.0 QuickCard.qml
 QuickSwitch 1.0 QuickSwitch.qml
+UpdateProgress 1.0 UpdateProgress.qml
