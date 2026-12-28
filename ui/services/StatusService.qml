@@ -11,6 +11,7 @@ Scope {
     id: root
     required property IslandMedia media
     required property Notices notices
+    readonly property KeepAwake awake: KeepAwake {}
     readonly property WireGuard wireguard: WireGuard { link: root.notices.link }
     readonly property Throne throne: Throne {}
     readonly property NGate ngate: NGate {}

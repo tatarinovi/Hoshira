@@ -10,6 +10,15 @@ ColumnLayout {
     required property StatusService service
     required property string outputName
     required property bool sessionActive
+    readonly property KeepAwake awake: service.awake
+    property bool suspendRequested: false
+    Connections {
+        target: center.awake
+        function onReleased(): void {
+            if (center.suspendRequested && center.sessionActive) system.session("suspend");
+            center.suspendRequested = false;
+        }
+    }
     readonly property WireGuard wg: service.wireguard
     readonly property Throne rawline: service.throne
     readonly property var audio: service.media
@@ -189,8 +198,8 @@ ColumnLayout {
                     Tile {
                         glyph: system.current === "power-saver" ? "leaf" : center.service.charging ? "charge" : "battery"
                         text: "Питание"
-                        detail: [center.service.present ? center.service.percent + " %" : "", center.profiles[system.current]].filter(Boolean).join(" · ") || "Яркость"
-                        selected: system.current === "power-saver"
+                        detail: center.awake.active ? "Без сна до " + center.awake.deadline : [center.service.present ? center.service.percent + " %" : "", center.profiles[system.current]].filter(Boolean).join(" · ") || "Яркость"
+                        selected: center.awake.active || system.current === "power-saver"
                         onClicked: center.page = 2
                     }
                 }
@@ -369,6 +378,37 @@ ColumnLayout {
                     wrapMode: Text.Wrap
                 }
                 RowLayout {
+                    Layout.fillWidth: true
+                    LabelText {
+                        Layout.fillWidth: true
+                        text: center.awake.active ? "Не засыпать до " + center.awake.deadline : "Не засыпать"
+                        color: center.awake.active ? Tokens.accent : Tokens.text
+                    }
+                    ActionButton {
+                        visible: center.awake.active
+                        enabled: !center.awake.busy
+                        text: "Отменить"
+                        onClicked: center.awake.stop()
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    enabled: !center.awake.busy
+                    Repeater {
+                        model: [30,60,120]
+                        Action {
+                            required property int modelData
+                            text: (center.awake.active ? "+" : "") + modelData + " мин"
+                            onClicked: center.awake.hold(modelData)
+                        }
+                    }
+                }
+                Caption {
+                    text: center.awake.issue || (center.awake.busy ? "Обновление…" : "Экран гаснет и блокируется по обычным правилам.")
+                    color: center.awake.issue ? Tokens.warning : Tokens.muted
+                    wrapMode: Text.Wrap
+                }
+                RowLayout {
                     LabelText { Layout.fillWidth: true; text: "Яркость дисплеев" }
                     ActionButton {
                         text: center.backlight.writing ? "Сохранение…" : center.backlight.busy ? "Чтение…" : "Обновить"
@@ -434,7 +474,12 @@ ColumnLayout {
                             enabled: center.sessionActive && !system.busy
                             glyph: modelData[2]
                             text: modelData[0]
-                            onHeld: system.session(modelData[1])
+                            onHeld: {
+                                if (modelData[1] === "suspend" && (center.awake.active || center.awake.busy)) {
+                                    center.suspendRequested = true;
+                                    center.awake.stop();
+                                } else system.session(modelData[1]);
+                            }
                         }
                     }
                 }
