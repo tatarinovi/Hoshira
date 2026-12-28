@@ -39,7 +39,7 @@ ShellRoot {
             y: 8
             online: true
             atTop: true
-            timeText: "19:08"
+            timeText: calendarService ? Qt.formatTime(now, "HH:mm") : "19:08"
             now: new Date()
             errorMessage: ""
             availableWidth: win.width-16
@@ -119,54 +119,102 @@ ShellRoot {
                 island.expanded = true;
                 tryCompare(island,"progress",1);
                 const deck = get("activityDeck");
-                const title = get("activityTitle");
-                verify(deck.visible && !get("weatherCity").visible);
-                compare(title.text, "Запись экрана");
-                const center = item => item.y + item.height / 2;
+                const weather = get("dashboardWeather");
+                const player = get("musicCard");
+                verify(deck.visible && weather.visible);
+                compare(deck.columns, 2);
+                compare(deck.count, 3);
+                const record = get("activityTile:record");
+                const update = get("activityTile:update");
+                compare(findChild(record, "activityTitle").text, "Запись экрана");
+                compare(findChild(update, "activityCounter").text, "64%");
+                const center = item => item.mapToItem(deck, 0, item.height / 2).y;
                 const axis = center(get("activityAction"));
                 for (const name of ["activityIcon", "activityCopy", "activityCounter"])
-                    verify(Math.abs(center(get(name)) - axis) <= 1, name);
-                capture("live-record");
-                function scroll(delta, target = deck) {
+                    verify(Math.abs(center(findChild(record, name)) - axis) <= 1, name);
+                function scroll(delta, target, index) {
                     const pos = target.mapToItem(win.contentItem, target.width / 2, target.height / 2);
                     mouseMove(win.contentItem, pos.x, pos.y);
                     mouseWheel(win.contentItem, pos.x, pos.y, 0, delta);
-                    tryVerify(() => !deck.live.transition.running && deck.live.reveal === 1);
+                    tryCompare(deck, "firstIndex", index);
+                    tryCompare(deck, "moving", false);
                 }
-                // Two wheel ticks before the first fade completes must both count.
-                mouseWheel(deck, 50, 30, 0, -120);
-                mouseWheel(deck, 50, 30, 0, -120);
-                tryVerify(() => !deck.live.transition.running);
-                compare(title.text, "OpenCode");
-                scroll(120);
-                scroll(120);
-                compare(title.text, "Запись экрана");
-                scroll(-120, get("activityAction"));
-                compare(title.text, "Обновление пакетов");
-                compare(value.text, "64%");
+                capture("live-record");
+                scroll(-120, get("activityAction"), 1);
+                compare(findChild(get("activityTile:assistant"), "activityTitle").text, "OpenCode");
                 capture("live-deck");
-                scroll(-120);
-                compare(title.text, "OpenCode");
-                capture("live-opencode");
-                scroll(120);
-                wait(5200);
-                compare(title.text, "Обновление пакетов");
-                recordingFixture.recording = false;
-                compare(title.text, "Обновление пакетов");
+                click("activityPrevious");
+                tryCompare(deck, "firstIndex", 0);
+                tryCompare(deck, "moving", false);
+                click("activityNext");
+                tryCompare(deck, "firstIndex", 1);
+                tryCompare(deck, "moving", false);
+                scroll(120, get("activityAction:assistant"), 0);
+                verify(weather.visible);
+                island.media.player = {identity:"Плеер", trackTitle:"Полярный свет", trackArtist:"Северный берег",
+                    trackArtUrl:Qt.resolvedUrl("assets/music/wave.webp"), length:246, positionSupported:true,
+                    canGoNext:true, canGoPrevious:true, canTogglePlaying:true, isPlaying:true};
+                island.media.players = [island.media.player];
+                island.media.position = 80;
+                testWeather.location = {name:"Краснодар"};
+                testWeather.forecast = {temperature:5, phase:"dusk", code:2, summary:"Переменная облачность",
+                    hours:[{time:"20:00", code:1, night:true, temperature:5},
+                           {time:"21:00", code:0, night:true, temperature:4},
+                           {time:"22:00", code:0, night:true, temperature:4}]};
                 island.packageProgress = null;
-                compare(title.text, "OpenCode");
-                scroll(-120);
-                verify(get("weatherCity").visible && !title.visible);
-                capture("live-weather-card");
-                scroll(120, get("weatherCity"));
-                verify(title.visible && !get("weatherCity").visible);
-                compare(title.text, "OpenCode");
-                scroll(-60, title);
-                verify(get("weatherCity").visible);
-                scroll(60);
-                compare(title.visible, true);
+                tryCompare(deck, "count", 2);
+                verify(get("activityAction:assistant").enabled && get("activityAction").enabled);
+                const events = [{title:"Дизайн-ревью", start:"2026-12-28T19:30:00", end:"2026-12-28T20:00:00",
+                    link:"https://example.org/meeting"},{title:"Тренировка",start:"2026-12-28T20:30:00", end:"2026-12-28T21:30:00"}];
+                island.now = new Date(2026,11,28,19,19,59);
+                island.calendarService = {events:events};
+                verify(!get("calendarMeeting").visible && get("dashboardHours").visible);
+                const normalWidth = player.width;
+                const normalHeight = weather.height;
+                island.now = new Date(2026,11,28,19,20);
+                tryCompare(island, "height", 457);
+                tryCompare(island, "width", 768);
+                verify(get("calendarMeeting").visible && get("calendarJoin").visible);
+                verify(weather.visible && !get("dashboardHours").visible);
+                verify(weather.height < normalHeight && player.width < normalWidth);
+                verify(deck.y >= player.height + 12 && deck.y + deck.height <= island.homeView.height);
+                capture("live-meeting");
+                click("calendarMeeting");
+                tryCompare(get("dashboardCalendar"), "opacity", 1);
+                verify(get("calendarMonthPage").visible && get("calendarAgendaPage").visible);
+                compare(get("calendarAgenda").count, 2);
+                capture("live-calendar");
+                island.navigateBack();
+                tryCompare(get("dashboardCalendar"), "visible", false);
+                verify(island.expanded && deck.visible);
+                click("calendarWeekDay1");
+                tryCompare(get("dashboardCalendar"), "opacity", 1);
+                compare(get("calendarAgenda").count, 0);
+                click("calendarToday");
+                compare(get("calendarAgenda").count, 2);
+                click("calendarReturn");
+                tryCompare(get("dashboardCalendar"), "visible", false);
+                click("calendarWeekTitle");
+                tryCompare(get("dashboardCalendar"), "opacity", 1);
+                click("calendarReturn");
+                tryCompare(get("dashboardCalendar"), "visible", false);
+                recordingFixture.recording = false;
+                tryCompare(deck, "columns", 1);
+                tryVerify(() => findChild(deck, "activityTile:assistant")?.width === deck.width);
+                capture("live-opencode");
                 service.finish();
-                tryVerify(() => !title.visible && get("weatherCity").visible);
+                tryVerify(() => !deck.visible && weather.visible);
+                tryCompare(island, "height", 385);
+                capture("live-reminder");
+                island.now = new Date(2026,11,28,20);
+                tryCompare(island, "height", 350);
+                tryCompare(island, "width", 724);
+                verify(!get("calendarMeeting").visible && get("dashboardHours").visible);
+                capture("live-dashboard");
+                island.calendarService = null;
+                island.media.player = null;
+                island.media.players = [];
+                testWeather.location = null;
                 testWeather.forecast = null;
                 mouseMove(win.contentItem, 4, 4);
                 island.close();

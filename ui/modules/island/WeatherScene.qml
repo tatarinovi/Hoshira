@@ -41,8 +41,13 @@ Canvas {
         c.fillStyle = gradient;
         c.fillRect(0,0,340,90);
         function dot(x,y,r,color) {
+            // Keep the sun, moon and stars round as the forecast card changes height.
+            c.save();
+            c.translate(x,y);
+            c.scale(1, width * 90 / (height * 340));
             c.fillStyle = color;
-            c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill();
+            c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.fill();
+            c.restore();
         }
         if (night && code < 3) {
             for (let i=0;i<44;++i) dot(145+i*73%199,i*17%48,.38+(i%5)*.11,"#c9e0fc");

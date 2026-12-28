@@ -10,7 +10,7 @@ ShellRoot {
     Connections { target: core.calendar; function onErrorChanged(){ if (core.calendar.error) console.log("calendar status", core.calendar.error); } }
     Window {
         visible: true
-        width: 900
+        width: 1280
         height: 370
         CalendarControls { id: controls; width: 560; link: core }
         CalendarPane {
@@ -25,10 +25,79 @@ ShellRoot {
                 return value;
             }
         }
+        AgendaWeek {
+            id: week
+            calendar: pane
+            x: 900
+            width: 355
+            onOpenDate: day => pane.selectDay(day)
+        }
+        MeetingCard {
+            id: meeting
+            calendar: pane
+            x: 900
+            y: 120
+            width: 355
+            onOpenDate: day => pane.selectDay(day)
+        }
         Timer { interval: 100; running: true; onTriggered: test.checkCalendar() }
         TestCase {
             id: test
             when: false
+            function checkWeek() {
+                const current = pane.now;
+                const previous = pane.service;
+                const day = new Date(2026, 11, 31, 23, 55);
+                const time = delta => new Date(day.getTime() + delta * 60000);
+                const dateEvent = {title: "Выходной", start: "2026-12-31", end: "2027-01-02", allDay: true};
+                const soon = {title: "Встреча", start: time(10), end: time(40), link: "https://meet.invalid/1"};
+                pane.now = time(-1);
+                pane.service = {events: [dateEvent, soon]};
+                compare(pane.meeting, null);
+                pane.now = day;
+                compare(pane.meeting.event.title, "Встреча");
+                compare(meeting.minutes, 10);
+                verify(findChild(meeting, "calendarJoin").visible);
+                const friday = findChild(week, "calendarWeekDay4");
+                compare(friday.events, 2);
+                verify(friday.dayOff);
+                mouseClick(friday);
+                compare(pane.month.getFullYear(), 2027);
+                compare(pane.selectedDate.getDate(), 1);
+                compare(pane.selectedEvents.length, 2);
+                mouseClick(findChild(week, "calendarWeekNext"));
+                compare(friday.date.getDate(), 8);
+                mouseClick(findChild(week, "calendarWeekBack"));
+                mouseClick(findChild(week, "calendarWeekTitle"));
+                compare(pane.selectedDate.getDate(), 31);
+                pane.split = true;
+                pane.x = 155;
+                pane.width = 700;
+                mouseClick(findChild(meeting, "calendarMeeting"));
+                compare(pane.selectedDate.getDate(), 1);
+                verify(findChild(pane, "calendarMonthPage").visible);
+                verify(findChild(pane, "calendarAgendaPage").visible);
+                verify(!findChild(pane, "calendarBack").visible);
+                pane.changeMonth(-1);
+                compare(pane.selectedDate.getDate(), 31);
+                const ongoing = {title: "В процессе", start: time(-30), end: time(20), link: "file:///tmp/test"};
+                pane.service = {events: [ongoing, dateEvent, soon]};
+                compare(pane.meeting.event.title, "Встреча");
+                pane.now = time(-1);
+                compare(pane.meeting.event.title, "В процессе");
+                verify(!findChild(meeting, "calendarJoin").visible);
+                pane.now = time(10);
+                compare(pane.meeting.event.title, "Встреча");
+                pane.now = time(40);
+                compare(pane.meeting, null);
+                pane.split = false;
+                pane.x = 585;
+                pane.width = 290;
+                pane.service = previous;
+                pane.now = current;
+                pane.selectDay(current);
+                pane.back();
+            }
             function checkCalendar() {
                 tryCompare(core, "ready", true);
                 const calendar = core.calendar;
@@ -57,6 +126,8 @@ ShellRoot {
                 verify(pane.selectedEvents[1].link.endsWith("1234"));
                 verify(pane.back());
                 verify(!pane.back());
+                compare(pane.meeting.event.title, "Встреча");
+                checkWeek();
                 calendar.sync("https://other.invalid/", "demo", "invalid");
                 tryCompare(calendar, "busy", false);
                 verify(!!calendar.error);

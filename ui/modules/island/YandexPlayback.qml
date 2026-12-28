@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import "../../design"
 
 // Shared transport for the footer and the larger current-track view.
@@ -14,15 +13,6 @@ GridLayout {
     readonly property var track: service.snapshot
     readonly property bool available: !!track.title
     readonly property bool tiny: compact && width < 440
-    // Build a public catalogue URL only, never copy playback or artwork URLs.
-    readonly property string shareUrl: {
-        if (!available || track.streamActive || track.loading) return "";
-        const album = String(track.albumId ?? "");
-        const song = String(track.trackId ?? "");
-        if (!/^[1-9][0-9]*$/.test(album) || !/^[1-9][0-9]*$/.test(song)) return "";
-        return "https://music.yandex.ru/album/" + album + "/track/" + song;
-    }
-    Timer { id: copied; interval: 1500 }
     property int artSize: 44
     signal showNow()
     signal startWave()
@@ -32,7 +22,6 @@ GridLayout {
         return names.length || !track.artistId ? names : [{id:track.artistId,name:track.artist}];
     }
     onVisibleChanged: if (!visible) artistMenu.close()
-    onShareUrlChanged: { copied.stop(); artistMenu.close(); }
     columns: compact ? 5 : 2
     columnSpacing: tiny ? 6 : compact ? 10 : 16
     rowSpacing: 4
@@ -173,18 +162,11 @@ GridLayout {
             visible: view.available
             implicitWidth: shareButton.implicitWidth
             implicitHeight: shareButton.implicitHeight
-            YandexButton {
+            YandexShare {
                 id: shareButton
                 objectName: view.compact ? "miniShare" : "mainShare"
-                visible: !!view.shareUrl
-                symbol: copied.running ? "check" : "share"
-                text: copied.running ? "Ссылка скопирована" : "Поделиться · Скопировать ссылку на трек"
-                accent: copied.running
-                onClicked: {
-                    if (!view.shareUrl) return;
-                    Quickshell.clipboardText = view.shareUrl;
-                    copied.restart();
-                }
+                track: view.track
+                onShareUrlChanged: artistMenu.close()
             }
         }
         Item { visible: view.available && !view.compact; Layout.fillWidth: true }

@@ -15,6 +15,9 @@ Item {
     signal showYandex()
     readonly property var sources: yandex ? [yandex.player, ...players] : players
     readonly property bool usingYandex: !!yandex?.selected
+    readonly property bool playing: !!player?.isPlaying
+    readonly property var track: usingYandex && yandex?.connected ? yandex.snapshot : null
+    readonly property bool shortCard: height < 240
     readonly property bool popupOpen: sourceMenu.visible
     onVisibleChanged: if (!visible)
         sourceMenu.close()
@@ -26,14 +29,16 @@ Item {
     readonly property real trackDuration: player && player.lengthSupported !== false && isFinite(Number(player.length)) ? Math.max(0, Number(player.length) || 0) : 0
     required property real trackPosition
     readonly property bool positionKnown: !!player?.positionSupported
-    readonly property real trackProgress: trackDuration > 0 && positionKnown ? Math.min(1, trackPosition / trackDuration) : 0
+    readonly property bool seekable: positionKnown && trackDuration > 0 &&
+        (usingYandex ? !!track?.title && !track.streamActive && !track.loading : !!player?.canSeek)
     function timeLabel(seconds) {
         const value = Math.floor(Math.max(0, seconds));
         return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0");
     }
     AlbumBackdrop {
         anchors.fill: parent
-        source: root.player ? root.player.trackArtUrl : ""
+        source: root.player?.trackArtUrl || ""
+        fill: Tokens.surface
     }
     Item {
         anchors.fill: parent
@@ -43,17 +48,43 @@ Item {
                 top: parent.top
                 left: parent.left
                 right: parent.right
-                margins: 12
+                margins: root.shortCard ? 12 : 16
+                topMargin: root.shortCard ? 8 : 14
             }
-            height: 18
-            spacing: 8
+            height: root.shortCard ? 24 : 30
+            spacing: 7
+            Item {
+                implicitWidth: 18
+                implicitHeight: 18
+                visible: root.playing
+                Repeater {
+                    model: [7, 13, 5, 15, 9]
+                    delegate: Rectangle {
+                        id: bar
+                        required property int index
+                        required property int modelData
+                        x: index * 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 2
+                        height: modelData
+                        radius: 1
+                        color: Tokens.accent
+                        SequentialAnimation on height {
+                            loops: Animation.Infinite
+                            running: bar.visible && !Tokens.reducedMotion
+                            NumberAnimation { to: 4; duration: 240 + bar.index * 27; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: bar.modelData; duration: 320; easing.type: Easing.InOutSine }
+                        }
+                    }
+                }
+            }
             IslandLabel {
                 objectName: "musicHeading"
-
-                text: "Музыка"
-                font.pixelSize: 12
-                color: Tokens.muted
+                text: root.playing ? "Сейчас играет" : root.player?.trackTitle ? "Пауза" : "Музыка"
+                font.pixelSize: Tokens.label
+                color: root.playing ? Tokens.accent : Tokens.muted
                 Layout.fillWidth: true
+                lineHeight: 1
                 elide: Text.ElideRight
                 wrapMode: Text.NoWrap
             }
@@ -63,9 +94,9 @@ Item {
                 objectName: "musicSourceButton"
                 visible: root.sources.length > 0
                 text: root.player?.identity || "Источники"
-                Layout.maximumWidth: root.width * 0.58
+                Layout.maximumWidth: header.width * 0.51
                 implicitWidth: Math.min(162, contentItem.implicitWidth)
-                implicitHeight: 18
+                implicitHeight: header.height
                 focusPolicy: Qt.StrongFocus
                 hoverEnabled: true
                 Accessible.name: "Источник музыки: " + text
@@ -78,7 +109,7 @@ Item {
                     border.color: Tokens.accent
                 }
                 contentItem: Item {
-                    implicitWidth: sourceLabel.implicitWidth + 30
+                    implicitWidth: sourceLabel.implicitWidth + 38
                     IslandLabel {
                         id: sourceLabel
 
@@ -87,12 +118,12 @@ Item {
                             right: sourceChevron.left
                             top: parent.top
                             bottom: parent.bottom
-                            leftMargin: 6
-                            rightMargin: 4
+                            leftMargin: 10
+                            rightMargin: 6
                         }
                         text: sourceButton.text
-                        font.pixelSize: 12
-                        color: sourceMenu.opened ? Tokens.accent : Tokens.muted
+                        font.pixelSize: Tokens.caption
+                        color: sourceMenu.opened ? Tokens.accent : Tokens.text
                         elide: Text.ElideRight
                         wrapMode: Text.NoWrap
                         verticalAlignment: Text.AlignVCenter
@@ -102,7 +133,7 @@ Item {
                         anchors {
                             right: parent.right
                             verticalCenter: parent.verticalCenter
-                            rightMargin: 6
+                            rightMargin: 10
                         }
                         width: 12
                         height: 12
@@ -229,79 +260,71 @@ Item {
                 bottom: timeline.top
                 left: parent.left
                 right: parent.right
-                leftMargin: 12
-                rightMargin: 12
+                leftMargin: root.width < 320 ? 16 : 20
+                rightMargin: root.width < 320 ? 16 : 20
                 topMargin: 8
                 bottomMargin: 8
             }
             clip: true
-            Item {
-                id: metadata
+            RowLayout {
                 anchors.fill: parent
-                visible: opacity > 0
-                RowLayout {
-                    anchors.fill: parent
-                    spacing: 12
-                    Rectangle {
-                        objectName: "musicCover"
-                        implicitWidth: Math.min(68, content.height)
-                        implicitHeight: implicitWidth
-                        radius: Tokens.gap
-                        color: Tokens.hover
-                        clip: true
-                        AlbumArt {
-                            id: cover
-                            anchors.fill: parent
-                            requestedSource: root.player ? root.player.trackArtUrl : ""
-                            visible: ready
-                        }
-                        Glyph {
-                            anchors.centerIn: parent
-                            kind: "music"
-                            ink: Tokens.accent
-                            size: 30
-                            visible: !cover.ready
-                        }
+                spacing: root.width < 320 ? 12 : 16
+                CardBackdrop {
+                    objectName: "musicCover"
+                    implicitWidth: Math.max(0, Math.min(120, content.height, Math.round(content.width * 0.38), content.width - 180))
+                    implicitHeight: implicitWidth
+                    visible: implicitWidth >= 48
+                    fill: Tokens.hover
+                    AlbumArt {
+                        id: cover
+                        anchors.fill: parent
+                        requestedSource: root.player?.trackArtUrl || ""
+                        visible: ready
                     }
-                    ColumnLayout {
+                    MusicWave { anchors.fill: parent; visible: !cover.ready }
+                    YandexIcon {
+                        anchors.centerIn: parent
+                        kind: "music"
+                        ink: Tokens.accent
+                        size: Math.min(40, parent.height / 2)
+                        visible: !cover.ready
+                    }
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    MarqueeText {
+                        objectName: "musicTrackTitle"
                         Layout.fillWidth: true
-                        spacing: 2
-                        MarqueeText {
-                            objectName: "musicTrackTitle"
-
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 28
-                            text: root.player ? root.player.trackTitle || (root.usingYandex ? "Яндекс Музыка" : "Без названия") : "Тихая пауза"
-                            ink: Tokens.text
-
-                            font.family: Tokens.headingFont
-                            font.weight: Font.Medium
-                            font.pixelSize: 20
-                            font.letterSpacing: -0.35
-                            active: root.visible
-                        }
-                        IslandLabel {
-                            Layout.fillWidth: true
-                            text: root.usingYandex && !root.player?.trackTitle ? "Открыть медиатеку" : root.player ? root.player.trackArtist || "" : "Выберите источник музыки"
-                            color: Tokens.muted
-                            font.pixelSize: 12
-                            lineHeight: 1
-                            wrapMode: Text.NoWrap
-                            maximumLineCount: 1
-                            elide: Text.ElideRight
-                        }
-                        IslandLabel {
-                            objectName: "musicAlbum"
-                            Layout.fillWidth: true
-                            visible: !!root.player && !!root.player.trackAlbum
-                            text: root.player ? root.player.trackAlbum || "" : ""
-                            color: Tokens.muted
-                            font.pixelSize: 11
-                            lineHeight: 1
-                            wrapMode: Text.NoWrap
-                            maximumLineCount: 1
-                            elide: Text.ElideRight
-                        }
+                        Layout.preferredHeight: font.pixelSize + 8
+                        text: root.player?.trackTitle || (root.usingYandex ? "Яндекс Музыка" : root.player ? "Без названия" : "Тихая пауза")
+                        ink: Tokens.text
+                        font.family: Tokens.headingFont
+                        font.weight: Font.DemiBold
+                        font.pixelSize: Tokens.title + 2
+                        font.letterSpacing: -0.35
+                        active: root.visible
+                    }
+                    IslandLabel {
+                        Layout.fillWidth: true
+                        text: root.usingYandex && !root.player?.trackTitle ? "Открыть медиатеку" : root.player ? root.player.trackArtist || "" : "Нет воспроизведения"
+                        visible: !!text
+                        color: Tokens.muted
+                        font.pixelSize: Tokens.body
+                        lineHeight: 1
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideRight
+                    }
+                    IslandLabel {
+                        objectName: "musicAlbum"
+                        Layout.fillWidth: true
+                        text: root.player?.trackAlbum || ""
+                        visible: !!text && text !== root.player?.trackTitle && content.height > 76
+                        color: Tokens.muted
+                        font.pixelSize: Tokens.caption
+                        lineHeight: 1
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideRight
                     }
                 }
             }
@@ -312,123 +335,149 @@ Item {
                 left: parent.left
                 right: parent.right
                 bottom: controls.top
-                leftMargin: 12
-                rightMargin: 12
-                bottomMargin: 8
+                leftMargin: 16
+                rightMargin: 16
+                bottomMargin: root.shortCard ? 0 : 4
             }
-            height: 14
-            spacing: 8
+            height: 24
+            spacing: 6
             IslandLabel {
-                text: root.positionKnown ? root.timeLabel(root.trackPosition) : "—:—"
-                font.pixelSize: 11
+                text: root.positionKnown ? root.timeLabel(seek.pressed ? seek.value : root.trackPosition) : "—:—"
+                font.pixelSize: Tokens.caption
                 color: Tokens.muted
                 font.family: Tokens.numberFont
-                font.features: {
-                    "tnum": 1
-                }
+                font.features: { "tnum": 1 }
                 wrapMode: Text.NoWrap
+                lineHeight: 1
             }
-            Rectangle {
+            LevelSlider {
+                id: seek
                 objectName: "musicTrackProgress"
                 Layout.fillWidth: true
-                implicitHeight: 3
-                radius: 1.5
-                color: Qt.alpha(Tokens.text, 0.14)
-                Accessible.role: Accessible.ProgressBar
-                Accessible.name: "Прогресс трека"
-                Accessible.description: root.positionKnown && root.trackDuration > 0 ? Math.round(root.trackProgress * 100) + "%" : "Позиция недоступна"
-                Rectangle {
-                    height: parent.height
-                    width: parent.width * root.trackProgress
-                    radius: parent.radius
-                    color: Tokens.accent
-                    Behavior on width {
-                        NumberAnimation {
-                            duration: Tokens.reducedMotion ? 0 : Tokens.motion
-                            easing.type: Easing.Linear
-                        }
+                Layout.minimumWidth: 24
+                Layout.preferredWidth: 80
+                implicitHeight: 24
+                horizontalPadding: 5
+                enabled: root.seekable
+                opacity: root.positionKnown ? 1 : 0.4
+                to: Math.max(1, root.trackDuration)
+                value: root.positionKnown ? Math.min(to, Math.max(0, root.trackPosition)) : 0
+                Accessible.name: "Позиция в треке"
+                HoverHandler { enabled: seek.enabled; cursorShape: Qt.PointingHandCursor }
+                property bool seeking: false
+                function commit(): void {
+                    if (!root.seekable) return;
+                    if (root.usingYandex)
+                        root.yandex.send({command:"seek", value:Math.round(value)});
+                    else
+                        root.player.position = value;
+                }
+                onMoved: {
+                    if (pressed) seeking = true;
+                    else commit();
+                }
+                onPressedChanged: if (!pressed && seeking) {
+                    seeking = false;
+                    commit();
+                }
+                background: Rectangle {
+                    x: seek.leftPadding
+                    y: (seek.height - height) / 2
+                    width: seek.availableWidth
+                    height: 3
+                    radius: 1.5
+                    color: Tokens.divider
+                    Rectangle {
+                        height: parent.height
+                        width: parent.width * seek.visualPosition
+                        radius: parent.radius
+                        color: Tokens.accent
                     }
+                }
+                handle: Rectangle {
+                    x: seek.leftPadding + seek.visualPosition * (seek.availableWidth - width)
+                    y: (seek.height - height) / 2
+                    implicitWidth: seek.pressed || seek.hovered ? 12 : 9
+                    implicitHeight: implicitWidth
+                    radius: width / 2
+                    color: seek.pressed || seek.visualFocus ? Tokens.text : Tokens.accent
+                    visible: seek.enabled
                 }
             }
             IslandLabel {
                 text: root.trackDuration > 0 ? root.timeLabel(root.trackDuration) : "—:—"
-                font.pixelSize: 11
+                font.pixelSize: Tokens.caption
                 color: Tokens.muted
                 font.family: Tokens.numberFont
-                font.features: {
-                    "tnum": 1
-                }
+                font.features: { "tnum": 1 }
                 wrapMode: Text.NoWrap
+                lineHeight: 1
             }
         }
-        RowLayout {
+        Item {
             id: controls
             objectName: "musicControls"
             anchors {
+                left: parent.left
+                right: parent.right
                 bottom: parent.bottom
-                horizontalCenter: parent.horizontalCenter
-                bottomMargin: 12
+                margins: root.shortCard ? 8 : 14
             }
-            height: 32
-            spacing: 8
-            IslandAction {
-                implicitWidth: 32
-                implicitHeight: 32
-                Accessible.name: "Предыдущий трек"
-                enabled: !!root.player && root.player.canGoPrevious
-                onClicked: root.player.previous()
-                contentItem: Item {
-                    MusicTransportIcon {
-                        anchors.centerIn: parent
-                        width: 16
-                        height: 16
-                        name: "prev"
-                        ink: Tokens.text
-                        opacity: parent.enabled ? 1 : 0.35
+            height: root.shortCard ? 34 : 42
+            YandexShare {
+                objectName: "cardShare"
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                flat: true
+                track: controls.width >= 200 ? root.track : null
+            }
+            Row {
+                anchors.centerIn: parent
+                spacing: root.width < 280 ? 4 : 12
+                YandexButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    symbol: "previousTrack"
+                    flat: true
+                    text: "Предыдущий трек"
+                    enabled: !!root.player?.canGoPrevious
+                    onClicked: root.player.previous()
+                }
+                YandexButton {
+                    id: playButton
+                    objectName: "cardToggle"
+                    width: controls.height
+                    height: width
+                    symbol: root.playing ? "pause" : "play"
+                    text: root.playing ? "Приостановить" : "Воспроизвести"
+                    accent: true
+                    enabled: !!root.player?.canTogglePlaying
+                    onClicked: root.player.togglePlaying()
+                    background: HoverFill {
+                        radius: width / 2
+                        targetColor: playButton.hovered ? Qt.tint(Tokens.accent, Qt.alpha(Tokens.accentInk, 0.10)) : Tokens.accent
+                        border.width: playButton.visualFocus ? 2 : 0
+                        border.color: Tokens.text
                     }
                 }
-            }
-            IslandAction {
-                id: playButton
-                implicitWidth: 32
-                implicitHeight: 32
-                Accessible.name: root.player && root.player.isPlaying ? "Приостановить" : "Воспроизвести"
-                enabled: !!root.player && root.player.canTogglePlaying
-                onClicked: root.player.togglePlaying()
-                contentItem: Item {
-                    MusicTransportIcon {
-                        anchors.centerIn: parent
-                        width: 16
-                        height: 16
-                        name: root.player && root.player.isPlaying ? "pause" : "play"
-                        ink: Tokens.light && (playButton.down || playButton.hovered) ? Tokens.text : Tokens.panel
-                        opacity: playButton.enabled ? 1 : 0.35
-                    }
-                }
-                background: Rectangle {
-                    radius: Tokens.gap
-                    color: playButton.down || playButton.hovered ? Tokens.selected : Tokens.accent
-                    opacity: playButton.enabled ? 1 : 0.35
-                    border.width: playButton.visualFocus ? 2 : 0
-                    border.color: Tokens.text
+                YandexButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    symbol: "nextTrack"
+                    flat: true
+                    text: "Следующий трек"
+                    enabled: !!root.player?.canGoNext
+                    onClicked: root.player.next()
                 }
             }
-            IslandAction {
-                implicitWidth: 32
-                implicitHeight: 32
-                Accessible.name: "Следующий трек"
-                enabled: !!root.player && root.player.canGoNext
-                onClicked: root.player.next()
-                contentItem: Item {
-                    MusicTransportIcon {
-                        anchors.centerIn: parent
-                        width: 16
-                        height: 16
-                        name: "next"
-                        ink: Tokens.text
-                        opacity: parent.enabled ? 1 : 0.35
-                    }
-                }
+            YandexButton {
+                objectName: "cardLike"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                visible: controls.width >= 200 && !!root.track?.title && !root.track.streamActive && !root.track.loading
+                flat: true
+                symbol: "heart"
+                text: root.track?.liked ? "Убрать из любимых" : "Мне нравится"
+                accent: !!root.track?.liked
+                onClicked: root.yandex.send({command:"like"})
             }
         }
     }

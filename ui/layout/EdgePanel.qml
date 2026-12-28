@@ -85,8 +85,9 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     readonly property bool capsules: link.panelStyle !== "solid"
     readonly property int barHeight: hasIsland || capsules ? Tokens.islandHeight + 2 * Tokens.gap : Tokens.panelHeight
-    readonly property int maxHeight: Math.min(island?.assistantView ? Math.max(416,Math.min(612,Math.round(displayHeight*0.48))) :
-        island?.pane === "yandex" ? 476 : 422, displayHeight - 2 * Tokens.gap)
+    readonly property int maxHeight: Math.min(displayHeight - 2 * Tokens.gap,
+        island?.assistantView ? Math.max(416,Math.min(612,Math.round(displayHeight*0.48)))
+        : island?.launcherView ? 422 : Math.max(476, island?.homeView?.preferredHeight ?? 0))
     readonly property var island: islandLoader.item
     readonly property var trayMenu: limits.visible ? limits : languages.visible ? languages : inbox.visible ? inbox : center.visible ? center : (trayLoader.item as TrayStrip)?.currentMenu ?? null
     readonly property bool modalOpen: searching || asking || !!trayMenu

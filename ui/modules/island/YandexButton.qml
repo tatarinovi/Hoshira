@@ -8,6 +8,7 @@ AbstractButton {
     HoverHandler { enabled: button.enabled; cursorShape: Qt.PointingHandCursor }
     required property string symbol
     property bool accent: false
+    property bool flat: false
     implicitWidth: 32
     implicitHeight: 32
     hoverEnabled: true
@@ -16,7 +17,7 @@ AbstractButton {
     readonly property color ink: accent ? Tokens.accentInk : button.hovered ? Tokens.accent : Tokens.text
     Hint { showing: button.hovered; text: button.text }
     background: HoverFill {
-        targetColor: button.accent ? Tokens.accent : button.hovered ? Tokens.hover : Tokens.surface
+        targetColor: button.accent ? Tokens.accent : button.hovered ? Tokens.hover : button.flat ? "transparent" : Tokens.surface
         radius: Tokens.gap
         border.color: Tokens.accent
         border.width: button.visualFocus ? 1 : 0
