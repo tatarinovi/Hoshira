@@ -79,6 +79,20 @@ ShellRoot {
         TestCase {
             id: hover
             when: false
+            function smart() {
+                const actions = findChild(panel, "clipboardActions");
+                actions.present(panel.matches[0], 56);
+                tryVerify(() => actions.suggestion?.kind === "rgb");
+                compare(actions.suggestion.value, "rgb(255, 0, 51)");
+                compare(Quickshell.clipboardText, "#f03");
+                findChild(panel, "applyClipboardAction").click();
+                tryVerify(() => Quickshell.clipboardText === "rgb(255, 0, 51)");
+                compare(panel.matches[0].preview, "#f03");
+                actions.present(panel.matches[0], 56);
+                tryVerify(() => actions.suggestion?.kind === "rgb");
+                actions.close();
+                console.log("CLIPBOARD_ACTION_PASS");
+            }
             function exercise() {
                 const list=findChild(panel,"historyList");
                 const preview=findChild(panel,"clipboardImagePreview");
@@ -140,8 +154,14 @@ ShellRoot {
                 else if (step === 14 && owner.stopped===1 && !owner.running && Quickshell.clipboardText==="replace-PNG") owner.running=true;
                 else if (step === 15 && owner.copied===2 && owner.running) owner.stdinEnabled=false;
                 else if (step === 16 && owner.stopped===2 && !owner.running && service.rows.length===2 && service.rows[0].mime==="image/png") panel.choose(0);
-                else if (step === 17 && service.rows.length===2 && service.rows[0].mime==="image/png") service.link.preferences = {clipboard_history:false};
-                else if (step === 18 && !service.active) {console.log("CLIPBOARD_PASS");Qt.exit(0);}
+                else if (step === 17 && service.rows.length===2 && service.rows[0].mime==="image/png") Quickshell.clipboardText="#f03";
+                else if (step === 18 && service.rows[0]?.preview==="#f03") {
+                    stop();
+                    hover.smart();
+                    service.link.preferences = {clipboard_history:false};
+                    start();
+                }
+                else if (step === 19 && !service.active) {console.log("CLIPBOARD_PASS");Qt.exit(0);}
                 else return;
                 step++;
             }
@@ -151,6 +171,7 @@ ShellRoot {
 QML
 quickshell -p "$HOME/shell.qml" >"$HOME/shell.log" 2>&1 || { cat "$HOME/shell.log"; exit 1; }
 if grep -E 'TypeError|ReferenceError|Unable to assign|Binding loop|ERROR|recursive rearrange|WARN scene' "$HOME/shell.log"; then exit 1; fi
+grep CLIPBOARD_ACTION_PASS "$HOME/shell.log"
 grep CLIPBOARD_PREVIEW_PASS "$HOME/shell.log"
 grep CLIPBOARD_PASS "$HOME/shell.log"
 if "$SORAE_TEST_BIN" clipboard image "$HOME/config.kdl"; then exit 1; fi

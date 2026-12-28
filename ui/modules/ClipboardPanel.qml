@@ -46,6 +46,12 @@ Item {
     }
     Connections {
         target: panel.clipboard
+        function onInspected(entryId, action) {
+            if (actions.visible && actions.row?.id === entryId) actions.suggestion = action;
+        }
+        function onRowsChanged() {
+            if (actions.row && !panel.clipboard.rows.some(r => r.id === actions.row.id)) actions.close();
+        }
         function onReadyChanged(): void { panel.reset(); }
         function onCopied(): void { if (panel.shown) panel.dismiss(); }
     }
@@ -281,19 +287,26 @@ Item {
         objectName: "clipboardActions"
         property var row: null
         property string confirm: ""
+        property var suggestion: null
+        property real anchorY: 0
+        x: panel.width - width
+        y: Math.max(0, Math.min(anchorY, panel.height - height))
         function present(item: var, top: real): void {
             row = item;
             confirm = "";
-            x = panel.width - width;
-            y = Math.max(0, Math.min(top, panel.height - height));
+            suggestion = null;
+            anchorY = top;
             open();
+            if (item && !item.mime.startsWith("image/"))
+                panel.clipboard.send({op:"inspect", id:item.id});
         }
         focus: true
-        width: Math.min(226, panel.width)
+        width: Math.min(suggestion ? 338 : 226, panel.width)
         padding: 8
         background: PopupSurface {}
         onClosed: {
             row = null;
+            suggestion = null;
             if (panel.shown) search.forceActiveFocus();
         }
         contentItem: ColumnLayout {
@@ -316,6 +329,44 @@ Item {
                 text: panel.clipboard.paused ? "Продолжить" : "Пауза"
                 onClicked: {
                     panel.clipboard.send({op:"pause", value:!panel.clipboard.paused});
+                    actions.close();
+                }
+            }
+            Controls.ScrollView {
+                visible: !!actions.suggestion
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(Math.max(36, previewText.contentHeight + 16), Math.max(40, panel.height-188))
+                clip: true
+                Controls.TextArea {
+                    id: previewText
+                    objectName: "actionPreview"
+                    readOnly: true
+                    textFormat: TextEdit.PlainText
+                    text: actions.suggestion?.value ?? ""
+                    wrapMode: TextEdit.Wrap
+                    color: Tokens.text
+                    font.family: Tokens.uiFont
+                    font.pixelSize: Tokens.caption
+                    padding: 8
+                    background: Rectangle { color: Tokens.surface; radius: Tokens.radius }
+                }
+            }
+            ActionButton {
+                objectName: "applyClipboardAction"
+                Layout.fillWidth: true
+                visible: !!actions.suggestion
+                selected: true
+                text: ({rgb:"Скопировать RGB", hex:"Скопировать HEX", json:"Скопировать с отступами",
+                    clean:"Скопировать без меток", folder:"Открыть папку"})[actions.suggestion?.kind] ?? ""
+                leadingGlyph: actions.suggestion?.kind === "folder" ? "folder" : "clipboard"
+                onClicked: {
+                    if (!actions.suggestion || !actions.row) return;
+                    if (actions.suggestion.kind === "folder") {
+                        const path = actions.suggestion.value;
+                        const local = "file://" + path.split("/").map(segment => encodeURIComponent(segment)).join("/");
+                        if (Qt.openUrlExternally(local.endsWith("/") ? local : local + "/")) panel.dismiss();
+                        else panel.clipboard.issue = "Не удалось открыть папку";
+                    } else panel.clipboard.send({op:"transform", id:actions.row.id});
                     actions.close();
                 }
             }

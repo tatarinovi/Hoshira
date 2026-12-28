@@ -12,6 +12,7 @@ Scope {
     property string issue: ""
     property var rows: []
     signal preview(int entryId, string source)
+    signal inspected(int entryId, var action)
     signal copied
 
     property var link: null
@@ -61,6 +62,8 @@ Scope {
                     const reply = JSON.parse(text);
                     if (!reply.ok) {
                         service.issue = reply.error.message;
+                    } else if (reply.action_id !== undefined) {
+                        service.inspected(reply.action_id, reply.action);
                     } else if (reply.preview_id !== undefined) {
                         service.preview(reply.preview_id, reply.source ?? "");
                     } else if (reply.rows !== undefined) {

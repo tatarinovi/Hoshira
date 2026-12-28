@@ -269,6 +269,34 @@ impl State {
                     row.pinned = !row.pinned;
                 }
             }
+            Command::Inspect { id } | Command::Transform { id } => {
+                let action = self
+                    .history
+                    .items
+                    .iter()
+                    .find(|v| v.id == id)
+                    .and_then(actions::inspect);
+                if matches!(cmd, Command::Inspect { .. }) {
+                    writeln!(
+                        io::stdout().lock(),
+                        "{}",
+                        json!({"ok":true,"action_id":id,"action":action})
+                    )?;
+                    return Ok(true);
+                }
+                if let Some(item) = action.filter(|a| a.kind != "folder") {
+                    self.own(
+                        conn,
+                        Data {
+                            kind: TEXT,
+                            bytes: Arc::new(item.value.into_bytes()),
+                        },
+                    )?;
+                    copied = true;
+                } else {
+                    message = "Запись больше недоступна";
+                }
+            }
             Command::Preview { id } => {
                 let source = self
                     .history

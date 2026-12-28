@@ -1,4 +1,5 @@
 //! An opt-in per-UI clipboard manager. No clipboard payload enters the core socket.
+mod actions;
 mod socket;
 mod wayland;
 use crate::config::{Error, Result};
@@ -183,6 +184,8 @@ enum Command {
     Remove { id: u64 },
     Copy { id: u64 },
     Preview { id: u64 },
+    Inspect { id: u64 },
+    Transform { id: u64 },
     Stop,
 }
 /// Only requested on explicit paste. Never enable or update the journal.
