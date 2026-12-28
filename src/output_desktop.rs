@@ -573,6 +573,7 @@ pub fn render(args: &[&str], r: &Value) -> Option<String> {
         ["displays", "profiles"] => profiles(r),
         ["brightness", ..] => brightness(r),
         ["effects", op, ..] => effects(r, op),
+        ["startup", _] => "Приложение запущено на выбранном рабочем столе".into(),
         ["preset", section, rest @ ..] => preset(section, !rest.is_empty(), r),
         ["ngate", op] => ngate(op, r),
         ["rawline", "key"] => "Ключ API Rawline сохранён".into(),
