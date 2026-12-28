@@ -1,4 +1,5 @@
 //! Edit one repeated top-level declaration, preserving other declarations.
+use super::startup::{HELPER, Launch};
 use super::{
     Error, Node, Result, Value, conflict, invalid, json, nodes::parse_root, options, parse,
     unsupported,
@@ -46,9 +47,22 @@ fn read_entry(s: &str, n: &Node) -> Result<Value> {
                 if args.is_empty() {
                     return Err(unsupported());
                 }
+                if matches!(args.as_slice(), [bin, op, ..] if bin == HELPER && op == "startup") {
+                    let [_, _, raw] = args.as_slice() else {
+                        return Err(unsupported());
+                    };
+                    let launch =
+                        Launch::from_value(serde_json::from_str(raw).map_err(|_| unsupported())?)?;
+                    launch.argv()?;
+                    let mut row = json!(launch);
+                    row["enabled"] = json!(n.disabled.is_none());
+                    return Ok(row);
+                }
                 serde_json::to_string(&args).map_err(|_| unsupported())?
             };
-            Ok(json!({"shell":shell,"command":command,"enabled":n.disabled.is_none()}))
+            Ok(
+                json!({"shell":shell,"command":command,"enabled":n.disabled.is_none(),"workspace":"","delay":0,"app_id":"","network":false}),
+            )
         }
         "window-rule" => {
             let mut item =
@@ -114,29 +128,36 @@ fn text(v: &Value) -> Result<&str> {
 }
 
 fn startup(value: &Value) -> Result<String> {
-    let command = text(&value["command"])?;
-    if command.trim().is_empty() {
-        return Err(invalid());
+    let mut payload = value.clone();
+    let enabled = payload
+        .as_object_mut()
+        .and_then(|row| row.remove("enabled"))
+        .and_then(|v| v.as_bool())
+        .ok_or_else(invalid)?;
+    let prefix = if enabled { "" } else { "/-" };
+    let launch = Launch::from_value(payload)?;
+    let args = launch.argv()?;
+    if launch.delay != 0
+        || !launch.workspace.is_empty()
+        || launch.network
+        || !launch.app_id.is_empty()
+    {
+        let payload = json!(launch).to_string();
+        return Ok(format!(
+            r#"{prefix}spawn-at-startup "{HELPER}" "startup" {}"#,
+            json!(payload)
+        ));
     }
-    let prefix = if value["enabled"].as_bool().ok_or_else(invalid)? {
-        ""
-    } else {
-        "/-"
-    };
-    if value["shell"].as_bool().ok_or_else(invalid)? {
-        return Ok(format!("{prefix}spawn-sh-at-startup {}", json!(command)));
-    }
-    let raw: Value = serde_json::from_str(command).map_err(|_| {
-        Error::new("invalid_value", r#"Для прямого запуска нужен список аргументов JSON, например ["kitty", "-e", "fish"]."#)
-    })?;
-    let args = raw.as_array().ok_or_else(invalid)?;
-    if text(&raw[0])?.trim().is_empty() {
-        return Err(invalid());
+    if launch.shell {
+        return Ok(format!(
+            "{prefix}spawn-sh-at-startup {}",
+            json!(launch.command)
+        ));
     }
     let args = args
         .iter()
-        .map(|a| text(a).map(|s| json!(s).to_string()))
-        .collect::<Result<Vec<_>>>()?;
+        .map(|arg| json!(arg).to_string())
+        .collect::<Vec<_>>();
     Ok(format!("{prefix}spawn-at-startup {}", args.join(" ")))
 }
 
@@ -262,7 +283,9 @@ pub(super) fn update_entry(s: &str, section: &str, patch: &Value) -> Result<Stri
     let mut value = match section {
         "workspaces" => json!({"name":"","output":""}),
         "rules" => read_entry("window-rule {}", &parse("window-rule {}")?.children[0])?,
-        "autostart" => json!({"command":"","enabled":true,"shell":true}),
+        "autostart" => {
+            json!({"command":"","enabled":true,"shell":true,"workspace":"","delay":0,"app_id":"","network":false})
+        }
         _ => return Err(invalid()),
     };
     let mut original = "";
