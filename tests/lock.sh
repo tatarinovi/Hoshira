@@ -7,7 +7,7 @@ if [[ ${1:-} != --session ]]; then
     export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config
     export XDG_CACHE_HOME=$root/cache XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data
     mkdir -m700 "$XDG_RUNTIME_DIR"
-    unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
+    unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SWAYSOCK I3SOCK SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
     export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=sorae
     # The nested compositor needs an EGL-capable parent and frame callbacks.
     # Pin software GL for the virtual job, including runners without DRM nodes.
@@ -28,7 +28,7 @@ parent= compositor= shell=
 cleanup() {
     local status=$?
     if (( status )); then
-        for file in "$HOME/niri.log" "$HOME/parent.log" "$HOME/log"; do
+        for file in "$HOME/sway.log" "$HOME/niri.log" "$HOME/parent.log" "$HOME/log"; do
             if [[ -f "$file" ]]; then echo "=== $file ===" >&2; tail -n 100 "$file" >&2; fi
         done
     fi
@@ -38,30 +38,47 @@ cleanup() {
     wait || true
 }
 trap cleanup EXIT
-# Upstream Niri selects its nested winit backend when WAYLAND_DISPLAY is set.
-# Biri supports NIRI_BACKEND=headless directly; keep that path for local tests.
-if [[ ${SORAE_TEST_NESTED:-${CI:-false}} == true || ${SORAE_TEST_NESTED:-0} == 1 ]]; then
-    kwin_wayland --virtual --output-count 1 --socket lock-parent >"$HOME/parent.log" 2>&1 & parent=$!
+# CI needs a real ext-session-lock-v1 server, independent of nested EGL
+# presentation and KWin's private lock protocol. Use no user startup file.
+if [[ ${SORAE_TEST_LOCK_SWAY:-${CI:-false}} == true || ${SORAE_TEST_LOCK_SWAY:-0} == 1 ]]; then
+    printf 'xwayland disable\noutput * mode 1024x768\n' >"$HOME/sway.conf"
+    WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=pixman \
+        sway -c "$HOME/sway.conf" >"$HOME/sway.log" 2>&1 & compositor=$!
+    export SWAYSOCK="$XDG_RUNTIME_DIR/sway-ipc.$UID.$compositor.sock"
     for _ in {1..100}; do
-        [[ -S "$XDG_RUNTIME_DIR/lock-parent" ]] && break
-        kill -0 "$parent" 2>/dev/null || break
+        sockets=("$XDG_RUNTIME_DIR"/wayland-*)
+        if [[ -S "$SWAYSOCK" && -S ${sockets[0]} ]]; then break; fi
+        kill -0 "$compositor" 2>/dev/null || break
         sleep .1
     done
-    [[ -S "$XDG_RUNTIME_DIR/lock-parent" ]] || { cat "$HOME/parent.log"; exit 1; }
-    WAYLAND_DISPLAY=lock-parent niri -c "$HOME/config.kdl" >"$HOME/niri.log" 2>&1 & compositor=$!
+    [[ -S "$SWAYSOCK" && -S ${sockets[0]} && -z ${WAYLAND_SOCKET:-} ]] || exit 2
+    export WAYLAND_DISPLAY="${sockets[0]##*/}"
+    swaymsg -r -t get_outputs | jq -e 'map(select(.active and (.name | startswith("HEADLESS-")))) | length == 1'
 else
-    NIRI_BACKEND=headless niri -c "$HOME/config.kdl" >"$HOME/niri.log" 2>&1 & compositor=$!
+    # Biri has a headless mode. For upstream Niri explicitly select nested winit.
+    if [[ ${SORAE_TEST_NESTED:-false} == true || ${SORAE_TEST_NESTED:-0} == 1 ]]; then
+        kwin_wayland --virtual --output-count 1 --socket lock-parent >"$HOME/parent.log" 2>&1 & parent=$!
+        for _ in {1..100}; do
+            [[ -S "$XDG_RUNTIME_DIR/lock-parent" ]] && break
+            kill -0 "$parent" 2>/dev/null || break
+            sleep .1
+        done
+        [[ -S "$XDG_RUNTIME_DIR/lock-parent" ]] || { cat "$HOME/parent.log"; exit 1; }
+        WAYLAND_DISPLAY=lock-parent niri -c "$HOME/config.kdl" >"$HOME/niri.log" 2>&1 & compositor=$!
+    else
+        NIRI_BACKEND=headless niri -c "$HOME/config.kdl" >"$HOME/niri.log" 2>&1 & compositor=$!
+    fi
+    export WAYLAND_DISPLAY=wayland-1
+    for _ in {1..100}; do
+        if [[ -S "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]]; then break; fi
+        kill -0 "$compositor" 2>/dev/null || break
+        sleep .1
+    done
+    [[ -S "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]] || { cat "$HOME/niri.log"; exit 1; }
+    [[ -S "$XDG_RUNTIME_DIR/wayland-1" && -z ${WAYLAND_SOCKET:-} ]] || exit 2
+    export NIRI_SOCKET="$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock"
+    niri msg --json outputs
 fi
-export WAYLAND_DISPLAY=wayland-1
-for _ in {1..100}; do
-    if [[ -S "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]]; then break; fi
-    kill -0 "$compositor" 2>/dev/null || break
-    sleep .1
-done
-[[ -S "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]] || { cat "$HOME/niri.log"; exit 1; }
-[[ -S "$XDG_RUNTIME_DIR/wayland-1" && -z ${WAYLAND_SOCKET:-} ]] || exit 2
-export NIRI_SOCKET="$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock"
-niri msg --json outputs
 export XDG_SESSION_ID=10
 cp -r ui "$HOME/ui"
 mkdir -m700 "$HOME/pam"
