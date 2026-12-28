@@ -36,7 +36,21 @@ ShellRoot {
                 function selectDevice(node) { sink = node; }
             }
         }
-        Timer { interval: 200; running: true; onTriggered: test.exercise() }
+        Timer {
+            interval: 200
+            running: true
+            onTriggered: {
+                try { test.exercise(); }
+                catch (error) {
+                    const view = test.findChild(page, "outputs");
+                    console.error("SOUND_FAIL", error.stack, "expanded", page.expanded,
+                                  "count", view?.count, "height", view?.height,
+                                  "implicit", view?.implicitHeight, "content", view?.contentHeight,
+                                  "second", view?.itemAtIndex(1)?.text);
+                    Qt.exit(1);
+                }
+            }
+        }
         TestCase {
             id: test
             when: false
@@ -56,6 +70,7 @@ ShellRoot {
                 mouseClick(get());
             }
             function exercise() {
+                tryVerify(() => page.Window.window.visible && page.width > 0 && page.height > 0);
                 const chooser = findChild(page, "outputChooser");
                 verify(!!chooser, "Output chooser exists");
                 compare(chooser.Accessible.name, "Вывод · Наушники");
@@ -64,7 +79,8 @@ ShellRoot {
                 const outputs = findChild(page, "outputs");
                 verify(!!outputs, "Output list exists");
                 console.log("SOUND_CHECK output list fully expanded");
-                tryVerify(() => outputs.height >= outputs.contentHeight - 1);
+                tryVerify(() => outputs.visible && outputs.count === 2 && outputs.contentHeight > 0
+                          && outputs.height >= outputs.contentHeight - 1);
                 tryVerify(() => outputs.itemAtIndex(1)?.text === "Колонки");
                 clickReady(() => outputs.itemAtIndex(1), "select speakers");
                 tryVerify(() => page.audio.sink.name === "Колонки" && page.expanded === -1);

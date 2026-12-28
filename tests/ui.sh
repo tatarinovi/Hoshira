@@ -7,8 +7,11 @@ if [[ ${1-} != --session ]]; then
     export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config
     export XDG_CACHE_HOME=$root/cache XDG_DATA_HOME=$root/data XDG_STATE_HOME=$root/state
     mkdir -m700 "$XDG_RUNTIME_DIR"
-    unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION
+    unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION
     export XDG_CURRENT_DESKTOP=sorae LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software
+    # The nested compositor needs an EGL-capable parent and frame callbacks.
+    # Pin software GL for the virtual job, including runners without DRM nodes.
+    export XDG_SESSION_TYPE=wayland KWIN_COMPOSE=O2 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=2
     cat > "$root/dbus.conf" <<'BUS'
 <busconfig>
   <type>session</type><listen>unix:tmpdir=/tmp</listen>

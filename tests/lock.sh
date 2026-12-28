@@ -9,6 +9,9 @@ if [[ ${1:-} != --session ]]; then
     mkdir -m700 "$XDG_RUNTIME_DIR"
     unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
     export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=sorae
+    # The nested compositor needs an EGL-capable parent and frame callbacks.
+    # Pin software GL for the virtual job, including runners without DRM nodes.
+    export XDG_SESSION_TYPE=wayland KWIN_COMPOSE=O2 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=2
     cat > "$root/dbus.conf" <<'BUS'
 <busconfig>
   <type>session</type><listen>unix:tmpdir=/tmp</listen>
@@ -62,7 +65,9 @@ niri msg --json outputs
 export XDG_SESSION_ID=10
 cp -r ui "$HOME/ui"
 mkdir -m700 "$HOME/pam"
-printf 'auth required pam_stress.so fail_1\n' >"$HOME/pam/sorae-test"
+# Keep the prompt, then return PAM_AUTH_ERR. pam_stress fail_1 returns
+# PAM_PERM_DENIED, a service error rather than a wrong-password result.
+printf 'auth required pam_stress.so\nauth required pam_deny.so\n' >"$HOME/pam/sorae-test"
 # Only the disposable copy uses the test PAM stack and a synthetic response.
 sed -i '
 s/config: "system-local-login"/configDirectory: Quickshell.env("HOME") + "\/pam"; config: "sorae-test"/
