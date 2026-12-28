@@ -67,6 +67,13 @@ struct Entry {
     data: Data,
 }
 impl Entry {
+    fn timestamp() -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs()
+    }
+
     // An unlinked tmpfs object lets Qt decode directly, without leaking data URLs
     // through image loader diagnostics. The entry owns it until eviction.
     fn preview_url(&mut self) -> Option<String> {
@@ -146,10 +153,7 @@ impl History {
                 preview: None,
                 id: self.serial,
                 pinned,
-                time: SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .unwrap_or_default()
-                    .as_secs(),
+                time: Entry::timestamp(),
                 data: Data {
                     kind,
                     bytes: bytes.into(),

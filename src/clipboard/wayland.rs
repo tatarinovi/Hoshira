@@ -313,10 +313,11 @@ impl State {
             }
             Command::Copy { id } => {
                 if let Some(i) = self.history.items.iter().position(|v| v.id == id) {
-                    let row = self.history.items.remove(i);
-                    let data = row.data.clone();
+                    self.own(conn, self.history.items[i].data.clone())?;
+                    // Our private Wayland offer is ignored by the history listener.
+                    let mut row = self.history.items.remove(i);
+                    row.time = Entry::timestamp();
                     self.history.items.insert(0, row);
-                    self.own(conn, data)?;
                     copied = true;
                 } else {
                     message = "Запись уже удалена";
