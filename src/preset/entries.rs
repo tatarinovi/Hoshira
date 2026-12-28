@@ -101,6 +101,9 @@ pub(super) fn read(s: &str, section: &str) -> Result<Value> {
         });
         entries.push(entry);
     }
+    if section == "workspaces" {
+        super::workspace_order::describe(s, &mut entries)?;
+    }
     Ok(json!(entries))
 }
 
@@ -238,6 +241,12 @@ fn rule(original: &str, value: &Value, patch: &Value) -> Result<String> {
 }
 
 pub(super) fn update(s: &str, section: &str, patch: &Value) -> Result<String> {
+    if section == "workspaces" {
+        return super::workspace_order::update(s, patch);
+    }
+    update_entry(s, section, patch)
+}
+pub(super) fn update_entry(s: &str, section: &str, patch: &Value) -> Result<String> {
     let root = parse_root(s, section == "autostart")?;
     let index = patch["index"]
         .as_i64()
