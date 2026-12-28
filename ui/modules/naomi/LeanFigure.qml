@@ -97,7 +97,7 @@ Item {
                 Part {
                     source: "../../assets/naomi/street/headband.png"
                     visible: musicRig.raised > 0
-                    x: 535; y: -11
+                    x: 535; y: -2
                     transform: Rotation {
                         origin.x: 130; origin.y: 180
                         axis.x: 1; axis.y: 0; axis.z: 0
@@ -140,6 +140,14 @@ Item {
                 x: 400; y: 391
                 visible: musicRig.active > 0
             }
+            // Far cushion behind the fringe and cheek. The violet back plate
+            // points away from us once the cup has swivelled onto the ear.
+            Part {
+                source: "../../assets/naomi/street/cup-far.png"
+                x: musicRig.cupL.x - 38; y: musicRig.cupL.y - 43
+                rotation: turnHead.angle - 6
+                opacity: musicRig.fitted
+            }
             Item {
                 x: skull.x; y: skull.y
                 transform: turnHead
@@ -177,30 +185,43 @@ Item {
                     }
                 }
                 readonly property real raised: actor.ease(progress - 0.31, 0.38)
+                readonly property real fitted: actor.ease(raised - 0.42, 0.46)
                 readonly property real spread: Math.sin(Math.PI * raised)
                 readonly property real stretch: raised + 0.17 * spread
                 // Rotate the target points about the same pivot as the face.
                 // mapToItem alone does not subscribe to changes of the transform.
                 function ear(px: real, py: real): point {
                     const a = turnHead.angle * Math.PI / 180;
-                    const dx = px - 668 + 6 * actor.headDirection.x * actor.turn;
+                    const dx = px - 668 + 8 * actor.headDirection.x * actor.turn;
                     const dy = py - 240;
                     return Qt.point(668 + skull.x + Math.cos(a) * dx - Math.sin(a) * dy,
                         240 + skull.y + Math.sin(a) * dx + Math.cos(a) * dy);
                 }
-                readonly property point earL: ear(561, 181)
-                readonly property point earR: ear(768, 171)
+                readonly property point earL: ear(586, 185)
+                readonly property point earR: ear(755, 177)
                 readonly property point cupL: Qt.point(626 + (earL.x - 626) * stretch, 284 + (earL.y - 284) * raised)
                 readonly property point cupR: Qt.point(719 + (earR.x - 719) * stretch, 284 + (earR.y - 284) * raised)
                 Part {
                     source: "../../assets/naomi/street/cup-left.png"
                     x: musicRig.cupL.x - 38; y: musicRig.cupL.y - 43
-                    rotation: 8 * musicRig.raised
+                    opacity: 1 - musicRig.fitted
+                    transform: Rotation {
+                        origin.x: 38; origin.y: 43
+                        axis.x: 0; axis.y: 1; axis.z: 0
+                        angle: 76 * musicRig.fitted
+                    }
                 }
                 Part {
                     source: "../../assets/naomi/street/cup-right.png"
                     x: musicRig.cupR.x - 38; y: musicRig.cupR.y - 43
                     rotation: -10 * musicRig.raised
+                    opacity: 1 - musicRig.fitted
+                }
+                Part {
+                    source: "../../assets/naomi/street/cup-near.png"
+                    x: musicRig.cupR.x - 38; y: musicRig.cupR.y - 43
+                    rotation: turnHead.angle + 9
+                    opacity: musicRig.fitted
                 }
 
                 Repeater {

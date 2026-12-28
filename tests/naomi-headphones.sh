@@ -83,4 +83,16 @@ done
 for crop in 64:16:240:10 27:25:212:96 27:25:316:91 66:40:244:138; do
     [[ $(part listening "$crop") != "$(part before "$crop")" ]]
 done
+# At rest, the far ear is behind the face. Its edge may be visible, but it
+# must cover substantially less of the portrait than the near shell does.
+changed_area() {
+    ffmpeg -v error -i before.png -i listening.png -filter_complex \
+        "[0:v][1:v]blend=all_mode=difference,crop=38:36:$1:90,format=gray" \
+        -f rawvideo - | od -An -v -tu1 | awk '{
+            for(i=1;i<=NF;i++) if($i>16) count++
+        } END {print count+0}'
+}
+far=$(changed_area 210)
+near=$(changed_area 305)
+(( far > 0 && 2 * far < near ))
 echo STREET_HEADPHONES_PASS

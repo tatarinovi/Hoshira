@@ -111,6 +111,64 @@ void jacket(QPainter &p) {
         p.drawPolyline(QPolygonF{{699, 445}, {685, 500}, {688, 586}});
     }
 }
+// The face is turned slightly towards screen left. On the far side the
+// temple hides the driver, leaving only a shaded cushion and a thin rim.
+void wornCups() {
+    const QPen ink(QColor("#1a1122"), 1.9, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    QLinearGradient pad(0, 8, 0, 76);
+    pad.setColorAt(0, QColor("#211323"));
+    pad.setColorAt(.23, QColor("#543b58"));
+    pad.setColorAt(.43, QColor("#352138"));
+    pad.setColorAt(.84, QColor("#291831"));
+    pad.setColorAt(1, QColor("#110d16"));
+    auto far = blank({76, 87});
+    QPainter edge(&far);
+    edge.setRenderHint(QPainter::Antialiasing);
+    edge.setPen(ink);
+    edge.setBrush(pad);
+    edge.drawRoundedRect(QRectF(24, 12, 31, 60), 13, 20);
+    QPainterPath lip;
+    lip.moveTo(35, 12);
+    lip.cubicTo(20, 16, 20, 65, 36, 72);
+    lip.lineTo(29, 71);
+    lip.cubicTo(12, 65, 13, 19, 29, 13);
+    lip.closeSubpath();
+    QLinearGradient violet(0, 12, 0, 72);
+    violet.setColorAt(0, QColor("#5d366a"));
+    violet.setColorAt(.23, QColor("#ae74bf"));
+    violet.setColorAt(.49, QColor("#7e4c96"));
+    violet.setColorAt(1, QColor("#422149"));
+    edge.setBrush(violet);
+    edge.drawPath(lip);
+    edge.end();
+    save(far, "cup-far", far.rect());
+
+    // Near ear in three-quarter view, with a recessed face, hinge and rim.
+    auto near = blank({76, 87});
+    QPainter p(&near);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(ink);
+    p.setBrush(pad);
+    p.drawEllipse(QRectF(12, 9, 39, 68));
+    p.setBrush(QColor("#412448"));
+    p.drawRoundedRect(QRectF(37, 1, 14, 21), 4, 4);
+    QLinearGradient shell(0, 10, 0, 75);
+    shell.setColorAt(0, QColor("#825291"));
+    shell.setColorAt(.19, QColor("#e3a4ee"));
+    shell.setColorAt(.35, QColor("#c584d8"));
+    shell.setColorAt(.74, QColor("#9958ad"));
+    shell.setColorAt(1, QColor("#60346e"));
+    p.setBrush(shell);
+    p.drawRoundedRect(QRectF(26, 10, 37, 65), 17, 29);
+    p.setPen(QPen(QColor("#53305e"), 1.65));
+    p.setBrush(violet);
+    p.drawEllipse(QRectF(39, 16, 25, 54));
+    p.setPen(QPen(QColor("#e2a6ed"), 1.65, Qt::SolidLine, Qt::RoundCap));
+    p.drawArc(QRectF(41, 18, 21, 50), 59 * 16, 90 * 16);
+    p.end();
+    save(near, "cup-near", near.rect());
+}
+
 void headphones(const QImage &art) {
     QPainterPath left, right;
     left.moveTo(597, 280);
@@ -123,6 +181,7 @@ void headphones(const QImage &art) {
     right.cubicTo(735, 323, 749, 300, 748, 275);
     save(cut(art, left), "cup-left", {588, 241, 76, 87});
     save(cut(art, right), "cup-right", {681, 241, 76, 87});
+    wornCups();
 
     auto band = blank({260, 200});
     QPainter p(&band);
