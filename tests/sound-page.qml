@@ -2,8 +2,22 @@ import QtQuick
 import QtTest
 import Quickshell
 import "modules"
+import "services/audio"
 
 ShellRoot {
+    component Stream: QtObject {
+        property bool ready: true
+        property QtObject audio: QtObject { property real volume: 0.8 }
+    }
+    Stream { id: music }
+    Stream { id: call }
+    Stream { id: game }
+    MicDucking {
+        id: duck
+        enabled: page.audio.coreLink.micDucking
+        playback: [{key:"music",nodes:[music]}, {key:"call",nodes:[call]}]
+        captures: []
+    }
     Window {
         visible: true
         width: 360
@@ -13,6 +27,12 @@ ShellRoot {
             id: page
             width: parent.width
             audio: QtObject {
+                property QtObject coreLink: QtObject {
+                    property bool micDucking: false
+                    function setOption(key, state) {
+                        if (key === "mic_ducking") micDucking = state;
+                    }
+                }
                 property var audioDevices: [
                     {isSink:true, name:"Наушники", audio:{volume:0.3}},
                     {isSink:true, name:"Колонки", audio:{volume:0.5}},
@@ -102,6 +122,27 @@ ShellRoot {
                 page.audio.playbackGroups = [];
                 console.log("SOUND_CHECK remove mixer group");
                 tryVerify(() => !control(page, "Музыка · Включить"));
+                const toggle = findChild(page,"micDuckingToggle");
+                clickReady(() => toggle, "enable microphone ducking");
+                verify(toggle.checkedState);
+                duck.captures = [{key:"call"}];
+                tryVerify(() => music.audio.volume < 0.8 && music.audio.volume > 0.36, 1000);
+                tryVerify(() => Math.abs(music.audio.volume - 0.36) < 0.001, 1000);
+                compare(call.audio.volume, 0.8);
+                duck.playback = [...duck.playback, {key:"game",nodes:[game]}];
+                duck.captures = [{key:"call"},{key:"recorder"}];
+                tryVerify(() => Math.abs(game.audio.volume - 0.36) < 0.001, 1000);
+                game.audio.volume = 0.55;
+                duck.captures = [{key:"call"}];
+                wait(80);
+                verify(Math.abs(music.audio.volume - 0.36) < 0.001);
+                duck.captures = [];
+                tryVerify(() => music.audio.volume > 0.37 && music.audio.volume < 0.8, 1000);
+                duck.captures = [{key:"call"}];
+                tryVerify(() => Math.abs(music.audio.volume - 0.36) < 0.001, 1000);
+                compare(game.audio.volume < 0.55, true);
+                clickReady(() => toggle, "disable microphone ducking");
+                tryVerify(() => music.audio.volume === 0.8 && game.audio.volume === 0.55, 1500);
                 console.log("SOUND_PAGE_PASS");
                 Qt.quit();
             }
