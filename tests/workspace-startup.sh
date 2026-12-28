@@ -102,4 +102,14 @@ until_ok placed Manual "$main"
 placed Assigned "$other"
 placed Direct "$third"
 test ! -e "$HOME/unexpected"
+app=$(niri msg -j windows | jq -er '.[] | select(.title=="Manual") | .app_id')
+niri msg -j windows | jq -e 'length == 4' >/dev/null
+sorae --json open-app "$app" --workspace Third --focus | jq -e '.ok and .focused' >/dev/null
+niri msg -j windows | jq -e 'length == 4' >/dev/null
+placed Manual "$main"
+sed 's/Assigned/Shortcut/g' "$dir/Assigned.qml" > "$dir/Shortcut.qml"
+sed 's/Assigned/Shortcut/g' "$XDG_DATA_HOME/applications/org.quickshell.desktop" > "$XDG_DATA_HOME/applications/org.test.shortcut.desktop"
+sorae --json open-app org.test.shortcut --focus --workspace "Мой код" | jq -e '.ok and (.focused|not) and .window' >/dev/null
+until_ok placed Shortcut "$other"
+placed Manual "$main"
 echo WORKSPACE_STARTUP_PASS

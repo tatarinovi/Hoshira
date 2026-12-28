@@ -46,6 +46,24 @@ test ! -e "$root/started"
 touch "$root/online"
 sorae --json startup "$entry"
 test -e "$root/started"
+cat >"$root/bin/gtk-launch" <<'MOCK'
+#!/bin/sh
+test "$#" = 1 || exit 1
+echo "launcher output"
+printf '%s' "$1" >"$HOME/launched"
+test "$1" != missing.desktop
+MOCK
+chmod +x "$root/bin/gtk-launch"
+sorae --json open-app org.telegram.desktop --focus | jq -e '.ok and .focused==false and .window==null' >/dev/null
+test "$(cat "$root/launched")" = org.telegram.desktop.desktop
+if sorae --json open-app missing >"$root/launch-failure"; then exit 1; fi
+jq -e '.error.code=="launch"' "$root/launch-failure" >/dev/null
+for bad in '--help' '/tmp/bad' 'foo --workspace' 'foo --focus --focus' 'foo --workspace --focus'; do
+    read -ra args <<<"$bad"
+    if sorae --json open-app "${args[@]}" >"$root/bad"; then exit 1; fi
+    jq -e '.error.code=="usage"' "$root/bad" >/dev/null
+done
+test "$(cat "$root/launched")" = missing.desktop
 cat >"$root/bin/curl" <<'MOCK'
 #!/bin/sh
 read -r header
