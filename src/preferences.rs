@@ -4,6 +4,32 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct OsdOptions {
+    pub output: String,
+    pub position: u8,
+    pub duration_ms: u16,
+    pub keyboard: bool,
+    pub sound: bool,
+    pub mic: bool,
+    pub brightness: bool,
+}
+
+impl Default for OsdOptions {
+    fn default() -> Self {
+        Self {
+            output: String::new(),
+            position: 4,
+            duration_ms: 950,
+            keyboard: true,
+            sound: true,
+            mic: true,
+            brightness: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct NoticeRule {
     pub banner: bool,
@@ -178,6 +204,8 @@ pub struct Preferences {
     pub cursor_motion_blur: bool,
     #[serde(default)]
     pub magnifier: MagnifierOptions,
+    #[serde(default)]
+    pub osd: OsdOptions,
     pub clock_12h: bool,
     pub date_format: String,
     pub current_workspace_only: bool,
@@ -295,6 +323,7 @@ impl Default for Preferences {
             wireguard_uuid: String::new(),
             cursor_motion_blur: default_enabled(),
             magnifier: MagnifierOptions::default(),
+            osd: OsdOptions::default(),
             clock_12h: false,
             date_format: "short".into(),
             current_workspace_only: false,
@@ -344,6 +373,16 @@ impl Default for Preferences {
 impl Preferences {
     pub fn validate(&self) -> Result<()> {
         self.integrations.validate()?;
+        if self.osd.position > 8
+            || !(300..=3000).contains(&self.osd.duration_ms)
+            || self.osd.output.len() > 320
+            || self.osd.output.chars().any(char::is_control)
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверьте параметры экранных индикаторов",
+            ));
+        }
         crate::game::validate(&self.game_apps)?;
         if !self.magnifier.valid() {
             return Err(Error::new(
@@ -610,7 +649,7 @@ impl Preferences {
             .as_object()
             .ok_or_else(|| Error::new("invalid_value", "Expected preferences object"))?;
         for (k, v) in entries {
-            if matches!(k.as_str(), "integrations" | "magnifier")
+            if matches!(k.as_str(), "integrations" | "magnifier" | "osd")
                 && let Some(options) = v.as_object()
             {
                 for (key, value) in options {

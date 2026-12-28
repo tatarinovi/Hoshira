@@ -1908,3 +1908,45 @@ fn update_checks_are_opt_in() {
         );
     }
 }
+
+#[test]
+fn osd_settings_round_trip() {
+    let mut s = Session::new();
+    s.start();
+    let config = || s.call(&["config", "get"])["config"]["preferences"]["osd"].clone();
+    assert_eq!(
+        config(),
+        json!({"keyboard":true,"mic":true,"brightness":true,"sound":true,"position":4,"output":"","duration_ms":950})
+    );
+    let patch = |v: Value| {
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            &json!({"osd":v}).to_string(),
+        ])
+    };
+    assert_eq!(
+        patch(json!({"duration_ms":1250,"position":8,"output":"DP-3"}))["ok"],
+        true
+    );
+    assert_eq!(patch(json!({"mic":false}))["ok"], true);
+    let expected = config();
+    assert_eq!(expected["duration_ms"], 1250);
+    assert_eq!(expected["mic"], false);
+    for invalid in [
+        json!({"position":9}),
+        json!({"duration_ms":299}),
+        json!({"duration_ms":3001}),
+        json!({"output":"a\nb"}),
+        json!({"bad":true}),
+    ] {
+        assert_eq!(patch(invalid)["ok"], false);
+    }
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["osd"],
+        expected
+    );
+}

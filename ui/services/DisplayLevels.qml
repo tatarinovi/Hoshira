@@ -10,6 +10,7 @@ Scope {
     readonly property string topology: Quickshell.screens.map(s => s.name).sort().join("\n")
     readonly property var outputs: topology.split("\n").filter(name => /^(?:eDP|DP|HDMI|DVI|LVDS|USB-C)-/.test(name))
     property var displays: []
+    signal levelConfirmed(string output, int level)
     property string errorText: ""
     property int revision: 0
     property bool detectPending: false
@@ -34,13 +35,29 @@ Scope {
         path: (base.startsWith("/") ? base : Quickshell.env("HOME") + "/.cache") + "/sorae/brightness.json"
         preload: true
         printErrors: false
+        // CLI brightness shortcuts also update the cache, via atomic replacement.
+        watchChanges: true
+        property bool external: false
+        onFileChanged: {
+            if (!levels.busy) {
+                external = true;
+                reload();
+            }
+        }
         onLoaded: {
+            const notify = external;
+            external = false;
             if (levels.busy) return;
             try {
                 const screens = levels.topology.split("\n");
                 const rows = JSON.parse(text()).filter(d => typeof d?.id === "string"
                     && Number.isInteger(d.level) && d.level >= 0 && d.level <= 100
                     && (!/^card\d+-/.test(d.id) || screens.includes(d.id.replace(/^card\d+-/, ""))));
+                if (notify) {
+                    const changed = rows.filter(row => levels.displays.find(d => d.id === row.id)?.level !== row.level);
+                    if (changed.length === 1)
+                        levels.levelConfirmed(changed[0].id.replace(/^card\d+-/, ""), changed[0].level);
+                }
                 if (JSON.stringify(rows) !== JSON.stringify(levels.displays)) levels.displays = rows;
             } catch (_) {
                 // A missing or damaged cache must never trigger automatic discovery.
@@ -101,6 +118,8 @@ Scope {
                             || typeof data.id !== "string") throw new Error();
                     displays = displays.some(d => d.id === data.id)
                         ? displays.map(d => d.id === data.id ? data : d) : displays.concat([data]);
+                    if (!pending.some(p => p.output === current.output))
+                        levelConfirmed(current.output, data.level);
                 } else {
                     if (!Array.isArray(data.devices)) throw new Error();
                     if (JSON.stringify(data.devices) !== JSON.stringify(displays)) displays = data.devices;

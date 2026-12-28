@@ -32,6 +32,7 @@ Scope {
     signal openSettings
     signal openTool(string name, string output)
     property var preferences: ({})
+    signal previewOsd(string kind)
     readonly property IntegrationSync integrations: IntegrationSync { link: root }
     readonly property CalendarService calendar: CalendarService { link: root }
     readonly property UpdateService updates: UpdateService { link: root }

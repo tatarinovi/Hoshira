@@ -103,6 +103,7 @@ fn label(key: &str) -> &str {
         "wireguard_uuid" => "Профиль WireGuard",
         "cursor_motion_blur" => "Шлейф курсора",
         "magnifier" => "Лупа",
+        "osd" => "Экранные индикаторы",
         "zoom" => "Увеличение",
         "size" => "Размер",
         "shape" => "Форма",
@@ -273,7 +274,7 @@ fn category(key: &str) -> &'static str {
     match key {
         "accent" | "auto_accent" | "auto_tint" | "tint" | "theme" | "theme_mode"
         | "light_start" | "dark_start" | "text_size" | "spacing" | "radius" | "motion"
-        | "motion_durations" | "hover_ms" | "cursor_motion_blur" | "magnifier" => {
+        | "motion_durations" | "hover_ms" | "cursor_motion_blur" | "magnifier" | "osd" => {
             "Оформление и движение"
         }
         "auto_width" | "primary_output" | "gallery_folder" | "rotation_folder"

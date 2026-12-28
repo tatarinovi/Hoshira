@@ -93,6 +93,7 @@ ShellRoot {
         primaryOutput: shell.primaryOutput
     }
     KeyboardOverlay {
+        blocked: sessionLock.locking || polkit.pending
         displayName: shell.activeOutput
         service: statusService
     }
