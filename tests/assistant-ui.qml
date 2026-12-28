@@ -127,11 +127,21 @@ ShellRoot {
                 for (const name of ["activityIcon", "activityCopy", "activityCounter"])
                     verify(Math.abs(center(get(name)) - axis) <= 1, name);
                 capture("live-record");
-                function scroll(delta) {
-                    mouseWheel(deck, 60, 30, 0, delta);
-                    wait(80);
+                function scroll(delta, target = deck) {
+                    const pos = target.mapToItem(win.contentItem, target.width / 2, target.height / 2);
+                    mouseMove(win.contentItem, pos.x, pos.y);
+                    mouseWheel(win.contentItem, pos.x, pos.y, 0, delta);
+                    tryVerify(() => !deck.live.transition.running && deck.live.reveal === 1);
                 }
-                scroll(-120);
+                // Two wheel ticks before the first fade completes must both count.
+                mouseWheel(deck, 50, 30, 0, -120);
+                mouseWheel(deck, 50, 30, 0, -120);
+                tryVerify(() => !deck.live.transition.running);
+                compare(title.text, "OpenCode");
+                scroll(120);
+                scroll(120);
+                compare(title.text, "Запись экрана");
+                scroll(-120, get("activityAction"));
                 compare(title.text, "Обновление пакетов");
                 compare(value.text, "64%");
                 capture("live-deck");
@@ -148,9 +158,13 @@ ShellRoot {
                 scroll(-120);
                 verify(get("weatherCity").visible && !title.visible);
                 capture("live-weather-card");
-                scroll(120);
+                scroll(120, get("weatherCity"));
                 verify(title.visible && !get("weatherCity").visible);
                 compare(title.text, "OpenCode");
+                scroll(-60, title);
+                verify(get("weatherCity").visible);
+                scroll(60);
+                compare(title.visible, true);
                 service.finish();
                 tryVerify(() => !title.visible && get("weatherCity").visible);
                 testWeather.forecast = null;

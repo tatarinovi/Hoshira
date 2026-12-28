@@ -284,7 +284,7 @@ Item {
             id: activity
             objectName: "islandActivity"
             visible: island.showingActivity && opacity > 0
-            opacity: (1 - island.lyricReveal) * Math.max(0, 1 - 2 * island.progress)
+            opacity: (live.compact ? live.reveal : 1) * (1 - island.lyricReveal) * Math.max(0, 1 - 2 * island.progress)
             anchors.right: parent.right
             readonly property int padding: Math.max(10, Math.min(18, (clockLabel.width - 98) / 2))
             anchors.rightMargin: padding
@@ -294,21 +294,6 @@ Item {
             readonly property bool recording: live.selected === "record"
             readonly property int inset: recording ? (width >= 110 ? 16 : 12) : island.generating && width >= 92 ? 24 : 0
             readonly property int offset: live.step ? 4 : 0
-            Connections {
-                target: live
-                function onSelectedChanged() {
-                    if (activity.visible && !island.reducedMotion) reveal.restart();
-                }
-            }
-            NumberAnimation {
-                id: reveal
-                target: activity
-                property: "scale"
-                from: 0.94
-                to: 1
-                duration: Tokens.fade
-                easing.type: Easing.OutCubic
-            }
             Rectangle {
                 visible: activity.recording
                 anchors.verticalCenter: parent.verticalCenter
@@ -368,7 +353,7 @@ Item {
         MarqueeText {
             objectName: "compactInfo"
             readonly property bool forecast: !island.busy && live.current === "weather" && live.hasWeather
-            opacity: (1 - island.lyricReveal) * (island.showingActivity ? Math.max(0, 2 * island.progress - 1) : 1)
+            opacity: (live.compact ? live.reveal : 1) * (1 - island.lyricReveal) * (island.showingActivity ? Math.max(0, 2 * island.progress - 1) : 1)
             visible: opacity > 0
             font.pixelSize: island.errorMessage || forecast ? Tokens.body : island.captionSize
             centered: true

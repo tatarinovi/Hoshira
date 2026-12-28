@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "../../services"
+import "../../design"
 
 // Selection belongs to this island. Timers, jobs and actions stay in their services.
 QtObject {
@@ -40,6 +41,7 @@ QtObject {
     }
     onRotationChanged: if (!rotation.includes(current)) current = keys[0] ?? "date"
     onDecisionChanged: if (decision && compact) {
+        cancelTransition();
         selected = "assistant";
         current = selected;
     }
@@ -50,6 +52,7 @@ QtObject {
         if (cycle?.running) cycle.restart();
     }
     onCompactChanged: {
+        cancelTransition();
         if (!compact && current === "weather" && keys.length) selected = "weather";
         if (compact && selected) {
             if (selected === "weather" && !hasWeather) selected = keys[0] ?? "";
@@ -60,10 +63,38 @@ QtObject {
         interval: 5000
         running: live.compact && live.rotation.length > 1
         repeat: true
-        onTriggered: live.current = live.rotation[(live.rotation.indexOf(live.current) + 1) % live.rotation.length]
+        onTriggered: live.switchTo(live.rotation[(live.rotation.indexOf(live.current) + 1) % live.rotation.length])
+    }
+    property real reveal: 1
+    property string pending: ""
+    readonly property SequentialAnimation transition: SequentialAnimation {
+        NumberAnimation { target: live; property: "reveal"; to: 0; duration: Tokens.fade * 0.55; easing.type: Easing.InQuad }
+        ScriptAction { script: live.commitSelection() }
+        NumberAnimation { target: live; property: "reveal"; to: 1; duration: Tokens.fade; easing.type: Easing.OutQuad }
+    }
+    function cancelTransition(): void {
+        transition?.stop();
+        pending = "";
+        reveal = 1;
+    }
+    function commitSelection(): void {
+        if (compact && rotation.includes(pending)) current = pending;
+        else if (!compact && cards.includes(pending) && keys.length) selected = pending;
+        pending = "";
+    }
+    function switchTo(key: string): void {
+        if (pending) {
+            pending = key;
+            return;
+        }
+        if (key === (compact ? current : selected)) return;
+        pending = key;
+        if (Tokens.reducedMotion || !Tokens.fade) commitSelection();
+        else transition.restart();
     }
     function advance(direction: int): void {
-        if (count > 1) selected = cards[(index + direction + count) % count];
+        const start = pending && cards.includes(pending) ? cards.indexOf(pending) : index;
+        if (count > 1) switchTo(cards[(start + direction + count) % count]);
     }
 
     readonly property var step: selected === "update" ? update
