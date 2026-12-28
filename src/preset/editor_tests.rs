@@ -231,3 +231,25 @@ fn startup_references_checked_under_the_preset_lock() {
     assert_eq!(read(&path.join(CONFIG)).unwrap(), cfg);
     assert_eq!(read(&path.join(AUTOSTART)).unwrap(), file);
 }
+
+#[test]
+fn placement_does_not_orphan_desks_or_block_legacy_repairs() {
+    let desk = "workspace \"One\"\n";
+    let rule = "window-rule { open-on-workspace \"One\"; }\n";
+    let keys = r#"binds { Mod+T { spawn "sorae" "open-app" "test" "--workspace" "One"; }; }"#;
+    let mut files = BTreeMap::from([(CONFIG.to_string(), desk.to_string())]);
+    assert!(check_placement(&files, RULES, rule).is_ok());
+    assert!(check_placement(&files, RULES, &rule.replace("One", "Two")).is_err());
+    for (file, body) in [(RULES, rule), (BINDS, keys)] {
+        files.insert(file.to_owned(), body.to_owned());
+        assert_eq!(
+            check_placement(&files, CONFIG, "").unwrap_err().code,
+            "workspace"
+        );
+        files.remove(file);
+    }
+    files.insert(CONFIG.into(), format!("{desk}{rule}"));
+    assert!(check_placement(&files, CONFIG, rule).is_err());
+    files.insert(CONFIG.into(), rule.into());
+    assert!(check_placement(&files, CONFIG, "").is_ok());
+}

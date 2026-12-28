@@ -349,6 +349,88 @@ pub(crate) fn commit(root: &Path, file: &str, old: &str, new: &str) -> Result<()
     commit_locked(root, file, old, new)
 }
 
+// Named desks can be referenced by an inline or included rule, or by an
+// older Sorae launcher binding. Check under the same lock as the write.
+fn check_placement(files: &BTreeMap<String, String>, file: &str, new: &str) -> Result<()> {
+    if !matches!(file, CONFIG | RULES | BINDS) {
+        return Ok(());
+    }
+    let missing = |updated: bool| -> Result<BTreeMap<(String, &'static str), usize>> {
+        let data = |name: &str| {
+            if updated && name == file {
+                new
+            } else {
+                files.get(name).map_or("", String::as_str)
+            }
+        };
+        let config = data(CONFIG);
+        let root = parse(config)?;
+        let names = root
+            .children
+            .iter()
+            .filter(|n| n.name == "workspace")
+            .filter_map(|n| n.args.first())
+            .filter_map(|a| serde_json::from_str::<String>(&config[a.clone()]).ok())
+            .collect::<std::collections::HashSet<_>>();
+        let mut counts = BTreeMap::new();
+        let mut record = |raw: &str, section: &'static str| {
+            if let Ok(name) = serde_json::from_str::<String>(raw)
+                && !names.contains(&name)
+            {
+                *counts.entry((name, section)).or_default() += 1;
+            }
+        };
+        for text in [config, data(RULES)] {
+            for rule in parse(text)?
+                .children
+                .iter()
+                .filter(|n| n.name == "window-rule")
+            {
+                for action in rule
+                    .children
+                    .iter()
+                    .filter(|n| n.name == "open-on-workspace")
+                {
+                    if let Some(arg) = action.args.first() {
+                        record(&text[arg.clone()], "Правила окон");
+                    }
+                }
+            }
+        }
+        let keys = data(BINDS);
+        for binds in parse(keys)?.children.iter().filter(|n| n.name == "binds") {
+            for action in binds.children.iter().flat_map(|b| &b.children) {
+                if action.name == "spawn"
+                    && action
+                        .args
+                        .get(1)
+                        .is_some_and(|a| &keys[a.clone()] == r#""open-app""#)
+                {
+                    for args in action.args.windows(2) {
+                        if &keys[args[0].clone()] == r#""--workspace""# {
+                            record(&keys[args[1].clone()], "Горячие клавиши");
+                        }
+                    }
+                }
+            }
+        }
+        Ok(counts)
+    };
+    let before = missing(false)?;
+    for (key, count) in missing(true)? {
+        if count > before.get(&key).copied().unwrap_or_default() {
+            return Err(Error::new(
+                "workspace",
+                format!(
+                    "Стол «{}» отсутствует или ещё используется. Проверьте раздел «{}».",
+                    key.0, key.1
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn commit_locked(root: &Path, file: &str, old: &str, new: &str) -> Result<()> {
     let initial = snapshot(root, file)?;
     if initial[file] != old {
@@ -357,6 +439,7 @@ pub(crate) fn commit_locked(root: &Path, file: &str, old: &str, new: &str) -> Re
     if old == new {
         return Ok(());
     }
+    check_placement(&initial, file, new)?;
     if matches!(file, CONFIG | AUTOSTART)
         && let Some(startup) = initial.get(AUTOSTART)
     {
@@ -375,7 +458,7 @@ pub(crate) fn commit_locked(root: &Path, file: &str, old: &str, new: &str) -> Re
             return Err(Error::new(
                 "workspace",
                 if file == CONFIG {
-                    "Сначала переназначьте приложения этого стола в разделе «Автозапуск»."
+                    "Сначала снимите старое назначение стола в разделе «Автозапуск»."
                 } else {
                     "Рабочий стол не найден. Обновите список рабочих столов."
                 },

@@ -524,6 +524,12 @@ fn preset(section: &str, writing: bool, r: &Value) -> String {
                         row,
                         &[
                             ("workspace", "Стол"),
+                            ("output", "Монитор"),
+                            ("fullscreen", "Полный экран"),
+                            ("width", "Ширина"),
+                            ("height", "Высота"),
+                            ("x", "X"),
+                            ("y", "Y"),
                             ("floating", "Плавающее"),
                             ("maximized", "Развёрнуто"),
                             ("opacity", "Непрозрачность"),
