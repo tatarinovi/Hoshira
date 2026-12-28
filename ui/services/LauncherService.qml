@@ -178,7 +178,8 @@ Scope {
                 workingDirectory: app.entry.workingDirectory
             });
         } else if (gtkLaunch && id && !id.startsWith("-")) {
-            Quickshell.execDetached([...scope, "gtk-launch", id]);
+            // Quickshell strips one suffix. An ID can itself end in .desktop (Telegram).
+            Quickshell.execDetached([...scope, "gtk-launch", id + ".desktop"]);
         } else {
             app.entry.execute();
         }
