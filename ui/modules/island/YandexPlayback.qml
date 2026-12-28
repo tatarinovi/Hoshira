@@ -6,14 +6,13 @@ import "../../design"
 // Shared transport for the footer and the larger current-track view.
 GridLayout {
     id: view
-    required property var media
+    required property var service
     property bool compact: false
     readonly property bool popupOpen: artistMenu.visible
-    readonly property var service: media.yandex
     readonly property var track: service.snapshot
     readonly property bool available: !!track.title
-    readonly property bool tiny: compact && width < 440
-    property int artSize: 44
+    readonly property bool tiny: compact && width < 520
+    function dismissPopup(): void { artistMenu.close(); }
     signal showNow()
     signal startWave()
     signal browse(string kind, var value)
@@ -22,27 +21,31 @@ GridLayout {
         return names.length || !track.artistId ? names : [{id:track.artistId,name:track.artist}];
     }
     onVisibleChanged: if (!visible) artistMenu.close()
-    columns: compact ? 5 : 2
-    columnSpacing: tiny ? 6 : compact ? 10 : 16
-    rowSpacing: 4
+    columns: compact ? 4 : 1
+    columnSpacing: tiny ? 6 : 12
+    rowSpacing: 5
 
     function duration(seconds: real): string {
         const s = Math.floor(Math.max(0, seconds || 0));
         return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     }
-    Rectangle {
+    YandexArtwork {
+        id: art
         visible: !view.tiny
-        Layout.minimumWidth: view.artSize
-        Layout.minimumHeight: view.artSize
-        Layout.rowSpan: view.compact ? 1 : 3
-        radius: Tokens.radius
-        color: Tokens.sidebar
-        MusicWave { objectName: "musicArtFallback"; anchors.fill: parent; visible: !art.ready }
-        AlbumArt {
-            id: art
+        Layout.row: 0
+        Layout.column: 0
+        Layout.fillWidth: !view.compact
+        Layout.fillHeight: !view.compact
+        Layout.preferredWidth: 40
+        Layout.preferredHeight: view.compact ? 40 : 180
+        Layout.minimumHeight: view.compact ? 40 : 0
+        picture: view.track.artUrl || ""
+        resolution: view.compact ? 96 : 512
+        placeholder: ""
+        MusicWave {
+            objectName: view.compact ? "footerArtFallback" : "musicArtFallback"
             anchors.fill: parent
-            visible: ready
-            requestedSource: view.track.artUrl || ""
+            visible: !art.ready
         }
         YandexIcon {
             visible: !art.ready
@@ -54,11 +57,13 @@ GridLayout {
         TapHandler { enabled: view.compact; onTapped: view.showNow() }
     }
     ColumnLayout {
+        Layout.row: view.compact ? 0 : 1
+        Layout.column: view.compact ? 1 : 0
         Layout.fillWidth: true
-        Layout.preferredWidth: view.compact ? 165 : 200
+        Layout.preferredWidth: view.compact ? 168 : 200
         Layout.minimumWidth: 40
         Layout.alignment: Qt.AlignVCenter
-        spacing: 3
+        spacing: 1
         IslandLabel {
             Layout.fillWidth: true
             id: song
@@ -71,6 +76,7 @@ GridLayout {
                 onTapped: view.browse("album",{id:view.track.albumId,title:view.track.album || view.track.title})
             }
             text: view.track.title || "Яндекс Музыка"
+            lineHeight: 1
             font.family: Tokens.headingFont
             font.pixelSize: view.compact ? Tokens.label : Tokens.title + 2
             font.weight: Font.DemiBold
@@ -92,11 +98,12 @@ GridLayout {
             }
             YandexChoices {
                 id: artistMenu
-                objectName: "artistMenu"
+                objectName: view.compact ? "footerArtistMenu" : "artistMenu"
                 options: view.performers
                 onChosen: item => view.browse("artist",item)
             }
             text: view.track.artist || (view.track.loading ? "Загрузка…" : !view.available ? "Выберите трек" : "")
+            lineHeight: 1
             visible: !!text
             color: artistHover.hovered ? Tokens.accent : Tokens.muted
             font.pixelSize: view.compact ? Tokens.caption : Tokens.body
@@ -106,27 +113,49 @@ GridLayout {
         HoverHandler { enabled: view.compact; cursorShape: Qt.PointingHandCursor }
         TapHandler { enabled: view.compact; onTapped: view.showNow() }
     }
-    RowLayout {
+    Item {
+        Layout.row: view.compact ? 0 : 2
+        Layout.column: view.compact ? 3 : 0
         Layout.fillWidth: true
-        Layout.preferredWidth: 140
+        Layout.preferredWidth: 188
+        Layout.minimumWidth: view.compact ? 130 : 80
+        implicitHeight: view.compact ? 28 : 31 + Math.max(Tokens.delta, 0)
         visible: !view.tiny && view.available
-        spacing: 1
         IslandLabel {
+            id: positionLabel
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            height: view.compact ? parent.height : implicitHeight
+            verticalAlignment: Text.AlignVCenter
+            lineHeight: 1
             color: Tokens.muted
             font.family: Tokens.numberFont
+            font.features: { "tnum": 1 }
             font.pixelSize: Tokens.small
-            text: view.duration(seek.pressed ? seek.value : view.media.position)
+            text: view.duration(seek.pressed ? seek.value : view.service.player.position)
         }
         LevelSlider {
             HoverHandler { enabled: parent.enabled; cursorShape: Qt.PointingHandCursor }
             id: seek
-            objectName: "yandexSeek"
-            Layout.fillWidth: true
-            Layout.minimumWidth: 40
-            implicitWidth: 70
+            objectName: view.compact ? "footerSeek" : "yandexSeek"
+            anchors.left: view.compact ? positionLabel.right : parent.left
+            anchors.right: view.compact ? lengthLabel.left : parent.right
+            anchors.leftMargin: view.compact ? 8 : 0
+            anchors.rightMargin: seek.anchors.leftMargin
+            height: view.compact ? parent.height : 18
+            horizontalPadding: 0
+            handle: Rectangle {
+                x: seek.visualPosition * (seek.availableWidth - width)
+                y: (seek.height - height) / 2
+                implicitWidth: seek.pressed || seek.hovered ? 13 : 10
+                implicitHeight: implicitWidth
+                radius: width / 2
+                color: seek.visualFocus || seek.hovered ? Tokens.accent : Tokens.text
+                Behavior on implicitWidth { NumberAnimation { duration: Tokens.fade } }
+            }
             enabled: view.track.duration > 0 && !view.track.streamActive
             to: Math.max(1, view.track.duration || 0)
-            value: Math.min(to, view.media.position)
+            value: Math.min(to, view.service.player.position)
             live: true
             property bool seeking: false
             Accessible.name: "Позиция в треке"
@@ -140,15 +169,24 @@ GridLayout {
             }
         }
         IslandLabel {
-            visible: !view.compact
+            id: lengthLabel
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: view.compact ? parent.height : implicitHeight
+            verticalAlignment: Text.AlignVCenter
+            lineHeight: 1
             color: Tokens.muted
             font.family: Tokens.numberFont
+            font.features: { "tnum": 1 }
             font.pixelSize: Tokens.small
             text: view.track.duration ? view.duration(view.track.duration) : "—:—"
         }
     }
     RowLayout {
-        spacing: view.tiny ? 3 : 6
+        Layout.row: view.compact ? 0 : 3
+        Layout.column: view.compact ? 2 : 0
+        spacing: view.tiny ? 3 : view.compact ? 6 : view.width < 230 ? 4 : 10
+        Layout.minimumWidth: view.compact ? implicitWidth : 190
         Layout.fillWidth: !view.compact
         Layout.alignment: Qt.AlignVCenter
         ActionButton {
@@ -164,6 +202,7 @@ GridLayout {
             implicitHeight: shareButton.implicitHeight
             YandexShare {
                 id: shareButton
+                flat: true
                 objectName: view.compact ? "miniShare" : "mainShare"
                 track: view.track
                 onShareUrlChanged: artistMenu.close()
@@ -173,25 +212,36 @@ GridLayout {
         YandexButton {
             visible: view.available
             symbol: "previousTrack"
+            flat: true
             text: "Предыдущий трек"
-            enabled: !!view.media.player?.canGoPrevious
-            onClicked: view.media.player.previous()
+            enabled: !!view.service.player?.canGoPrevious
+            onClicked: view.service.player.previous()
         }
         YandexButton {
+            id: toggle
+            implicitWidth: view.compact ? 32 : 38
+            implicitHeight: implicitWidth
             objectName: view.compact ? "miniToggle" : "mainToggle"
             visible: view.available
             symbol: view.track.playing ? "pause" : "play"
             text: view.track.playing ? "Пауза" : "Воспроизвести"
             accent: true
-            enabled: !!view.media.player?.canTogglePlaying
-            onClicked: view.media.player.togglePlaying()
+            background: HoverFill {
+                radius: width / 2
+                targetColor: toggle.hovered ? Qt.tint(Tokens.accent, Qt.alpha(Tokens.accentInk, 0.12)) : Tokens.accent
+                border.width: toggle.visualFocus ? 1 : 0
+                border.color: Tokens.text
+            }
+            enabled: !!view.service.player?.canTogglePlaying
+            onClicked: view.service.player.togglePlaying()
         }
         YandexButton {
             visible: view.available
             symbol: "nextTrack"
+            flat: true
             text: "Следующий трек"
-            enabled: !!view.media.player?.canGoNext
-            onClicked: view.media.player.next()
+            enabled: !!view.service.player?.canGoNext
+            onClicked: view.service.player.next()
         }
         Item { visible: view.available && !view.compact; Layout.fillWidth: true }
         Item {
@@ -200,6 +250,7 @@ GridLayout {
             implicitHeight: likeButton.implicitHeight
             YandexButton {
                 id: likeButton
+                flat: true
                 objectName: view.compact ? "miniLike" : "mainLike"
                 visible: view.available && !view.track.streamActive
                 symbol: "heart"
@@ -208,11 +259,5 @@ GridLayout {
                 onClicked: view.service.send({command:"like"})
             }
         }
-    }
-    YandexButton {
-        visible: view.compact
-        text: "Открыть очередь"
-        symbol: "queue"
-        onClicked: view.showNow()
     }
 }

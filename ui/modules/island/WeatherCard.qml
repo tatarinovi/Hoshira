@@ -12,7 +12,10 @@ AbstractButton {
     required property WeatherService weather
     readonly property bool ready: weather.temperature !== null
     readonly property real room: Math.min(1, Math.max(0, (height - 112) / 40))
-    readonly property bool wide: width >= 520 + Tokens.delta * 16 && height < 140
+    readonly property real panoramaStart: 520 + Tokens.delta * 16
+    readonly property real panoramaRange: Math.max(1, Math.min(90, (parent?.width ?? width) - panoramaStart + 1))
+    readonly property real panorama: Math.min(1, Math.max(0, (width - panoramaStart + 1) / panoramaRange))
+    readonly property bool wide: panorama > 0 && height < 140
     readonly property color ink: ready ? "white" : Tokens.text
     text: "Погода"
     Accessible.name: ready ? weather.place + ", " + weather.temperature + "°, " + weather.summary : text
@@ -39,8 +42,10 @@ AbstractButton {
 
     padding: 14
     contentItem: Item {
+        clip: true
+        opacity: Math.min(1, Math.max(0, (forecast.width - 144) / 80), Math.max(0, (forecast.height - 46) / 28))
         RowLayout {
-            width: forecast.wide && hours.visible ? parent.width - hours.width - 24 : parent.width
+            width: forecast.wide && hours.visible ? parent.width - (hours.width + 24) * forecast.panorama : parent.width
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: forecast.wide ? 0 : -Math.round(22 * hours.opacity)
             spacing: 12
@@ -48,7 +53,7 @@ AbstractButton {
                 visible: forecast.ready
                 text: (forecast.weather.temperature ?? "") + "°"
                 font.family: Tokens.numberFont
-                font.pixelSize: forecast.wide ? 34 : 27 + Math.round(10 * forecast.room)
+                font.pixelSize: 27 + Math.round(forecast.wide ? 7 * forecast.panorama : 10 * forecast.room)
                 font.weight: Font.DemiBold
                 color: forecast.ink
                 lineHeight: 1
@@ -96,11 +101,12 @@ AbstractButton {
             id: hours
             objectName: "dashboardHours"
             anchors.right: parent.right
+            anchors.rightMargin: forecast.wide ? -(1 - forecast.panorama) * width : 0
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: forecast.wide ? 0 : (parent.height - height) / 2
             width: forecast.wide ? Math.round(parent.width * 0.48) : parent.width
             spacing: 0
-            opacity: forecast.ready && forecast.weather.hours.length ? (forecast.wide ? 1 : forecast.room) : 0
+            opacity: forecast.ready && forecast.weather.hours.length ? (forecast.wide ? forecast.panorama : forecast.room) : 0
             visible: opacity > 0
             Repeater {
                 model: forecast.weather.hours.slice(0, forecast.width >= 305 + Tokens.delta * 10 ? 3 : 2)

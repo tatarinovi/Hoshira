@@ -24,7 +24,7 @@ Flickable {
     readonly property bool hasActivities: activities.keys.length > 0
     readonly property bool resting: (media.dashboardIdle ?? !music.playing) && !music.interacting
     property bool fullCalendar: false
-    readonly property int resizeTime: reducedMotion ? 0 : Tokens.islandResize
+    readonly property int resizeTime: reducedMotion ? 0 : Math.round(Tokens.islandResize * 2.5)
     readonly property int fadeTime: reducedMotion ? 0 : Tokens.islandFade
     readonly property int extra: Math.max(0, Tokens.delta)
     // Match the viewport below the header. Only the target sizes drive the shell,
@@ -40,9 +40,9 @@ Flickable {
     property real meetingReveal: hasMeeting ? 1 : 0
     property real jobsReveal: hasActivities ? 1 : 0
     property real idleReveal: resting ? 1 : 0
-    Behavior on idleReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.OutCubic } }
-    Behavior on meetingReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.OutCubic } }
-    Behavior on jobsReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.OutCubic } }
+    Behavior on idleReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.InOutSine } }
+    Behavior on meetingReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.InOutSine } }
+    Behavior on jobsReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.InOutSine } }
 
     function showDate(day: date): void {
         fullCalendar = true;
@@ -64,7 +64,7 @@ Flickable {
     Item {
         id: home
         readonly property real rowHeight: dashboard.mainHeight(dashboard.meetingReveal, dashboard.jobsReveal, dashboard.idleReveal)
-        readonly property bool compactPlayer: dashboard.idleReveal >= 0.5
+        readonly property real expansion: 1 - dashboard.idleReveal
         width: dashboard.width
         height: rowHeight + dashboard.jobsReveal * 84
         enabled: !dashboard.fullCalendar
@@ -76,9 +76,10 @@ Flickable {
             id: music
             width: dashboard.narrow ? home.width : Math.round((home.width - 14) * (0.52 - 0.08 * dashboard.meetingReveal))
             readonly property real fullHeight: dashboard.narrow ? 268 : dashboard.mainHeight(dashboard.meetingReveal, dashboard.jobsReveal, 0)
-            height: fullHeight + (week.height - fullHeight) * Math.min(1, 2 * dashboard.idleReveal)
-            compact: home.compactPlayer
-            contentOpacity: Math.abs(1 - 2 * dashboard.idleReveal)
+            // Leave room for the forecast to move across before filling the left column.
+            expansion: dashboard.narrow ? home.expansion
+                : home.expansion * (home.expansion + dashboard.idleReveal * dashboard.meetingReveal)
+            height: week.height + (fullHeight - week.height) * expansion
             player: dashboard.media.player
             players: dashboard.media.players
             trackPosition: dashboard.media.position
@@ -115,12 +116,20 @@ Flickable {
             }
         }
         WeatherCard {
-            readonly property bool panorama: home.compactPlayer && !dashboard.narrow
-            x: panorama ? 0 : context.x
-            y: context.y + appointment.y + (panorama ? 0 : (appointment.height + 12) * dashboard.meetingReveal)
-            width: panorama ? home.width - (home.width - music.width) * dashboard.meetingReveal : context.width
+            // The forecast retracts from the left as music grows. When the meeting
+            // occupies the right column, reveal the new strip below it instead.
+            readonly property real progress: dashboard.narrow ? 1 : home.expansion
+            readonly property real meeting: dashboard.meetingReveal
+            readonly property real slide: Math.min(1, progress * 2)
+            readonly property real strip: Math.max(0, music.width - x) + context.width * Math.max(0, progress * 2 - 1)
+            x: context.x * slide * slide * (3 - 2 * slide)
+            y: context.y + appointment.y
+                + (1 - meeting) * (music.fullHeight - week.height) * progress * (1 - progress)
+                + meeting * (appointment.height + 12) * slide
+            width: dashboard.narrow ? home.width : (home.width - x) * (1 - meeting) + strip * meeting
             height: Math.max(0, home.rowHeight - y)
-            opacity: dashboard.narrow ? 1 : music.contentOpacity
+            opacity: Math.min(1, width / 100)
+            enabled: width >= 100
             weather: dashboard.weather
             onClicked: dashboard.showWeather()
         }

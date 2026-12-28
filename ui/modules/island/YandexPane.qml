@@ -1,10 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import Quickshell
 import QtQuick.Controls
 import QtQuick.Layouts
 import "../../design"
-import "../../services/island/TimedLines.js" as Timed
 
 ColumnLayout {
     id: view
@@ -12,10 +10,15 @@ ColumnLayout {
     readonly property var service: media.yandex
     readonly property var stateData: service.snapshot
     readonly property bool signedIn: service.connected && !!stateData.authenticated
-    readonly property bool narrow: width < 550
-    readonly property bool editing: searchLoader.active && (searchLoader.item as YandexBrowse)?.editing === true
-    readonly property bool popupOpen: playback.popupOpen
-    property int tab: 0
+    // The small transport replaces the full player when the queue needs the whole width.
+    readonly property bool narrow: width < 550 || height < 324
+    readonly property bool showFooter: signedIn && (tab !== 0 || narrow)
+    readonly property YandexBrowse browser: searchLoader.item as YandexBrowse
+    readonly property bool editing: tab === 2 && !!browser?.editing
+    readonly property bool popupOpen: nowPage.popupOpen
+    property int section: 0
+    property bool settingsOpen: false
+    readonly property int tab: settingsOpen ? 3 : section
     property bool lyrics: false
     property var lines: []
     property bool timed: false
@@ -28,13 +31,26 @@ ColumnLayout {
     Component.onCompleted: service.viewOpen = true
     Component.onDestruction: if (service) service.viewOpen = false
     onSignedInChanged: if (!signedIn) {
-        tab = 0;
+        settingsOpen = false;
+        section = 0;
         lyrics = false;
         lines = [];
     }
+    function openTab(index: int): void {
+        if (browser && index !== 0 && (!settingsOpen || section !== index)) browser.reset();
+        section = index;
+        settingsOpen = false;
+    }
     function playWave(): void {
         service.send({command:"wave"});
-        tab = 0;
+        openTab(0);
+    }
+    function navigateBack(): void {
+        if (popupOpen) nowPage.dismissPopup();
+        else if (settingsOpen) settingsOpen = false;
+        else if (browser?.canGoBack) browser.back();
+        else if (lyrics) lyrics = false;
+        else back();
     }
     Timer {
         id: retryLyrics
@@ -51,13 +67,16 @@ ColumnLayout {
             service.send({command:"lyrics"});
     }
     property int previousTab: 0
-    onTabChanged: {
-        if (tab !== 0) lyrics = false;
+    function reveal(forward: bool): void {
         transition.stop();
         if (signedIn && !Tokens.reducedMotion) {
-            offset.from = tab > previousTab ? 14 : -14;
+            offset.from = forward ? 14 : -14;
             transition.restart();
         }
+    }
+    onTabChanged: {
+        if (tab !== 0) lyrics = false;
+        reveal(tab > previousTab);
         previousTab = tab;
     }
     Translate { id: slide }
@@ -101,75 +120,103 @@ ColumnLayout {
         }
     }
 
-    RowLayout {
+    Item {
         Layout.fillWidth: true
-        spacing: 4
+        Layout.preferredHeight: 38 + Math.max(0, Tokens.delta)
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 1
+            color: Qt.alpha(Tokens.text, 0.12)
+        }
         YandexButton {
+            id: backButton
             objectName: "musicBack"
+            anchors.verticalCenter: parent.verticalCenter
+            flat: true
             symbol: "back"
-            text: "Вернуться в остров"
-            onClicked: view.back()
+            text: view.settingsOpen || view.browser?.canGoBack || view.lyrics ? "Назад" : "Вернуться в остров"
+            onClicked: view.navigateBack()
         }
         IslandLabel {
             visible: !view.signedIn
+            anchors.left: backButton.right
+            anchors.leftMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
             text: "Яндекс Музыка"
             font.pixelSize: Tokens.subtitle
-            Layout.leftMargin: 8
+            font.weight: Font.DemiBold
         }
-        Item { Layout.fillWidth: true; visible: view.signedIn }
-        Repeater {
-            model: view.signedIn ? ["Сейчас", "Медиатека", "Поиск"] : []
-            AbstractButton {
-                id: item
-                HoverHandler { enabled: item.enabled; cursorShape: Qt.PointingHandCursor }
-                objectName: "yandexTab-" + index
-                required property string modelData
-                required property int index
-                Layout.preferredWidth: title.implicitWidth + (view.narrow ? 12 : 36)
-                Layout.minimumWidth: 0
-                implicitHeight: 34
-                hoverEnabled: true
-                Accessible.name: modelData
-                onClicked: {
-                    if (view.tab === index && index === 1) {
-                        const browser = searchLoader.item as YandexBrowse;
-                        if (browser) {
-                            browser.previous = [];
-                            browser.route = {kind:"root"};
+        RowLayout {
+            id: tabs
+            visible: view.signedIn
+            spacing: view.narrow ? 2 : 9
+            anchors.centerIn: parent
+            height: parent.height
+            width: Math.max(0, Math.min(implicitWidth, parent.width - 80))
+            Repeater {
+                model: ["Сейчас", "Медиатека", "Поиск"]
+                AbstractButton {
+                    id: item
+                    required property string modelData
+                    required property int index
+                    readonly property bool selected: view.tab === index
+                    objectName: "yandexTab-" + index
+                    Layout.preferredWidth: title.implicitWidth + (view.narrow ? 16 : 32)
+                    Layout.minimumWidth: 0
+                    Layout.fillHeight: true
+                    hoverEnabled: true
+                    Accessible.name: modelData
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    onClicked: view.openTab(index)
+                    contentItem: IslandLabel {
+                        id: title
+                        text: item.modelData
+                        font.pixelSize: view.narrow ? Tokens.label : Tokens.body + 1
+                        font.weight: item.selected ? Font.DemiBold : Font.Medium
+                        color: item.selected ? Tokens.text : Tokens.muted
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        lineHeight: 1
+                        wrapMode: Text.NoWrap
+                        elide: Text.ElideRight
+                    }
+                    background: Item {
+                        HoverFill {
+                            anchors.fill: parent
+                            anchors.bottomMargin: 3
+                            radius: Tokens.gap
+                            targetColor: item.hovered || item.visualFocus ? Tokens.hover : "transparent"
                         }
-                    } else view.tab = index;
-                }
-                contentItem: IslandLabel {
-                    id: title
-                    text: item.modelData
-                    font.pixelSize: view.narrow ? Tokens.caption : Tokens.body
-                    font.weight: view.tab === item.index ? Font.DemiBold : Font.Normal
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    wrapMode: Text.NoWrap
-                    elide: Text.ElideRight
-                }
-                background: Rectangle {
-                    color: item.hovered || item.visualFocus ? Tokens.hover : "transparent"
-                    radius: Tokens.gap
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        width: parent.width; height: 2; radius: 1
-                        color: Tokens.accent
-                        opacity: view.tab === item.index ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: Tokens.fade } }
+                        Rectangle {
+                            anchors.bottom: parent.bottom
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Math.max(0, parent.width - (view.narrow ? 4 : 12))
+                            height: 3
+                            radius: 1.5
+                            color: Tokens.accent
+                            opacity: item.selected ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: Tokens.fade } }
+                        }
                     }
                 }
             }
         }
-        Item { Layout.fillWidth: true }
         YandexButton {
+            id: options
             objectName: "musicOptions"
             visible: view.signedIn
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            flat: true
             symbol: "settings"
             text: "Настройки плеера"
-            accent: view.tab === 3
-            onClicked: view.tab = view.tab === 3 ? 0 : 3
+            contentItem: YandexIcon {
+                kind: "settings"
+                size: 20
+                ink: view.settingsOpen || options.hovered ? Tokens.accent : Tokens.text
+            }
+            onClicked: view.settingsOpen = !view.settingsOpen
         }
     }
     RowLayout {
@@ -190,357 +237,67 @@ ColumnLayout {
             onClicked: view.service.player.togglePlaying()
         }
     }
-    ColumnLayout {
+    Item {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        visible: !view.signedIn
-        spacing: 12
-        Item { Layout.fillHeight: true }
-        MusicWave {
-            visible: view.height > 290
-            Layout.preferredHeight: 72
-            Layout.fillWidth: true
-        }
-        IslandLabel {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            font.pixelSize: Tokens.subtitle
-            text: !view.service.connected ? view.service.loading ? "Подключение…" : "Служба недоступна"
-                : view.stateData.authCode ? "Скопируйте код и введите его на сайте Яндекса"
-                : view.stateData.connecting ? "Подключение…" : "Вход в Яндекс Музыку"
-        }
-        RowLayout {
-            visible: !!view.stateData.authCode
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 12
-            ActionButton {
-                id: codeButton
-                objectName: "copyMusicCode"
-                readonly property string code: String(view.stateData.authCode || "")
-                onCodeChanged: copied.stop()
-                text: copied.running ? "Скопировано" : code
-                Accessible.name: "Скопировать код входа"
-                leadingGlyph: copied.running ? "check" : "clipboard"
-                enabled: !!code
-                selected: true
-                Layout.preferredWidth: 152
-                onClicked: {
-                    Quickshell.clipboardText = code;
-                    copied.restart();
-                }
-                Timer { id: copied; interval: 1500 }
-            }
-            AbstractButton {
-                id: deviceLink
-                HoverHandler { enabled: deviceLink.enabled; cursorShape: Qt.PointingHandCursor }
-                objectName: "openMusicDevice"
-                readonly property string address: "https://ya.ru/device"
-                implicitHeight: 36
-                implicitWidth: label.implicitWidth + 12
-                hoverEnabled: true
-                Accessible.name: "Открыть ya.ru/device"
-                onClicked: Qt.openUrlExternally(address)
-                contentItem: IslandLabel {
-                    id: label
-                    text: "ya.ru/device"
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    color: deviceLink.hovered ? Tokens.text : Tokens.accent
-                    font.underline: true
-                }
-            }
-        }
-        IslandLabel {
-            objectName: "musicConnection"
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            color: Tokens.muted
-            visible: !!text
-            text: !view.service.connected ? view.service.loading ? "" : view.service.startError || "Запустите Яндекс Music Server, чтобы открыть плеер."
-                : view.service.error || (view.stateData.authCode ? "" :
-                    view.stateData.authExpired ? "Время действия кода истекло" : "Подтвердите вход по коду, чтобы открыть свою медиатеку.")
-        }
-        ActionButton {
-            objectName: "connectMusic"
-            Layout.alignment: Qt.AlignHCenter
-            enabled: !view.service.loading && !view.stateData.connecting
-            text: !view.service.connected ? "Запустить службу" : view.stateData.authPending ? "Отмена" : "Получить код"
-            onClicked: {
-                if (!view.service.connected) view.service.startServer();
-                else view.service.send({ command: view.stateData.authPending ? "auth_cancel" : "auth" });
-            }
-        }
-        Item { Layout.fillHeight: true }
-    }
-    RowLayout {
-        visible: view.signedIn && view.tab === 0
         opacity: view.pageOpacity
         transform: slide
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        spacing: 16
-        Item {
-            visible: !view.narrow && view.height > 265
-            Layout.fillWidth: true
-            Layout.preferredWidth: 410
-            Layout.fillHeight: true
-            IslandLabel {
-                id: source
-                objectName: "musicSource"
-                width: parent.width
-                height: queueTabs.height
-                visible: !!text
-                text: view.service.sourceLabel || ""
-                color: Tokens.accent
-                font.pixelSize: Tokens.body
-                wrapMode: Text.NoWrap
-                elide: Text.ElideRight
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-            }
-            YandexPlayback {
-                id: playback
-                width: parent.width
-                y: Math.max(source.visible ? source.height + 4 : 0, (parent.height - height) / 2)
-                artSize: Math.max(0, Math.min(196, view.height - 185, view.width - 502))
-                media: view.media
-                onStartWave: view.playWave()
-                onBrowse: (kind,value) => {
-                    view.tab = 1;
-                    const browser = searchLoader.item as YandexBrowse;
-                    browser?.fromPlayer(kind,value);
-                }
-            }
-        }
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.preferredWidth: 250
-            spacing: 7
-            RowLayout {
-                id: queueTabs
-                Layout.fillWidth: true
-                ActionButton {
-                    objectName: "musicQueueButton"
-                    text: "Очередь"
-                    Layout.fillWidth: true
-                    selected: !view.lyrics
-                    onClicked: view.lyrics = false
-                }
-                ActionButton {
-                    objectName: "lyricsButton"
-                    text: "Текст"
-                    Layout.fillWidth: true
-                    selected: view.lyrics
-                    onClicked: view.lyrics = true
-                }
-            }
-            YandexRows {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                visible: !view.lyrics
-                queue: true
-                objectName: "yandexQueue"
-                model: view.stateData.queueTracks ?? []
-                emptyText: view.stateData.loading ? "Загрузка…" : "Выберите трек в медиатеке или поиске"
-                playingIndex: Number(view.stateData.queueIndex || 0) - 1
-                onChoose: (row,index) => view.service.send({command:"play_queue",index:row.index ?? index})
-            }
-            ListView {
-                id: lyricList
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                spacing: 8
-                visible: view.lyrics
-                model: view.lines
-                objectName: "musicLyrics"
-                readonly property bool synced: visible && view.timed && count > 0
-                property real position: 0
-                property double sampledAt: 0
-                property real sampledPosition: 0
-                function updateClock(): void {
-                    if (!synced) return;
-                    const now = Date.now();
-                    const observed = Number(view.stateData.positionObservedAt) * 1000;
-                    sampledAt = observed > 0 ? Math.min(observed, now) : now;
-                    sampledPosition = Number(view.stateData.position) || 0;
-                    tick();
-                }
-                function tick(): void {
-                    const elapsed = Math.min(2.5, Math.max(0, (Date.now() - sampledAt) / 1000));
-                    position = sampledPosition + (clock.running ? elapsed : 0);
-                }
-                onSyncedChanged: updateClock()
-                Connections {
-                    target: view
-                    function onStateDataChanged(): void { lyricList.updateClock(); }
-                }
-                Timer {
-                    id: clock
-                    running: lyricList.synced && !!view.stateData.playing && !view.stateData.stopped
-                    repeat: true
-                    interval: 65
-                    onTriggered: lyricList.tick()
-                    onRunningChanged: lyricList.updateClock()
-                }
-                readonly property var stamps: synced ? Timed.timeline(view.lines) : []
-                currentIndex: stamps[Timed.indexAt(stamps, position)]?.row ?? -1
-                function follow(): void {
-                    if (!synced || moving || !currentItem) return;
-                    const y = currentItem.y + (currentItem.height - height) / 2;
-                    scroll.stop();
-                    scroll.to = Math.max(originY, Math.min(originY + contentHeight - height, y));
-                    scroll.start();
-                }
-                NumberAnimation {
-                    id: scroll
-                    target: lyricList
-                    property: "contentY"
-                    duration: Tokens.lyricsMotion
-                    easing.type: Easing.InOutCubic
-                }
-                onCurrentIndexChanged: {
-                    scroll.stop();
-                    if (currentIndex >= 0) Qt.callLater(follow);
-                }
-                onMovementStarted: scroll.stop()
-                IslandLabel {
-                    anchors.centerIn: parent
-                    visible: !lyricList.count
-                    objectName: "musicLyricMessage"
-                    text: view.lyricMessage
-                    color: Tokens.muted
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                }
-                delegate: Item {
-                    id: line
-                    required property var modelData
-                    required property int index
-                    readonly property int distance: lyricList.currentIndex < 0 ? -1 : Math.abs(index - lyricList.currentIndex)
-                    // Reserve the largest size so a change of focus never reflows a verse.
-                    readonly property real peak: lyricList.synced ? 1.28 : 1
-                    width: lyricList.width
-                    height: Math.ceil(verse.implicitHeight * peak)
-                    IslandLabel {
-                        id: verse
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: line.width / line.peak
-                        transformOrigin: Item.Left
-                        scale: line.distance === 0 ? line.peak : line.distance === 1 ? 1.12 : 1
-                        text: line.modelData.text || ""
-                        color: line.distance === 0 ? Tokens.accent : Tokens.text
-                        opacity: line.distance < 1 ? 1 : line.distance === 1 ? 0.88 : 0.68
-                        Behavior on scale {
-                            NumberAnimation { duration: Tokens.lyricsZoom; easing.type: Easing.InOutCubic }
-                        }
-                        Behavior on color { ColorAnimation { duration: Tokens.fade } }
-                        Behavior on opacity { NumberAnimation { duration: Tokens.fade } }
-                    }
-                    HoverHandler { enabled: seekLine.enabled; cursorShape: Qt.PointingHandCursor }
-                    TapHandler {
-                        id: seekLine
-                        enabled: lyricList.synced && typeof line.modelData.time === "number" && line.modelData.time >= 0
-                        onTapped: view.service.send({command:"seek", value:Math.round(line.modelData.time)})
-                    }
-                }
-            }
-        }
-    }
-    Loader {
-        id: searchLoader
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        active: view.signedIn && (view.tab === 1 || view.tab === 2)
-        visible: active
-        opacity: view.pageOpacity
-        transform: slide
-        sourceComponent: YandexBrowse {
-            service: view.service
-            searching: view.tab === 2
-            onSearchingChanged: {
-                route = {kind:"root"};
-                previous = [];
-            }
-            onShowNow: view.tab = 0
-        }
-    }
-    Flickable {
-        visible: view.signedIn && view.tab === 3
-        opacity: view.pageOpacity
-        transform: slide
-        Layout.fillWidth: true
-        Layout.fillHeight: true
-        contentHeight: options.implicitHeight
         clip: true
-        ColumnLayout {
-            id: options
-            width: parent.width
-            spacing: 10
-            IslandLabel { text: view.stateData.authLogin || "Яндекс Музыка"; font.pixelSize: Tokens.subtitle }
-            IslandLabel { text: "Качество звука"; color: Tokens.muted }
-            Flow {
-                Layout.fillWidth: true
-                spacing: 6
-                Repeater {
-                    model: [["economy","Экономия"],["best","Лучшее"],["lossless","Lossless"]]
-                    ActionButton {
-                        required property var modelData
-                        selected: (view.stateData.preferences?.audioQuality ?? "best") === modelData[0]
-                        text: modelData[1]
-                        onClicked: view.service.send({command:"setting",key:"audioQuality",value:modelData[0]})
-                    }
-                }
+
+        Loader {
+            anchors.fill: parent
+            active: !view.signedIn
+            sourceComponent: YandexSignIn { service: view.service }
+        }
+        YandexNow {
+            id: nowPage
+            anchors.fill: parent
+            visible: view.signedIn && view.tab === 0
+            service: view.service
+            narrow: view.narrow
+            lyrics: view.lyrics
+            lines: view.lines
+            timed: view.timed
+            lyricMessage: view.lyricMessage
+            onSetLyrics: show => view.lyrics = show
+            onStartWave: view.playWave()
+            onBrowse: (kind, value) => {
+                view.openTab(1);
+                view.browser?.fromPlayer(kind, value);
             }
-            ActionButton {
-                objectName: "autoBarLyrics"
-                text: "Загружать текст для острова"
-                selected: !!view.stateData.preferences?.showBarLyrics
-                onClicked: view.service.send({command:"setting",key:"showBarLyrics",value:String(!selected)})
+        }
+        Loader {
+            id: searchLoader
+            anchors.fill: parent
+            active: view.signedIn && (view.section === 1 || view.section === 2)
+            visible: active && !view.settingsOpen
+            sourceComponent: YandexBrowse {
+                service: view.service
+                searching: view.section === 2
+                onShowNow: view.openTab(0)
             }
-            ActionButton {
-                objectName: "externalBarLyrics"
-                visible: !!view.media.coreLink && !!view.stateData.preferences?.showBarLyrics
-                text: "Искать в LRCLIB, если нет титров"
-                selected: !!view.media.coreLink?.preferences?.lyrics_lrclib
-                enabled: !!view.media.coreLink?.ready && !view.media.coreLink?.needsUpdate
-                onClicked: view.media.coreLink.setOption("lyrics_lrclib", !selected)
-            }
-            IslandLabel {
-                visible: !!view.media.coreLink && !!view.stateData.preferences?.showBarLyrics
-                Layout.fillWidth: true
-                color: Tokens.muted
-                text: "При включении LRCLIB получит название трека, исполнителя и длительность."
-            }
-            IslandLabel { text: "Восстанавливать при запуске"; color: Tokens.muted }
-            Flow {
-                Layout.fillWidth: true
-                spacing: 6
-                Repeater {
-                    model: [["restoreQueue","Очередь"],["restorePosition","Позицию"],["restoreVolume","Громкость"]]
-                    ActionButton {
-                        required property var modelData
-                        selected: view.stateData.preferences?.[modelData[0]] ?? true
-                        text: modelData[1]
-                        onClicked: view.service.send({command:"setting",key:modelData[0],value:String(!selected)})
-                    }
-                }
-            }
+        }
+        Loader {
+            anchors.fill: parent
+            active: view.signedIn && view.settingsOpen
+            sourceComponent: YandexSettings { media: view.media }
         }
     }
     Rectangle {
+        objectName: "musicFooter"
         Layout.fillWidth: true
         Layout.preferredHeight: 64
-        visible: view.signedIn
+        visible: view.showFooter
         radius: Tokens.radius
-        color: Qt.alpha(Tokens.panel, 0.45)
+        color: Qt.alpha(Tokens.text, 0.055)
+        border.width: 1
+        border.color: Qt.alpha(Tokens.text, 0.09)
         YandexPlayback {
             anchors.fill: parent
-            anchors.margins: 9
-            media: view.media
+            anchors.margins: 10
+            service: view.service
             compact: true
-            onShowNow: { view.tab = 0; view.lyrics = false; }
+            onShowNow: { view.openTab(0); view.lyrics = false; }
             onStartWave: view.playWave()
         }
     }

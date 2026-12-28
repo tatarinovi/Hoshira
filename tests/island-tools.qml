@@ -17,7 +17,7 @@ ShellRoot {
         property bool selected: true
         property string error: ""
         property string sourceLabel: ""
-        property var player: ({})
+        property var player: ({position:0})
         property var snapshot: ({authenticated:true, title:"Test", trackId:"1", albumId:"2",
             artist:"One, Two", artists:[{id:"1",name:"One"},{id:"2",name:"Two"}]})
         signal received(string command, var reply)
@@ -197,7 +197,20 @@ ShellRoot {
                 clickButton("Назад");
                 compare(island.pane, "home");
                 island.pane = "yandex";
-                wait(250);
+                tryVerify(() => !!findChild(island,"musicFooter"));
+                // The expanding viewport must not instantiate a compact transport first.
+                verify(!findChild(island,"musicFooter").visible);
+                tryCompare(island,"height",island.musicHeight);
+                verify(!findChild(island,"musicFooter").visible);
+                mouseClick(findChild(island,"musicOptions"));
+                tryVerify(() => !!findChild(island,"musicQuality-best"));
+                island.navigateBack();
+                compare(island.pane, "yandex");
+                mouseClick(findChild(island,"mainTitle"));
+                tryVerify(() => !!findChild(island,"albumDetails")?.visible);
+                island.navigateBack();
+                compare(island.pane, "yandex");
+                tryVerify(() => findChild(island,"mainArtist").visible);
                 mouseClick(findChild(island,"mainArtist"));
                 tryCompare(island,"popupOpen",true);
                 tryVerify(() => !!findChild(win.contentItem,"artistMenu-1"));

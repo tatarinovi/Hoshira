@@ -24,6 +24,12 @@ ShellRoot {
     QtObject {
         id: testMedia
         readonly property var yandex: service
+        readonly property QtObject coreLink: QtObject {
+            readonly property bool ready: true
+            readonly property bool needsUpdate: false
+            property var preferences: ({})
+            function setOption(key: string, value: bool): void { preferences = {[key]:value}; }
+        }
         property bool available: false
         readonly property var player: service.selected ? service.player : available ? source : null
         readonly property real position: service.player.position
@@ -82,7 +88,11 @@ ShellRoot {
                 verify(!!child,name);
                 return child;
             }
-            function click(name) { mouseClick(get(name)); }
+            function click(name) {
+                // Controls can move on the layout pass after a socket response.
+                wait(40);
+                mouseClick(get(name));
+            }
             function capture(name) {
                 const dir = Quickshell.env("SORAE_TEST_SHOTS");
                 if (!dir) return;
@@ -90,6 +100,47 @@ ShellRoot {
                 let ok=false;
                 win.contentItem.grabToImage(result => {ok=result.saveToFile(dir+"/"+name+".png");});
                 tryVerify(() => ok);
+            }
+            function checkLibrary() {
+                verify(get("musicFooter").visible && get("footerSeek").visible);
+                checkControls("mini");
+                click("collection-0");
+                tryCompare(get("yandexResults"),"count",5);
+                verify(get("playLikes").visible);
+                capture("music-likes");
+                click("musicBack");
+                click("collection-1");
+                tryCompare(get("yandexCollection"),"count",4);
+                capture("music-playlists");
+                click("musicTile-0");
+                tryVerify(() => service.snapshot.libraryBrowseName === "Вечерний город");
+                verify(get("albumDetails").visible);
+                capture("music-playlist");
+                click("musicBack");
+                tryCompare(get("yandexCollection"),"count",4);
+                click("musicBack");
+                click("collection-2");
+                tryCompare(get("yandexCollection"),"count",2);
+                capture("music-pins");
+                click("unpin-0");
+                tryVerify(() => get("featureConfirm").visible);
+                click("musicBack");
+                tryVerify(() => !get("featureConfirm").visible);
+                click("musicTile-0");
+                tryVerify(() => service.snapshot.catalog?.entity?.id === "12");
+                click("musicBack");
+                tryCompare(get("yandexCollection"),"count",2);
+                click("musicBack");
+                click("collection-3");
+                tryCompare(get("yandexCollection"),"count",4);
+                capture("music-overview");
+                click("musicTile-3");
+                tryVerify(() => service.snapshot.features?.view === "streams");
+                tryCompare(get("yandexResults"),"count",1);
+                click("musicBack");
+                tryCompare(get("yandexCollection"),"count",4);
+                click("musicBack");
+                verify(!expanded.item.browser.canGoBack);
             }
             function runChecks() {
                 click("musicSourceButton");
@@ -104,6 +155,7 @@ ShellRoot {
                     tryVerify(() => !!service.error);
                     verify(get("musicConnection").visible);
                     compare(get("connectMusic").text,"Запустить службу");
+                    capture("music-offline");
                     click("connectMusic");
                     tryVerify(() => !!service.startError);
                     verify(get("musicConnection").text.includes("Не удалось"));
@@ -115,11 +167,14 @@ ShellRoot {
                 click("connectMusic");
                 tryVerify(() => !!service.snapshot.authCode);
                 compare(get("openMusicDevice").address,"https://ya.ru/device");
+                capture("music-login");
                 click("copyMusicCode");
                 tryVerify(() => Quickshell.clipboardText === service.snapshot.authCode);
                 compare(get("copyMusicCode").text,"Скопировано");
                 tryVerify(() => !!service.snapshot.authenticated);
-                tryCompare(get("yandexQueue"),"count",2);
+                tryCompare(get("yandexQueue"),"count",5);
+                verify(!get("musicFooter").visible && get("yandexSeek").visible);
+                verify(!findChild(win.contentItem,"catalogBack"));
                 tryCompare(get("musicSource"),"text","Плейлист · Вечерний город");
                 const source = get("musicSource");
                 const queueTab = get("musicQueueButton");
@@ -131,7 +186,7 @@ ShellRoot {
                 tryVerify(() => service.snapshot.catalog?.entity?.id === "271");
                 tryCompare(get("albumTitle"),"text","Лесной закат");
                 verify(get("albumDetails").visible);
-                click("catalogBack");
+                click("musicBack");
                 tryCompare(expanded.item,"tab",0);
                 click("mainArtist");
                 tryVerify(() => !!findChild(win.contentItem,"artistMenu-1"));
@@ -139,7 +194,7 @@ ShellRoot {
                 click("artistMenu-1");
                 tryVerify(() => service.snapshot.catalog?.entity?.id === "12");
                 tryCompare(get("artistReleases"),"count",1);
-                tryCompare(get("yandexResults"),"count",2);
+                tryCompare(get("yandexResults"),"count",5);
                 verify(get("artistReleases").mapToItem(get("yandexResults"),0,0).x > get("yandexResults").width);
                 capture("music-artist");
                 click("artist-singles");
@@ -152,14 +207,15 @@ ShellRoot {
                 verify(get("albumDetails").mapToItem(get("yandexResults"),0,0).x > get("yandexResults").width);
                 capture("music-album");
                 verify(get("yandexResults").width > get("albumDetails").width);
-                click("catalogBack");
+                click("musicBack");
                 tryVerify(() => service.snapshot.catalog?.entity?.id === "12");
-                click("catalogBack");
+                click("musicBack");
                 tryCompare(expanded.item,"tab",0);
-                service.snapshot = Object.assign({},service.snapshot,{artists:[{name:"Первый",id:"11"}]});
+                service.send({command:"test_single_artist"});
+                tryVerify(() => service.snapshot.artists?.length === 1);
                 click("mainArtist");
                 tryVerify(() => service.snapshot.catalog?.entity?.id === "11");
-                click("catalogBack");
+                click("musicBack");
                 tryCompare(expanded.item,"tab",0);
                 const playingSource = service.snapshot;
                 service.snapshot = Object.assign({}, playingSource, {waveActive:true});
@@ -216,8 +272,7 @@ ShellRoot {
                     for (let i = 0; i < 4; ++i) tryCompare(get("musicIllustration-" + i), "ready", true);
                     if (pass < 2) click("yandexTab-0");
                 }
-                click("collection-0");
-                tryCompare(get("yandexResults"),"count",1);
+                checkLibrary();
                 click("yandexTab-2");
                 verify(get("musicSearchPrompt").visible);
                 capture("music-empty");
@@ -225,7 +280,13 @@ ShellRoot {
                 click("catalogSubmit");
                 tryVerify(() => service.snapshot.catalog?.search?.query === "Горы");
                 tryCompare(get("yandexResults"),"count",1);
+                tryCompare(get("catalogHighlights"),"count",2);
                 capture("music-search");
+                mouseClick(get("catalogHighlights").itemAtIndex(1));
+                tryVerify(() => service.snapshot.catalog?.entity?.id === "272");
+                click("musicBack");
+                tryCompare(get("catalogQuery"),"text","Горы");
+                tryCompare(get("yandexResults"),"count",1);
                 mouseClick(get("yandexResults").itemAtIndex(0));
                 tryVerify(() => service.snapshot.title === "Горы");
                 click("musicOptions");
@@ -233,6 +294,22 @@ ShellRoot {
                 tryVerify(() => get("autoBarLyrics").visible);
                 click("autoBarLyrics");
                 tryVerify(() => service.snapshot.preferences?.showBarLyrics === true);
+                click("musicQuality-economy");
+                tryVerify(() => service.snapshot.preferences?.audioQuality === "economy");
+                click("restoreQueue");
+                tryVerify(() => service.snapshot.preferences?.restoreQueue === false);
+                capture("music-settings");
+                click("musicBack");
+                tryCompare(expanded.item,"tab",2);
+                compare(get("catalogQuery").text,"Горы");
+                tryCompare(expanded.item,"pageOpacity",1);
+                click("catalogFilter-podcasts");
+                tryCompare(expanded.item.browser,"filter","podcasts");
+                tryVerify(() => service.snapshot.features?.view === "podcasts");
+                tryCompare(get("yandexResults"),"count",1);
+                capture("music-podcasts");
+                click("catalogEpisodes");
+                tryVerify(() => service.snapshot.features?.rows?.[0]?.entityType === "track");
                 click("yandexTab-0");
                 service.send({command:"test_loss"});
                 tryCompare(service,"connected",false);
@@ -240,7 +317,7 @@ ShellRoot {
                 tryCompare(service,"error","mpv: нет потока");
                 tryCompare(get("yandexQueue"),"count",1500);
                 tryVerify(() => !!get("yandexQueue").itemAtIndex(1300));
-                verify(get("musicArtFallback").visible);
+                tryVerify(() => get("musicArtFallback").visible);
                 click("musicRetry");
                 tryVerify(() => service.snapshot.playing && !service.error);
                 click("lyricsButton");

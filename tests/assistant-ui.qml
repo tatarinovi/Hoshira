@@ -68,7 +68,7 @@ ShellRoot {
                 signal beat()
             }
         }
-        Timer { interval: 180; running: true; onTriggered: test.runChecks() }
+        Timer { interval: 180; running: true; onTriggered: { try { test.runChecks(); } catch (e) { console.error(e.stack); Qt.quit(); } } }
         TestCase {
             id: test
             when: false
@@ -217,7 +217,18 @@ ShellRoot {
                 const playing = island.media.player;
                 island.media.player = Object.assign({}, playing, {isPlaying:false});
                 verify(!player.compact && get("musicTrackProgress").visible);
+                function checkResizing() {
+                    if (!island.homeView.resizeTime) return;
+                    const toggle = get("cardToggle");
+                    const cover = get("musicCover");
+                    tryVerify(() => player.expansion > 0.1 && player.expansion < 0.85);
+                    verify(player.height > 105 && player.height < 319);
+                    verify(cover.visible && toggle.visible && get("musicTrackTitle").visible);
+                    const center = toggle.mapToItem(player, toggle.width / 2, 0).x;
+                    verify(center > player.width / 2 && center < player.width - 29);
+                }
                 island.media.dashboardIdle = true;
+                checkResizing();
                 tryCompare(island, "height", 269);
                 tryCompare(player, "height", 105);
                 verify(player.compact && get("cardToggle").visible && !get("musicTrackProgress").visible);
@@ -225,15 +236,23 @@ ShellRoot {
                 capture("live-idle");
                 island.now = new Date(2026,11,28,19,20);
                 tryCompare(island, "width", 756);
+                tryCompare(island.homeView, "meetingReveal", 1);
                 tryVerify(() => !weather.wide && get("calendarMeeting").visible);
                 const event = get("calendarMeeting");
-                verify(weather.mapToItem(event, weather.width, 0).x < 0);
+                tryVerify(() => weather.mapToItem(event, weather.width, 0).x < 0);
                 capture("live-idle-meeting");
                 island.media.player = playing;
                 island.media.dashboardIdle = false;
+                checkResizing();
                 tryCompare(island, "height", 385);
-                tryCompare(player, "compact", false);
+                tryCompare(player, "expansion", 1);
                 verify(!player.compact && get("musicTrackProgress").visible);
+                Tokens.gamePauseMotion = true;
+                island.media.dashboardIdle = true;
+                compare(player.height, 105);
+                island.media.dashboardIdle = false;
+                compare(player.height, 319);
+                Tokens.gamePauseMotion = false;
                 island.calendarService = null;
                 island.media.player = null;
                 island.media.players = [];

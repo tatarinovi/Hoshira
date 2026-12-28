@@ -1,44 +1,30 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
-import "../../design"
 
-Item {
+CardBackdrop {
     id: scene
     anchors.fill: parent
     required property url picture
     property bool banner: false
     readonly property bool ready: image.status === Image.Ready
-    Rectangle {
-        id: mask
+    fill: "#1a2230"
+
+    Image {
+        id: image
         anchors.fill: parent
-        radius: Tokens.radius
-        visible: false
-        layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
+        source: scene.picture
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        smooth: true
     }
-    Item {
+    // Labels on photographs stay white in both themes.
+    Rectangle {
         anchors.fill: parent
-        layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
-        layer.effect: MultiEffect {
-            maskEnabled: true
-            maskSource: mask
-        }
-        Image {
-            id: image
-            anchors.fill: parent
-            source: scene.picture
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            smooth: true
-        }
-        Rectangle {
-            anchors.fill: parent
-            visible: !scene.banner
-            gradient: Gradient {
-                GradientStop { position: 0; color: "transparent" }
-                GradientStop { position: Math.max(0,1 - 50 / Math.max(1,scene.height)); color: Qt.alpha(Tokens.panel,0) }
-                GradientStop { position: 1; color: Qt.alpha(Tokens.panel,0.96) }
-            }
+        gradient: Gradient {
+            orientation: scene.banner ? Gradient.Horizontal : Gradient.Vertical
+            GradientStop { position: 0; color: scene.banner ? "#96061019" : "#00061019" }
+            GradientStop { position: scene.banner ? 0.44 : 0.54; color: scene.banner ? "#00061019" : "#0a061019" }
+            GradientStop { position: 1; color: scene.banner ? "#00061019" : "#db061019" }
         }
     }
 }
