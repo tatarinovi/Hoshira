@@ -27,6 +27,7 @@ mod spectrum;
 mod throne;
 mod thumbnails;
 mod updates;
+mod upgrade;
 mod wallpaper;
 use config::{Error, Result};
 use serde_json::{Value, json};
@@ -43,6 +44,7 @@ fn execute() -> Result<Value> {
     let words: Vec<_> = args.iter().map(String::as_str).collect();
     let request = match words.as_slice() {
         ["help" | "--help" | "-h", "--json"] => return Ok(help::json()),
+        ["upgrade", target] => return upgrade::run(target),
         ["rebuild"] => return rebuild::run(),
         ["integrations", rest @ ..] => return integrations::run(rest),
         ["rawline", "key"] => return throne::store_key(),

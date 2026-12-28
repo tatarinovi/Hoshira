@@ -78,6 +78,10 @@ pub fn run() -> Result<Value> {
         ));
     }
     let candidate = target.join("release/sorae");
+    publish(&bin, &candidate)
+}
+
+pub(crate) fn publish(bin: &Path, candidate: &Path) -> Result<Value> {
     let stage = bin.with_file_name(format!(".sorae-new-{}", std::process::id()));
     let backup = bin.with_file_name(format!(".sorae-old-{}", std::process::id()));
     let mut file = File::options()
@@ -90,8 +94,8 @@ pub fn run() -> Result<Value> {
         file.set_permissions(fs::Permissions::from_mode(0o755))?;
         file.sync_all()?;
         drop(file);
-        fs::hard_link(&bin, &backup)?;
-        if let Err(e) = fs::rename(&stage, &bin) {
+        fs::hard_link(bin, &backup)?;
+        if let Err(e) = fs::rename(&stage, bin) {
             let _ = fs::remove_file(&backup);
             return Err(e.into());
         }
@@ -101,7 +105,7 @@ pub fn run() -> Result<Value> {
         let _ = fs::remove_file(stage);
         return Err(e);
     }
-    match restart(&bin) {
+    match restart(bin) {
         Ok((pid, transferred)) => {
             fs::remove_file(backup)?;
             Ok(
@@ -109,13 +113,13 @@ pub fn run() -> Result<Value> {
             )
         }
         Err(e) => {
-            fs::rename(&backup, &bin).map_err(|error| {
+            fs::rename(&backup, bin).map_err(|error| {
                 Error::new(
                     "rollback",
                     format!("Резервная копия {} — {error}", backup.display()),
                 )
             })?;
-            restart(&bin).map_err(|error| {
+            restart(bin).map_err(|error| {
                 Error::new(
                     "rollback",
                     format!(

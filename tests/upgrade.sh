@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# No real updates, package manager, systemd, session bus or network.
+set -euo pipefail
+root=$(mktemp -d /tmp/sorae-upgrade.XXXXXXXX)
+cleanup() {
+    if [[ -f $root/pid ]]; then kill "$(cat "$root/pid")" 2>/dev/null || true; fi
+    rm -rf -- "$root"
+}
+trap cleanup EXIT
+export HOME=$root XDG_RUNTIME_DIR=$root XDG_DATA_HOME=$root/data XDG_CONFIG_HOME=$root/config XDG_STATE_HOME=$root/state
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ALLOW_PROTOCOL=file
+unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS
+mkdir -p "$root/.local/lib/sorae" "$root/.local/bin" "$root/mock" "$root/repo/ui" "$root/repo/src"
+bin="$root/.local/bin/sorae"
+cp "${CARGO_TARGET_DIR:-target}/debug/sorae" "$bin"
+ln -s "$root/repo/ui" "$root/.local/lib/sorae/ui"
+cd "$root/repo"
+git init -qb main
+git config user.name Tester
+git config user.email ci@localhost
+echo /target/ >.gitignore
+touch Cargo.lock src/main.rs ui/shell.qml
+git add .
+git commit -qm base
+base=$(git rev-parse HEAD)
+echo update >ui/shell.qml
+git commit -qam next
+git branch upstream
+git switch -qc test "$base"
+git branch -f main "$base"
+git switch -q main
+git remote add origin https://github.com/tatarinovi/Sorae.git
+REAL_GIT=$(command -v git)
+export REAL_GIT
+cat >"$root/mock/git" <<'SH'
+#!/usr/bin/env bash
+if [[ $1 == fetch ]]; then exec "$REAL_GIT" update-ref refs/remotes/origin/main refs/heads/upstream; fi
+exec "$REAL_GIT" "$@"
+SH
+cat >"$root/mock/systemctl" <<'SH'
+#!/usr/bin/env bash
+set -eu
+if [[ $* == "--user reload sorae-ui.service" ]]; then touch "$HOME/reloaded"; exit; fi
+[[ $* == "--user restart sorae-core.service" ]]
+"$HOME/.local/bin/sorae" core >"$HOME/log" 2>&1 </dev/null &
+echo $! >"$HOME/pid"
+SH
+cat >"$root/mock/cargo" <<'SH'
+#!/usr/bin/env bash
+set -eu
+[[ $(cat ui/shell.qml) == update && ! -e "$HOME/fail-build" ]]
+mkdir -p "${!#}/release"
+cp "$HOME/.local/bin/sorae" "${!#}/release/sorae"
+SH
+for tool in sudo paru yay; do
+    printf '#!/bin/sh\necho "%s $*" >>"$HOME/packages"\n' "$tool" >"$root/mock/$tool"
+done
+chmod +x "$root"/mock/*
+export PATH=$root/mock:$PATH
+upgrade(){ script -qec "$bin upgrade $1" /dev/null </dev/null; }
+if "$bin" upgrade system </dev/null >"$root/blocked"; then exit 1; fi
+test ! -f "$root/packages"
+upgrade system
+upgrade all
+printf 'sudo pacman -Syu\nparu -Syu\n' | cmp - "$root/packages"
+touch local
+if upgrade sorae >"$root/out"; then exit 1; fi
+grep '"dirty"' "$root/out"
+rm local
+touch "$root/fail-build"
+if upgrade sorae >"$root/out"; then exit 1; fi
+grep '"build"' "$root/out"
+test "$(git rev-parse HEAD)" = "$base"
+rm "$root/fail-build"
+upgrade sorae
+test -e "$root/reloaded"
+test "$(git rev-parse HEAD)" = "$(git rev-parse upstream)"
+echo UPGRADE_PASS

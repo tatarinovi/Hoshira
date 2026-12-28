@@ -1,6 +1,11 @@
 use serde_json::{Value, json};
 
 const COMMANDS: &[(&str, &str, &str)] = &[
+    (
+        "Общее",
+        "upgrade sorae|system|all",
+        "В терминале обновить Sorae, систему или систему вместе с AUR",
+    ),
     ("Общее", "help [--json]", "Все команды. Также -h и --help"),
     ("Общее", "doctor", "Диагностика ядра и окружения"),
     (
