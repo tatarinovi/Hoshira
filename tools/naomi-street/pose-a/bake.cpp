@@ -136,6 +136,78 @@ QImage upper(const QImage &art, const QPainterPath &coat) {
     p.drawPolyline(QPolygonF{{204, 163}, {204, 143}, {229, 133}, {237, 146}, {237, 152}});
     return layer;
 }
+
+// In the listening pose the shared head rig already carries the ear cups.
+QImage listening(QImage layer) {
+    QPainter p(&layer);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setCompositionMode(QPainter::CompositionMode_Clear);
+    p.fillRect(QRect(176, 160, 27, 27), Qt::transparent);
+    p.fillRect(QRect(238, 160, 30, 26), Qt::transparent);
+    p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+
+    const QPen ink(QColor("#21101e"), 1.25, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    p.setPen(ink);
+    QLinearGradient hood(168, 173, 270, 182);
+    hood.setColorAt(0, QColor("#9452a5"));
+    hood.setColorAt(.48, QColor("#643974"));
+    hood.setColorAt(1, QColor("#b674c6"));
+    p.setBrush(hood);
+    p.drawPolygon(QPolygonF{{169, 172}, {197, 171}, {246, 175}, {271, 184},
+                            {266, 197}, {181, 195}});
+
+    QLinearGradient skin(0, 150, 0, 214);
+    skin.setColorAt(0, QColor("#d58a70"));
+    skin.setColorAt(.24, QColor("#df9987"));
+    skin.setColorAt(.50, QColor("#ffd3bc"));
+    skin.setColorAt(.76, QColor("#ffc9b5"));
+    skin.setColorAt(1, QColor("#ffd5c1"));
+    QPainterPath neck;
+    neck.moveTo(204, 150);
+    neck.lineTo(204, 161);
+    neck.cubicTo(203, 177, 191, 175, 176, 188);
+    neck.lineTo(181, 205);
+    neck.lineTo(191, 209);
+    neck.lineTo(196, 214);
+    neck.lineTo(261, 214);
+    neck.lineTo(271, 208);
+    neck.lineTo(266, 191);
+    neck.cubicTo(255, 179, 238, 181, 237, 161);
+    neck.lineTo(237, 150);
+    // Keep the original crescent pendant inside the reconstructed neckline.
+    QPainterPath pendant;
+    pendant.addEllipse(QRectF(217, 199, 17, 17));
+    p.fillPath(neck.subtracted(pendant), skin);
+    p.save();
+    p.setClipRect(170, 150, 105, 42);
+    p.setBrush(Qt::NoBrush);
+    p.drawPath(neck);
+    p.restore();
+
+    QLinearGradient fabric(0, 180, 0, 216);
+    fabric.setColorAt(0, QColor("#251626"));
+    fabric.setColorAt(1, QColor("#432d41"));
+    p.setBrush(fabric);
+    QPainterPath straps;
+    straps.addPolygon(QPolygonF{{181, 209}, {182, 184}, {193, 178}, {189, 205}, {190, 210}});
+    straps.addPolygon(QPolygonF{{262, 217}, {260, 205}, {254, 182}, {263, 187}, {270, 215}});
+    p.drawPath(straps);
+
+    p.setPen(QPen(QColor("#b56a60"), 1.15));
+    p.drawPolyline(QPolygonF{{201, 180}, {225, 200}, {242, 180}});
+    p.drawLine(198, 192, 211, 195);
+    p.drawLine(237, 195, 251, 193);
+    p.setPen(ink);
+    p.setBrush(QColor("#302132"));
+    QPainterPath choker;
+    choker.moveTo(200, 172);
+    choker.quadTo(221, 194, 241, 173);
+    choker.lineTo(244, 177);
+    choker.quadTo(223, 204, 196, 176);
+    choker.closeSubpath();
+    p.drawPath(choker);
+    return layer;
+}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -145,6 +217,8 @@ int main(int argc, char **argv) {
         qFatal("Expected the Street stances sheet and an output directory");
     const auto art = artwork(sheet);
     const auto coat = jacket();
-    if (!lower(art, coat).save("ground.png") || !upper(art, coat).save("jacket.png"))
+    const auto body = upper(art, coat);
+    if (!lower(art, coat).save("ground.png") || !body.save("jacket.png") ||
+        !listening(body).save("jacket-listening.png"))
         qFatal("Cannot write pose A");
 }
