@@ -16,23 +16,6 @@ Item {
     readonly property int layers: Math.min(2, Math.max(0, live.count - 1))
     readonly property bool recording: live.selected === "record"
     readonly property color tint: recording ? Tokens.warning : Tokens.accent
-    property real scroll: 0
-    WheelHandler {
-        enabled: deck.visible && deck.layers > 0
-        onWheel: event => {
-            event.accepted = true;
-            const delta = event.pixelDelta.y ? event.pixelDelta.y / 48 : event.angleDelta.y / 120;
-            if (delta * deck.scroll < 0) deck.scroll = 0;
-            deck.scroll += delta;
-            resetScroll.restart();
-            if (Math.abs(deck.scroll) >= 1) {
-                const direction = deck.scroll > 0 ? -1 : 1;
-                deck.scroll = 0;
-                deck.live.advance(direction);
-            }
-        }
-    }
-    Timer { id: resetScroll; interval: 180; onTriggered: deck.scroll = 0 }
     Repeater {
         model: deck.layers
         Item {
@@ -54,6 +37,7 @@ Item {
     }
     Rectangle {
         id: front
+        opacity: deck.live.compact ? 1 : deck.live.reveal
         width: parent.width
         height: parent.height - deck.layers * 5
         radius: Tokens.radius
@@ -67,7 +51,6 @@ Item {
         RowLayout {
             id: content
             visible: !deck.showWeather
-            transform: Translate { id: shift }
             anchors.fill: parent
             anchors.leftMargin: 16
             anchors.rightMargin: 16
@@ -175,7 +158,7 @@ Item {
                     height: 16
                     Accessible.name: "Операция " + (positionIndex + 1)
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    onClicked: deck.live.selected = deck.live.cards[positionIndex]
+                    onClicked: deck.live.switchTo(deck.live.cards[positionIndex])
                     background: Item {
                         Rectangle {
                             anchors.centerIn: parent
@@ -190,22 +173,33 @@ Item {
             }
         }
     }
-    Connections {
-        target: deck.live
-        function onSelectedChanged() {
-            if (!deck.visible || deck.reducedMotion) return;
-            slide.from = deck.live.index > slide.lastIndex ? 10 : -10;
-            slide.lastIndex = deck.live.index;
-            slide.restart();
+    // Receive the wheel above buttons and the forecast, without taking clicks.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.NoButton
+        enabled: deck.layers > 0
+        property real distance: 0
+        property int direction: 0
+        Timer { id: gesture; interval: 170 }
+        onWheel: event => {
+            const angle = event.angleDelta.y;
+            const pixels = event.pixelDelta.y;
+            if (!angle && !pixels) {
+                event.accepted = false;
+                return;
+            }
+            event.accepted = true;
+            // Wayland can supply both deltas for one wheel detent.
+            const delta = Math.abs(angle) >= 120 || !pixels ? angle / 120 : pixels / 36;
+            const first = !gesture.running || direction * delta < 0;
+            if (first) distance = 0;
+            distance += delta;
+            if (first || Math.abs(distance) >= 1) {
+                deck.live.advance(delta > 0 ? -1 : 1);
+                direction = Math.sign(delta);
+                distance = 0;
+            }
+            gesture.restart();
         }
-    }
-    NumberAnimation {
-        id: slide
-        property int lastIndex: 0
-        target: shift
-        property: "x"
-        to: 0
-        duration: Tokens.fade
-        easing.type: Easing.OutCubic
     }
 }

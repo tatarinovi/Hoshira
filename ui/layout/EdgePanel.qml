@@ -407,7 +407,7 @@ PanelWindow { // qmllint disable uncreatable-type
                 Component.onDestruction: if (service) service.openMenus--
                 onSettings: {
                     limits.close();
-                    panel.link.openSettingField(3, "Лимиты ИИ", 1);
+                    panel.link.openSettingField(28, "", -1);
                 }
             }
         }

@@ -1,0 +1,69 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import "../services"
+import "../design"
+
+ColumnLayout {
+    id: page
+    required property CoreLink link
+    readonly property var prefs: link.preferences
+    spacing: 16
+    SettingsGroup {
+        heading: "Скриншотер"
+        icon: "capture"
+        description: page.prefs.shot_color ? "Новые снимки используют выбранный цвет." : "Цвет разметки следует за системным акцентом."
+        SettingChoices {
+            title: "Толщина разметки"
+            current: page.prefs.shot_weight ?? 3
+            options: [[3,"3 px"],[5,"5 px"],[8,"8 px"]]
+            onChosen: value => page.link.setOption("shot_weight",value)
+        }
+        PaletteRow {
+            title: "Цвет разметки"
+            current: page.prefs.shot_color || String(Tokens.accent)
+            colors: ["#ffffff","#15151a","#ff565e","#ffc252","#47da94","#62aeff"]
+            resetColor: ""
+            isDefault: !page.prefs.shot_color
+            onChosen: hex => page.link.setOption("shot_color",hex)
+        }
+    }
+    SettingsGroup {
+        heading: "Запись экрана"
+        icon: "record"
+        description: "Сжатие создаёт отдельную копию. Оригинал остаётся на диске."
+        RowLayout {
+            Layout.fillWidth: true
+            PageText { Layout.fillWidth: true; text: "Лимит вложения, МБ" }
+            Field {
+                id: limit
+                Accessible.name: "Лимит вложения, МБ"
+                Layout.preferredWidth: 90
+                maximumLength: 4
+                validator: IntValidator { bottom: 1; top: 2000 }
+                text: String(page.prefs.attachment_limit_mb ?? 20)
+                color: acceptableInput ? Tokens.text : Tokens.warning
+                onEditingFinished: {
+                    if (acceptableInput && Number(text) !== page.prefs.attachment_limit_mb)
+                        page.link.setOption("attachment_limit_mb", Number(text));
+                    text = Qt.binding(() => String(page.prefs.attachment_limit_mb ?? 20));
+                }
+            }
+            ResetButton {
+                field: "Лимит вложения"
+                enabled: (page.prefs.attachment_limit_mb ?? 20) !== 20
+                onClicked: page.link.setOption("attachment_limit_mb", 20)
+            }
+        }
+    }
+    SettingsGroup {
+        heading: "Буфер обмена"
+        icon: "clipboard"
+        description: "До 50 записей в памяти. После перезапуска оболочки запись возобновится с пустой историей."
+        SettingToggle {
+            text: "Записывать историю"
+            current: !!page.prefs.clipboard_history
+            onEdited: state => page.link.setOption("clipboard_history", state)
+        }
+    }
+}

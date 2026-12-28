@@ -67,7 +67,7 @@ ShellRoot {
             tryCompare(active,"y",account.mapToItem(active.parent,0,0).y);
             verify(!!button("Изменить пароль"));
             tryCompare(rail, "width", rail.fullWidth);
-            core.openSettingField(3,"Лимиты ИИ",1);
+            core.openSettingField(28,"",-1);
             tryCompare(rail,"width",rail.compactWidth);
             tryVerify(() => !!find(settings.contentItem, obj => obj.objectName === "aiUsageInterval"));
             account.click();
@@ -161,6 +161,15 @@ ShellRoot {
             compare(settings.stylePart,1);
             findChild(settings.contentItem,"category-2").click();
             tryCompare(settings,"section",3);
+            for (const [section, keyword] of [[24,"CalDAV"], [25,"лаунчер"], [26,"Скриншотер"],
+                                             [27,"Steam"], [28,"OpenRouter"], [29,"OpenCode"]]) {
+                const title = Nav.pages[section][0];
+                tryVerify(() => !!button(title));
+                button(title).click();
+                tryCompare(settings,"section",section);
+                compare(Nav.category(section),Nav.category(3));
+                compare(Nav.find(keyword,false)[0][0],section);
+            }
             findChild(settings.contentItem,"category-1").click();
             tryCompare(settings,"section",0);
             button("Шрифты").click();

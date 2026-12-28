@@ -37,8 +37,14 @@ ShellRoot {
             launcher: testLauncher
             executable: Quickshell.env("HOME") + "/assistant"
         }
-        Modules {
+        OpenCodeSettings {
+            id: assistantSettings
+            visible: false
+            width: 460
+            link: settings.link
             assistant: bot
+        }
+        AiUsageSettings {
             id: settings
             visible: false
             width: 460
@@ -95,8 +101,6 @@ ShellRoot {
                 compare(usage.percent, "68%");
                 settings.visible = true;
                 tryCompare(settings.link, "ready", true);
-                findChild(settings, "usageTab").click();
-                tryCompare(settings, "tab", 1);
                 tryVerify(() => !!findChild(settings,"aiUsageInterval"));
                 const frequency = findChild(settings,"aiUsageInterval");
                 compare(frequency.current,5);
@@ -136,23 +140,21 @@ ShellRoot {
                 field.accepted();
                 tryCompare(field, "text", "");
                 tryCompare(field, "enabled", true);
-                for (const [name, tab] of [["calendarTab",3],["launchTab",4],["toolsTab",5],["gamesTab",6],["islandTab",0],["usageTab",1],["opencodeTab",2]]) {
-                    findChild(settings,name).click();
-                    tryCompare(settings,"tab",tab);
-                }
+                settings.visible = false;
+                assistantSettings.visible = true;
                 verify(!bot.running);
                 bot.start();
                 tryCompare(bot, "idle", true);
-                findChild(settings,"selectDefaultModel").click();
-                const query = findChild(settings,"defaultModelFilter");
+                findChild(assistantSettings,"selectDefaultModel").click();
+                const query = findChild(assistantSettings,"defaultModelFilter");
                 query.text = "large";
-                const options = findChild(settings,"defaultModelOptions");
+                const options = findChild(assistantSettings,"defaultModelOptions");
                 tryCompare(options,"count",1);
                 tryVerify(() => !!options.itemAtIndex(0));
                 options.itemAtIndex(0).click();
                 tryCompare(bot,"defaultModel","local/b");
                 compare(bot.modelId,"local/a");
-                findChild(settings,"resetDefaultModel").click();
+                findChild(assistantSettings,"resetDefaultModel").click();
                 tryCompare(bot,"defaultModel","");
                 console.log("AI_USAGE_PASS");
                 Qt.quit();
