@@ -476,6 +476,8 @@ PanelWindow { // qmllint disable uncreatable-type
         y: panel.top ? Tokens.gap : parent.height - height - Tokens.gap
         sourceComponent: DynamicIsland {
             id: capsule
+            packageProgress: panel.link.updates.progress
+            onOpenUpdates: panel.link.openSettingField(23, "", -1)
             notifications: panel.indicators.notices
             backdrop.path: panel.link.wallpapers[panel.displayName] ?? panel.link.wallpapers["*"] ?? ""
             backdrop.outputWidth: panel.width

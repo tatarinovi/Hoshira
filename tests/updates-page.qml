@@ -3,6 +3,7 @@ import QtTest
 import Quickshell
 import "settings"
 import "services"
+import "modules/island"
 import "design"
 
 ShellRoot {
@@ -11,6 +12,42 @@ ShellRoot {
         executable: Quickshell.env("HOME")+"/backend"
         ready: true
         coreApi: requiredApi
+    }
+    WeatherService { id: weatherData; city: "" }
+    FileShelf { id: files }
+    Window {
+        visible: true
+        width: 402; height: 92
+        color: Tokens.panel
+        DynamicIsland {
+            id: island
+            x: 25; y: 25
+            packageProgress: core.updates.progress
+            onOpenUpdates: win.show()
+            shelf: files
+            weather: weatherData
+            availableWidth: 680; availableHeight: 422; compactLimit: 352
+            outputName: "TEST"
+            atTop: true
+            timeText: "10:30"
+            now: new Date()
+            online: core.ready
+            errorMessage: ""
+            searching: false
+            launcher: null
+            media: QtObject {
+                signal beat(real strength)
+                property real cpu: 0
+                property var players: []
+                property real position: 0
+                property bool controlsVisible: false
+                property bool playing: false
+                property string currentLine: ""
+                property real lineProgress: 0
+                property bool monitoring: false
+                property real energy: 0
+            }
+        }
     }
     Window {
         id: win
@@ -71,7 +108,10 @@ ShellRoot {
                 const phase = findChild(page,"upgradePhase");
                 const pkg = findChild(page,"upgradePackage");
                 const fill = findChild(page,"upgradeFill");
-                verify(!card.visible);
+                const indicator = findChild(island,"islandUpdate");
+                const count = findChild(indicator,"islandUpdateCount");
+                const stage = findChild(indicator,"islandUpdatePhase");
+                verify(!card.visible && !indicator.visible);
                 click("upgradeSystem");
                 click("confirmUpgrade");
                 tryVerify(() => card.visible && phase.text.includes("polkit"));
@@ -85,12 +125,26 @@ ShellRoot {
                     win.contentItem.grabToImage(r => done = r.saveToFile(shot+"/progress.png"));
                     tryVerify(() => done);
                 }
+                win.hide();
+                tryVerify(() => indicator.visible && !win.visible);
+                compare(count.text,"2/8");
+                compare(stage.text,"Загрузка");
+                if (shot) {
+                    let done = false;
+                    island.grabToImage(r => done = r.saveToFile(shot+"/island.png"));
+                    tryVerify(() => done);
+                }
+                tryCompare(count,"text","81%");
+                mouseClick(indicator);
+                tryVerify(() => win.visible);
                 tryCompare(counter,"text","81%");
                 tryCompare(fill,"portion",0.81);
                 tryCompare(phase,"text","Установка пакетов");
                 verify(!counter.visible && !fill.visible && !pkg.text);
+                compare(count.text, "");
+                compare(stage.text, "Установка");
                 tryVerify(() => service.canUpgrade("system") && service.note.includes("завершено"));
-                verify(!card.visible);
+                verify(!card.visible && !indicator.visible);
                 core.preferences = {update_aur:true, update_interval_hours:6};
                 check();
                 verify(service.canUpgrade("all"));
@@ -112,9 +166,10 @@ ShellRoot {
                 click("confirmUpgrade");
                 tryCompare(phase,"text","Сборка пакетов AUR");
                 compare(pkg.text,"aur-package-1");
+                compare(stage.text, "Сборка AUR");
                 verify(!counter.visible);
                 tryVerify(() => service.canUpgrade("all") && service.note.includes("завершено"));
-                verify(!card.visible);
+                verify(!card.visible && !indicator.visible);
                 tryVerify(() => service.sources.pacman?.state === "error",4000);
                 verify(!service.canUpgrade("system") && !service.canUpgrade("all"));
                 core.preferences = {update_interval_hours:0, update_aur:false};
