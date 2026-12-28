@@ -133,6 +133,17 @@ ShellRoot {
                 checkCorners();
                 const cityLabel = findChild(island, "weatherCity");
                 verify(cityLabel && !cityLabel.truncated && cityLabel.text === forecast.city);
+                const scene = findChild(island, "weatherScene");
+                const original = forecast.forecast;
+                for (const phase of ["night", "dawn", "day", "dusk"]) {
+                    forecast.forecast = Object.assign({}, original, {phase});
+                    tryVerify(() => scene.ready && scene.loaded.toString().endsWith(phase + ".webp"));
+                    for (const [code, cell] of [[0,0], [2,1], [45,2], [61,3], [71,4], [86,4], [95,5]]) {
+                        forecast.forecast = Object.assign({}, original, {phase,code});
+                        compare(scene.cell, cell);
+                    }
+                }
+                forecast.forecast = original;
                 clickButton("Погода");
                 clickButton("›");
                 clickButton("‹");
