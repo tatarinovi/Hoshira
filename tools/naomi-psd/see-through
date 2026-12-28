@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Local-only CLI for the optional Naomi illustration tools.
+set -euo pipefail
+umask 077
+ulimit -c 0
+base=$(cd -P -- "$(dirname -- "$0")/../.." && pwd)
+root="$base/target/naomi-see-through"
+results="$base/target/naomi-psd-results"
+die() { echo "$*" >&2; exit 1; }
+
+[[ ! -L $base/target && ! -L $root && ! -L $results ]] || die 'Символьные ссылки на каталоги не допускаются'
+[[ -d $root && -O $root && -f $root/.sorae-isolated && ! -L $root/.sorae-isolated &&
+   $(<"$root/.sorae-isolated") == 'sorae-see-through:1' ]] || die 'Отдельная установка See-through не найдена'
+
+case ${1:-status} in
+    status)
+        du -sh "$root"
+        [[ ! -d $results ]] || du -sh "$results"
+        if [[ -f $root/.ready && ! -f $root/.installing ]]; then
+            echo 'See-through готов к работе'
+        else
+            [[ ! -f $root/logs/install.log ]] || tail -n 3 "$root/logs/install.log"
+            if [[ -d $root/models ]]; then
+                # Total of the two pinned revisions, excluding .gitattributes.
+                find "$root/models" -type f -printf '%s\n' | awk '
+                    { bytes += $1 }
+                    END { printf "Веса и конфигурации — %.2f / 13.44 ГБ (%.1f%%)\n", bytes/1e9, bytes*100/13435921592 }'
+            fi
+        fi
+        exit 0 ;;
+    remove|check|run) ;;
+    *) die 'Доступны status, check, run ИЗОБРАЖЕНИЕ [768|1024|1280] и remove [--yes]' ;;
+esac
+exec 9<"$root"
+flock -n -x 9 || die 'Сейчас идёт обработка или установка'
+for dir in home tmp cache run; do
+    [[ ! -L "$root/$dir" ]] || die 'Рабочий каталог подменён ссылкой'
+done
+
+if [[ $1 == remove ]]; then
+    echo "Каталог для удаления — $root"
+    echo "Останется с результатами — $results"
+    du -sh "$root"
+    if [[ $# == 2 && $2 == --yes ]]; then
+        if [[ -e $root/.installing ]]; then
+            # A killed installer may have left its PID after the lock was released.
+            [[ -f $root/.installing && ! -L $root/.installing ]] || die 'Недопустимый маркер установки'
+            pid=$(<"$root/.installing")
+            [[ $pid =~ ^[1-9][0-9]*$ && ! -d /proc/$pid ]] || die 'Дождитесь завершения установки'
+        fi
+        [[ "$root" == "$(realpath -e -- "$root")" ]] || die 'Путь установки изменился'
+        rm -rf --one-file-system -- "$root"
+    fi
+    exit 0
+fi
+
+# Only these directories survive a run. Bind the input as one read-only file.
+args=(--die-with-parent --new-session --unshare-all --clearenv
+      --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib
+      --symlink usr/lib /lib64 --ro-bind /etc/ld.so.cache /etc/ld.so.cache
+      --ro-bind-try /etc/fonts /etc/fonts --ro-bind /sys /sys --proc /proc --dev /dev
+      --ro-bind "$root" "$root" --bind "$root/tmp" /tmp
+      --bind "$root/home" "$root/home" --bind "$root/cache" "$root/cache"
+      --bind "$root/run" "$root/run" --chdir "$root/src")
+for node in /dev/nvidiactl /dev/nvidia-uvm /dev/nvidia0; do
+    [[ -c $node ]] || die "Нет доступа к $node"
+    args+=(--dev-bind "$node" "$node")
+done
+
+if [[ $1 == run ]]; then
+    [[ $# -ge 2 && $# -le 3 && -f $2 ]] || die 'Укажите один файл иллюстрации'
+    [[ ${3:-1024} =~ ^(768|1024|1280)$ ]] || die 'Выберите разрешение 768, 1024 или 1280'
+    [[ -f $root/.ready && ! -f $root/.installing ]] || die 'Сначала дождитесь загрузки и проверки моделей'
+    mkdir -p "$results"
+    job=$(mktemp -d "$results/job.XXXXXXXX")
+    echo "Результат — $job"
+    args+=(--ro-bind "$(realpath -e -- "$2")" /input/character.png --bind "$job" /output)
+fi
+bwrap "${args[@]}" -- /usr/bin/bash --noprofile --norc -ec '
+    source "$1/env.sh"
+    export TMPDIR=/tmp TMP=/tmp TEMP=/tmp HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+    export PYTHONPATH="$ROOT/src/common:$ROOT/src" PYTHONUTF8=1
+    if [[ $2 == check ]]; then
+        "$ROOT/env/bin/python" -c "
+from pathlib import Path
+import torch, torchvision, psd_tools
+from safetensors import safe_open
+from utils import inference_utils
+checkpoints = list((Path.cwd().parent / \"models\").rglob(\"*.safetensors\"))
+assert len(checkpoints) == 8
+for path in checkpoints:
+    with safe_open(path, framework=\"pt\", device=\"cpu\") as tensors:
+        assert tensors.keys(), path
+print(len(checkpoints), \"safetensors OK\")
+assert torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+assert torch.ones(1, device=\"cuda\").item() == 1
+print(torch.__version__, torch.version.cuda, torch.cuda.get_device_name())
+"
+        exec "$ROOT/env/bin/python" inference/scripts/inference_psd.py --help
+    fi
+    exec "$ROOT/env/bin/python" inference/scripts/inference_psd.py \
+        --srcp /input/character.png --save_dir /output --save_to_psd --group_offload --resolution "$3" \
+        --repo_id_layerdiff "$ROOT/models/layerdiff" --repo_id_depth "$ROOT/models/depth"
+' -- "$root" "$1" "${3:-1024}"

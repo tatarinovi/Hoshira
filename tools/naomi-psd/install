@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Linux x86_64, NVIDIA. No global Python, profile changes or background services.
+set -euo pipefail
+umask 077
+here=$(cd -P -- "$(dirname -- "$0")" && pwd)
+base=$(cd -P -- "$here/../.." && pwd)
+root="$base/target/naomi-see-through"
+for tool in curl tar unzip sha256sum bwrap flock; do
+    command -v "$tool" >/dev/null || { echo "Не найден $tool" >&2; exit 1; }
+done
+[[ $(uname -sm) == "Linux x86_64" && -c /dev/nvidia0 ]] || {
+    echo 'Нужны Linux x86_64 и доступ к NVIDIA' >&2
+    exit 1
+}
+[[ ! -L $base/target && ! -L $root ]]
+mkdir -p "$base/target"
+if mkdir "$root" 2>/dev/null; then
+    echo 'sorae-see-through:1' > "$root/.sorae-isolated"
+fi
+[[ -d $root && -O $root && ! -L $root/.sorae-isolated &&
+   $(<"$root/.sorae-isolated") == 'sorae-see-through:1' ]]
+cd "$root"
+exec 9<.
+flock -n -x 9 || exec "$here/see-through" status
+if [[ -e .installing ]] && { [[ ! -s .installing ]] || kill -0 "$(<.installing)" 2>/dev/null; }; then
+    echo 'Установка уже выполняется'
+    exec "$here/see-through" status
+fi
+for dir in bin cache tmp home logs run src env python models; do
+    [[ ! -L "$dir" ]] || exit 1
+done
+mkdir -p bin cache tmp home logs run src
+echo "$$" >.installing
+trap 'unlink .installing' EXIT
+[[ ! -f .ready ]] || unlink .ready
+cp "$here/env.sh" .
+source ./env.sh
+
+get_archive() {
+    if [[ ! -f $2 ]]; then
+        curl -q --proto '=https' -fsSL --retry 3 -o "$2.part" "$1"
+        mv "$2.part" "$2"
+    fi
+    printf '%s  %s\n' "$3" "$2" | sha256sum -c -
+}
+rev=fc4440db7c076518e313f378e28b1504e9886a95
+get_archive "https://codeload.github.com/shitagaki-lab/see-through/tar.gz/$rev" tmp/src.tar.gz \
+    660e81cfd4f2a9f5f616fc5d335f39e51ca2a3310061b6efa7b48f6be7b53b07
+tar -xzf tmp/src.tar.gz --no-same-owner --strip-components 1 -C src
+printf '%s\n' "$rev" >src.version
+[[ -L src/assets ]] || ln -s common/assets src/assets
+get_archive 'https://files.pythonhosted.org/packages/82/2e/71128f4d8235d7d82560f0c9ab305f26880a2122e4402f464dff7aae14f1/uv-0.14.0-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl' \
+    tmp/uv.whl db600d1278ae358b79cad74f956e1e147a9d234303dbf67c2749bb9f0446bb66
+unzip -p tmp/uv.whl '*/scripts/uv' >bin/uv
+chmod 700 bin/uv
+uv python install --no-bin 3.12.16 --managed-python
+[[ -x env/bin/python ]] || uv venv --managed-python --python 3.12.16 env
+UV_HTTP_TIMEOUT=240 UV_CONCURRENT_DOWNLOADS=5 uv pip install -p "$root/env/bin/python" \
+    --only-binary :all: --torch-backend cu128 -r "$here/requirements.txt" 2>&1 | tee logs/install.log
+uv pip check --python "$root/env/bin/python"
+env/bin/python "$here/weights.py" 2>&1 | tee logs/models.log
+flock -u 9
+"$here/see-through" check
+touch .ready
