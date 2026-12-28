@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naomi MIST · Цикл ожидания</title>
+<style>
+  body { margin: 0; background: #203040; display: grid; min-height: 100vh; place-items: center }
+  main { display: grid }
+  img { grid-area: 1/1; height: min(94vh, 887px, 214vw); opacity: 0 }
+  img:first-child { opacity: 1 }
+</style>
+<main aria-label="Наоми слушает музыку">
+  <img src="01-rest.png" alt="Наоми смотрит вверх">
+  <img src="02-listen.png" alt="Поправляет наушник">
+  <img src="03-eyes-closed.png" alt="Слушает с закрытыми глазами">
+  <img src="04-relax.png" alt="Опускает руку">
+</main>
+<script>
+  const poses = document.querySelectorAll('img');
+  const cycle = [[0, 5600], [1, 1500], [2, 2000], [1, 850], [3, 4050]];
+  function show(step) {
+    const [active, duration] = cycle[step];
+    poses.forEach((pose, index) => pose.style.opacity = Number(index === active));
+    setTimeout(show, duration, (step + 1) % cycle.length);
+  }
+  window.addEventListener('load', () => show(0));
+</script>
+</html>
