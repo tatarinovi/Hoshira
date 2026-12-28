@@ -1,0 +1,61 @@
+name: Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: IPC, ACP, Niri config
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 20
+    steps:
+      - name: Установить зависимости
+        run: pacman -Syu --noconfirm --needed git gcc rust niri
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Проверить интеграционные тесты
+        run: |
+          cargo test --locked --test core --test assistant --test assistant_shell
+          cargo test --locked --bin sorae preset
+          cargo test --locked --test core -- --ignored --exact notification_retention
+
+  wayland:
+    name: Wayland UI, PAM, OpenCode
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 25
+    steps:
+      - name: Установить зависимости тестового стенда
+        run: |
+          pacman -Syu --noconfirm --needed git gcc rust nodejs python python-dbus python-gobject jq dbus niri kwin qt6-declarative qt6-wayland quickshell mesa pipewire pipewire-audio wireplumber libnotify ttf-dejavu
+          useradd --create-home sorae-ci
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Собрать ядро
+        run: cargo build --locked
+
+      - name: Проверить OpenCode UI
+        run: runuser -u sorae-ci -- bash tests/assistant-ui.sh
+
+      - name: Проверить блокировку с тестовым PAM
+        run: runuser -u sorae-ci -- bash tests/lock.sh
+
+      - name: Проверить оболочку в виртуальной сессии
+        run: runuser -u sorae-ci -- bash tests/ui.sh

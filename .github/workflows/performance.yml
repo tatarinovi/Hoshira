@@ -1,0 +1,46 @@
+name: Performance
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core benchmark (release)
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 15
+    steps:
+      - name: Установить зависимости
+        run: pacman -Syu --noconfirm --needed git gcc rust python
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Собрать release
+        run: cargo build --locked --release
+
+      - name: Измерить ресурсы и IPC
+        run: |
+          mkdir -p performance-results
+          python tests/benchmark.py --binary target/release/sorae --output performance-results/core.json
+          python tests/benchmark.py --summary performance-results/core.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Сохранить результаты
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sorae-core-performance
+          path: performance-results/
+          if-no-files-found: warn
+          retention-days: 30
