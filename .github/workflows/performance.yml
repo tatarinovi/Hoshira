@@ -1,0 +1,47 @@
+name: 'CI: Performance'
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core performance benchmark
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 15
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm --needed git gcc rust python
+
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build release binary
+        run: cargo build --locked --release
+
+      - name: Measure core resources and IPC
+        run: |
+          mkdir -p performance-results
+          python tests/benchmark.py --binary target/release/sorae --output performance-results/core.json
+          python tests/benchmark.py --summary performance-results/core.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload benchmark results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sorae-core-performance
+          path: performance-results/
+          if-no-files-found: warn
+          retention-days: 30

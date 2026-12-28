@@ -18,6 +18,4 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$out"
 
 ## Публикация
 
-После добавления файлов в ветку `main` выберите **Settings → Pages → Build and deployment → Source → GitHub Actions**. Затем откройте **Actions → Страница Sorae → Run workflow**, выберите `main` и запустите публикацию. Адрес появится в окружении `github-pages`. [Инструкция GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
-
-[Workflow](../.github/workflows/pages.yml) запускается только вручную. Сборка получает доступ на чтение репозитория, а публикация получает права Pages и OIDC. В артефакт попадают только файлы, перечисленные в `build.sh`.
+Для публикации используйте содержимое каталога, который выводит `bash site/build.sh`. Изменения в `main` сами по себе не обновляют опубликованный сайт.

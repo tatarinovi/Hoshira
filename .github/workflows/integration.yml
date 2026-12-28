@@ -1,0 +1,115 @@
+name: 'CI: Integration'
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core integration tests
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 20
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm --needed git gcc rust niri
+
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Run core integration tests
+        # Parallel fork during a test binary copy can inherit its open write fd (ETXTBSY).
+        env:
+          RUST_TEST_THREADS: "1"
+        run: |
+          cargo test --locked --test core --test assistant --test assistant_shell
+          cargo test --locked --bin sorae preset
+          cargo test --locked --test core -- --ignored --exact notification_retention
+
+  wayland:
+    name: Wayland integration tests
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 40
+    steps:
+      - name: Install test environment dependencies
+        run: |
+          pacman -Syu --noconfirm --needed git gcc rust nodejs python python-dbus python-gobject jq dbus niri sway kwin qt6-declarative qt6-wayland quickshell mesa pipewire pipewire-audio wireplumber libnotify ttf-dejavu libcap cmake ninja pkgconf cli11 qt6-shadertools spirv-tools vulkan-headers wayland-protocols
+          # File capabilities outside Docker's bounding set prevent execve.
+          # Remove them only on the disposable container's compositors.
+          for compositor in kwin_wayland sway; do
+            binary=$(readlink -f "$(command -v "$compositor")")
+            getcap "$binary"
+            if [ -n "$(getcap "$binary")" ]; then setcap -r "$binary"; fi
+            test -z "$(getcap "$binary")"
+          done
+          useradd --create-home sorae-ci
+
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Compute Quickshell cache key
+        id: abi
+        run: echo "packages=$(pacman -Q | sha256sum | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore matching Quickshell
+        id: qs
+        uses: actions/cache/restore@v5
+        with:
+          key: qs-linux-x64-4f508be5-${{ steps.abi.outputs.packages }}
+          path: /opt/sorae-ci/quickshell
+
+      - name: Build Quickshell against installed Qt
+        if: steps.qs.outputs.cache-hit != 'true'
+        run: |
+          # Quickshell uses private Qt APIs and must match the installed Qt version.
+          src=$(mktemp -d)
+          trap 'rm -rf "$src"' EXIT
+          git clone --depth 1 --branch v0.3.2 https://github.com/quickshell-mirror/quickshell.git "$src"
+          test "$(git -C "$src" rev-parse HEAD)" = 4f508be500dea6e5732cc3d50382a0048b17e7b1
+          cmake -S "$src" -B "$src/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/opt/sorae-ci/quickshell \
+            -DINSTALL_QML_PREFIX=lib/qt6/qml \
+            -DDISTRIBUTOR=Sorae-CI
+          cmake --build "$src/build" --parallel 2
+          cmake --install "$src/build"
+          test -x /opt/sorae-ci/quickshell/bin/quickshell
+
+      - name: Cache Quickshell before tests
+        if: steps.qs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          key: ${{ steps.qs.outputs.cache-primary-key }}
+          path: /opt/sorae-ci/quickshell
+
+      - name: Build core
+        id: build
+        run: cargo build --locked
+
+      - name: Check terminal and machine-readable CLI output
+        run: runuser -u sorae-ci -- bash tests/cli.sh
+
+      - name: Run OpenCode UI tests
+        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" bash tests/assistant-ui.sh
+
+      - name: Run lock screen PAM tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" bash tests/lock.sh
+
+      - name: Run virtual desktop UI tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" SORAE_UI_SWAY_PARENT=1 bash tests/ui.sh

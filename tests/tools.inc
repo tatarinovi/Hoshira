@@ -22,7 +22,12 @@ desktop_call abandon
 until_ok desktop_ready ""
 saved_widgets
 if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture desktop-saved;fi
-context_call(){ quickshell ipc --pid "$shell_pid" call context-winit "$@"; }
+context_ready(){ [[ $(quickshell ipc --pid "$shell_pid" call context-winit ready) == true ]]; }
+context_call(){
+    # WidgetWindow remaps when edit mode ends. Wait for Qt to own a surface.
+    until_ok context_ready
+    quickshell ipc --pid "$shell_pid" call context-winit "$@"
+}
 menu_ready(){ [[ $(desktop_call menuKind) == "$1" ]]; }
 mkdir -p "$HOME/photos/Горы #1"
 cp ui/assets/dusk.png "$HOME/photos/Горы #1/1.png"
@@ -48,7 +53,6 @@ until_ok desktop_ready widgets
 [[ $(desktop_call selectedCard) == 0 ]]
 if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture widget-clock;fi
 desktop_call abandon
-sleep .25
 context_call card
 until_ok menu_ready widget
 desktop_call removeCard
