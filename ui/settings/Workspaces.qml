@@ -3,18 +3,15 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../design"
-import "../modules"
 import "../services"
 
 ColumnLayout {
     id: page
     required property string executable
-    signal openStartup(int entry, string workspace, string revision)
     readonly property var screens: Quickshell.screens.map(s => s.name)
     readonly property var rows: (desks.value ?? []).map((r,i) => Object.assign({},r,{id:i}))
     readonly property var outputs: [...new Set([...screens, ...rows.map(r => r.output ?? "")])]
-    readonly property var apps: (startup.value ?? []).map((r,i) => Object.assign({},r,{id:i}))
-    readonly property bool busy: desks.busy || startup.busy
+    readonly property bool busy: desks.busy
     property int indexEditing: -2
     readonly property bool dirty: indexEditing !== -2
     property bool removing: false
@@ -30,11 +27,6 @@ ColumnLayout {
         section: "workspaces"
         executable: page.executable
         onAccepted: page.edit(-2,"")
-    }
-    PresetFile {
-        id: startup
-        section: "autostart"
-        executable: page.executable
     }
     function edit(index: int, output: string): void {
         indexEditing = index;
@@ -52,10 +44,7 @@ ColumnLayout {
     }
     function drop(output: string, row: var): void {
         if (!moving || busy) return;
-        if (moving.app) {
-            if (row && row.name && moving.app.workspace !== row.name)
-                startup.save({index:moving.app.id, workspace:row.name});
-        } else move(moving.desk, output, row?.id ?? moving.desk.id);
+        move(moving, output, row?.id ?? moving.id);
     }
     component Handle: MouseArea {
         id: handle
@@ -63,7 +52,7 @@ ColumnLayout {
         property point origin
         signal activated()
         preventStealing: true
-        cursorShape: pressed ? Qt.ClosedHandCursor : payload.app ? Qt.PointingHandCursor : Qt.OpenHandCursor
+        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         onPressed: mouse => origin = Qt.point(mouse.x,mouse.y)
         onPositionChanged: mouse => {
             if (!pressed || (!page.moving && Math.hypot(mouse.x-origin.x,mouse.y-origin.y) < Tokens.style.startDragDistance)) return;
@@ -90,7 +79,7 @@ ColumnLayout {
         ActionButton {
             text: "Обновить"
             enabled: !page.busy
-            onClicked: { desks.refresh(); startup.refresh(); }
+            onClicked: desks.refresh()
         }
         ActionButton {
             text: "Добавить стол"
@@ -102,7 +91,7 @@ ColumnLayout {
     }
     PageText {
         Layout.fillWidth: true
-        text: desks.issue || startup.issue
+        text: desks.issue
         visible: !!text
         color: Tokens.warning
         wrapMode: Text.Wrap
@@ -240,7 +229,7 @@ ColumnLayout {
                                 Handle {
                                     implicitWidth: 21
                                     implicitHeight: 32
-                                    payload: ({desk:card.row, label:card.row.name})
+                                    payload: card.row
                                     objectName: "workspaceHandle-" + card.row.name
                                     enabled: !page.busy
                                     onActivated: page.edit(card.row.id,"")
@@ -274,74 +263,6 @@ ColumnLayout {
                                     onClicked: page.edit(card.row.id,"")
                                 }
                             }
-                            Flow {
-                                visible: !card.row.readonly
-                                Layout.fillWidth: true
-                                spacing: 6
-                                Repeater {
-                                    model: page.apps.filter(app => !!app.workspace && app.workspace === card.row.name)
-                                    Rectangle {
-                                        id: chip
-                                        required property var modelData
-                                        readonly property var app: modelData.app_id && DesktopEntries.applications.values.length ? DesktopEntries.heuristicLookup(modelData.app_id) : null
-                                        readonly property string title: app?.name || modelData.app_id || modelData.command
-                                        width: Math.min(parent.width,label.implicitWidth + 43)
-                                        height: 32
-                                        radius: Tokens.radius
-                                        opacity: modelData.enabled ? 1 : 0.55
-                                        color: grip.containsMouse ? Tokens.hover : Tokens.surface
-                                        Image {
-                                            id: logo
-                                            x: 9
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 17; height: 17
-                                            source: chip.app?.icon ? Quickshell.iconPath(chip.app.icon,true) : ""
-                                            visible: status === Image.Ready
-                                        }
-                                        TaskGlyph {
-                                            x: 9
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            visible: !logo.visible
-                                            appId: chip.modelData.app_id || ""
-                                            categories: chip.app?.categories ?? []
-                                            ink: Tokens.accent
-                                            size: 17
-                                        }
-                                        PageText {
-                                            id: label
-                                            x: 32
-                                            width: parent.width - x - 10
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: chip.title
-                                            color: Tokens.text
-                                        }
-                                        Handle {
-                                            id: grip
-                                            objectName: "startupHandle-" + chip.modelData.id
-                                            anchors.fill: parent
-                                            payload: ({app:chip.modelData,label:chip.title})
-                                            hoverEnabled: true
-                                            enabled: !page.busy
-                                            onActivated: page.openStartup(chip.modelData.id,card.row.name,startup.revision)
-                                        }
-                                    }
-                                }
-                                ActionButton {
-                                    id: addApp
-                                    text: page.apps.some(a => a.workspace === card.row.name) ? "" : "Приложение"
-                                    implicitWidth: text ? 134 : 32
-                                    implicitHeight: 32
-                                    leftPadding: 8
-                                    Accessible.name: "Добавить приложение · " + card.row.name
-                                    contentItem: Row {
-                                        spacing: 5
-                                        Glyph {kind: "plus"; size: 16; anchors.verticalCenter: parent.verticalCenter}
-                                        PageText {text: addApp.text; anchors.verticalCenter: parent.verticalCenter}
-                                    }
-                                    enabled: !page.busy && !!startup.value
-                                    onClicked: page.openStartup(-1,card.row.name,startup.revision)
-                                }
-                            }
                         }
                     }
                 }
@@ -355,7 +276,7 @@ ColumnLayout {
                     onClicked: page.edit(-1,output.modelData)
                     DropArea {
                         id: emptyDrop
-                        enabled: !!page.moving?.desk
+                        enabled: !!page.moving
                         anchors.fill: parent
                         keys: ["sorae-workspace"]
                         onDropped: page.drop(output.modelData,null)
@@ -392,7 +313,7 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Перетащите стол за точки, чтобы изменить порядок или монитор. Нажмите на приложение для настройки автозапуска или перетащите его на другой стол."
+            text: "Перетащите стол за точки, чтобы изменить порядок или монитор."
         }
     }
     // The drag preview is reparented to the Loader, outside this ColumnLayout.
@@ -413,6 +334,6 @@ ColumnLayout {
         Drag.keys: ["sorae-workspace"]
         Drag.hotSpot.x: 12
         Drag.hotSpot.y: 18
-        PageText { id: dragLabel; anchors.centerIn: parent; width: parent.width-20; text: page.moving?.label ?? ""; color: Tokens.text }
+        PageText { id: dragLabel; anchors.centerIn: parent; width: parent.width-20; text: page.moving?.name ?? ""; color: Tokens.text }
     }
 }

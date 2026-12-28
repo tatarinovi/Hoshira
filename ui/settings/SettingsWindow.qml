@@ -64,6 +64,11 @@ Window {
     readonly property var results: searching ? Nav.find(search.text, biri) : standalone ? [] : Nav.entries(category, biri)
     SectionSummary {id: summaries; link: window.link; indicators: window.indicators}
     property int cursor: 0
+    property string ruleTarget: ""
+    function showRule(appId: string): void {
+        ruleTarget = appId;
+        openPage(12);
+    }
     property string shortcutTarget: ""
     property string targetLabel: ""
     property int targetTab: -1
@@ -106,6 +111,7 @@ Window {
     }
     function dirty(): bool {
         const current = pageLoader.loadedPage;
+        if (current && current["hasChanges"] !== undefined) return current["hasChanges"];
         return !!current && (!!current["dirty"] || !!current["editing"]);
     }
     function present(index = Nav.home, label = "", tab = -1, key = ""): void {
@@ -421,7 +427,7 @@ Window {
                     const idx=window.section;
                     const props = idx === Nav.home ? {link: window.link, indicators: window.indicators}
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
-                        : idx<4 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 || idx>=23 ? {link:window.link} : {executable:window.link.executable};
+                        : idx<4 || idx===12 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 || idx>=23 ? {link:window.link} : {executable:window.link.executable};
                     if (window.pages[idx][3] === "OpenCodeSettings") props.assistant = window.assistant;
                     if (idx===0) props.part = Qt.binding(() => window.stylePart);
                     if (idx===7 || idx===8) {props.fork=idx===8;props.link=window.link;}
@@ -430,11 +436,12 @@ Window {
                 }
                 onLoaded: {
                     if (window.section === Nav.home) (item as Home).navigate.connect(window.openPage);
-                    if (window.section === 13) (item as Workspaces).openStartup.connect((entry, name, revision) => {
-                        window.openPage(14);
-                        if (window.section === 14 && pageLoader.item) (pageLoader.item as Autostart).openEntry(entry, name, revision);
-                    });
-                    if (window.section === 14) (item as Autostart).openRules.connect(() => window.openPage(12));
+                    if (window.section === 6) (item as Shortcuts).openRule.connect(window.showRule);
+                    if (window.section === 14) (item as Autostart).openRule.connect(window.showRule);
+                    if (window.section === 12 && window.ruleTarget) {
+                        (item as WindowRules).openApp(window.ruleTarget);
+                        window.ruleTarget = "";
+                    }
                     if (!Tokens.reducedMotion && surface.opacity === 1) entryAnimation.restart();
                     reveal();
                 }
@@ -532,6 +539,7 @@ Window {
         onClosed: {
             if (window.pending >= 0) {
                 window.targetLabel = "";
+                window.ruleTarget = "";
                 window.shortcutTarget = "";
             }
             window.pending = -1;

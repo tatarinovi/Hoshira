@@ -104,6 +104,11 @@ ShellRoot {
                 const page = findChild(settings.contentItem, "shortcutPage");
                 compare(page.matches.length, 1);
                 compare(page.matches[0].key, "Shift+Print");
+                page.openRule("org.test.App");
+                tryCompare(settings, "section", 12);
+                const rules = () => findChild(settings.contentItem, "rulesPage");
+                tryVerify(() => rules()?.creating && !rules()?.picking);
+                compare(rules().values.app, "^org\\.test\\.App$");
                 console.log("SHORTCUTS_PASS");
             }
         }

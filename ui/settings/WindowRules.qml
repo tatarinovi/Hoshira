@@ -1,79 +1,377 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
+import Quickshell
 import "../design"
+import "../services"
+import "RuleInfo.js" as Info
 
-PresetList {
+RowLayout {
     id: page
-    section: "rules"
-    description: "Правила применяются по порядку. Для приложения и заголовка используются регулярные выражения. Размещение меняется при открытии нового окна."
-    emptyText: "Правила для окон пока не заданы."
-    defaults: ({app:"",title:"",workspace:"",radius:null,clip:null,opacity:null,floating:null,maximized:null})
-    labelFor: entry => [entry.app,entry.title].filter(x=>!!x).join(" · ") || "Все окна"
-    detailFor: entry => {
-        const labels = [];
-        if (entry.radius !== null) labels.push("Скругление " + entry.radius + " px");
-        if (entry.opacity !== null) labels.push("Непрозрачность " + Math.round(100 * entry.opacity) + " %");
-        if (entry.floating !== null) labels.push(entry.floating ? "Плавающее" : "В колонке");
-        if (entry.maximized !== null) labels.push(entry.maximized ? "Развернуть" : "Не разворачивать");
-        if (entry.workspace) labels.push(entry.workspace);
-        return labels.join("  ·  ") || "Другие параметры";
+    objectName: "rulesPage"
+    required property CoreLink link
+    readonly property var defaults: ({app:"", title:"", workspace:"", output:"", radius:null, clip:null,
+        opacity:null, floating:null, maximized:null, fullscreen:null, x:null, y:null, width:null, height:null, anchor:"top-left"})
+    property int indexEditing: -2
+    property var draft: ({})
+    property string pendingApp: ""
+    property bool removing: false
+    property bool picking: false
+    property bool preview: false
+    property bool advanced: false
+
+    property string caption: ""
+    property bool global: false
+    property int dropIndex: -1
+    property int savedIndex: -2
+    readonly property var rows: rules.value ?? []
+    readonly property var original: rows[indexEditing] ?? defaults
+    readonly property var values: Object.assign({},defaults,original,draft)
+    readonly property bool dirty: Object.keys(draft).length > 0
+    readonly property bool creating: indexEditing === -1
+    readonly property bool allWindows: !values.app && !values.title
+    readonly property var spaces: (desks.value ?? []).filter(s => s.name)
+    readonly property var monitors: [...new Set([...Quickshell.screens.map(s => s.name),original.output].filter(Boolean))]
+    readonly property var app: lookup(values.app)
+    readonly property var listed: rows.map((row,i) => ({row:row,idx:i,name:label(row),detail:Info.summary(row),icon:lookup(row.app)?.icon ?? ""}))
+        .filter(item => [item.name,item.detail,item.row.app,item.row.title,item.row.description].join(" ").toLowerCase().includes(search.text.trim().toLowerCase()))
+    readonly property bool compact: width < 716
+    readonly property bool conflict: !!values.app && !!(values.workspace || values.output) && rows.some((r,i) =>
+        i !== indexEditing && r.app === values.app && (!r.title || !values.title || r.title === values.title)
+        && ((r.workspace && r.workspace !== values.workspace) || (r.output && r.output !== values.output)))
+    spacing: 12
+    function lookup(pattern: string): var {
+        const id = Info.literal(pattern);
+        return id && DesktopEntries.applications.values.length ? DesktopEntries.heuristicLookup(id) : null;
     }
-    component MatchField: PresetText {
-        required property string field
-        current: page.values[field]
-        original: page.original[field]
-        onEdited: value => page.setValue(field,value)
+    function label(row: var): string {
+        if (row.readonly) return row.description?.match(/app-id="\^?([^"$]+)/)?.[1] || "Особое правило";
+        return lookup(row.app)?.name || Info.literal(row.app) || row.app || row.title || "Все окна";
     }
-    component OptionalLevel: ColumnLayout {
-        id: level
-        required property string title
-        required property string field
-        required property real limit
-        required property real scaleFactor
-        required property string unit
-        required property real initial
-        Layout.fillWidth: true
-        SettingToggle {
-            text: level.title
-            current: page.values[level.field] !== null
-            resetValue: page.original[level.field] !== null
-            resetHint: "Как в файле"
-            onEdited: value => page.setValue(level.field, value ? (page.original[level.field] ?? level.initial) : null)
+    function openApp(id: string): void {
+        if (!rules.value) { pendingApp = id; return; }
+        search.clear();
+        const match = rows.findIndex(row => Info.literal(row.app) === id && !row.title);
+        edit(match);
+        if (match < 0 && id) choose(id,"");
+    }
+    function edit(index: int): void {
+        indexEditing = index;
+        draft = {};
+        savedIndex = -2;
+        picking = index === -1;
+        advanced = !!original.title || (!!original.app && !Info.literal(original.app));
+        global = preview = removing = false;
+        caption = "";
+        rules.issue = "";
+        if (index !== -2) rules.feedback = "";
+    }
+    function apply(patch: var): void {
+        const next = Object.assign({},draft);
+        for (const key of Object.keys(patch)) {
+            if (patch[key] === (original[key] ?? defaults[key])) delete next[key];
+            else next[key] = patch[key];
         }
-        SettingRange {
-            visible: page.values[level.field] !== null
-            title: level.title
-            current: (page.values[level.field] ?? level.initial)*level.scaleFactor
-            resetValue: (page.original[level.field] ?? level.initial)*level.scaleFactor
-            resetHint: "Исходное значение"
-            suffix: level.unit
-            minimum: 0
-            maximum: Math.max(level.limit,resetValue)
-            onEdited: value => page.setValue(level.field,value/level.scaleFactor)
+        draft = next;
+        removing = false;
+    }
+    function choose(id: string, title: string): void {
+        caption = title;
+        apply({app:Info.exact(id),title:id ? "" : Info.exact(title)});
+        global = picking = false;
+        advanced = !id;
+    }
+    function save(extra: var): void {
+        savedIndex = extra.delete ? -2 : extra.move_to ?? (creating ? rows.length : indexEditing);
+        rules.save(Object.assign({index:indexEditing},extra));
+    }
+    PresetFile { id: desks; executable: page.link.executable; section: "workspaces" }
+    PresetFile {
+        id: rules
+        executable: page.link.executable
+        section: "rules"
+        onAccepted: {
+            const next = page.savedIndex;
+            page.savedIndex = -2;
+            if (page.pendingApp) {
+                const id = page.pendingApp;
+                page.pendingApp = "";
+                page.openApp(id);
+            } else {
+                page.edit(next);
+                const target = page.listed.findIndex(r => r.idx === next);
+                if (target >= 0) list.positionViewAtIndex(target,ListView.Contain);
+            }
         }
     }
-    component Option: PresetChoice {
-        required property string field
-        choices: [[null,"Наследовать"],[true,"Да"],[false,"Нет"]]
-        current: page.values[field]
-        original: page.original[field]
-        onEdited: value => page.setValue(field,value)
-    }
-    form: ColumnLayout {
+    ColumnLayout {
+        Layout.preferredWidth: page.width * 0.335
+        Layout.fillWidth: page.compact
+        Layout.alignment: Qt.AlignTop
+        visible: !page.compact || page.indexEditing === -2
         spacing: 10
-        MatchField { title: "ID приложения"; field: "app"; hint: "^firefox$" }
-        MatchField { title: "Заголовок"; field: "title"; hint: "Фрагмент названия" }
-        PageText {
-            visible: !page.values.app && !page.values.title
-            color: Tokens.warning
-            text: "Без фильтра это правило действует на все окна."
+        RowLayout {
+            Field { id: search; Layout.fillWidth: true; placeholderText: "Найти правило" }
+            ActionButton {
+                leadingGlyph: "reset"
+                Accessible.name: "Обновить"
+                enabled: !rules.busy && !page.dirty
+                onClicked: { page.savedIndex = -2; rules.refresh(); desks.refresh(); }
+            }
         }
-        MatchField { title: "Рабочий стол"; field: "workspace"; hint: "Имя существующего стола" }
-        OptionalLevel { title: "Скругление"; field: "radius"; scaleFactor: 1; limit: 48; unit: " px"; initial: 12 }
-        Option { title: "Обрезать по форме"; field: "clip" }
-        OptionalLevel { title: "Непрозрачность"; field: "opacity"; scaleFactor: 100; limit: 100; unit: " %"; initial: 1 }
-        Option { title: "Плавающее окно"; field: "floating" }
-        Option { title: "Развернуть"; field: "maximized" }
+        ActionButton {
+            Layout.fillWidth: true
+            text: "Добавить правило"
+            leadingGlyph: "plus"
+            selected: true
+            enabled: !!rules.value && !rules.busy && !page.dirty
+            onClicked: page.edit(-1)
+        }
+        ListView {
+            id: list
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(contentHeight,Math.max(300,(page.Window.window?.height ?? 820)-240))
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
+            spacing: 6
+            model: page.listed
+            delegate: ActionButton {
+                id: button
+                required property var modelData
+                text: modelData.name
+                background: HoverFill { radius: Tokens.radius; targetColor: button.selected || page.dropIndex === button.modelData.idx ? Tokens.panelSelection : button.hovered ? Tokens.hover : Tokens.surface }
+                width: list.width - 6
+                height: 66
+                selected: page.indexEditing === modelData.idx
+                enabled: !page.dirty && !rules.busy
+                opacity: enabled ? 1 : 0.8
+                onClicked: page.edit(modelData.idx)
+                contentItem: RowLayout {
+                    spacing: 9
+                    MouseArea {
+                        id: handle
+                        objectName: "ruleHandle-" + button.modelData.idx
+                        visible: !button.modelData.row.readonly && !search.text
+                        implicitWidth: 15
+                        implicitHeight: 40
+                        preventStealing: true
+                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                        Grid {
+                            anchors.centerIn: parent
+                            columns: 2
+                            spacing: 3
+                            Repeater {
+                                model: 6
+                                Rectangle { width: 3; height: 3; radius: 2; color: Tokens.muted }
+                            }
+                        }
+                        onPositionChanged: mouse => {
+                            if (!pressed) return;
+                            const p = mapToItem(list.contentItem,mouse.x,mouse.y);
+                            page.dropIndex = list.indexAt(p.x,p.y);
+                        }
+                        onCanceled: page.dropIndex = -1
+                        onReleased: {
+                            const dest = page.dropIndex;
+                            page.dropIndex = -1;
+                            if (dest < 0 || dest === button.modelData.idx) return;
+                            page.edit(button.modelData.idx);
+                            page.save({move_to:dest});
+                        }
+                    }
+                    Image {
+                        id: logo
+                        visible: status === Image.Ready
+                        source: button.modelData.icon ? Quickshell.iconPath(button.modelData.icon,true) : ""
+                        sourceSize: Qt.size(29,29)
+                    }
+                    Glyph { visible: !logo.visible; kind: button.modelData.row.readonly ? "lock" : "window"; ink: Tokens.accent; size: 23 }
+                    ColumnLayout {
+                        spacing: 3
+                        PageText { Layout.fillWidth: true; text: button.text; font.weight: Font.DemiBold; color: Tokens.text }
+                        PageText { Layout.fillWidth: true; text: button.modelData.detail; font.pixelSize: Tokens.caption }
+                    }
+                }
+            }
+        }
+        PageText {
+            visible: !page.listed.length && !rules.busy
+            text: search.text ? "Ничего не найдено" : "Правил пока нет"
+        }
+        PageText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: "Правила применяются по порядку. Размещение меняется при открытии нового окна."
+        }
+    }
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.preferredWidth: page.width * 0.65
+        Layout.alignment: Qt.AlignTop
+        visible: !page.compact || page.indexEditing !== -2 || !!rules.issue
+        enabled: !rules.busy
+        spacing: 10
+        PageText {
+            Layout.fillWidth: true
+            visible: !!text
+            text: page.indexEditing === -2 ? rules.issue || rules.feedback : rules.feedback
+            color: rules.issue ? Tokens.warning : Tokens.accent
+            wrapMode: Text.Wrap
+        }
+        SettingsGroup {
+            visible: page.creating || page.indexEditing === -2
+            heading: "Шаблоны"
+            icon: "modules"
+            description: "Выберите шаблон, затем приложение или конкретное окно."
+            RowLayout {
+                Layout.fillWidth: true
+                Repeater {
+                    model: [["Мессенджер","chat",{floating:true,radius:16,clip:true}],["Игра","game",{fullscreen:true}],["Диалог","window",{floating:true,width:520,height:360}]]
+                    ActionButton {
+                        id: templateCard
+                        required property var modelData
+                        Layout.preferredWidth: 100
+                        Layout.fillWidth: true
+                        implicitHeight: 68
+                        text: modelData[0]
+                        enabled: !!rules.value
+                        contentItem: ColumnLayout {
+                            Glyph { Layout.alignment: Qt.AlignHCenter; kind: templateCard.modelData[1]; ink: Tokens.accent }
+                            PageText { Layout.alignment: Qt.AlignHCenter; text: templateCard.text; color: Tokens.text }
+                        }
+                        onClicked: {
+                            if (!page.creating) page.edit(-1);
+                            page.apply(Object.assign({floating:null,fullscreen:null,maximized:null,width:null,height:null,radius:null,clip:null},modelData[2]));
+                        }
+                    }
+                }
+            }
+        }
+        SettingsGroup {
+            visible: page.indexEditing === -2
+            heading: "Привязать окно"
+            icon: "shot_select"
+            description: "Укажите программу, выберите открытое окно или задайте условие вручную. Для всего приложения точнее всего подходит ID из открытого окна."
+            ActionButton { text: "Выбрать приложение или окно"; enabled: !!rules.value; onClicked: page.edit(-1) }
+        }
+        SettingsGroup {
+            visible: !!page.original.readonly
+            heading: "Только чтение"
+            icon: "lock"
+            description: "Правило содержит составное условие или нестандартные параметры. Его содержимое сохранено в файле без изменений."
+            PageText { Layout.fillWidth: true; text: page.original.description ?? ""; wrapMode: Text.WrapAnywhere }
+            ActionButton { text: "Назад"; onClicked: page.edit(-2) }
+        }
+        ColumnLayout {
+            visible: page.indexEditing >= -1 && !page.original.readonly
+            Layout.fillWidth: true
+            spacing: 10
+            RowLayout {
+                Layout.fillWidth: true
+                ActionButton { leadingGlyph: "back"; Accessible.name: "К списку"; visible: !page.dirty; onClicked: page.edit(-2) }
+                PageText { heading: true; Layout.fillWidth: true; text: page.creating && page.allWindows ? "Новое правило" : page.label(page.values) }
+                ActionButton {
+                    visible: !page.creating && page.indexEditing > 0
+                    leadingGlyph: "up"
+                    Accessible.name: "Выше в списке"
+                    enabled: !page.dirty
+                    onClicked: page.save({move_to:page.indexEditing-1})
+                }
+                ActionButton {
+                    visible: !page.creating && page.indexEditing < page.rows.length-1
+                    leadingGlyph: "down"
+                    Accessible.name: "Ниже в списке"
+                    enabled: !page.dirty
+                    onClicked: page.save({move_to:page.indexEditing+1})
+                }
+                ActionButton {
+                    text: page.picking ? "Закрыть выбор" : "Выбрать окно"
+                    leadingGlyph: "shot_select"
+                    onClicked: page.picking = !page.picking
+                }
+            }
+            Loader {
+                Layout.fillWidth: true
+                active: page.picking
+                visible: active
+                sourceComponent: RulePicker {
+                    windows: page.link.windows ?? []
+                    onChosen: (id, title) => page.choose(id,title)
+                }
+            }
+            RowLayout {
+                ActionButton { Layout.fillWidth: true; text: "Параметры"; selected: !page.preview; onClicked: page.preview = false }
+                ActionButton { Layout.fillWidth: true; text: "Предпросмотр"; selected: page.preview; onClicked: page.preview = true }
+            }
+            Loader {
+                Layout.fillWidth: true
+                sourceComponent: page.preview ? visual : parameters
+            }
+            PageText {
+                visible: page.conflict
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Tokens.warning
+                text: "Для этого приложения задано другое размещение. Проверьте порядок и условия правил."
+            }
+            PageText {
+                visible: page.allWindows
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Tokens.warning
+                text: "Без условий правило затронет все окна."
+            }
+            SettingToggle {
+                visible: page.allWindows && (page.creating || !!page.original.app || !!page.original.title)
+                text: "Применить ко всем окнам"
+                current: page.global
+                onEdited: state => page.global = state
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                ActionButton {
+                    visible: page.indexEditing >= 0
+                    leadingGlyph: "trash"
+                    Accessible.name: "Удалить"
+                    text: page.removing ? "Удалить?" : ""
+                    onClicked: { if (page.removing) page.save({delete:true}); else page.removing = true; }
+                }
+                Item { Layout.fillWidth: true }
+                ActionButton { text: "Отмена"; onClicked: page.edit(-2) }
+                ActionButton {
+                    text: "Сохранить"
+                    selected: true
+                    enabled: page.dirty && (!page.allWindows || page.global || (!page.creating && !page.original.app && !page.original.title))
+                    onClicked: page.save(page.draft)
+                }
+            }
+            PageText { visible: !!rules.issue; text: rules.issue; color: Tokens.warning; Layout.fillWidth: true; wrapMode: Text.Wrap }
+        }
+    }
+    Component {
+        id: visual
+        RulePreview {
+            values: page.values
+            spaces: page.spaces
+            appName: page.label(page.values)
+            appIcon: page.app?.icon ?? ""
+            readonly property string path: page.link.wallpapers?.[displayName] ?? page.link.wallpapers?.["*"] ?? ""
+            wallpaper: path ? "file://" + path.split("/").map(encodeURIComponent).join("/") : Qt.resolvedUrl("../assets/dusk.png").toString()
+            onEdited: patch => page.apply(patch)
+        }
+    }
+    Component {
+        id: parameters
+        RuleParameters {
+            values: page.values
+            original: page.original
+            spaces: page.spaces
+            monitors: page.monitors
+            caption: page.caption
+            advanced: page.advanced
+            onEdited: patch => page.apply(patch)
+        }
     }
 }

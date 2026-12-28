@@ -11,7 +11,9 @@ RowLayout {
     id: page
     objectName: "shortcutPage"
     required property string executable
+    signal openRule(string appId)
     property string editing: ""
+    readonly property bool hasChanges: !!editor.item && (editor.item as ShortcutEditor).hasChanges
     property string pendingKey: ""
     property bool singleBinding: false
     property var initial: ({})
@@ -49,6 +51,7 @@ RowLayout {
         pendingKey = key;
         if (!source.busy) source.refresh();
     }
+    PresetFile { id: windowRules; executable: page.executable; section: "rules" }
     PresetFile { id: desks; executable: page.executable; section: "workspaces" }
     PresetFile {
         id: source
@@ -87,7 +90,7 @@ RowLayout {
                 leadingGlyph: "reset"
                 Accessible.name: "Обновить"
                 enabled: !source.busy && !page.editing
-                onClicked: { source.refresh(); desks.refresh(); }
+                onClicked: { source.refresh(); desks.refresh(); windowRules.refresh(); }
             }
             ActionButton {
                 text: "Добавить"
@@ -193,6 +196,7 @@ RowLayout {
         }
     }
     Loader {
+        id: editor
         Layout.fillWidth: true
         Layout.preferredWidth: 394
         Layout.alignment: Qt.AlignTop
@@ -202,7 +206,8 @@ RowLayout {
             objectName: "shortcutEditor"
             file: source
             actions: page.actions
-            spaces: desks.value ?? []
+            rules: windowRules
+            onOpenRule: appId => page.openRule(appId)
             entry: page.initial
             initialMode: page.mode
             preset: page.templateAction
