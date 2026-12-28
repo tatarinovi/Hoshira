@@ -71,8 +71,7 @@ ShellRoot {
     Notices {
         id: inbox
         bannerOutput: notificationOverlay.destination.output ?? ""
-        islandAvailable: !deskTools.captureService.recording
-            && appLauncher.outputs.some(s => !core.gameQuiet || !core.gameOn(s.name))
+        islandAvailable: appLauncher.outputs.some(s => !core.gameQuiet || !core.gameOn(s.name))
         link: core
     }
     StatusService {
