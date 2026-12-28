@@ -9,7 +9,31 @@ ColumnLayout {
     required property CoreLink link
     readonly property var prefs: link.preferences
     spacing: 16
+    property int tab: 0
+    RowLayout {
+        spacing: 6
+        ActionButton {
+            text: "Общие"
+            leadingGlyph: "modules"
+            selected: page.tab === 0
+            onClicked: page.tab = 0
+        }
+        ActionButton {
+            objectName: "usageTab"
+            text: "Лимиты ИИ"
+            leadingGlyph: "ai_usage"
+            selected: page.tab === 1
+            onClicked: page.tab = 1
+        }
+    }
+    Loader {
+        Layout.fillWidth: true
+        active: page.tab === 1
+        visible: active
+        sourceComponent: AiUsageSettings { link: page.link }
+    }
     SettingsGroup {
+        visible: page.tab === 0
         heading: "Часы и дата"
         icon: "clock"
         SettingToggle {
@@ -30,6 +54,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
+        visible: page.tab === 0
         heading: "Динамический остров"
         icon: "modules"
         SettingToggle {
@@ -47,6 +72,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
+        visible: page.tab === 0
         heading: "Скриншотер"
         icon: "capture"
         description: page.prefs.shot_color ? "Новые снимки используют выбранный цвет." : "Цвет разметки следует за системным акцентом."
@@ -66,6 +92,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
+        visible: page.tab === 0
         heading: "Лаунчер и трей"
         icon: "search"
         SettingToggle {
@@ -80,6 +107,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
+        visible: page.tab === 0
         heading: "Приложения"
         icon: "window"
         SettingRange {
@@ -96,6 +124,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
+        visible: page.tab === 0
         heading: "Погода"
         icon: "cloud"
         description: "Город для острова и виджета. Название и координаты передаются Open-Meteo. Пустое поле отключает запросы."
@@ -121,8 +150,9 @@ ColumnLayout {
             }
         }
     }
-    GameSettings { link: page.link }
+    GameSettings { visible: page.tab === 0; link: page.link }
     SettingsGroup {
+        visible: page.tab === 0
         heading: "Запись экрана"
         icon: "record"
         description: "Сжатие создаёт отдельную копию. Оригинал остаётся на диске."
@@ -150,8 +180,9 @@ ColumnLayout {
             }
         }
     }
-    CalendarControls { link: page.link }
+    CalendarControls { visible: page.tab === 0; link: page.link }
     SettingsGroup {
+        visible: page.tab === 0
         heading: "Буфер обмена"
         icon: "clipboard"
         description: "До 50 записей в памяти. После перезапуска оболочки запись возобновится с пустой историей."

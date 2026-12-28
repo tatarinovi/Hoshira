@@ -59,6 +59,7 @@ PanelWindow { // qmllint disable uncreatable-type
         case "tray": return tray.items.length > 0;
         case "notifications": return detachedNotices;
         case "keyboard": return !!panel.indicators.keyboard;
+        case "ai_usage": return panel.usage.active;
         default: return !Layout.icons.includes(name) || !!panel.statusRows[name];
         }
     }))
@@ -377,10 +378,15 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     PanelPopup {
         id: limits
+        Connections {
+            target: panel.usage
+            function onActiveChanged(): void { if (!panel.usage.active) limits.close(); }
+        }
         parent: bar
         atTop: panel.top
         width: Math.min(440 + 14 * Math.max(0, Tokens.delta), parent.Screen.width - 16)
-        height: Math.min(418 + 10 * Math.max(0, Tokens.delta), panel.displayHeight - 112)
+        height: Math.min(64 + (panel.usage.chatgptEnabled ? 204 : 0)
+            + (panel.usage.openrouterEnabled ? 150 : 0) + 10 * Math.max(0, Tokens.delta), panel.displayHeight - 112)
         contentItem: Loader {
             active: limits.visible
             sourceComponent: AiUsageView {
@@ -389,7 +395,7 @@ PanelWindow { // qmllint disable uncreatable-type
                 Component.onDestruction: if (service) service.openMenus--
                 onSettings: {
                     limits.close();
-                    panel.link.openSettingField(1, "Лимиты ИИ", -1);
+                    panel.link.openSettingField(3, "Лимиты ИИ", 1);
                 }
             }
         }

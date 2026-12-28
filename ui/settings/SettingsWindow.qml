@@ -426,6 +426,10 @@ Window {
                         (item as Shortcuts).requestEdit(window.shortcutTarget);
                         window.shortcutTarget = "";
                     }
+                    if (window.section === 3 && loadedPage) {
+                        loadedPage.tab = window.targetTab === 1 ? 1 : 0;
+                        scroll.contentY = 0;
+                    }
                     if (window.targetTab>=0 && window.section===11 && loadedPage) loadedPage.tab=window.targetTab;
                     window.lastTarget="";
                     locating.attempts=0;

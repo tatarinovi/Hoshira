@@ -49,6 +49,9 @@ fn mode(raw: &str) -> &str {
 fn label(key: &str) -> &str {
     match key {
         "surface_opacity" => "Непрозрачность",
+        "ai_usage_enabled" => "Лимиты ИИ",
+        "ai_chatgpt" => "Лимиты ChatGPT",
+        "ai_openrouter" => "Расходы OpenRouter",
         "ai_usage_percent" => "Остаток ChatGPT в панели",
         "ai_usage_minutes" => "Обновление лимитов ИИ, мин",
         "show_seconds" => "Секунды",

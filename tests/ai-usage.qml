@@ -26,7 +26,7 @@ ShellRoot {
                 service: usage
             }
         }
-        AiUsageSettings {
+        Modules {
             id: settings
             visible: false
             width: 460
@@ -83,13 +83,42 @@ ShellRoot {
                 compare(usage.percent, "68%");
                 settings.visible = true;
                 tryCompare(settings.link, "ready", true);
+                findChild(settings, "usageTab").click();
+                tryCompare(settings, "tab", 1);
+                tryVerify(() => !!findChild(settings,"aiUsageInterval"));
                 const frequency = findChild(settings,"aiUsageInterval");
                 compare(frequency.current,5);
                 frequency.chosen(15);
                 tryCompare(frequency,"current",15);
                 const badge = findChild(settings,"aiUsagePercent");
-                badge.click();
+                badge.edited(false);
                 tryCompare(settings.link,"aiUsagePercent",false);
+                usage.minutes = 0;
+                usage.chatgptEnabled = false;
+                usage.refresh(true);
+                tryCompare(usage,"busy",false);
+                compare(usage.codex,null);
+                compare(usage.openrouter.balance,15.5);
+                compare(view.hasBalance,true);
+                usage.openrouterEnabled = false;
+                compare(usage.active,false);
+                usage.refresh(true);
+                compare(usage.busy,false);
+                usage.chatgptEnabled = true;
+                usage.refresh(true);
+                tryCompare(usage,"busy",false);
+                compare(usage.percent,"43%");
+                compare(usage.openrouter,null);
+                usage.enabled = false;
+                usage.refresh(true);
+                compare(usage.busy,false);
+                for (const name of ["aiChat","aiRouter","aiUsageEnabled"]) {
+                    const toggle = findChild(settings,name);
+                    toggle.edited(false);
+                    tryCompare(toggle,"current",false);
+                    toggle.edited(true);
+                    tryCompare(toggle,"current",true);
+                }
                 const field = findChild(settings,"openRouterKey");
                 field.text = "test-only";
                 field.accepted();

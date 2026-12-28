@@ -102,6 +102,9 @@ ShellRoot {
     }
     AiUsageService {
         id: sharedUsage
+        enabled: core.preferences.ai_usage_enabled ?? true
+        chatgptEnabled: core.preferences.ai_chatgpt ?? true
+        openrouterEnabled: core.preferences.ai_openrouter ?? true
         minutes: core.aiUsageMinutes
         executable: core.executable
         badgeVisible: core.ready && core.aiUsagePercent && !sessionLock.locking && Quickshell.screens.some(s =>

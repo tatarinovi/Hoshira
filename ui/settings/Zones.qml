@@ -349,7 +349,6 @@ ColumnLayout {
             }
         }
     }
-    AiUsageSettings { link: page.link }
     SettingsGroup {
         heading: "Фон панелей"
         icon: "palette"

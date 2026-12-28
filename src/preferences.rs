@@ -124,6 +124,12 @@ pub struct Preferences {
     pub integrations: crate::integrations::Options,
     #[serde(default)]
     pub auto_width: bool,
+    #[serde(default = "default_enabled")]
+    pub ai_usage_enabled: bool,
+    #[serde(default = "default_enabled")]
+    pub ai_chatgpt: bool,
+    #[serde(default = "default_enabled")]
+    pub ai_openrouter: bool,
     #[serde(default)]
     pub pinned_sessions: Vec<String>,
     #[serde(default)]
@@ -241,6 +247,9 @@ impl Default for Preferences {
             game_pause_motion: true,
             game_pause_visualizers: true,
             auto_width: false,
+            ai_usage_enabled: default_enabled(),
+            ai_chatgpt: default_enabled(),
+            ai_openrouter: default_enabled(),
             pinned_sessions: Vec::new(),
             pinned_models: Vec::new(),
             recent_models: Vec::new(),

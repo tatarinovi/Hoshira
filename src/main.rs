@@ -46,8 +46,11 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
             return Ok(help::json());
         }
         ["upgrade", args @ ..] => return upgrade::run(args, !human),
-        ["ai-usage"] => return Ok(ai_usage::read(false)),
-        ["ai-usage", "--codex-only"] => return Ok(ai_usage::read(true)),
+        ["ai-usage"] => return Ok(ai_usage::read(ai_usage::Providers::Both)),
+        ["ai-usage", "--codex-only"] => return Ok(ai_usage::read(ai_usage::Providers::ChatGpt)),
+        ["ai-usage", "--openrouter-only"] => {
+            return Ok(ai_usage::read(ai_usage::Providers::OpenRouter));
+        }
         ["rebuild"] => return rebuild::run(),
         ["integrations", rest @ ..] => return integrations::run(rest),
         ["rawline", "key"] => return throne::store_key(),

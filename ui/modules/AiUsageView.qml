@@ -10,6 +10,7 @@ ColumnLayout {
     required property AiUsageService service
     signal settings()
     readonly property var router: service.openrouter
+    readonly property bool hasBalance: Number.isFinite(router?.balance)
     readonly property bool limited: Number.isFinite(router?.remaining) && Number.isFinite(router?.limit)
     readonly property var windows: [service.codex?.primary, service.codex?.secondary]
         .filter(entry => Number.isFinite(entry?.remaining))
@@ -88,6 +89,7 @@ ColumnLayout {
     }
     QuickCard {
         Layout.fillHeight: true
+        visible: view.service.enabled && view.service.chatgptEnabled
         implicitHeight: 194 + 4 * Tokens.delta
         ColumnLayout {
             anchors.fill: parent
@@ -171,6 +173,7 @@ ColumnLayout {
     }
     QuickCard {
         Layout.fillHeight: true
+        visible: view.service.enabled && view.service.openrouterEnabled
         implicitHeight: 140 + 5 * Tokens.delta
         ColumnLayout {
             anchors.fill: parent
@@ -179,7 +182,7 @@ ColumnLayout {
             Heading {
                 glyph: "openrouter"
                 title: "OpenRouter"
-                note: view.limited ? "Лимит ключа" : view.router && !view.router.error ? "Расходы ключа" : ""
+                note: view.router?.balance_error ?? (view.hasBalance && view.limited ? "Баланс · " + view.cost(view.router.balance) : view.limited ? "Лимит ключа" : "")
             }
             Notice {
                 visible: !view.router || !!view.router.error
@@ -189,7 +192,7 @@ ColumnLayout {
                 visible: !!view.router && !view.router.error
                 spacing: Tokens.gap
                 Label {
-                    text: view.cost(view.limited ? view.router.remaining : view.router?.monthly)
+                    text: view.cost(view.limited ? view.router.remaining : view.hasBalance ? view.router.balance : view.router?.monthly)
                     color: Tokens.text
                     font.family: Tokens.numberFont
                     font.pixelSize: 24 + Tokens.delta
@@ -200,7 +203,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: view.limited ? "из " + view.cost(view.router?.limit) : ""
                 }
-                Label { text: view.limited ? "Осталось" : "За месяц" }
+                Label { text: view.limited ? "Остаток ключа" : view.hasBalance ? "Баланс аккаунта" : "За месяц" }
             }
             Rectangle {
                 visible: view.limited && view.router.limit > 0
@@ -222,7 +225,7 @@ ColumnLayout {
                     text: "Сегодня · " + view.cost(view.router?.daily)
                 }
                 Label {
-                    text: view.limited ? "За месяц · " + view.cost(view.router?.monthly)
+                    text: view.limited || view.hasBalance ? "За месяц · " + view.cost(view.router?.monthly)
                         : "За неделю · " + view.cost(view.router?.weekly)
                 }
             }

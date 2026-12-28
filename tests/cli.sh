@@ -22,6 +22,7 @@ export CODEX_HOME="$root/codex"
 mkdir "$CODEX_HOME"
 cat >"$root/bin/codex" <<'MOCK'
 #!/bin/sh
+touch "$HOME/codex-called"
 read -r init
 echo '{"id":1,"result":{}}'
 read -r ready
@@ -37,6 +38,9 @@ cat >"$root/bin/curl" <<'MOCK'
 #!/bin/sh
 read -r header
 test "$header" = "Authorization: Bearer test-only" || exit 1
+case "$*" in
+    */credits) echo '{"data":{"total_credits":20,"total_usage":4.5}}'; printf 200; exit 0;;
+esac
 echo '{"data":{"usage_daily":1.24,"usage_weekly":7.83,"usage_monthly":18.60,"limit":50,"limit_remaining":31.4}}'
 printf 200
 MOCK
@@ -44,6 +48,9 @@ chmod +x "$root/bin/"*
 unset OPENROUTER_API_KEY
 sorae --json ai-usage --codex-only | jq -e '.codex.primary.remaining == 68 and (has("openrouter")|not)' >/dev/null
 test ! -e "$HOME/wallet"
+rm "$HOME/codex-called"
+sorae --json ai-usage --openrouter-only | jq -e '.openrouter.balance == 15.5 and .openrouter.limit == 50 and (has("codex")|not)' >/dev/null
+test ! -e "$HOME/codex-called"
 sorae --human ai-usage | grep -F 'Осталось · $31.40' >/dev/null
 test -e "$HOME/wallet"
 tty_run() { script -qec "$*" /dev/null </dev/null >"$root/tty"; }
@@ -79,7 +86,7 @@ sorae --human assistant-context "" --json | grep 'Контекст проект�
 sorae core >"$root/core.log" 2>&1 </dev/null &
 pid=$!
 for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
-sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 13' >/dev/null
+sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 14' >/dev/null
 tty_run sorae doctor
 grep -q 'API ядра' "$root/tty"
 tty_run sorae config get

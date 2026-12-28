@@ -12,9 +12,18 @@ const CODEX_FAILED: &str = "Нет ответа ChatGPT";
 const ROUTER_FAILED: &str = "Не удалось связаться с OpenRouter";
 const BAD_DATA: &str = "Неожиданный ответ сервиса";
 
-pub fn read(codex_only: bool) -> Value {
-    let router = (!codex_only).then(|| std::thread::spawn(openrouter));
+pub enum Providers {
+    Both,
+    ChatGpt,
+    OpenRouter,
+}
+
+pub fn read(providers: Providers) -> Value {
     let error = |message: &str| json!({"error": message});
+    if matches!(providers, Providers::OpenRouter) {
+        return json!({"ok":true, "openrouter": openrouter().unwrap_or_else(error)});
+    }
+    let router = matches!(providers, Providers::Both).then(|| std::thread::spawn(openrouter));
     let mut result = json!({"ok":true, "codex":codex().unwrap_or_else(error)});
     if let Some(router) = router {
         result["openrouter"] = router
@@ -154,6 +163,15 @@ fn key() -> Option<String> {
 
 fn openrouter() -> Snapshot {
     let token = key().ok_or("Укажите ключ OpenRouter")?;
+    let mut data = usage(&request(&token, "https://openrouter.ai/api/v1/key")?)?;
+    match request(&token, "https://openrouter.ai/api/v1/credits").and_then(|body| balance(&body)) {
+        Ok(value) => data["balance"] = json!(value),
+        Err(reason) => data["balance_error"] = json!(reason),
+    }
+    Ok(data)
+}
+
+fn request(token: &str, endpoint: &'static str) -> Result<String, &'static str> {
     // -q disables user curlrc. Send a single header through stdin, never argv.
     let mut child = Command::new("curl")
         .args([
@@ -171,7 +189,7 @@ fn openrouter() -> Snapshot {
             "@-",
             "--write-out",
             "\n%{response_code}",
-            "https://openrouter.ai/api/v1/key",
+            endpoint,
         ])
         .env_remove("OPENROUTER_API_KEY")
         .stdin(Stdio::piped())
@@ -184,7 +202,20 @@ fn openrouter() -> Snapshot {
     if sent.is_err() || !out.status.success() {
         return Err(ROUTER_FAILED);
     }
-    usage(std::str::from_utf8(&out.stdout).map_err(|_| BAD_DATA)?)
+    String::from_utf8(out.stdout).map_err(|_| BAD_DATA)
+}
+
+fn balance(response: &str) -> Result<f64, &'static str> {
+    let (body, status) = response.rsplit_once('\n').ok_or(BAD_DATA)?;
+    match status {
+        "200" => (),
+        "401" | "403" => return Err("Ключ без доступа к балансу"),
+        _ => return Err("Баланс временно недоступен"),
+    }
+    let reply: Value = serde_json::from_str(body).map_err(|_| BAD_DATA)?;
+    let credits = reply["data"]["total_credits"].as_f64().ok_or(BAD_DATA)?;
+    let spent = reply["data"]["total_usage"].as_f64().ok_or(BAD_DATA)?;
+    Ok(credits - spent)
 }
 
 fn usage(response: &str) -> Snapshot {
@@ -211,6 +242,16 @@ fn usage(response: &str) -> Snapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn credits_are_separate_from_key_limit() {
+        assert_eq!(
+            balance("{\"data\":{\"total_credits\":20,\"total_usage\":4.5}}\n200"),
+            Ok(15.5)
+        );
+        assert_eq!(balance("private\n403"), Err("Ключ без доступа к балансу"));
+        assert!(balance("{}\n200").is_err());
+    }
 
     #[test]
     fn handles_notifications_and_prefers_the_codex_bucket() {
