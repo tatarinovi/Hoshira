@@ -49,22 +49,40 @@ ShellRoot {
                 }
                 return null;
             }
+            function clickReady(get, label) {
+                console.log("SOUND_CHECK", label);
+                tryVerify(() => { const item = get(); return !!item && item.visible && item.enabled && item.width > 0 && item.height > 0; });
+                wait(40);
+                mouseClick(get());
+            }
             function exercise() {
-                mouseClick(control(page, "Вывод · Наушники"));
-                tryVerify(() => !!control(page, "Колонки")?.width);
+                const chooser = findChild(page, "outputChooser");
+                verify(!!chooser, "Output chooser exists");
+                compare(chooser.Accessible.name, "Вывод · Наушники");
+                clickReady(() => chooser, "open output chooser");
+                tryCompare(page, "expanded", 0);
                 const outputs = findChild(page, "outputs");
-                tryVerify(() => outputs.height >= outputs.contentHeight);
-                mouseClick(control(page, "Колонки"));
+                verify(!!outputs, "Output list exists");
+                console.log("SOUND_CHECK output list fully expanded");
+                tryVerify(() => outputs.height >= outputs.contentHeight - 1);
+                tryVerify(() => outputs.itemAtIndex(1)?.text === "Колонки");
+                clickReady(() => outputs.itemAtIndex(1), "select speakers");
                 tryVerify(() => page.audio.sink.name === "Колонки" && page.expanded === -1);
                 tryCompare(outputs, "implicitHeight", 0);
-                mouseClick(control(page, "Микрофон · Отключить"));
+                tryVerify(() => outputs.height <= 1);
+                clickReady(() => control(page, "Микрофон · Отключить"), "mute microphone");
                 verify(page.audio.inputMuted && !page.audio.muted);
+                console.log("SOUND_CHECK set mixer volume");
+                tryVerify(() => { const s = control(page, "Музыка"); return !!s && s.width > 0 && s.height > 0; });
                 const slider = control(page, "Музыка");
-                mouseClick(slider, slider.width * 0.75, slider.height / 2);
+                wait(40);
+                mouseClick(slider, slider.leftPadding + slider.availableWidth * 0.75, slider.height / 2);
+                console.log("SOUND_VOLUME", page.audio.volume);
                 verify(page.audio.volume > 0.65 && page.audio.volume < 0.85);
-                mouseClick(control(page, "Музыка · Отключить"));
+                clickReady(() => control(page, "Музыка · Отключить"), "mute mixer group");
                 verify(page.audio.silent);
                 page.audio.playbackGroups = [];
+                console.log("SOUND_CHECK remove mixer group");
                 tryVerify(() => !control(page, "Музыка · Включить"));
                 console.log("SOUND_PAGE_PASS");
                 Qt.quit();
