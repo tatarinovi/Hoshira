@@ -277,6 +277,11 @@ ColumnLayout {
                             glyph: "brightness"
                             text: "Яркость дисплеев"
                             onClicked: center.page = 2
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.NoButton
+                                onWheel: event => event.accepted = quickLight.scroll(event.angleDelta.y, event.pixelDelta.y)
+                            }
                         }
                         BrightnessSlider { id: quickLight; backlight: center.backlight; output: center.outputName }
                         ValueButton {
@@ -284,6 +289,13 @@ ColumnLayout {
                             onClicked: center.page = 2
                             Accessible.name: "Дисплеи и яркость"
                         }
+                    }
+                    Caption {
+                        Layout.fillWidth: true
+                        visible: !!center.backlight.errorText
+                        text: center.backlight.errorText
+                        wrapMode: Text.Wrap
+                        color: Tokens.warning
                     }
                 }
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Tokens.divider }

@@ -14,6 +14,9 @@ Scope {
     property int revision: 0
     property bool detectPending: false
     property var pending: []
+    // A cold wheel gesture must start from the physical level, never the
+    // placeholder position. A later absolute drag supersedes that gesture.
+    property var offsets: ({})
     property var current: null
     readonly property bool busy: current !== null
     readonly property bool writing: !!current?.id || pending.length > 0
@@ -21,6 +24,7 @@ Scope {
     function invalidate(): void {
         ++revision;
         pending = [];
+        offsets = {};
         detectPending = false;
         displays = [];
         errorText = "";
@@ -73,8 +77,20 @@ Scope {
     function adjust(id: string, level: int): void {
         const output = id.replace(/^card\d+-/, "");
         if (!executable || !outputs.includes(output) || level < 1 || level > 100) return;
+        delete offsets[output];
         if (preview(output) === level) return;
         pending = pending.filter(change => change.output !== output).concat([{output,level}]);
+        pump();
+    }
+    function step(output: string, delta: int): void {
+        if (!executable || !outputs.includes(output) || !delta) return;
+        const level = preview(output);
+        if (level !== null) {
+            adjust(output, Math.max(1, Math.min(100, level + delta)));
+            return;
+        }
+        offsets[output] = (offsets[output] ?? 0) + delta;
+        if (!current || current.id || current.revision !== revision) detectPending = true;
         pump();
     }
     function pump(): void {
@@ -105,11 +121,17 @@ Scope {
                     if (!Array.isArray(data.devices)) throw new Error();
                     if (JSON.stringify(data.devices) !== JSON.stringify(displays)) displays = data.devices;
                     if (!displays.length) errorText = "Нет доступных дисплеев с регулировкой яркости";
+                    for (const [screen, delta] of Object.entries(offsets)) {
+                        if (!delta) continue;
+                        if (reading(screen)) step(screen, delta);
+                        else errorText = "Нет показаний яркости для " + screen;
+                    }
                 }
             } catch (_) {
                 errorText = current.id ? "Не удалось изменить яркость" : "Не удалось прочитать яркость";
             }
         }
+        if (!current.id && current.revision === revision) offsets = {};
         current = null;
         Qt.callLater(pump);
     }
