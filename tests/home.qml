@@ -46,8 +46,53 @@ ShellRoot {
             tryCompare(core, "ready", true);
             compare(Nav.pages[0][3], "StylePage");
             compare(Nav.pages[16][3], "NetworkPage");
+            const list = findChild(settings.contentItem,"sectionList");
+            const search = findChild(settings.contentItem,"settingsSearch");
+            const account = findChild(settings.contentItem,"accountButton");
+            const active = findChild(settings.contentItem,"categoryIndicator");
             settings.present();
             tryCompare(settings, "section", Nav.home);
+            tryVerify(() => !!button("Светлая"));
+            verify(!list.visible && search.visible && active.visible);
+            verify(!settings.results.length);
+            const homeButton=findChild(settings.contentItem,"category-0");
+            tryVerify(() => homeButton.y > 0);
+            const initialY=homeButton.mapToItem(active.parent,0,0).y;
+            tryCompare(active,"y",initialY);
+            account.click();
+            tryCompare(settings,"section",Nav.account);
+            tryCompare(active,"y",account.mapToItem(active.parent,0,0).y);
+            verify(!!button("Изменить пароль"));
+            verify(!list.visible && search.visible);
+            search.text = "учётная запись";
+            verify(list.visible && !settings.results.length);
+            search.clear();
+            verify(!list.visible);
+            settings.close();
+            tryCompare(settings,"visible",false);
+            core.openSettings();
+            tryCompare(settings,"section",Nav.home);
+            tryVerify(() => !!button("Светлая"));
+            tryCompare(active,"y",initialY);
+            keyClick(Qt.Key_F,Qt.ControlModifier);
+            tryVerify(() => search.activeFocus);
+            search.text="Обновления";
+            tryVerify(() => list.visible && settings.results[0]?.[0]===23);
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => !list.visible);
+            const system=findChild(settings.contentItem,"category-5");
+            core.setOption("motion",0);
+            tryVerify(() => core.preferences.motion===0);
+            system.click();
+            compare(active.y,system.mapToItem(active.parent,0,0).y);
+            compare(list.opacity,1);
+            core.setOption("motion",100);
+            tryVerify(() => core.preferences.motion===100);
+            tryVerify(() => list.visible && !!button("Обновления") && !!button("Диагностика"));
+            settings.movePage(1);
+            compare(settings.section,19);
+            core.openSettings();
+            tryCompare(settings,"section",Nav.home);
             tryVerify(() => !!button("Светлая"));
             const picture = () => find(settings.contentItem, obj => obj.objectName === "homeWallpaper");
             tryVerify(() => picture()?.status === Image.Ready);
@@ -55,6 +100,10 @@ ShellRoot {
             core.send({v:1,op:"set",key:"wallpapers",value:{"*":path}});
             tryVerify(() => picture()?.source.toString().includes("%23") && picture().status === Image.Ready);
             tryVerify(() => !!core.account.avatar.toString());
+            if (Quickshell.env("SORAE_HOME_SHOT")) {
+                settings.width=1114;
+                settings.height=788;
+            }
             wait(280);
             if (Quickshell.env("SORAE_HOME_SHOT"))
                 grabImage(settings.contentItem).save(Quickshell.env("SORAE_HOME_SHOT"));
@@ -70,7 +119,7 @@ ShellRoot {
             tryCompare(settings,"section",0);
             verify(core.preferences.auto_accent && core.preferences.auto_tint);
             compare(settings.stylePart,1);
-            compare(Nav.order.slice().sort((a,b) => a-b).join(), Nav.pages.map((_,i)=>i).join());
+            compare(Nav.order.concat(Nav.account).sort((a,b) => a-b).join(), Nav.pages.map((_,i)=>i).join());
             verify(!Nav.entries(Nav.category(8),false).some(row => row[0]===8));
             verify(Nav.entries(Nav.category(8),true).some(row => row[0]===8));
             const wallpaper = findChild(settings.contentItem,"styleWallpaper");
@@ -88,7 +137,6 @@ ShellRoot {
             }
             settings.width=800;
             settings.height=510;
-            const search = findChild(settings.contentItem,"settingsSearch");
             for (const [label, part] of [["Моноширинный",2],["Размер текста",3],["Тема",0],["Непрозрачность фона",1]]) {
                 search.text=label;
                 compare(settings.results[0][1],label);
@@ -122,6 +170,8 @@ ShellRoot {
                 action.click();
                 tryCompare(settings,"section",target);
             }
+            settings.close();
+            tryCompare(settings,"visible",false);
             core.openKeyboardSettings();
             tryCompare(settings,"section",11);
             core.openNetworkSettings();

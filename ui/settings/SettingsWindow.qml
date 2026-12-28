@@ -55,10 +55,12 @@ Window {
     property int pending: -1
     readonly property var pages: Nav.pages
     readonly property int category: Nav.category(section)
+    readonly property bool standalone: section === Nav.home || section === Nav.account
+    readonly property int gutter: narrow ? 14 : 25
     property int stylePart: 1
     readonly property bool searching: !!search.text.trim()
     readonly property bool narrow: width < 960
-    readonly property var results: searching ? Nav.find(search.text, biri) : Nav.entries(category, biri)
+    readonly property var results: searching ? Nav.find(search.text, biri) : standalone ? [] : Nav.entries(category, biri)
     SectionSummary {id: summaries; link: window.link; indicators: window.indicators}
     property int cursor: 0
     property string shortcutTarget: ""
@@ -98,18 +100,17 @@ Window {
     function movePage(direction: int): void {
         const all=Nav.categories.reduce((rows,_,i) => rows.concat(Nav.entries(i,biri)),[]);
         const current=all.findIndex(row => row[0]===section && (section!==0 || row[3]===stylePart));
-        const next=all[(current+direction+all.length)%all.length];
+        const next=current<0 ? all[direction>0 ? 0 : all.length-1] : all[(current+direction+all.length)%all.length];
         openPage(next[0],"",next[3] ?? -1);
     }
     function dirty(): bool {
         const current = pageLoader.loadedPage;
         return !!current && (!!current["dirty"] || !!current["editing"]);
     }
-    function present(): void {
-        if (visible && leaving) {
-            animateWindow(false);
-            search.forceActiveFocus();
-        }
+    function present(index = Nav.home, label = "", tab = -1, key = ""): void {
+        if (visible && leaving) animateWindow(false);
+        openPage(index, label, tab, key);
+        if (index === Nav.home && section === index) scroll.contentY = 0;
         show();
         raise();
         requestActivate();
@@ -130,7 +131,8 @@ Window {
             Qt.callLater(ensureSelection);
             surface.opacity = 0;
             animateWindow(false);
-            search.forceActiveFocus();
+            if (section === Nav.home) search.forceActiveFocus();
+            else scroll.forceActiveFocus();
         } else {
             transition.stop();
             leaving = false;
@@ -141,20 +143,16 @@ Window {
     Connections {
         target: window.link
         function onOpenNetworkSettings() {
-            window.present();
-            window.openPage(Nav.pages.findIndex(p => p[3] === "NetworkPage"));
+            window.present(Nav.pages.findIndex(p => p[3] === "NetworkPage"));
         }
         function onOpenSettingField(page, label, tab) {
-            window.present();
-            window.openPage(page, label, tab);
+            window.present(page, label, tab);
         }
         function onOpenShortcutSettings(key) {
-            window.present();
-            window.openPage(Nav.pages.findIndex(p => p[3] === "Shortcuts"), "", -1, key);
+            window.present(Nav.pages.findIndex(p => p[3] === "Shortcuts"), "", -1, key);
         }
         function onOpenKeyboardSettings() {
-            window.present();
-            window.openPage(Nav.pages.findIndex(p => p[3] === "InputDevices"), "Раскладки XKB", 0);
+            window.present(Nav.pages.findIndex(p => p[3] === "InputDevices"), "Раскладки XKB", 0);
         }
         function onOpenSettings() {window.present();}
     }
@@ -164,14 +162,17 @@ Window {
         function close(): void {window.close()}
         function current(): string {return window.visible && pageLoader.status === Loader.Ready ? window.pages[window.section][3] : ""}
         function find(query: string): void {
-            window.present();
             if (discard.visible) return;
-            window.lastTarget = "";
-            search.text = query;
-            window.selectResult(0);
+            const match = Nav.find(query, window.biri)[0];
+            if (match) window.present(match[0], match[1], match[3] ?? -1);
+            else {
+                window.present();
+                search.text = query;
+                search.forceActiveFocus();
+            }
         }
         function field(): string {return window.lastTarget;}
-        function page(index: int): void {window.present();window.openPage(index);}
+        function page(index: int): void {window.present(index);}
     }
     Shortcut {sequence: "Ctrl+PgDown"; onActivated:window.movePage(1)}
     Shortcut {sequence: "Ctrl+PgUp"; onActivated:window.movePage(-1)}
@@ -193,21 +194,39 @@ Window {
         section: window.section
         onNavigate: index => window.openPage(index)
     }
+    MouseArea {
+        parent: surface
+        anchors.fill: parent
+        visible: window.standalone && window.searching
+        z: 1
+        onPressed: search.clear()
+    }
     Rectangle {
         id: side
         parent: surface
-        anchors {top: parent.top; bottom: parent.bottom; left: parent.left; leftMargin: rail.width}
-        width: window.narrow ? 183 : Math.min(284,Math.round(window.width * 0.248))
-        color: Tokens.sidebar
+        z: 2
+        readonly property int inset: window.standalone ? 6 : window.narrow ? 7 : 12
+        // The same search field lives in the header on standalone pages. Its
+        // results expand over the content without moving the page or focus.
+        x: window.standalone ? parent.width - window.gutter - 44 - width : rail.width
+        y: window.standalone ? window.gutter - inset : 0
+        width: window.standalone ? 286 : window.narrow ? 183 : Math.min(284,Math.round(window.width * 0.248))
+        height: window.standalone ? 2*inset + search.implicitHeight +
+            (window.searching ? 8 + Math.min(window.height - 110, Math.max(60,navigation.implicitHeight)) : 0) : parent.height
+        color: window.standalone && !window.searching ? "transparent" : Tokens.sidebar
+        radius: window.standalone ? Tokens.radius : 0
+        border.width: window.standalone && window.searching ? 1 : 0
+        border.color: Tokens.divider
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: window.narrow ? 7 : 12
+            anchors.margins: side.inset
             spacing: 8
             PageText {
                 Layout.leftMargin: 9
                 Layout.topMargin: window.compact ? 6 : 13
                 Layout.bottomMargin: window.compact ? 4 : 9
-                text: window.searching ? "Результаты" : Nav.categories[window.category][0]
+                visible: !window.standalone
+                text: window.searching ? "Результаты" : Nav.categories[window.category]?.[0] ?? ""
                 heading: true
                 font.pixelSize: 19 + Tokens.delta
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
@@ -248,6 +267,24 @@ Window {
             }
             Flickable {
                 id: navScroll
+                objectName: "sectionList"
+                visible: !window.standalone || window.searching
+                Connections {
+                    target: window
+                    function onCategoryChanged() {
+                        navScroll.contentY = 0;
+                        listEntry.stop();
+                        navScroll.opacity = 1;
+                        listTravel.y = 0;
+                        if (window.visible && !window.standalone && !Tokens.reducedMotion) listEntry.start();
+                    }
+                }
+                transform: Translate { id: listTravel }
+                ParallelAnimation {
+                    id: listEntry
+                    NumberAnimation {target: navScroll; property: "opacity"; from: 0.45; to: 1; duration: Tokens.settingsFade}
+                    NumberAnimation {target: listTravel; property: "y"; from: 7; to: 0; duration: Tokens.settingsReveal; easing.type: Easing.OutCubic}
+                }
                 // Software rendering can paint scaled Shape paths outside the flickable clip.
                 layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
                 Layout.fillHeight: true
@@ -308,7 +345,7 @@ Window {
     }
     ColumnLayout {
         parent: surface
-        anchors {left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom; margins: window.narrow ? 14 : 25}
+        anchors {left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom; margins: window.gutter; leftMargin: window.gutter + rail.width + (window.standalone ? 0 : side.width)}
         spacing: 10
         RowLayout {
             PageText {
@@ -316,6 +353,7 @@ Window {
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
                 TapHandler { onDoubleTapped: window.visibility === Window.Maximized ? window.showNormal() : window.showMaximized() }
             }
+            Item { visible: window.standalone; implicitWidth: side.width; implicitHeight: search.implicitHeight }
             ActionButton {
                 objectName: "checkUpdates"
                 visible: window.pages[window.section][3] === "Updates"

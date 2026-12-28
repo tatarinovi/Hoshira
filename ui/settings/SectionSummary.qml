@@ -42,9 +42,7 @@ QtObject {
         case 12: return "Условия и размещение";
         case 13: return "Имена и экраны";
         case 14: return "При входе в сеанс";
-        case 15: return link.account?.username ?? "";
         case 16: return indicators.rows?.find(r => ["wifi", "wired", "offline"].includes(r.icon))?.title || "VPN и профили";
-        case 17: return "Быстрые настройки";
         case 18: return "Темы приложений";
         case 19: return "Службы Sorae";
         case 20: return ({0:"Без движения",65:"Быстро",100:"Обычно",145:"Плавно"})[prefs.motion] ?? (prefs.motion ?? 100) + " %";

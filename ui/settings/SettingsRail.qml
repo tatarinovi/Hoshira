@@ -10,6 +10,23 @@ Rectangle {
     required property int section
     signal navigate(int index)
     color: Qt.tint(Tokens.sidebar, Qt.alpha(Tokens.accent, 0.07))
+    readonly property Item current: section === Nav.account ? account
+        : categories.count ? categories.itemAt(Nav.category(section)) : null
+    Rectangle {
+        id: indicator
+        objectName: "categoryIndicator"
+        visible: !!rail.current
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: buttons.y + (rail.current?.y ?? 0)
+        width: rail.current?.width ?? 0
+        height: width
+        radius: Tokens.radius
+        color: Tokens.panel
+        Behavior on y {
+            enabled: rail.Window.active && !Tokens.reducedMotion
+            NumberAnimation { duration: Tokens.settingsReveal; easing.type: Easing.OutCubic }
+        }
+    }
     component RailButton: T.AbstractButton {
         id: button
         required property int page
@@ -27,7 +44,7 @@ Rectangle {
         Hint { showing: button.hovered || button.visualFocus; text: button.text }
         background: HoverFill {
             radius: Tokens.radius
-            targetColor: button.selected ? Tokens.panel : button.hovered ? Tokens.hover : "transparent"
+            targetColor: !button.selected && button.hovered ? Tokens.hover : "transparent"
             border.width: button.visualFocus ? 1 : 0
             border.color: Tokens.accent
         }
@@ -36,35 +53,45 @@ Rectangle {
                 anchors.centerIn: parent
                 kind: button.iconPath
                 size: 21
-                ink: button.selected ? Tokens.accent : Tokens.text
+                ink: button.selected || button.hovered ? Tokens.accent : Tokens.text
+                scale: Tokens.reducedMotion ? 1 : button.down ? 0.95 : button.hovered ? 1.06 : 1
+                Behavior on ink { ColorAnimation { duration: Tokens.fade } }
+                Behavior on scale {
+                    enabled: !Tokens.reducedMotion
+                    NumberAnimation { duration: Tokens.fade; easing.type: Easing.OutCubic }
+                }
             }
         }
     }
     ColumnLayout {
+        id: buttons
         anchors.fill: parent
         anchors.topMargin: 17
         anchors.bottomMargin: 12
         spacing: 7
         SettingsFox { Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 10 }
         Repeater {
+            id: categories
             model: Nav.categories
             RailButton {
                 id: category
                 required property var modelData
                 required property int index
                 objectName: "category-" + index
-                text: index ? modelData[0] : "Главная"
+                text: modelData[0]
                 iconPath: modelData[1]
                 page: modelData[2][0]
-                selected: rail.section !== 15 && Nav.category(rail.section) === index
+                selected: rail.current === category
             }
         }
         Item { Layout.fillHeight: true }
         RailButton {
+            id: account
+            objectName: "accountButton"
             text: "Учётная запись"
             iconPath: "account"
-            page: 15
-            selected: rail.section === 15
+            page: Nav.account
+            selected: rail.current === account
         }
     }
 }

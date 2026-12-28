@@ -63,8 +63,9 @@ ShellRoot {
                 if (!core.ready || core.account.busy || !core.account.hostname) return;
                 if (core.account.username !== "fixture" || core.account.hostname !== "example-host"
                         || !decodeURIComponent(core.account.avatar.toString()).endsWith("Profile #1.png")
-                        || Nav.find("аватар", false)[0][0] !== 15
-                        || Nav.find("пароль", true)[0][0] !== 15) Qt.exit(2);
+                        || Nav.account !== 15 || Nav.order.includes(15)
+                        || Nav.find("аватар", false).some(row => row[0] === Nav.account)
+                        || Nav.find("пароль", true).some(row => row[0] === Nav.account)) Qt.exit(2);
                 else { console.log("ACCOUNT_PASS"); Qt.quit(); }
             }
         }

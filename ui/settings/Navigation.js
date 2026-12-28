@@ -29,14 +29,15 @@ const pages = [
 ];
 
 const home = pages.findIndex(page => page[3] === "Home");
+const account = pages.findIndex(page => page[3] === "Account");
 // The rail is independent of immutable IPC page numbers. Page zero has four views.
 const categories = [
-    ["Sorae", "home", [home, 15, 23, 19]],
+    ["Главная", "home", [home]],
     ["Внешний вид", "palette", [0, 2, 1, 20]],
     ["Рабочий стол", "modules", [3, 9, 10, 18]],
     ["Устройства", "monitor", [4, 11, 16, 22]],
     ["Окна и ввод", "window", [5, 6, 12, 13, 7, 8]],
-    ["Система", "settings", [14, 21]]
+    ["Система", "settings", [23, 19, 14, 21]]
 ];
 const styleViews = [
     ["Тема", "brightness", ["Тема", "Переключение темы"]],
@@ -52,7 +53,7 @@ const order = categories.reduce((items,c) => items.concat(c[2]), []);
 function category(page) {return categories.findIndex(c => c[2].includes(page));}
 function entries(group, fork) {
     const rows = [];
-    for (const i of categories[group][2]) {
+    for (const i of categories[group]?.[2] ?? []) {
         if (i === 0) styleViews.forEach((_, part) => rows.push([0, "", "", part]));
         else if (i !== 8 || fork) rows.push([i, ""]);
     }
@@ -80,7 +81,6 @@ const targets = [
     [18,"Starship","Приглашение командной строки терминал"],
     [0,"Моноширинный","Гарнитура код шрифт mono терминал"],
     [16,"WireGuard","VPN сеть импорт профиль конфигурация wg"], [16,"Rawline","VPN сеть Throne TUN API ключ"],
-    [15,"Фото профиля","аватар учётная запись логин имя пользователя hostname компьютер"], [15,"Изменить пароль","безопасность вход пароль"],
     [1,"Раскладка","язык индикатор отдельная капсула keyboard"],
     ...indicators.map(row => [1,row[1],"значки центра управления индикатор "+row[0]]),
     [3,"Календарь","CalDAV расписание события"],[3,"Буфер обмена","копирование история"],
