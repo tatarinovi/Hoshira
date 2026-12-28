@@ -26,7 +26,19 @@ ShellRoot {
                 service: usage
             }
         }
+        QtObject {
+            id: testLauncher
+            property string output: ""
+            readonly property var outputs: []
+            readonly property CoreLink link: settings.link
+        }
+        AssistantService {
+            id: bot
+            launcher: testLauncher
+            executable: Quickshell.env("HOME") + "/assistant"
+        }
         Modules {
+            assistant: bot
             id: settings
             visible: false
             width: 460
@@ -124,6 +136,24 @@ ShellRoot {
                 field.accepted();
                 tryCompare(field, "text", "");
                 tryCompare(field, "enabled", true);
+                for (const [name, tab] of [["calendarTab",3],["launchTab",4],["toolsTab",5],["gamesTab",6],["islandTab",0],["usageTab",1],["opencodeTab",2]]) {
+                    findChild(settings,name).click();
+                    tryCompare(settings,"tab",tab);
+                }
+                verify(!bot.running);
+                bot.start();
+                tryCompare(bot, "idle", true);
+                findChild(settings,"selectDefaultModel").click();
+                const query = findChild(settings,"defaultModelFilter");
+                query.text = "large";
+                const options = findChild(settings,"defaultModelOptions");
+                tryCompare(options,"count",1);
+                tryVerify(() => !!options.itemAtIndex(0));
+                options.itemAtIndex(0).click();
+                tryCompare(bot,"defaultModel","local/b");
+                compare(bot.modelId,"local/a");
+                findChild(settings,"resetDefaultModel").click();
+                tryCompare(bot,"defaultModel","");
                 console.log("AI_USAGE_PASS");
                 Qt.quit();
             }

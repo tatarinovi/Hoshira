@@ -33,6 +33,7 @@
         function page(index:int):void {center.controls.page=index}
         function currentPage():int {return center.visible ? center.controls.page : -1}
         function inboxOpen():bool {return inbox.visible && !center.visible}
+        function gameIcon():bool {return game.visible && !!game.item && game.width > 0}
         function banner():string {return panel.indicators.notices.banner}
         function action():void {const n=panel.indicators.notices; const key=n.link.notices[0].key; n.invoke(key,n.live[key].notice.actions[0])}
         function mic():void {panel.indicators.media.toggleInput()}

@@ -135,6 +135,10 @@ pub struct Preferences {
     #[serde(default)]
     pub pinned_models: Vec<String>,
     #[serde(default)]
+    pub opencode_model: String,
+    #[serde(default = "default_enabled")]
+    pub opencode_activity: bool,
+    #[serde(default)]
     pub recent_models: Vec<String>,
     #[serde(default)]
     pub hidden_indicators: Vec<Indicator>,
@@ -252,6 +256,8 @@ impl Default for Preferences {
             ai_openrouter: default_enabled(),
             pinned_sessions: Vec::new(),
             pinned_models: Vec::new(),
+            opencode_model: String::new(),
+            opencode_activity: true,
             recent_models: Vec::new(),
             widgets: Default::default(),
             calendar: None,
@@ -337,6 +343,15 @@ impl Preferences {
         };
         let valid_name =
             |s: &str| !s.trim().is_empty() && s.len() <= 320 && !s.chars().any(char::is_control);
+        if !self.opencode_model.is_empty()
+            && (!valid_name(&self.opencode_model)
+                || self.opencode_model.trim() != self.opencode_model)
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверьте идентификатор модели OpenCode",
+            ));
+        }
         for (ids, limit) in [
             (&self.pinned_models, 64),
             (&self.recent_models, 8),

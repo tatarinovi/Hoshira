@@ -117,6 +117,15 @@ ShellRoot {
                 compare(forecast.phaseAt("2026-12-27T06:12","2026-12-27T06:30","",false),"dawn");
                 compare(forecast.phaseAt("2026-12-27T23:12","","",false),"night");
                 compare(forecast.phaseAt("2026-12-27T12:12","","",true),"day");
+                const info = findChild(island, "compactInfo");
+                mouseMove(win.contentItem, win.width - 2, win.height - 2);
+                island.close();
+                tryCompare(island, "progress", 0);
+                tryVerify(() => info.visible && info.forecast && info.text.startsWith("-3°"), 6500);
+                mouseClick(info);
+                tryCompare(island, "pane", "weather");
+                tryCompare(island, "progress", 1);
+                clickButton("Назад");
                 mouseMove(island,28,20);
                 island.expanded = true;
                 tryCompare(island, "progress", 1);

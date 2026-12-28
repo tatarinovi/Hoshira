@@ -23,6 +23,20 @@ function expand(layout, preferences) {
     return result
 }
 
+// Transient game state follows Control Center, even after moving it between edges.
+// With Control Center hidden, use the right side of an already configured edge.
+function withGame(layout, active) {
+    if (!active) return layout
+    const zones = Object.keys(layout).filter(zone => layout[zone].length)
+    if (!zones.length) return layout
+    const target = zones.find(zone => layout[zone].includes("control"))
+        ?? (zones.some(zone => zone.startsWith("top_")) ? "top_right" : "bottom_right")
+    const items = (layout[target] ?? []).slice()
+    const index = items.indexOf("control")
+    items.splice(index < 0 ? items.length : index, 0, "game")
+    return Object.assign({}, layout, {[target]: items})
+}
+
 // A zone owns one background. The island and transport have their own glass,
 // so an island in the middle splits that background into two runs.
 function plan(slots, width, natural, gap, inset, button, mediaWidth) {

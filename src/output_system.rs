@@ -82,6 +82,8 @@ fn label(key: &str) -> &str {
         "integrations" => "Интеграции",
         "auto_width" => "Автоширина окон",
         "pinned_sessions" => "Закреплённые диалоги",
+        "opencode_model" => "Модель по умолчанию",
+        "opencode_activity" => "Показывать работу OpenCode в острове",
         "pinned_models" => "Закреплённые модели",
         "recent_models" => "Недавние модели",
         "hidden_indicators" => "Скрытые индикаторы",
@@ -262,7 +264,8 @@ fn category(key: &str) -> &'static str {
         | "date_format" => "Рабочий стол",
         "notice_rules" | "notice_sound" | "quiet_schedule" | "quiet_start" | "quiet_end"
         | "retention_minutes" | "banner_seconds" => "Уведомления",
-        "recent_models" | "pinned_models" | "pinned_sessions" => "OpenCode",
+        "opencode_model" | "opencode_activity" | "recent_models" | "pinned_models"
+        | "pinned_sessions" => "OpenCode",
         "shot_color" | "shot_weight" | "attachment_limit_mb" | "clipboard_history" => {
             "Снимки и буфер обмена"
         }

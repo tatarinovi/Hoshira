@@ -15,6 +15,8 @@ Scope {
     property string resumeId: ""
     property var submission: null
     property string modelId: ""
+    readonly property string defaultModel: launcher.link.preferences?.opencode_model ?? ""
+    readonly property bool showActivity: launcher.link.preferences?.opencode_activity ?? true
     property string modeId: ""
     property var models: []
     readonly property bool supportsPins: !!launcher.link.preferences?.pinned_sessions && !!launcher.link.preferences?.pinned_models
@@ -308,7 +310,8 @@ Scope {
         }
         flushText();
         switch (data.event) {
-        case "ready":
+        case "ready": {
+            const fresh = pending === "new" || pending === "start";
             messages.clear();
             remoteCommands = [];
             if (!resumeId) context.clear();
@@ -323,8 +326,12 @@ Scope {
             for (const record of replay) receive(record);
             flushText();
             replay = [];
+            if (fresh && defaultModel && defaultModel !== modelId
+                    && models.some(row => row.id === defaultModel))
+                change({command:"model", id:defaultModel});
             changed();
             break;
+        }
         case "commands": remoteCommands = data.commands ?? []; break;
         case "config":
             configure(data);

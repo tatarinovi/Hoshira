@@ -86,7 +86,7 @@ sorae --human assistant-context "" --json | grep 'Контекст проект�
 sorae core >"$root/core.log" 2>&1 </dev/null &
 pid=$!
 for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
-sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 14' >/dev/null
+sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 15' >/dev/null
 tty_run sorae doctor
 grep -q 'API ядра' "$root/tty"
 tty_run sorae config get

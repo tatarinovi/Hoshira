@@ -34,7 +34,7 @@ ShellRoot {
         }
     }
     LoginSync { link: core; output: shell.primaryOutput }
-    SettingsWindow { link: core; indicators: statusService }
+    SettingsWindow { link: core; indicators: statusService; assistant: assistantService }
     Binding {
         target: Tokens
         property: "gamePauseMotion"
