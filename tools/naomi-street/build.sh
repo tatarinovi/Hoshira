@@ -13,6 +13,11 @@ compile bake bake
 compile lean lean-bake
 "$out/bake" ui/assets/naomi/city/model.png "$out"
 "$out/lean-bake" ui/assets/naomi/street/lean.png "$out/assets/naomi/street"
+for pose in pose-a pose-b; do
+    compile "$pose/bake" "$pose-bake"
+    mkdir -p "$out/assets/naomi/street/$pose"
+    "$out/$pose-bake" "$src/stances.png" "$out/assets/naomi/street/$pose"
+done
 tools/build-motion "$out/motion"
 "$qt/qsb" --qt6 -o "$out/atlas.frag.qsb" "$src/atlas.frag"
 cp "$src"/*.qml ui/assets/fonts/Onest.ttf "$out/"
