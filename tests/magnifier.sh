@@ -45,6 +45,36 @@ off
 "$helper" tap
 off
 "$helper" off
+# Record only calls to the test compositor, and validate each intermediate state.
+mkdir "$tmp/bin"
+export REAL_NIRI=$(command -v niri)
+cat > "$tmp/bin/niri" <<'SCRIPT'
+#!/usr/bin/env bash
+set -eu
+[[ $* == "msg action load-config-file" ]]
+root=$XDG_CONFIG_HOME/niri
+"$REAL_NIRI" validate -c "$root/config.kdl"
+file=$root/cfg/sorae-magnifier.kdl
+if grep -q 'magnifier off' "$file"; then
+    echo off
+else
+    grep -q 'hide-after-inactive-ms 0' "$file"
+    grep -q 'opacity 0.0' "$file"
+    sed -n 's|.*lib/sorae/\(magnifier.*\.frag\)".*|\1|p' "$file"
+fi >> "$HOME/sequence"
+SCRIPT
+chmod +x "$tmp/bin/niri"
+(
+    export NIRI_SOCKET="$tmp/test.sock" PATH="$tmp/bin:$PATH"
+    double
+    "$helper" off
+)
+printf '%s\n' magnifier-in.frag magnifier.frag magnifier-out.frag off | cmp - "$tmp/sequence"
+for direction in in out; do
+    grep -q niri_time "$HOME/.local/lib/sorae/magnifier-$direction.frag"
+done
+! grep -q niri_time "$HOME/.local/lib/sorae/magnifier.frag"
+off
 # Respect other shaders and refuse to replace a hand-edited include.
 echo 'global-shader { enable; }' > "$root/cfg/animation.kdl"
 if double; then exit 1; fi

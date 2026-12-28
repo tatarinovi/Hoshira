@@ -42,6 +42,10 @@ if ! grep -Fxq "$include" "$config"; then
 fi
 cp "$src/magnifier.kdl" "$next/$lens"
 niri validate -c "$next/config.kdl"
+sed 's/on-damage/continuous/; s/magnifier.frag/magnifier-in.frag/' "$src/magnifier.kdl" > "$next/$lens"
+niri validate -c "$next/config.kdl"
+sed '1s|return 1.0;|return clamp(niri_time / 0.160, 0.0, 1.0);|' "$src/magnifier.frag" > "$stage/magnifier-in.frag"
+sed '1s|return 1.0;|return 1.0 - clamp(niri_time / 0.130, 0.0, 1.0);|' "$src/magnifier.frag" > "$stage/magnifier-out.frag"
 cp "$stage/off" "$next/$lens"
 niri validate -c "$next/config.kdl"
 rustc --edition 2024 -O "$src/magnifier.rs" -o "$stage/sorae-magnifier"
@@ -62,6 +66,8 @@ publish() {
 mkdir -p "$lib"
 publish "$stage/sorae-magnifier" "$lib/sorae-magnifier" 755
 publish "$src/magnifier.frag" "$lib/magnifier.frag" 644
+publish "$stage/magnifier-in.frag" "$lib/magnifier-in.frag" 644
+publish "$stage/magnifier-out.frag" "$lib/magnifier-out.frag" 644
 publish "$stage/off" "$root/$lens" 600
 for file in "$keys" config.kdl; do
     if ! cmp -s "$next/$file" "$root/$file"; then

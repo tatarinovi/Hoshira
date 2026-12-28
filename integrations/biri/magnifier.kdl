@@ -1,4 +1,11 @@
 // Sorae magnifier. Generated while the lens is active.
+cursor {
+    hide-after-inactive-ms 0
+}
+layer-rule {
+    match namespace="^sorae-motion$"
+    opacity 0.0
+}
 global-shader {
     enable
     cursor-radius 148

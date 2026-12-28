@@ -4,7 +4,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, UNIX_EPOCH};
 
 const ACTIVE: &str = include_str!("magnifier.kdl");
 const INACTIVE: &str = "// Sorae magnifier off\n";
@@ -46,8 +46,13 @@ fn toggle(config: &Path, off: bool) -> io::Result<()> {
     if !file.symlink_metadata()?.is_file() {
         return Err(io::Error::other("Ожидается обычный файл лупы"));
     }
-    let next = match fs::read_to_string(&file)?.as_str() {
+    // An interrupted transition can always be dismissed on the next tap.
+    let entering = transition("in");
+    let leaving = transition("out");
+    let current = fs::read_to_string(&file)?;
+    let next = match current.as_str() {
         ACTIVE => INACTIVE,
+        value if value == entering || value == leaving => INACTIVE,
         INACTIVE if off => return Ok(()),
         INACTIVE => {
             check_filters(config)?;
@@ -55,6 +60,41 @@ fn toggle(config: &Path, off: bool) -> io::Result<()> {
         }
         _ => return Err(io::Error::other("Файл лупы изменён вручную")),
     };
+    if env::var_os("NIRI_SOCKET").is_some() && (current == ACTIVE || current == INACTIVE) {
+        let (animation, ms) = if next == ACTIVE {
+            (entering, 160)
+        } else {
+            (leaving, 130)
+        };
+        replace(&file, &animation)?;
+        if reload() {
+            // Allow the compositor one frame to start its shader clock.
+            std::thread::sleep(Duration::from_millis(ms + 24));
+        }
+        if fs::read_to_string(&file)? != animation {
+            return Err(io::Error::other("Файл лупы изменён во время перехода"));
+        }
+    }
+    replace(&file, next)?;
+    reload();
+    Ok(())
+}
+
+fn transition(direction: &str) -> String {
+    ACTIVE
+        .replace("on-damage", "continuous")
+        .replace("magnifier.frag", &format!("magnifier-{direction}.frag"))
+}
+
+fn reload() -> bool {
+    env::var_os("NIRI_SOCKET").is_some()
+        && std::process::Command::new("niri")
+            .args(["msg", "action", "load-config-file"])
+            .status()
+            .is_ok_and(|status| status.success())
+}
+
+fn replace(file: &Path, next: &str) -> io::Result<()> {
     // Only replace the dedicated include. Biri watches it as a fallback.
     let tmp = file.with_extension(format!("tmp-{}", std::process::id()));
     let mut staged = OpenOptions::new()
@@ -64,7 +104,7 @@ fn toggle(config: &Path, off: bool) -> io::Result<()> {
         .open(&tmp)?;
     let result = staged
         .write_all(next.as_bytes())
-        .and_then(|()| fs::rename(&tmp, &file));
+        .and_then(|()| fs::rename(&tmp, file));
     if result.is_err() {
         let _ = fs::remove_file(tmp);
     }
@@ -104,12 +144,5 @@ fn main() -> io::Result<()> {
             .or_else(|_| directory("HOME").map(|p| p.join(".config")))?
             .join("niri"),
     };
-    toggle(&root, off)?;
-    // Wake the file watcher now so Escape is bound only while the lens is up.
-    if env::var_os("NIRI_SOCKET").is_some() {
-        std::process::Command::new("niri")
-            .args(["msg", "action", "load-config-file"])
-            .status()?;
-    }
-    Ok(())
+    toggle(&root, off)
 }
