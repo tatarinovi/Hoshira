@@ -261,7 +261,7 @@ FocusScope {
                             anchors.verticalCenter: parent.verticalCenter
                             x: message.user ? 12 : 0
                             width: surface.width - 2*x
-                            spacing: 3
+                            spacing: 7
                             RowLayout {
                                 visible: !message.user && !message.tool
                                 spacing: 8
@@ -436,6 +436,8 @@ FocusScope {
                         placeholderText: pane.service.directory ? "Спроси о проекте…" : "Напиши сообщение…"
                         placeholderTextColor: Tokens.muted
                         selectByMouse: true
+                        selectionColor: Tokens.accent
+                        selectedTextColor: Tokens.accentInk
                         background: null
                         Keys.onPressed: event => {
                             if (inputMethodComposing) return;

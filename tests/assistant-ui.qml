@@ -250,6 +250,71 @@ ShellRoot {
                 compare(service.permissions.length,0);
                 compare(service.output,"second");
             }
+            function checkLinks() {
+                service.messages.clear();
+                service.append("user","Как проверить обновления без установки пакетов?");
+                const opening = "## Проверка обновлений\n\nНачни с `sorae updates status`. Команда читает **локальный кэш** и не обращается к сети.";
+                service.append("assistant",opening);
+                tryVerify(()=>!!findChild(win.contentItem,"assistantBody-assistant-0"));
+                const body = get("assistantBody-assistant-0");
+                const user = get("assistantBody-user-0");
+                tryVerify(() => body.length > 30 && user.length > 0);
+                const links = [];
+                const message = get("assistantMarkdown-assistant");
+                message.openLink = url => links.push(url);
+                const more = "\n\nЧтобы получить свежие данные, выбери источник:\n\n- **Sorae** — сравнивает текущую версию с веткой `main`.\n- **Система** — проверяет пакеты из репозиториев.\n- **AUR** — выполняет проверку только по явному запросу.\n\nПодробнее в [документации проекта](http://example.com/docs) и на https://archlinux.org/\n\nДля проверки репозиториев выполни `sorae updates check`. Установка потребует отдельного подтверждения.";
+                service.append("assistant",more);
+                tryVerify(()=>body.length > 300);
+                compare(service.messages.get(1).body,opening+more);
+                const plain = body.getText(0,body.length);
+                const at = label => body.positionToRectangle(plain.indexOf(label)+2);
+                const markdown = at("документации");
+                const direct = at("https://");
+                compare(body.linkAt(markdown.x,markdown.y+6),"http://example.com/docs");
+                compare(body.linkAt(direct.x,direct.y+6),"https://archlinux.org/");
+                verify(!body.text.includes("#0000ff"));
+                verify(body.text.includes("background-color:"));
+                verify(body.text.includes("font-weight:550"));
+                tryVerify(()=>body.contentWidth <= body.width + 1);
+                capture("assistant-answer");
+                mouseMove(body,markdown.x,markdown.y+6);
+                tryCompare(body,"overLink",true);
+                mouseClick(body,markdown.x,markdown.y+6);
+                mouseClick(body,direct.x,direct.y+6);
+                mouseDrag(body,markdown.x,markdown.y+6,36,0,Qt.LeftButton);
+                tryVerify(()=>body.selectedText.length > 0);
+                compare(links.join(","),"http://example.com/docs,https://archlinux.org/");
+                const pos = plain.indexOf("локальный");
+                body.select(pos,pos+13);
+                compare(body.selectedText,"локальный кэш");
+                compare(body.selectionColor,Tokens.accent);
+                compare(body.selectedTextColor,Tokens.accentInk);
+                compare(user.selectionColor,Tokens.accentInk);
+                compare(user.selectedTextColor,Tokens.accent);
+                capture("assistant-selection");
+                body.deselect();
+                const prefs = Tokens.prefs;
+                Tokens.prefs = {theme:"dark",accent:"#0000ff"};
+                verify((Tokens.brightness(message.linkInk)+0.05)/(Tokens.brightness(Tokens.panel)+0.05) >= 4.5);
+                Tokens.prefs = {theme:"light"};
+                verify((Tokens.brightness(Tokens.panel)+0.05)/(Tokens.brightness(message.linkInk)+0.05) >= 4.5);
+                wait(60);
+                verify(!body.text.includes("#0000ff"));
+                compare(body.selectionColor,Tokens.accent);
+                capture("assistant-answer-light");
+                Tokens.prefs = prefs;
+                service.append("assistant","\n\n[Локальный](file:///etc/test) [Сценарий](javascript:example) [Пароль](https://name:password@example.org)\n\n" + "x".repeat(400));
+                tryVerify(()=>body.length > 800);
+                for (const name of ["Локальный","Сценарий","Пароль"]) {
+                    const index=body.getText(0,body.length).indexOf(name);
+                    verify(index >= 0);
+                    const rect=body.positionToRectangle(index+1);
+                    verify(!body.linkAt(rect.x,rect.y+6));
+                }
+                tryVerify(()=>body.contentWidth <= body.width + 1);
+                compare(links.length,2);
+                service.messages.clear();
+            }
             function checkMarkdown(input) {
                 click("assistantNew");
                 tryCompare(service,"sessionId","second");
@@ -260,11 +325,11 @@ ShellRoot {
                 tryCompare(service.messages,"count",2);
                 tryVerify(() => !!findChild(win.contentItem,"assistantBody-assistant-2"));
                 const user = get("assistantBody-user-0");
-                compare(user.textFormat,TextEdit.MarkdownText);
-                compare(user.getText(0,user.length),"Покажи пример для count");
-                compare(get("assistantBody-assistant-0").textFormat,TextEdit.MarkdownText);
+                compare(user.textFormat,TextEdit.RichText);
+                tryVerify(() => user.getText(0,user.length) === "Покажи пример для count");
+                compare(get("assistantBody-assistant-0").textFormat,TextEdit.RichText);
                 const html = get("assistantBody-assistant-2");
-                compare(html.getText(0,html.length),"<b>HTML</b> и !рисунок");
+                tryVerify(() => html.getText(0,html.length) === "<b>HTML</b> и !рисунок");
                 const code = get("assistantBody-assistant-1");
                 compare(code.textFormat,TextEdit.PlainText);
                 tryVerify(() => code.contentWidth <= code.width + 1);
@@ -284,6 +349,8 @@ ShellRoot {
                 verify(Math.abs(clock.mapToItem(win.contentItem,clock.width/2,0).x-win.width/2) <= 1);
                 verify(!input.placeholderText.includes("/"));
                 capture("assistant-empty");
+                checkLinks();
+                input.forceActiveFocus();
                 click("assistantMode");
                 tryCompare(island,"assistantModal",true);
                 wait(150);
