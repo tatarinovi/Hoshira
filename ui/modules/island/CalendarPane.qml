@@ -232,7 +232,7 @@ FocusScope {
                 opacity: past ? 0.45 : 1
                 objectName: "calendarEventCard" + index
                 width: Math.max(0, agenda.width - (root.split ? 0 : 12))
-                height: eventCard.implicitHeight + 8
+                height: eventCard.implicitHeight + 4
                 // Connected timeline spans the gaps between variable-height cards.
                 Rectangle {
                     visible: !root.split
@@ -250,15 +250,18 @@ FocusScope {
                     readonly property bool actionable: !entry.past && CalendarDays.canJoin(link)
                     x: root.split ? 0 : 18
                     width: Math.max(0, entry.width - x)
-                    implicitHeight: eventContent.implicitHeight + 2 * padding
+                    implicitHeight: Math.max(34, eventContent.implicitHeight + 2 * verticalPadding)
                     height: implicitHeight
-                    padding: root.split ? 14 : 8
+                    verticalPadding: 6
+                    horizontalPadding: 10
                     enabled: actionable
                     hoverEnabled: actionable
                     focusPolicy: actionable ? Qt.StrongFocus : Qt.NoFocus
-                    Accessible.name: entry.modelData.title + (actionable ? ", открыть ссылку" : "")
+                    Accessible.name: timeLabel.text + ", " + entry.modelData.title + (actionable ? ", открыть ссылку" : "")
                     onClicked: if (actionable) Qt.openUrlExternally(link)
+                    Hint { showing: eventCard.hovered && eventCard.actionable; text: "Войти во встречу" }
                     background: IslandCard {
+                        radius: Tokens.gap
                         color: Qt.alpha(entry.current || eventCard.hovered ? Tokens.accent : Tokens.text,
                             entry.current || eventCard.hovered ? 0.15 : 0.065)
                         border.width: root.split && !eventCard.visualFocus ? 0 : 1
@@ -266,38 +269,31 @@ FocusScope {
                         Behavior on color { ColorAnimation { duration: Tokens.reducedMotion ? 0 : Tokens.fade } }
                         Behavior on border.color { ColorAnimation { duration: Tokens.reducedMotion ? 0 : Tokens.fade } }
                     }
-                    contentItem: ColumnLayout {
+                    contentItem: RowLayout {
                         id: eventContent
-                        spacing: 4
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Caption {
-                                Layout.fillWidth: true
-                                text: entry.modelData.allDay ? "Весь день" : Qt.formatTime(new Date(entry.modelData.start), "HH:mm") + (entry.modelData.end !== entry.modelData.start ? " – " + Qt.formatTime(new Date(entry.modelData.end), "HH:mm") : "")
-                                color: entry.current || eventCard.actionable ? Tokens.accent : Tokens.muted
-                            }
-                            Rectangle {
-                                visible: eventCard.actionable
-                                implicitWidth: enter.implicitWidth + 20
-                                implicitHeight: 30
-                                radius: Tokens.gap
-                                color: Tokens.accent
-                                RowLayout {
-                                    id: enter
-                                    anchors.centerIn: parent
-                                    Glyph { kind: "shot_arrow"; size: 14; ink: Tokens.accentInk }
-                                    Caption { text: "Войти"; color: Tokens.accentInk; lineHeight: 1 }
-                                }
-                            }
+                        spacing: 10
+                        Caption {
+                            id: timeLabel
+                            Layout.minimumWidth: Math.ceil(timeWidth.advanceWidth)
+                            font.family: Tokens.numberFont
+                            font.pixelSize: Tokens.caption
+                            font.features: { "tnum": 1 }
+                            lineHeight: 1
+                            wrapMode: Text.NoWrap
+                            text: entry.modelData.allDay ? "Весь день" : Qt.formatTime(new Date(entry.modelData.start), "HH:mm") + (entry.modelData.end !== entry.modelData.start ? " – " + Qt.formatTime(new Date(entry.modelData.end), "HH:mm") : "")
+                            color: entry.current || eventCard.actionable ? Tokens.accent : Tokens.muted
+                            TextMetrics { id: timeWidth; font: timeLabel.font; text: "00:00 – 00:00" }
                         }
                         IslandLabel {
                             objectName: "calendarEventTitle"
                             Layout.fillWidth: true
                             text: entry.modelData.title
                             wrapMode: Text.Wrap
-                            font.pixelSize: root.split ? Tokens.subtitle : Tokens.label
-                            font.weight: Font.DemiBold
+                            lineHeight: 1.05
+                            font.pixelSize: Tokens.label
+                            font.weight: entry.current ? Font.DemiBold : Font.Medium
                         }
+                        Glyph { visible: eventCard.actionable; kind: "shot_arrow"; size: 15; ink: Tokens.accent }
                     }
                     MouseArea {
                         anchors.fill: parent

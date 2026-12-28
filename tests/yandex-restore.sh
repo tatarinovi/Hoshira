@@ -34,7 +34,7 @@ ShellRoot {
             const scenario = Quickshell.env("SCENARIO");
             const expected = scenario !== "manual" && scenario !== "external";
             const y = media.yandex;
-            if (y.connected && !y.viewOpen && y.selected === expected
+            if (y.connected && !y.viewOpen && y.selected === expected && media.dashboardIdle === !media.playing
                 && (expected ? media.playing === (scenario === "playing") && media.player.trackTitle === "Demo" : media.player === other))
                 console.log("RESTORE_PASS");
             Qt.quit();

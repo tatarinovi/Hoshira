@@ -64,6 +64,9 @@ Scope {
     readonly property var player: external ?? yandex.player
     readonly property bool playing: !!player?.isPlaying
     readonly property bool controlsVisible: playing || (pauseHold.running && !!player)
+    // The dashboard is unloaded when the island closes. Count the pause once for all outputs.
+    readonly property bool dashboardIdle: !playing && !dashboardHold.running
+    Timer { id: dashboardHold; interval: 30000 }
     readonly property real position: player?.positionSupported ? player.position : 0
     readonly property var timedLines: !active || !controlsVisible || !player?.positionSupported ? []
         : yandex.selected ? captions.lines : Timed.fromMpris(player.metadata)
@@ -103,9 +106,11 @@ Scope {
     onPlayerChanged: pauseHold.stop()
     onPlayingChanged: {
         if (playing) {
+            dashboardHold.stop();
             pauseHold.stop();
             alignLine(position);
         } else {
+            dashboardHold.restart();
             sweep.stop();
             if (player?.trackTitle) pauseHold.restart();
         }

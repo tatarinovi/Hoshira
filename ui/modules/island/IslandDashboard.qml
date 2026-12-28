@@ -22,6 +22,7 @@ Flickable {
     readonly property bool narrow: width < 540
     readonly property bool hasMeeting: !!datePane.meeting
     readonly property bool hasActivities: activities.keys.length > 0
+    readonly property bool resting: (media.dashboardIdle ?? !music.playing) && !music.interacting
     property bool fullCalendar: false
     readonly property int resizeTime: reducedMotion ? 0 : Tokens.islandResize
     readonly property int fadeTime: reducedMotion ? 0 : Tokens.islandFade
@@ -30,12 +31,16 @@ Flickable {
     // so a resize animation never feeds its intermediate height back to the window.
     readonly property int preferredWidth: fullCalendar ? 768 : 724 + (hasMeeting ? 32 : 0) + (hasActivities ? 12 : 0)
     readonly property int preferredHeight: Tokens.islandHeight + 24 + (fullCalendar
-        ? calendarPage.height : mainHeight(hasMeeting, hasActivities) + (hasActivities ? 84 : 0))
-    function mainHeight(meeting: real, jobs: real): real {
-        return 284 + 35 * meeting - 12 * jobs + extra * 8 + (narrow ? 282 : 0);
+        ? calendarPage.height : mainHeight(hasMeeting, hasActivities, resting) + (hasActivities ? 84 : 0))
+    function mainHeight(meeting: real, jobs: real, idle: real): real {
+        const tall = 284 + 35 * meeting - 12 * jobs + extra * 8 + (narrow ? 282 : 0);
+        const small = week.height + 12 + appointment.height + (narrow ? week.height + 14 + meeting * (appointment.height + 12) : 0);
+        return tall + (small - tall) * idle;
     }
     property real meetingReveal: hasMeeting ? 1 : 0
     property real jobsReveal: hasActivities ? 1 : 0
+    property real idleReveal: resting ? 1 : 0
+    Behavior on idleReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.OutCubic } }
     Behavior on meetingReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.OutCubic } }
     Behavior on jobsReveal { NumberAnimation { duration: dashboard.resizeTime; easing.type: Easing.OutCubic } }
 
@@ -58,7 +63,8 @@ Flickable {
     contentWidth: width
     Item {
         id: home
-        readonly property real rowHeight: dashboard.mainHeight(dashboard.meetingReveal, dashboard.jobsReveal)
+        readonly property real rowHeight: dashboard.mainHeight(dashboard.meetingReveal, dashboard.jobsReveal, dashboard.idleReveal)
+        readonly property bool compactPlayer: dashboard.idleReveal >= 0.5
         width: dashboard.width
         height: rowHeight + dashboard.jobsReveal * 84
         enabled: !dashboard.fullCalendar
@@ -69,7 +75,10 @@ Flickable {
         MusicCard {
             id: music
             width: dashboard.narrow ? home.width : Math.round((home.width - 14) * (0.52 - 0.08 * dashboard.meetingReveal))
-            height: dashboard.narrow ? 268 : home.rowHeight
+            readonly property real fullHeight: dashboard.narrow ? 268 : dashboard.mainHeight(dashboard.meetingReveal, dashboard.jobsReveal, 0)
+            height: fullHeight + (week.height - fullHeight) * Math.min(1, 2 * dashboard.idleReveal)
+            compact: home.compactPlayer
+            contentOpacity: Math.abs(1 - 2 * dashboard.idleReveal)
             player: dashboard.media.player
             players: dashboard.media.players
             trackPosition: dashboard.media.position
@@ -104,13 +113,16 @@ Flickable {
                 visible: opacity > 0
                 onOpenDate: day => dashboard.showDate(day)
             }
-            WeatherCard {
-                y: appointment.y + (appointment.height + 12) * dashboard.meetingReveal
-                width: parent.width
-                height: parent.height - y
-                weather: dashboard.weather
-                onClicked: dashboard.showWeather()
-            }
+        }
+        WeatherCard {
+            readonly property bool panorama: home.compactPlayer && !dashboard.narrow
+            x: panorama ? 0 : context.x
+            y: context.y + appointment.y + (panorama ? 0 : (appointment.height + 12) * dashboard.meetingReveal)
+            width: panorama ? home.width - (home.width - music.width) * dashboard.meetingReveal : context.width
+            height: Math.max(0, home.rowHeight - y)
+            opacity: dashboard.narrow ? 1 : music.contentOpacity
+            weather: dashboard.weather
+            onClicked: dashboard.showWeather()
         }
         ActivityDeck {
             y: home.rowHeight + 12

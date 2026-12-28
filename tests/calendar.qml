@@ -78,6 +78,18 @@ ShellRoot {
                 verify(findChild(pane, "calendarMonthPage").visible);
                 verify(findChild(pane, "calendarAgendaPage").visible);
                 verify(!findChild(pane, "calendarBack").visible);
+                const agenda = findChild(pane, "calendarAgenda");
+                tryVerify(() => !!agenda.itemAtIndex(1));
+                const eventButton = index => findChild(agenda.itemAtIndex(index), "calendarEventSurface");
+                tryVerify(() => eventButton(0).height >= 34 && eventButton(0).height <= 38);
+                verify(!eventButton(0).actionable && eventButton(1).actionable);
+                verify(eventButton(1).height <= 38);
+                const longTitle = "Обсуждение совместной работы команды над новым проектом";
+                pane.service = {events: [dateEvent, Object.assign({}, soon, {title: longTitle})]};
+                tryVerify(() => !!agenda.itemAtIndex(1) && findChild(agenda.itemAtIndex(1), "calendarEventTitle").lineCount > 1);
+                const title = findChild(agenda.itemAtIndex(1), "calendarEventTitle");
+                tryVerify(() => title.height >= title.contentHeight && eventButton(1).height > eventButton(0).height);
+                verify(!title.truncated);
                 pane.changeMonth(-1);
                 compare(pane.selectedDate.getDate(), 31);
                 const ongoing = {title: "В процессе", start: time(-30), end: time(20), link: "file:///tmp/test"};

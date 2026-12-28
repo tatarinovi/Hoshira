@@ -12,6 +12,7 @@ AbstractButton {
     required property WeatherService weather
     readonly property bool ready: weather.temperature !== null
     readonly property real room: Math.min(1, Math.max(0, (height - 112) / 40))
+    readonly property bool wide: width >= 520 + Tokens.delta * 16 && height < 140
     readonly property color ink: ready ? "white" : Tokens.text
     text: "Погода"
     Accessible.name: ready ? weather.place + ", " + weather.temperature + "°, " + weather.summary : text
@@ -39,15 +40,15 @@ AbstractButton {
     padding: 14
     contentItem: Item {
         RowLayout {
-            width: parent.width
+            width: forecast.wide && hours.visible ? parent.width - hours.width - 24 : parent.width
             anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: -Math.round(22 * hours.opacity)
+            anchors.verticalCenterOffset: forecast.wide ? 0 : -Math.round(22 * hours.opacity)
             spacing: 12
             IslandLabel {
                 visible: forecast.ready
                 text: (forecast.weather.temperature ?? "") + "°"
                 font.family: Tokens.numberFont
-                font.pixelSize: 27 + Math.round(10 * forecast.room)
+                font.pixelSize: forecast.wide ? 34 : 27 + Math.round(10 * forecast.room)
                 font.weight: Font.DemiBold
                 color: forecast.ink
                 lineHeight: 1
@@ -94,10 +95,12 @@ AbstractButton {
         RowLayout {
             id: hours
             objectName: "dashboardHours"
-            anchors.bottom: parent.bottom
-            width: parent.width
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: forecast.wide ? 0 : (parent.height - height) / 2
+            width: forecast.wide ? Math.round(parent.width * 0.48) : parent.width
             spacing: 0
-            opacity: forecast.ready && forecast.weather.hours.length ? forecast.room : 0
+            opacity: forecast.ready && forecast.weather.hours.length ? (forecast.wide ? 1 : forecast.room) : 0
             visible: opacity > 0
             Repeater {
                 model: forecast.weather.hours.slice(0, forecast.width >= 305 + Tokens.delta * 10 ? 3 : 2)

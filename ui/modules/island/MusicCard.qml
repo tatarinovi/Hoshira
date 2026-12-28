@@ -19,6 +19,9 @@ Item {
     readonly property var track: usingYandex && yandex?.connected ? yandex.snapshot : null
     readonly property bool shortCard: height < 240
     readonly property bool popupOpen: sourceMenu.visible
+    property bool compact: false
+    property real contentOpacity: 1
+    readonly property bool interacting: !compact && (popupOpen || seek.pressed || playButton.down)
     onVisibleChanged: if (!visible)
         sourceMenu.close()
     signal playerSelected(var selected)
@@ -42,6 +45,7 @@ Item {
     }
     Item {
         anchors.fill: parent
+        opacity: root.contentOpacity
         RowLayout {
             id: header
             anchors {
@@ -257,21 +261,22 @@ Item {
             }
             anchors {
                 top: header.bottom
-                bottom: timeline.top
+                bottom: root.compact ? parent.bottom : timeline.top
                 left: parent.left
                 right: parent.right
-                leftMargin: root.width < 320 ? 16 : 20
-                rightMargin: root.width < 320 ? 16 : 20
+                leftMargin: root.compact ? 12 : root.width < 320 ? 16 : 20
+                rightMargin: root.compact && controls.visible ? controls.width + 24 : content.anchors.leftMargin
                 topMargin: 8
-                bottomMargin: 8
+                bottomMargin: root.compact ? 12 : 8
             }
             clip: true
             RowLayout {
                 anchors.fill: parent
-                spacing: root.width < 320 ? 12 : 16
+                spacing: root.compact || root.width < 320 ? 12 : 16
                 CardBackdrop {
                     objectName: "musicCover"
-                    implicitWidth: Math.max(0, Math.min(120, content.height, Math.round(content.width * 0.38), content.width - 180))
+                    implicitWidth: root.compact ? Math.min(52, content.height)
+                        : Math.max(0, Math.min(120, content.height, Math.round(content.width * 0.38), content.width - 180))
                     implicitHeight: implicitWidth
                     visible: implicitWidth >= 48
                     fill: Tokens.hover
@@ -301,7 +306,7 @@ Item {
                         ink: Tokens.text
                         font.family: Tokens.headingFont
                         font.weight: Font.DemiBold
-                        font.pixelSize: Tokens.title + 2
+                        font.pixelSize: root.compact ? Tokens.subtitle : Tokens.title + 2
                         font.letterSpacing: -0.35
                         active: root.visible
                     }
@@ -310,7 +315,7 @@ Item {
                         text: root.usingYandex && !root.player?.trackTitle ? "Открыть медиатеку" : root.player ? root.player.trackArtist || "" : "Нет воспроизведения"
                         visible: !!text
                         color: Tokens.muted
-                        font.pixelSize: Tokens.body
+                        font.pixelSize: root.compact ? Tokens.label : Tokens.body
                         lineHeight: 1
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
@@ -319,7 +324,7 @@ Item {
                         objectName: "musicAlbum"
                         Layout.fillWidth: true
                         text: root.player?.trackAlbum || ""
-                        visible: !!text && text !== root.player?.trackTitle && content.height > 76
+                        visible: !root.compact && !!text && text !== root.player?.trackTitle && content.height > 76
                         color: Tokens.muted
                         font.pixelSize: Tokens.caption
                         lineHeight: 1
@@ -331,6 +336,7 @@ Item {
         }
         RowLayout {
             id: timeline
+            visible: !root.compact
             anchors {
                 left: parent.left
                 right: parent.right
@@ -417,12 +423,14 @@ Item {
         Item {
             id: controls
             objectName: "musicControls"
+            visible: !root.compact || !!root.player?.canTogglePlaying
             anchors {
-                left: parent.left
                 right: parent.right
                 bottom: parent.bottom
-                margins: root.shortCard ? 8 : 14
+                margins: root.compact ? 12 : root.shortCard ? 8 : 14
+                bottomMargin: root.compact ? Math.round((parent.height - header.y - header.height - height + 4) / 2) : controls.anchors.margins
             }
+            width: root.compact ? height : parent.width - 2 * anchors.margins
             height: root.shortCard ? 34 : 42
             YandexShare {
                 objectName: "cardShare"
@@ -437,6 +445,7 @@ Item {
                 YandexButton {
                     anchors.verticalCenter: parent.verticalCenter
                     symbol: "previousTrack"
+                    visible: !root.compact
                     flat: true
                     text: "Предыдущий трек"
                     enabled: !!root.player?.canGoPrevious
@@ -462,6 +471,7 @@ Item {
                 YandexButton {
                     anchors.verticalCenter: parent.verticalCenter
                     symbol: "nextTrack"
+                    visible: !root.compact
                     flat: true
                     text: "Следующий трек"
                     enabled: !!root.player?.canGoNext

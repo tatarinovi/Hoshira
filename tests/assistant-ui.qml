@@ -59,6 +59,7 @@ ShellRoot {
                 property real position: 0
                 property bool controlsVisible: false
                 property bool playing: false
+                property bool dashboardIdle: !player
                 property bool monitoring: false
                 property string currentLine: ""
                 property real lineProgress: 0
@@ -168,6 +169,7 @@ ShellRoot {
                     link:"https://example.org/meeting"},{title:"Тренировка",start:"2026-12-28T20:30:00", end:"2026-12-28T21:30:00"}];
                 island.now = new Date(2026,11,28,19,19,59);
                 island.calendarService = {events:events};
+                tryCompare(player, "height", 272);
                 verify(!get("calendarMeeting").visible && get("dashboardHours").visible);
                 const normalWidth = player.width;
                 const normalHeight = weather.height;
@@ -211,6 +213,27 @@ ShellRoot {
                 tryCompare(island, "width", 724);
                 verify(!get("calendarMeeting").visible && get("dashboardHours").visible);
                 capture("live-dashboard");
+                mouseMove(island, 140, 18);
+                const playing = island.media.player;
+                island.media.player = Object.assign({}, playing, {isPlaying:false});
+                verify(!player.compact && get("musicTrackProgress").visible);
+                island.media.dashboardIdle = true;
+                tryCompare(island, "height", 269);
+                tryCompare(player, "height", 105);
+                verify(player.compact && get("cardToggle").visible && !get("musicTrackProgress").visible);
+                verify(weather.wide && get("dashboardHours").visible);
+                capture("live-idle");
+                island.now = new Date(2026,11,28,19,20);
+                tryCompare(island, "width", 756);
+                tryVerify(() => !weather.wide && get("calendarMeeting").visible);
+                const event = get("calendarMeeting");
+                verify(weather.mapToItem(event, weather.width, 0).x < 0);
+                capture("live-idle-meeting");
+                island.media.player = playing;
+                island.media.dashboardIdle = false;
+                tryCompare(island, "height", 385);
+                tryCompare(player, "compact", false);
+                verify(!player.compact && get("musicTrackProgress").visible);
                 island.calendarService = null;
                 island.media.player = null;
                 island.media.players = [];
