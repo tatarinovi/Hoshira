@@ -59,6 +59,27 @@ ColumnLayout {
         }
     }
     SettingsGroup {
+        objectName: "switcherSettings"
+        visible: page.tab === 0
+        heading: "Переключатель окон Alt+Tab"
+        icon: "keyboard"
+        enabled: page.writable
+        description: "Для переключателя Sorae. Изменения применяются сразу."
+        SettingChoices {
+            title: "Размер миниатюр"
+            options: [[75, "Маленькие"], [100, "Обычные"], [125, "Крупные"]]
+            current: page.link.preferences.switcher?.thumbnail_scale ?? 100
+            initial: 100
+            onChosen: value => page.link.setOption("switcher", {thumbnail_scale: value})
+        }
+        SettingToggle {
+            text: "Только окна текущего рабочего стола"
+            current: page.link.preferences.switcher?.current_workspace_only ?? false
+            resetValue: false
+            onEdited: state => page.link.setOption("switcher", {current_workspace_only: state})
+        }
+    }
+    SettingsGroup {
         visible: page.tab === 1
         heading: "Курсор Sorae"
         icon: "mouse"

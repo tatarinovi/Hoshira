@@ -1992,3 +1992,50 @@ fn osd_settings_round_trip() {
         expected
     );
 }
+
+#[test]
+fn switcher_settings_round_trip() {
+    let mut s = Session::new();
+    s.start();
+    let mut legacy = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    legacy["preferences"]
+        .as_object_mut()
+        .unwrap()
+        .remove("switcher");
+    fs::write(s.path(), legacy.to_string()).unwrap();
+    s.start();
+    let prefs = || s.call(&["config", "get"])["config"]["preferences"].clone();
+    assert_eq!(
+        prefs()["switcher"],
+        json!({"thumbnail_scale":100,"current_workspace_only":false})
+    );
+    let patch = |v: Value| {
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            &json!({"switcher":v}).to_string(),
+        ])
+    };
+    for scale in [75, 125] {
+        assert_eq!(patch(json!({"thumbnail_scale":scale}))["ok"], true);
+    }
+    assert_eq!(patch(json!({"current_workspace_only":true}))["ok"], true);
+    let expected = json!({"thumbnail_scale":125,"current_workspace_only":true});
+    assert_eq!(prefs()["switcher"], expected);
+    assert_eq!(prefs()["current_workspace_only"], false);
+    for invalid in [
+        json!({"thumbnail_scale":101}),
+        json!({"current_workspace_only":1}),
+        json!({"other":true}),
+    ] {
+        assert_eq!(patch(invalid)["ok"], false);
+    }
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["switcher"],
+        expected
+    );
+}

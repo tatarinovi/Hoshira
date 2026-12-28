@@ -156,6 +156,7 @@ CLI добавляет к ответу doctor поле `environment` с окру
 | game_pause_notifications, game_pause_motion, game_pause_visualizers | Независимые флаги игрового режима. По умолчанию true |
 | auto_width | Логический флаг автоматической ширины колонок Niri. По умолчанию выключен. |
 | cursor_motion_blur | Логический флаг шлейфа курсора, по умолчанию true с ui_api 5. Применяется сразу. |
+| switcher | Параметры Alt+Tab с частичным обновлением. По умолчанию `{"thumbnail_scale":100,"current_workspace_only":false}`. Допустимый масштаб — 75, 100 или 125 %. Фильтр независим от `preferences.current_workspace_only` на панели. |
 | magnifier | С UI API 17 настройки лупы. По умолчанию `{"zoom":200,"size":280,"shape":"circle","crisp":false}`. При частичной записи остальные поля сохраняются. |
 | clock_12h, current_workspace_only, record_launches, notice_sound, quiet_schedule | Логические флаги |
 | date_format | short, numeric, weekday, iso |
