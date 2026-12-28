@@ -357,7 +357,7 @@ Window {
                     const idx=window.section;
                     const props = idx === Nav.home ? {link: window.link, indicators: window.indicators}
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
-                        : idx<4 || idx===9 || idx===10 || idx===15 || idx===18 ? {link:window.link} : {executable:window.link.executable};
+                        : idx<4 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 ? {link:window.link} : {executable:window.link.executable};
                     if (idx===7 || idx===8) {props.fork=idx===8;props.link=window.link;}
                     if (idx===4 || idx===5 || idx===19 || idx===20 || window.pages[idx][3] === "InputDevices") props.link=window.link;
                     setSource(Qt.resolvedUrl(window.pages[idx][3]+".qml"),props);
