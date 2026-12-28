@@ -21,16 +21,24 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: 16
-            Image {
-                Layout.preferredHeight: 164
-                Layout.preferredWidth: 110
+            ColumnLayout {
                 visible: page.width >= 610
-                source: "../assets/naomi/street/lean.png"
-                sourceSize.height: 328
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                mipmap: true
-                Accessible.ignored: true
+                spacing: 4
+                Image {
+                    Layout.preferredHeight: 164
+                    Layout.preferredWidth: 110
+                    source: "../assets/naomi/street/lean.png"
+                    sourceSize.height: 328
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    mipmap: true
+                    Accessible.ignored: true
+                }
+                PageText {
+                    objectName: "naomiModelCaption"
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "Pulse"
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -39,6 +47,21 @@ ColumnLayout {
                     text: "Показывать Наоми"
                     current: page.prefs.naomi_enabled ?? false
                     onEdited: value => page.link.setOption("naomi_enabled", value)
+                }
+                SettingChoices {
+                    id: modelChoice
+                    objectName: "naomiModel"
+                    title: "Модель Наоми"
+                    current: page.prefs.naomi_model ?? "pulse"
+                    options: [["pulse", "Pulse"], ["mist", "Mist"]]
+                    onChosen: value => page.link.setOption("naomi_model", value)
+                }
+                PageText {
+                    objectName: "naomiModelNotice"
+                    visible: modelChoice.current === "mist"
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: "Выбор сохранён. До утверждения Mist на рабочем столе остаётся Pulse."
                 }
                 SettingChoices {
                     title: "Экран Наоми"

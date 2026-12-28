@@ -272,6 +272,15 @@ ShellRoot {
                 compare(core.preferences.fox_tracking, true);
                 island.visible = false;
                 naomi.visible = true;
+                verify(button(naomi, "Pulse").selected);
+                const modelNotice = findChild(naomi, "naomiModelNotice");
+                verify(!modelNotice.visible);
+                button(naomi, "Mist").click();
+                tryVerify(() => core.preferences.naomi_model === "mist" && button(naomi, "Mist").selected);
+                tryCompare(modelNotice, "visible", true);
+                reset(naomi, "Модель Наоми");
+                tryVerify(() => core.preferences.naomi_model === "pulse" && button(naomi, "Pulse").selected);
+                tryCompare(modelNotice, "visible", false);
                 reset(naomi, "Скрывать при демонстрации экрана");
                 tryVerify(() => core.preferences.privacy.naomi);
                 for (const [key, label, initial] of [

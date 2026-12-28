@@ -118,6 +118,14 @@ pub struct CalendarAccount {
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
+pub enum NaomiModel {
+    #[default]
+    Pulse,
+    Mist,
+}
+
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
 pub enum ThemeMode {
     #[default]
     Manual,
@@ -236,6 +244,8 @@ pub struct Preferences {
     pub primary_output: String,
     #[serde(default)]
     pub naomi_enabled: bool,
+    #[serde(default)]
+    pub naomi_model: NaomiModel,
     #[serde(default)]
     pub naomi_output: String,
     #[serde(default = "naomi_scale")]
@@ -368,6 +378,7 @@ impl Default for Preferences {
             weather_city: String::new(),
             primary_output: String::new(),
             naomi_enabled: false,
+            naomi_model: NaomiModel::default(),
             naomi_output: String::new(),
             naomi_scale: naomi_scale(),
             naomi_tracking: true,

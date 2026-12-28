@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 24);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 24\n"));
+        assert_eq!(initial["ui_api"], 25);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 25\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -173,6 +173,7 @@ fn naomi_preferences() {
     s.stop();
     let defaults = json!({
         "naomi_enabled": false,
+        "naomi_model": "pulse",
         "naomi_output": "",
         "naomi_scale": 100,
         "naomi_tracking": true,
@@ -195,6 +196,10 @@ fn naomi_preferences() {
 
     let patch = |p: Value| s.call(&["config", "set", "preferences", &p.to_string()]);
     for invalid in [
+        json!({"naomi_model":"unknown","naomi_enabled":true}),
+        json!({"naomi_model":"Mist"}),
+        json!({"naomi_model":null}),
+        json!({"naomi_model":true}),
         json!({"naomi_output":" "}),
         json!({"naomi_output":"DP-3\n"}),
         json!({"naomi_output":"a".repeat(321)}),
@@ -213,6 +218,12 @@ fn naomi_preferences() {
     assert_eq!(fs::read_to_string(s.path()).unwrap(), old.to_string());
     assert!(!s.path().with_extension("bak").exists());
 
+    assert_eq!(patch(json!({"naomi_model":"mist"}))["changed"], true);
+    let selected = recv(&mut client);
+    assert_eq!(selected["config"]["preferences"]["naomi_model"], "mist");
+    assert_eq!(selected["config"]["preferences"]["naomi_enabled"], false);
+    assert_eq!(patch(json!({"naomi_model":"mist"}))["changed"], false);
+
     let options = json!({
         "naomi_enabled": true, "naomi_output": "DP-3", "naomi_scale": 60,
         "naomi_tracking": false, "naomi_glance_seconds": 8, "naomi_hide_fullscreen": false
@@ -227,9 +238,13 @@ fn naomi_preferences() {
     let next = patch(json!({"naomi_scale":150,"naomi_glance_seconds":60}));
     assert_eq!(next["changed"], true);
     assert_eq!(next["config"]["preferences"]["naomi_output"], "DP-3");
+    assert_eq!(next["config"]["preferences"]["naomi_model"], "mist");
     s.stop();
     s.start();
     assert_eq!(s.call(&["config", "get"])["config"], next["config"]);
+    let reset = s.call(&["config", "set", "preferences", r#"{"naomi_model":"pulse"}"#]);
+    assert_eq!(reset["config"]["preferences"]["naomi_model"], "pulse");
+    assert_eq!(reset["config"]["preferences"]["naomi_scale"], 150);
 }
 
 #[test]
