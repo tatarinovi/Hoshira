@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import "../design"
+import "../modules"
 import "../services"
 
 ColumnLayout {
@@ -38,7 +39,7 @@ ColumnLayout {
     }
     function application(row: var): var {
         const id = desktopId(row) || row.app_id;
-        return id ? DesktopEntries.heuristicLookup(id) : null;
+        return id && DesktopEntries.applications.values.length ? DesktopEntries.heuristicLookup(id) : null;
     }
     function commandLabel(row: var): string {
         if (row.readonly) return row.description;
@@ -130,7 +131,13 @@ ColumnLayout {
                     source: button.app?.icon ? Quickshell.iconPath(button.app.icon, true) : ""
                     fillMode: Image.PreserveAspectFit
                 }
-                Glyph { anchors.centerIn: parent; visible: logo.status !== Image.Ready; kind: "code"; ink: Tokens.muted }
+                TaskGlyph {
+                    anchors.centerIn: parent
+                    visible: logo.status !== Image.Ready
+                    appId: button.app?.id ?? ""
+                    categories: button.app?.categories ?? []
+                    ink: Tokens.accent
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true
