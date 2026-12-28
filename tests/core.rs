@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 11);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 11\n"));
+        assert_eq!(initial["ui_api"], 12);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 12\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -652,6 +652,54 @@ fn fonts() {
         s.call(&["config", "set", "fonts", &inherited.to_string()])["changed"],
         false
     );
+}
+
+#[test]
+fn shot_defaults_migrate_validate_and_persist() {
+    let mut s = Session::new();
+    s.start();
+    let mut config = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    let prefs = config["preferences"].as_object_mut().unwrap();
+    assert_eq!(prefs.remove("shot_weight"), Some(json!(3)));
+    assert_eq!(prefs.remove("shot_color"), Some(json!("")));
+    prefs.insert("auto_accent".into(), json!(true));
+    fs::write(s.path(), config.to_string()).unwrap();
+    s.start();
+    let read = |s: &Session| s.call(&["config", "get"])["config"]["preferences"].clone();
+    let set =
+        |s: &Session, patch: Value| s.call(&["config", "set", "preferences", &patch.to_string()]);
+    let old = read(&s);
+    assert_eq!(old["shot_weight"], 3);
+    assert_eq!(old["shot_color"], "");
+    assert_eq!(old["auto_accent"], true);
+    let update = set(&s, json!({"shot_weight":5,"shot_color":"#A1b2C3"}));
+    assert_eq!(update["changed"], true);
+    assert_eq!(set(&s, json!({"shot_weight":8}))["changed"], true);
+    s.stop();
+    s.start();
+    let saved = read(&s);
+    assert_eq!(saved["shot_weight"], 8);
+    assert_eq!(saved["shot_color"], "#A1b2C3");
+    assert_eq!(saved["auto_accent"], true);
+    for invalid in [
+        json!({"shot_weight":4,"shot_color":""}),
+        json!({"shot_weight":5.5}),
+        json!({"shot_weight":"3"}),
+        json!({"shot_weight":3,"shot_color":"#abc"}),
+        json!({"shot_color":"#ff00ff80"}),
+        json!({"shot_color":"#12g456"}),
+        json!({"shot_color":"112233"}),
+        json!({"shot_color":null}),
+    ] {
+        assert_eq!(set(&s, invalid)["error"]["code"], "invalid_value");
+    }
+    assert_eq!(read(&s), saved);
+    assert_eq!(
+        set(&s, json!({"shot_weight":3,"shot_color":""}))["changed"],
+        true
+    );
+    assert_eq!(read(&s), old);
 }
 
 #[test]

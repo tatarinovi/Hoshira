@@ -81,6 +81,10 @@ pub enum ThemeMode {
     Schedule,
     Wallpaper,
 }
+fn default_shot_weight() -> u8 {
+    3
+}
+
 fn attachment_limit_mb() -> u16 {
     20
 }
@@ -168,6 +172,10 @@ pub struct Preferences {
     pub theme: Theme,
     #[serde(default = "attachment_limit_mb")]
     pub attachment_limit_mb: u16,
+    #[serde(default = "default_shot_weight")]
+    pub shot_weight: u8,
+    #[serde(default)]
+    pub shot_color: String,
     #[serde(default)]
     pub theme_mode: ThemeMode,
     #[serde(default = "light_start")]
@@ -264,6 +272,8 @@ impl Default for Preferences {
             quiet_end: 480,
             theme: Theme::default(),
             attachment_limit_mb: attachment_limit_mb(),
+            shot_weight: default_shot_weight(),
+            shot_color: String::new(),
             theme_mode: ThemeMode::default(),
             light_start: light_start(),
             dark_start: dark_start(),
@@ -388,6 +398,14 @@ impl Preferences {
             return Err(Error::new(
                 "invalid_value",
                 "Проверка обновлений доступна вручную или каждые 6, 12, 24 часа",
+            ));
+        }
+        if !matches!(self.shot_weight, 3 | 5 | 8)
+            || (!self.shot_color.is_empty() && !color(&self.shot_color))
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Для разметки снимков выберите толщину 3, 5 или 8 и цвет #RRGGBB или пустую строку",
             ));
         }
         if !(1..=2000).contains(&self.attachment_limit_mb) {

@@ -32,6 +32,12 @@ ShellRoot {
                 verify(!!ed);
                 tryCompare(ed.frame,"status",Image.Ready);
                 ed.forceActiveFocus();
+                picker.shotWeight=8;
+                picker.shotColor="#ff565e";
+                compare(ed.weight,8);
+                verify(Qt.colorEqual(ed.ink,"#ff565e"));
+                picker.shotWeight=3;
+                picker.shotColor="";
                 const tools=findChild(ed,"shotTools");
                 const actions=findChild(ed,"shotActions");
                 verify(tools.x>picker.selection.right);

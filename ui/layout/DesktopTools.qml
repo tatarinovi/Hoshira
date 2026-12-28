@@ -217,6 +217,8 @@ Scope {
                 video:tools.page==="record"
                 output:tools.output
                 executable: tools.link.executable
+                shotColor: tools.link.preferences.shot_color || ""
+                shotWeight: tools.link.preferences.shot_weight ?? 3
                 canApplyAccent: tools.link.ready
                 onApplyAccent: hex => {
                     tools.link.send({v:1, op:"set", key:"preferences", value:{accent:hex, auto_accent:false}});

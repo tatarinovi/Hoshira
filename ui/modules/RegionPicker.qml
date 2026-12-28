@@ -12,6 +12,8 @@ FocusScope {
     required property string output
     property string framePath
     property string resultPath
+    property string shotColor: ""
+    property int shotWeight: 3
     property bool canApplyAccent: false
     signal applyAccent(string hex)
     signal commit(bool copy)
@@ -181,6 +183,8 @@ FocusScope {
         sourceComponent: ShotEditor {
             executable: picker.executable
             selection: picker.selection
+            ink: picker.shotColor || Tokens.accent
+            weight: picker.shotWeight
             frame: frozenImage
             resultPath: picker.resultPath
             onPickColor: picker.startPicking()

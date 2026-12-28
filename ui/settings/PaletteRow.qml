@@ -9,6 +9,8 @@ RowLayout {
     required property string title
     required property string current
     required property var colors
+    property string resetColor: colors[0]
+    property bool isDefault: current === resetColor
     signal chosen(string hex)
     spacing: 7
     Layout.fillWidth: true
@@ -55,11 +57,11 @@ RowLayout {
     }
     ResetButton {
         field: paletteRow.title
-        hint: "По умолчанию · " + paletteRow.colors[0]
-        enabled: paletteRow.current !== paletteRow.colors[0] || custom.text !== paletteRow.colors[0]
+        hint: paletteRow.resetColor ? "По умолчанию · " + paletteRow.resetColor : "Системный акцент"
+        enabled: !paletteRow.isDefault || custom.text !== paletteRow.current
         onClicked: {
             custom.text = Qt.binding(() => paletteRow.current);
-            paletteRow.chosen(paletteRow.colors[0]);
+            paletteRow.chosen(paletteRow.resetColor);
         }
     }
 }

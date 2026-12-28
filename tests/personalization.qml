@@ -174,6 +174,14 @@ ShellRoot {
                 compare(core.preferences.gallery_folder, "");
                 wallpaper.visible = false;
                 modules.visible = true;
+                button(modules, "8 px").click();
+                tryVerify(() => core.preferences.shot_weight === 8);
+                find(modules, obj => obj.modelData === "#ff565e" && !!obj.click).click();
+                tryVerify(() => core.preferences.shot_color === "#ff565e");
+                reset(modules,"Толщина разметки");
+                reset(modules,"Цвет разметки");
+                compare(core.preferences.shot_weight,3);
+                compare(core.preferences.shot_color,"");
                 core.send({v:1, op:"set", key:"preferences", value:{fox_tracking:false,hover_ms:800}});
                 tryVerify(() => !core.preferences.fox_tracking);
                 reset(modules, "Задержка раскрытия");

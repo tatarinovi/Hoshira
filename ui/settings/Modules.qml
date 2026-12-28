@@ -47,6 +47,25 @@ ColumnLayout {
         }
     }
     SettingsGroup {
+        heading: "Скриншотер"
+        icon: "capture"
+        description: page.prefs.shot_color ? "Новые снимки используют выбранный цвет." : "Цвет разметки следует за системным акцентом."
+        SettingChoices {
+            title: "Толщина разметки"
+            current: page.prefs.shot_weight ?? 3
+            options: [[3,"3 px"],[5,"5 px"],[8,"8 px"]]
+            onChosen: value => page.link.setOption("shot_weight",value)
+        }
+        PaletteRow {
+            title: "Цвет разметки"
+            current: page.prefs.shot_color || String(Tokens.accent)
+            colors: ["#ffffff","#15151a","#ff565e","#ffc252","#47da94","#62aeff"]
+            resetColor: ""
+            isDefault: !page.prefs.shot_color
+            onChosen: hex => page.link.setOption("shot_color",hex)
+        }
+    }
+    SettingsGroup {
         heading: "Лаунчер и трей"
         icon: "search"
         SettingToggle {
