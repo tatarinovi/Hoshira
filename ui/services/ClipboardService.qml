@@ -13,7 +13,8 @@ Scope {
     property var rows: []
     signal preview(int entryId, string source)
     signal inspected(int entryId, var action)
-    signal copied
+    signal copied(real source)
+    signal pasteSkipped
 
     property var link: null
     readonly property bool wanted: !!link?.preferences?.clipboard_history
@@ -62,6 +63,8 @@ Scope {
                     const reply = JSON.parse(text);
                     if (!reply.ok) {
                         service.issue = reply.error.message;
+                    } else if (reply.paste_skipped) {
+                        service.pasteSkipped();
                     } else if (reply.action_id !== undefined) {
                         service.inspected(reply.action_id, reply.action);
                     } else if (reply.preview_id !== undefined) {
@@ -78,7 +81,7 @@ Scope {
                         service.ready = true;
                         service.issue = reply.message;
                         if (reply.copied)
-                            service.copied();
+                            service.copied(reply.paste_source ?? 0);
                     }
                 } catch (e) {
                     service.issue = "Не удалось получить историю";

@@ -162,7 +162,7 @@ impl History {
         );
         true
     }
-    fn publish(&self, message: &str, copied: bool) -> Result<()> {
+    fn publish(&self, message: &str, copied: bool, paste_source: Option<u32>) -> Result<()> {
         let rows: Vec<_> = self.items.iter().map(|v| {
             let preview = if v.data.kind.starts_with("image/") {
                 String::new()
@@ -174,7 +174,7 @@ impl History {
         writeln!(
             io::stdout().lock(),
             "{}",
-            json!({"ok":true,"rows":rows,"paused":self.paused,"message":message,"copied":copied})
+            json!({"ok":true,"rows":rows,"paused":self.paused,"message":message,"copied":copied,"paste_source":paste_source})
         )?;
         Ok(())
     }
@@ -187,6 +187,7 @@ enum Command {
     Pin { id: u64 },
     Remove { id: u64 },
     Copy { id: u64 },
+    Paste { source: u32, window: String },
     Preview { id: u64 },
     Inspect { id: u64 },
     Transform { id: u64 },
