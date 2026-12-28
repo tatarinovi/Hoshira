@@ -12,6 +12,9 @@ Scope {
     property bool islandAvailable: false
     readonly property bool canShowProgress: islandAvailable && link.ready && !link.needsUpdate
         && !link.errorMessage && !quiet
+    readonly property KittyFinish kitty: KittyFinish {
+        enabled: root.canShowProgress && root.link.preferences.integrations?.fish === true
+    }
     readonly property bool concealed: link.conceals("notifications", bannerOutput)
     onConcealedChanged: if (concealed) clearBanners()
     readonly property var tasks: canShowProgress

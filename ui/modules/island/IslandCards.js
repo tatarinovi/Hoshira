@@ -8,6 +8,7 @@ function available(settings, sources) {
     for (const key of settings?.order ?? order) {
         if (settings?.hidden?.includes(key)) continue;
         if (key === "tasks") {
+            if (sources.kitty) result.push("kitty");
             for (const entry of sources.tasks) result.push("task:" + entry.key);
         } else if (sources[key]) result.push(key);
     }

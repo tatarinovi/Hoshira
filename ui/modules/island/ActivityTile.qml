@@ -94,7 +94,7 @@ Rectangle {
             Glyph {
                 visible: !tile.recording
                 anchors.centerIn: parent
-                kind: "next"
+                kind: tile.activityKey === "kitty" ? "close" : "next"
                 size: 17
             }
         }
@@ -110,7 +110,7 @@ Rectangle {
         width: tile.recording ? 34 : tile.width
         height: tile.recording ? 34 : tile.height
         hoverEnabled: true
-        Accessible.name: tile.recording ? "Остановить запись" : "Открыть " + tile.info.title
+        Accessible.name: tile.recording ? "Остановить запись" : tile.activityKey === "kitty" ? "Скрыть результат Kitty" : "Открыть " + tile.info.title
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         background: HoverFill {
             radius: tile.recording ? Math.min(10, Tokens.radius) : Tokens.radius

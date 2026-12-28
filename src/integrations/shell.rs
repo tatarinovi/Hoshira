@@ -60,7 +60,8 @@ fn fish(p: &Palette) -> String {
     set -g fish_pager_color_selected_prefix {bg} --bold
     set -g fish_pager_color_selected_completion {bg}
     set -g fish_pager_color_selected_description {bg}
-end\n",
+end\n{finish}",
+        finish = include_str!("../../integrations/fish/kitty-finish.fish"),
         text = &p.foreground[1..],
         bg = &p.background[1..],
         accent = &p.accent[1..],
@@ -88,6 +89,7 @@ mod tests {
         assert!(script.contains("set -g fish_color_command 12abcd --bold"));
         assert!(script.contains("--background=12abcd"));
         assert!(!script.contains("set -U"));
+        assert!(script.contains("--on-event fish_postexec"));
     }
 
     #[test]

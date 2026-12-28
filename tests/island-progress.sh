@@ -27,6 +27,27 @@ expect() {
     echo "Expected $1"; call state; exit 1
 }
 expect '.ready'
+finish() { quickshell ipc --pid "$shell" call kitty finished "$@"; }
+finish 15100 0
+expect '.kitty==false'
+"$bin" config set preferences '{"integrations":{"fish":true}}' | jq -e .ok
+expect '.fish'
+finish 10000 0
+expect '.kitty==false'
+finish 10001 0
+expect '.kitty and .phase=="Kitty · готово" and .elapsed=="00:10"'
+finish 3661000 2
+expect '.phase=="Kitty · ошибка" and .elapsed=="1:01:01"'
+call share true
+expect '.phase==""'
+call share false
+expect '.phase=="Kitty · ошибка"'
+call open
+expect '.kitty==false and .phase==""'
+finish 15000 0
+expect '.kitty'
+sleep 5.2
+expect '.kitty==false'
 notify() { notify-send -a Files -t 0 "$@"; }
 id=$(notify -p -h int:value:0 Copy)
 expect '.values==[0] and .banner=="" and .task==0'
