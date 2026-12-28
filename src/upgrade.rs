@@ -1,4 +1,5 @@
 //! Interactive CLI by default. The GUI explicitly authorizes a separate noninteractive path.
+mod progress;
 use crate::{
     config::{Error, Result},
     rebuild, session, updates,
@@ -160,53 +161,42 @@ fn shell(gui: bool, json_output: bool) -> Result<Value> {
 }
 
 fn graphical(target: &str) -> Result<Value> {
-    let mut command = match target {
+    // Fixed command strings only. A private PTY enables pacman progress without
+    // a visible terminal, log file, or an interactive password fallback.
+    let command = match target {
         "sorae" => return shell(true, true),
-        "system" => {
-            let mut cmd = Command::new("pkexec");
-            cmd.args([
-                "--disable-internal-agent",
-                "/usr/bin/pacman",
-                "-Syu",
-                "--noconfirm",
-            ]);
-            cmd
-        }
-        "all" => {
-            // Only the package manager needs root. Never elevate paru or makepkg.
-            // --noconfirm suppresses PKGBUILD review, so require explicit opt-in.
-            let mut cmd = Command::new("paru");
-            cmd.args([
-                "-Syu",
-                "--combinedupgrade",
-                "--batchinstall",
-                "--nosudoloop",
-                "--sudo",
-                "/usr/bin/pkexec",
-                "--sudoflags=--disable-internal-agent",
-                "--pacman",
-                "/usr/bin/pacman",
-                "--noconfirm",
-            ]);
-            cmd
-        }
+        "system" => "exec pkexec --disable-internal-agent /usr/bin/pacman -Syu --noconfirm",
+        // Paru's combined mode runs -Sy and -Su separately. Let pacman do
+        // both in one authorization. The AUR build still runs as the user.
+        "all" => concat!(
+            "exec paru -Syu --nocombinedupgrade --batchinstall --nosudoloop ",
+            "--sudo /usr/bin/pkexec --sudoflags=--disable-internal-agent ",
+            "--pacman /usr/bin/pacman --noconfirm"
+        ),
         _ => return Err(Error::new("usage", "Неизвестная цель обновления")),
     };
-    let status = command
+    progress::auth();
+    let mut child = Command::new("script")
+        .env("SHELL", "/bin/sh")
+        .env("LC_ALL", "C")
+        .env("TERM", "xterm")
+        .args([
+            "-qefc",
+            &format!("stty cols 120 rows 40; {command}"),
+            "/dev/null",
+        ])
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .status()
+        .spawn()
         .map_err(|_| {
             Error::new(
                 "unavailable",
-                if target == "all" {
-                    "Для фоновой установки AUR требуется paru. Проверьте его установку."
-                } else {
-                    "Не удалось запустить pkexec. Проверьте установку polkit."
-                },
+                "Для отображения прогресса нужен script из util-linux.",
             )
         })?;
+    progress::drain(child.stdout.take().unwrap());
+    let status = child.wait()?;
     if !status.success() {
         return Err(match (target, status.code()) {
             ("system", Some(126)) => Error::new("cancelled", "Подтверждение прав отменено."),

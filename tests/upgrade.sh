@@ -53,7 +53,7 @@ mkdir -p "${!#}/release"
 cp "$HOME/.local/bin/sorae" "${!#}/release/sorae"
 SH
 for tool in pkexec pacman sudo paru yay; do
-    printf '#!/bin/sh\necho "%s $*" >>"$HOME/packages"\nexit "${FAKE_EXIT:-0}"\n' "$tool" >"$root/mock/$tool"
+    printf '#!/bin/sh\necho "%s $*" >>"$HOME/packages"\necho "(2/8) upgrading linux [##] 100%%"\necho "private-build-log"\nexit "${FAKE_EXIT:-0}"\n' "$tool" >"$root/mock/$tool"
 done
 chmod +x "$root"/mock/*
 export PATH=$root/mock:$PATH
@@ -65,13 +65,17 @@ upgrade all
 printf 'sudo pacman -Syu\nparu -Syu\n' | cmp - "$root/packages"
 if "$bin" upgrade all --gui </dev/null >"$root/out"; then exit 1; fi
 grep '"consent"' "$root/out"
-"$bin" upgrade system --gui </dev/null
+"$bin" upgrade system --gui </dev/null >"$root/receipt" 2>"$root/progress"
+grep -q '"phase":"install"' "$root/progress"
+grep -q '"current":2' "$root/progress"
+grep -q '"ok":true' "$root/receipt"
+if grep -q 'private-build-log' "$root/receipt" "$root/progress"; then exit 1; fi
 "$bin" upgrade all --gui --allow-aur-builds </dev/null
 cmp - "$root/packages" <<'LOG'
 sudo pacman -Syu
 paru -Syu
 pkexec --disable-internal-agent /usr/bin/pacman -Syu --noconfirm
-paru -Syu --combinedupgrade --batchinstall --nosudoloop --sudo /usr/bin/pkexec --sudoflags=--disable-internal-agent --pacman /usr/bin/pacman --noconfirm
+paru -Syu --nocombinedupgrade --batchinstall --nosudoloop --sudo /usr/bin/pkexec --sudoflags=--disable-internal-agent --pacman /usr/bin/pacman --noconfirm
 LOG
 if FAKE_EXIT=126 "$bin" upgrade system --gui >"$root/out"; then exit 1; fi
 grep '"cancelled"' "$root/out"
