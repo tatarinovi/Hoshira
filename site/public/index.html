@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1722">
+  <meta name="description" content="Sorae Shell — модульный рабочий стол для Niri и Biri под Wayland. Посмотрите остров с лисой, примерьте палитру и запустите оболочку из исходников.">
+  <title>Sorae Shell — рабочий стол для Niri и Biri</title>
+  <link rel="icon" href="fox.svg">
+  <link rel="preload" href="assets/Onest.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="top">
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="Основное меню">
+      <a class="brand" href="#top"><img width="34" height="34" src="fox.svg" alt="">Sorae</a>
+      <div class="links">
+        <a href="#island">Остров</a>
+        <a href="#features">Возможности</a>
+        <a href="#start">Запуск</a>
+      </div>
+      <a class="outline" href="https://github.com/tatarinovi/Sorae">GitHub <svg aria-hidden="true"><use href="#up"/></svg></a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="label">Linux <i></i> Wayland</p>
+        <h1>Sorae <span>Shell</span></h1>
+        <p class="lead">Модульный рабочий стол для Niri и Biri.<br>Свои панели, виджеты и обои на каждом мониторе.</p>
+        <div class="buttons">
+          <a class="primary" href="#start">Попробовать <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="preview" href="assets/desktop.png"><svg aria-hidden="true"><use href="#expand"/></svg>Рабочий стол</a>
+        </div>
+      </div>
+    </section>
+    <section class="wrap split" id="island">
+      <div>
+        <p class="label">Остров</p>
+        <h2>Наведите на лису</h2>
+        <p>В центре панели живёт маленькая лиса. Подведите курсор, чтобы переключить трек, посмотреть прогноз на неделю или свериться с календарём.</p>
+        <p>Плеер поддерживает MPRIS. Яндекс Музыка и синхронизация календаря по CalDAV подключаются отдельно.</p>
+        <a class="more" href="https://github.com/tatarinovi/Sorae/blob/main/docs/island.md">О возможностях острова <svg aria-hidden="true"><use href="#up"/></svg></a>
+      </div>
+      <figure>
+        <a class="preview island" href="assets/desktop.png" aria-label="Открыть снимок рабочего стола">
+          <img loading="lazy" src="assets/desktop.png" width="1920" height="1080" alt="Остров с лисой, плеером, погодой и календарём">
+        </a>
+        <figcaption>Снимок из тестового сеанса Biri. Прогноз демонстрационный.</figcaption>
+      </figure>
+    </section>
+    <section class="wrap split" id="features">
+      <div>
+        <p class="label">Оформление</p>
+        <h2>Под цвет обоев</h2>
+        <p>Выберите акцент вручную или доверьте палитру Sorae. Оттенок стекла, прозрачность и шрифты можно менять независимо.</p>
+        <p>Попробуйте разные акценты на примере панели. В самой оболочке их можно перенести и в приложения, от Kitty до Zed.</p>
+        <a class="more" href="https://github.com/tatarinovi/Sorae/blob/main/docs/terminal-theme.md">Оформление приложений <svg aria-hidden="true"><use href="#up"/></svg></a>
+      </div>
+      <fieldset>
+        <legend>Акцент панели</legend>
+        <input type="radio" name="tone" aria-label="Мятный" checked>
+        <input type="radio" name="tone" aria-label="Персиковый">
+        <input type="radio" name="tone" aria-label="Лавандовый">
+        <input type="radio" name="tone" aria-label="Голубой">
+        <div class="sample" aria-hidden="true">
+          <div class="bar"><span>1</span><span>2</span><span>3</span></div>
+          <div class="bar">18:26 <img src="fox.svg" width="25" height="25" alt=""> 28 дек.</div>
+          <div class="bar">RU <svg viewBox="0 0 24 24"><path d="M3 7h9m4 0h5M3 17h5m4 0h9"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></div>
+        </div>
+      </fieldset>
+    </section>
+    <div class="wrap grid">
+      <article>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8m-4-3v3M6 8h4m5 6h3"/></svg>
+        <h3>Шесть зон панелей</h3>
+        <p>Перетащите рабочие пространства, трей, приложения и индикаторы между зонами. У каждого монитора своя раскладка.</p>
+        <a class="more" href="https://github.com/tatarinovi/Sorae/blob/main/docs/usage.md">Руководство <svg aria-hidden="true"><use href="#up"/></svg></a>
+      </article>
+      <article>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4"/><circle cx="12" cy="12" r="4"/></svg>
+        <h3>Захват экрана</h3>
+        <p>Остановите кадр, выделите область и добавьте стрелки или размытие. Для записи видео выберите микрофон и системный звук.</p>
+        <a class="more" href="https://github.com/tatarinovi/Sorae/blob/main/docs/capture.md">Снимки и запись <svg aria-hidden="true"><use href="#up"/></svg></a>
+      </article>
+      <article>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>
+        <h3>Консоль OpenCode</h3>
+        <p>Откройте консоль поверх проекта. Переключайтесь между диалогами, выбирайте модель и копируйте код прямо из ответа.</p>
+        <a class="more" href="https://github.com/tatarinovi/Sorae/blob/main/docs/opencode.md">Подключить OpenCode <svg aria-hidden="true"><use href="#up"/></svg></a>
+      </article>
+    </div>
+    <section class="wrap split" id="start">
+      <div>
+        <p class="label">Быстрый запуск</p>
+        <h2>Попробуйте Sorae</h2>
+        <p>Откройте терминал в сеансе Niri или Biri под 64-битным Linux. Нужны Git, Bash, findmnt, Rust 1.89+ с Cargo и Quickshell, совместимый с установленной версией Qt 6.</p>
+        <a class="more" href="https://github.com/tatarinovi/Sorae/blob/main/docs/testing.md#запуск">Все требования <svg aria-hidden="true"><use href="#up"/></svg></a>
+      </div>
+      <div>
+        <div class="terminal">
+          <div>Терминал<button hidden id="copy" aria-live="polite">Скопировать</button></div>
+          <pre><code>git clone https://github.com/tatarinovi/Sorae.git
+cd Sorae
+./dev run</code></pre>
+        </div>
+        <p class="note">Используется обычный профиль Sorae. Автозапуск не меняется. Завершите запуск в этом терминале сочетанием <kbd>Ctrl+C</kbd>.</p>
+        <a class="more" href="https://github.com/tatarinovi/Sorae/blob/main/docs/session.md">Постоянная установка <svg aria-hidden="true"><use href="#up"/></svg></a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a class="brand" href="#top"><img width="28" height="28" src="fox.svg" alt="">Sorae</a>
+    <a href="https://github.com/tatarinovi/Sorae">Исходный код</a>
+    <a href="https://github.com/tatarinovi/Sorae/blob/main/README.md#авторство-и-лицензии-компонентов">Авторство</a>
+    <a href="assets/Onest-OFL.txt">Onest OFL</a>
+  </footer>
+  <dialog aria-label="Рабочий стол Sorae в тестовой сессии Biri">
+    <form method="dialog"><a href="assets/desktop.png">Открыть оригинал <svg aria-hidden="true"><use href="#up"/></svg></a><button autofocus>Закрыть ×</button></form>
+    <img loading="lazy" width="1920" height="1080" alt="Рабочий стол Sorae в Biri. Прогноз демонстрационный." src="assets/desktop.png">
+  </dialog>
+</body>
+</html>
