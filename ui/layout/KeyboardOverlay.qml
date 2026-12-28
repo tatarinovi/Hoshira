@@ -48,7 +48,7 @@ PanelWindow { // qmllint disable uncreatable-type
     margins.top: anchors.top ? 60 : 0
     margins.bottom: anchors.bottom ? 60 : 0
     // qmllint enable missing-property
-    implicitWidth: language ? 136 : 192
+    implicitWidth: 192
     implicitHeight: implicitWidth
     OsdEvents {
         media: overlay.service.media
@@ -72,7 +72,7 @@ PanelWindow { // qmllint disable uncreatable-type
     Rectangle {
         anchors.fill: parent
         anchors.margins: 6
-        radius: overlay.language ? 26 : 32
+        radius: 32
         antialiasing: true
         color: Qt.alpha(Tokens.tint, 0.90)
         scale: Tokens.reducedMotion ? 1 : 0.93 + 0.07 * opacity
@@ -86,12 +86,14 @@ PanelWindow { // qmllint disable uncreatable-type
         Text {
             visible: overlay.language
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 16
+            y: 22
+            height: 94
+            verticalAlignment: Text.AlignVCenter
             color: Tokens.text
             text: overlay.service.layoutLabel(overlay.service.keyboard || "English (US)")
             textFormat: Text.PlainText
             font.family: Tokens.headingFont
-            font.pixelSize: 50
+            font.pixelSize: 72
             font.weight: Font.DemiBold
         }
         Glyph {
@@ -123,7 +125,7 @@ PanelWindow { // qmllint disable uncreatable-type
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: overlay.language ? 81 : 139
+            y: overlay.language ? 118 : 139
             width: parent.width - 14
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignHCenter
@@ -133,7 +135,7 @@ PanelWindow { // qmllint disable uncreatable-type
             textFormat: Text.PlainText
             color: overlay.language ? Tokens.muted : Tokens.text
             font.family: overlay.language ? Tokens.uiFont : Tokens.numberFont
-            font.pixelSize: overlay.language ? 16 : 20
+            font.pixelSize: 20
             font.weight: Font.Medium
         }
     }
