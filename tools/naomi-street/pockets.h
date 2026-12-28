@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ink.h"
 #include <QDir>
 #include <QImage>
 #include <QPainter>
@@ -98,23 +99,7 @@ private:
             p.drawImage(0, 0, tint ? panel(b, true) : panel(a, false));
         } else {
             auto cloth = panel(a, false);
-            QPainter q(&cloth);
-            q.setCompositionMode(QPainter::CompositionMode_Source);
-            q.setOpacity(tint);
-            q.drawImage(0, 0, panel(b, true));
-            q.end();
-            // Preserve antialiasing but avoid a translucent fringe on a fold.
-            for (int y = 130; y < cloth.height(); ++y) {
-                auto row = reinterpret_cast<QRgb *>(cloth.scanLine(y));
-                for (int x = 0; x < cloth.width(); ++x) {
-                    const int alpha = qAlpha(row[x]);
-                    if (alpha == 255 || alpha == 0)
-                        continue;
-                    const auto rgb = qUnpremultiply(row[x]);
-                    const int coverage = qRound(255 * ease((alpha - 79) / 97.));
-                    row[x] = qPremultiply(qRgba(qRed(rgb), qGreen(rgb), qBlue(rgb), coverage));
-                }
-            }
+            ink::blend(cloth, panel(b, true), tint);
             p.drawImage(0, 0, cloth);
         }
     }
@@ -258,9 +243,9 @@ private:
                                          {420, 150},
                                          {420, 300},
                                          rel({349, 541}, {326, 578}),
-                                         rel({338, 640}, {320, 610}),
-                                         rel({324, 700}, {294, 660}),
-                                         rel({305, 751}, {287, 724}),
+                                         rel({346, 640}, {339, 610}),
+                                         rel({330, 700}, {306, 660}),
+                                         rel({305, 751}, {290, 724}),
                                          {-60, 550}})
                               : outline({{-60, 150},
                                          {480, 150},

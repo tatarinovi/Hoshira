@@ -24,6 +24,27 @@ unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET NIRI_CONFIG SESSION_MAN
 unset SORAE_STREET_CAPTURE SORAE_STREET_VIDEO SORAE_STREET_OUTPUT
 mkdir -m700 "$tmp/run"
 bash tools/naomi-street/build.sh "$tmp/app"
+# Inspect the actual drawings, including transparent edges. A hard swap to
+# the resting legs or jacket used to spike the mean luma delta above 1.8
+# at either end. The foot in mid-stride moves much faster than the seams.
+check_step() {
+    local sheet=$1 rows=$2
+    [[ $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height \
+        -of csv=p=0 "$sheet") == "2240,$((448 * rows))" ]]
+    ffmpeg -v error -i "$sheet" -vf \
+        "untile=10x$rows,format=gbrap,premultiply=inplace=1,format=yuv444p,signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-" \
+        -f null - | awk -F= -v frames="$((rows * 10))" '
+        /YDIF/ {
+            if (n && ($2 <= 0 || $2 > 6 || ((n == 1 || n == frames-1) && $2 > 1))) {
+                print "Unexpected frame delta", n, $2; bad=1
+            }
+            n++
+        } END {exit bad || n != frames}'
+}
+for dir in ui "$tmp/app"; do
+    check_step "$dir/assets/naomi/street/step-out.png" 6
+    check_step "$dir/assets/naomi/street/step-in.png" 5
+done
 cat > "$tmp/niri.kdl" <<'KDL'
 output "HEADLESS-1" { mode "2560x1440"; }
 hotkey-overlay { skip-at-startup; }

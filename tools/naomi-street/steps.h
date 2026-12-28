@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ink.h"
 #include <QDir>
 #include <QImage>
 #include <QPainter>
@@ -78,7 +79,9 @@ inline const Stance poses[] = {
      {{277, 715}, {305, 734}, {341, 747}, {407, 765}, {447, 773}, {454, 775},
       {491, 775}, {524, 772}, {521, 852}, {565, 830}, {566, 761}, {620, 745},
       {624, 726}, {624, 470}, {270, 470}},
-     {}, {}}
+     {{375, 1342}, {406, 1342}, {412, 1334}, {437, 1328}, {467, 1329}, {484, 1341},
+      {488, 1352}, {486, 1400}, {490, 1454}, {505, 1480}, {511, 1501}, {514, 1534}, {374, 1534}},
+     {}}
 };
 
 struct Legs {
@@ -108,30 +111,21 @@ struct Legs {
             };
             layer.shorts = cut(pose.shorts, {750, 910});
             if (i == 1) pockets(layer.shorts);
-            if (i < 2) {
-                layer.shoeL = cut(pose.shoeL, {302, 295}, pose.planted.ankle);
-                layer.shoeR = cut(pose.shoeR, {302, 295}, pose.stepping.ankle, i == 0 ? -21 : 0);
-            }
-            // Keep the original stocking shading at rest. Exclude ink and
-            // the belt tail so there can never be a second leg contour.
-            layer.shading = layer.source;
-            for (int y = 0; y < layer.shading.height(); ++y) {
-                const double height = layer.bounds.y() + layer.bounds.height() * y / layer.shading.height();
-                const double fade = smooth((height - 812) / 75) * smooth((1280 - height) / 65);
-                auto *row = reinterpret_cast<QRgb *>(layer.shading.scanLine(y));
-                for (int x = 0; x < layer.shading.width(); ++x) {
-                    const QRgb c = row[x];
-                    const double body = smooth((qRed(c) - 44) / 22.) * smooth((145 - qRed(c)) / 27.);
-                    row[x] = qPremultiply(qRgba(qRed(c), qGreen(c), qBlue(c), int(fade * body * qAlpha(c))));
-                }
-            }
+            layer.shoeL = cut(pose.shoeL, {302, 295}, pose.planted.ankle);
+            if (i < 2) layer.shoeR = cut(pose.shoeR, {302, 295}, pose.stepping.ankle, i == 0 ? -21 : 0);
         }
-        // The far shoe is partly hidden in B. Use the matching front view
-        // from A while the feet are still apart.
-        layers[2].shoeR = layers[1].shoeL;
+        // The rear shoe is half hidden in B. Use its matching front shoe
+        // for the turn, set back to line up with the visible toe at landing.
+        layers[2].shoeR = QImage(layers[2].shoeL.size(), layers[2].shoeL.format());
+        layers[2].shoeR.fill(Qt::transparent);
         QPainter heel(&layers[2].shoeR);
+        heel.setRenderHint(QPainter::SmoothPixmapTransform);
+        heel.translate(91, 42);
+        heel.rotate(-4);
+        heel.drawImage(-100, -45, layers[2].shoeL);
+        heel.resetTransform();
         heel.setCompositionMode(QPainter::CompositionMode_SourceAtop);
-        heel.fillRect(heel.viewport(), QColor("#24133439"));
+        heel.fillRect(heel.viewport(), QColor("#36133439"));
     }
 
     void draw(QPainter &p, int pair, double t) const {
@@ -140,6 +134,38 @@ struct Legs {
             p.drawImage(end.bounds, end.source);
             return;
         }
+        // Carry the original ink into the first weight transfer and back
+        // through the landing. Match the tights to the bent knee outline,
+        // and finish matching the shoes before the toe leaves the floor.
+        const double distance = std::min(t, 1 - t);
+        if (distance >= .125) {
+            strideFrame(p, pair, t);
+            return;
+        }
+        const auto &rest = layers[pair + (t > .5)];
+        const QRect box(132, 470, 700, 1060);
+        QImage still(box.size(), QImage::Format_ARGB32_Premultiplied);
+        still.fill(Qt::transparent);
+        QPainter original(&still);
+        original.setRenderHint(QPainter::SmoothPixmapTransform);
+        original.translate(-box.topLeft());
+        original.drawImage(rest.bounds, rest.source);
+        original.end();
+        QImage step(box.size(), still.format());
+        step.fill(Qt::transparent);
+        QPainter moving(&step);
+        moving.translate(-box.topLeft());
+        strideFrame(moving, pair, t);
+        moving.end();
+        ink::blendRows(still, step, [&](int row) {
+            const double boot = smooth((box.y() + row - 1130) / 140.);
+            return smooth(distance / std::lerp(.125, .074, boot));
+        });
+        p.drawImage(box.topLeft(), still);
+    }
+
+private:
+    void strideFrame(QPainter &p, int pair, double t) const {
         p.save();
         p.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
         const auto &a = poses[pair], &b = poses[pair + 1];
@@ -162,21 +188,12 @@ struct Legs {
         };
         stride(pair == 0);
         stride(pair != 0);
-        if (t < .16 || t > .84) {
-            const auto &rest = layers[pair + (t > .5)];
-            p.save();
-            p.setCompositionMode(QPainter::CompositionMode_SourceAtop);
-            p.setOpacity(1 - smooth(std::min(t, 1 - t) / .16));
-            p.drawImage(rest.bounds, rest.shading);
-            p.restore();
-        }
         clothes(p, pair, w, drop);
         p.restore();
     }
 
-private:
     struct Layer {
-        QImage source, shorts, shoeL, shoeR, shading;
+        QImage source, shorts, shoeL, shoeR;
         QRectF bounds;
     };
     std::array<Layer, 3> layers;
@@ -206,6 +223,11 @@ private:
     template<size_t N>
     static QImage panels(QRect rect, const QImage &a, const QImage &b,
                          const Net<N> &start, const Net<N> &end, double w, double shade) {
+        if (shade > 0 && shade < 1) {
+            auto front = panels(rect, a, b, start, end, w, 0);
+            ink::blend(front, panels(rect, a, b, start, end, w, 1), shade);
+            return front;
+        }
         auto basis = [](Point m, Point n, Point k) {
             return QTransform(n.x()-m.x(), n.y()-m.y(), k.x()-m.x(), k.y()-m.y(), m.x(), m.y());
         };
@@ -229,15 +251,8 @@ private:
             p.save();
             p.setClipPath(mask);
             const auto base = p.transform();
-            if (shade < 1) {
-                p.setTransform(sample(start).inverted() * target * base);
-                p.drawImage(0, 0, a);
-            }
-            if (shade > 0) {
-                p.setOpacity(shade);
-                p.setTransform(sample(end).inverted() * target * base);
-                p.drawImage(0, 0, b);
-            }
+            p.setTransform(sample(shade == 0 ? start : end).inverted() * target * base);
+            p.drawImage(0, 0, shade == 0 ? a : b);
             p.restore();
         };
         for (int i = 1; i < int(N); ++i)
@@ -246,19 +261,6 @@ private:
                 patch(i, j, -1);
             }
         p.end();
-        // Keep a single opaque contour between slightly different outlines.
-        if (shade > 0 && shade < 1) {
-            for (int y = 0; y < out.height(); ++y) {
-                auto *row = reinterpret_cast<QRgb *>(out.scanLine(y));
-                for (int x = 0; x < out.width(); ++x) {
-                    const int alpha = qAlpha(row[x]);
-                    if (alpha == 0 || alpha == 255) continue;
-                    const int coverage = std::clamp(16 * (alpha - 120), 0, 255);
-                    const auto rgb = qUnpremultiply(row[x]);
-                    row[x] = qPremultiply(qRgba(qRed(rgb), qGreen(rgb), qBlue(rgb), coverage));
-                }
-            }
-        }
         return out;
     }
 
@@ -368,7 +370,8 @@ private:
                 }
                 p.drawImage(Point(-100, 1529 - bottom - ankle.y()), shoe);
             } else {
-                p.drawImage(-100, -45, a.shoeL);
+                p.drawImage(-100, -45, panels(a.shoeL.rect(), a.shoeL, b.shoeL,
+                                              views[2], views[2], u, shade));
             }
         } else {
             p.rotate((pair ? 0 : 21 * (1 - u)) + 7 * std::sin(std::numbers::pi * u));
@@ -400,9 +403,8 @@ private:
              {{266,890}, {404,887}, {444,884}, {522,852}, {566,830}, {644,866}}}
         };
         const QRect rect(260, 470, 495, 440);
-        // Use a single view of the hardware. Change pocket detail while the
-        // moving hands pass the side seams, never cross-fade the keyring.
-        const double view = w >= (pair ? .76 : .59) ? 1 : 0;
+        // Both views share buckle and ring positions through the seam mesh.
+        const double view = smooth((w - (pair ? .57 : .4)) / .38);
         p.drawImage(rect.topLeft() + drop, panels(rect, layers[pair].shorts, layers[pair+1].shorts,
                                                 seams[pair], seams[pair+1], w, view));
     }

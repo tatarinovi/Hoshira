@@ -20,8 +20,22 @@ QtObject {
     readonly property bool changing: pose !== destination
     readonly property int pair: Math.min(pose, destination)
     readonly property real duration: pair === 0 ? 1.15 : 1
-    readonly property real progress: changing ? Math.max(0, Math.min(1, (phase - started) / duration)) : 0
-    readonly property int frame: Math.round(31 * (pose < destination ? progress : 1 - progress))
+    // Reserve the edges for the live torso to leave and regain its idle
+    // tilt. In between, each baked interval lasts one 60 Hz display tick.
+    readonly property int rows: pair === 0 ? 6 : 5
+    readonly property int lastFrame: 10 * rows - 1
+    // Use whole ticks on both paths to avoid half-frame rounding on return.
+    readonly property real lift: 5 / 60
+    readonly property real landing: lift + lastFrame / 60
+    readonly property real elapsed: changing ? phase - started : 0
+    readonly property real progress: Math.max(0, Math.min(1, (elapsed - lift) / (landing - lift)))
+    readonly property int frame: Math.round(lastFrame * (pose < destination ? progress : 1 - progress))
+    readonly property bool moving: changing && frame > 0 && frame < lastFrame
+    // Load the resting layers under the moving body before the foot lands.
+    readonly property int restingPose: progress > 0.5 ? destination : pose
+    readonly property real idle: Math.min(1, Math.max(0, 1 - elapsed / lift,
+        (elapsed - landing) / (duration - landing)))
+    readonly property real sway: idle * idle * (3 - 2 * idle)
     readonly property real position: pose + (destination - pose) * progress * progress * (3 - 2 * progress)
     readonly property real weight: Math.sin(Math.PI * progress)
 

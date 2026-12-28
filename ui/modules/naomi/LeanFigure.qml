@@ -15,16 +15,17 @@ Item {
     readonly property bool wearHeadphones: !automaticPoses || (pose === 0 && !changingPose) ? musicPlaying : stance.worn
     readonly property real stancePosition: stance.position
     function nextPose(): void { stance.nextPose(); }
-    readonly property real bodyScale: pose ? 1.625 : 1
-    readonly property real bodyX: pose === 1 ? 135 : 228
+    readonly property int restingPose: stance.restingPose
+    readonly property real bodyScale: restingPose ? 1.625 : 1
+    readonly property real bodyX: restingPose === 1 ? 135 : 228
     readonly property real bodyY: 1530 - 952 * bodyScale
     // Shared neck anchors in the three body drawings. The vertical arc
     // follows the weight transfer in the leg and sleeve tracks.
     readonly property real jawX: stance.blend(667, 486, 502.625)
     readonly property real jawY: stance.blend(249, 243, 249.5) + 12 * stance.weight
-    readonly property bool stepping: changingPose && sheet.status === Image.Ready
+    readonly property bool stepping: stance.moving && sheet.status === Image.Ready
     readonly property string folder: "../../assets/naomi/street/"
-        + (pose === 1 ? "pose-a/" : pose === 2 ? "pose-b/" : "")
+        + (restingPose === 1 ? "pose-a/" : restingPose === 2 ? "pose-b/" : "")
     StreetStance {
         id: stance
         enabled: actor.automaticPoses
@@ -90,15 +91,15 @@ Item {
             source: actor.folder + "ground.png"
             transformOrigin: Item.TopLeft
             scale: actor.bodyScale
-            x: actor.pose ? actor.bodyX : 150
-            y: actor.pose ? actor.bodyY : 550
+            x: actor.restingPose ? actor.bodyX : 150
+            y: actor.restingPose ? actor.bodyY : 550
         }
         Item {
-            y: actor.pose && !actor.stepping ? -4 * actor.breath : 0
+            y: actor.restingPose ? -4 * actor.breath * stance.sway : 0
             transform: Rotation {
-                origin.x: actor.pose ? actor.jawX : 832
-                origin.y: actor.pose ? 570 : 332
-                angle: actor.stepping ? 0 : actor.pose ? 0.32 * actor.nod : 1.26 * actor.breath
+                origin.x: actor.restingPose ? actor.jawX : 832
+                origin.y: actor.restingPose ? 570 : 332
+                angle: stance.sway * (actor.restingPose ? 0.32 * actor.nod : 1.26 * actor.breath)
             }
             Item {
                 id: skull
@@ -133,34 +134,36 @@ Item {
             // The current pair alone is decoded. A frame covers the body
             // from the collar to the soles. Hair stays behind the collar.
             Item {
-                x: 132; y: 130
-                width: 700; height: 1400
+                // Keep the previous row of soles out of the mipmap filter.
+                x: 132; y: 162
+                width: 700; height: 1368
                 clip: true
                 visible: actor.stepping
                 Image {
                     id: sheet
+                    mipmap: true
                     source: !actor.changingPose ? "" : stance.pair === 0
                         ? "../../assets/naomi/street/step-out.png" : "../../assets/naomi/street/step-in.png"
                     asynchronous: true
                     cache: false
-                    width: 700 * 8; height: 1400 * 4
-                    x: -(stance.frame % 8) * 700
-                    y: -Math.floor(stance.frame / 8) * 1400
+                    width: 700 * 10; height: 1400 * stance.rows
+                    x: -(stance.frame % 10) * 700
+                    y: -32 - Math.floor(stance.frame / 10) * 1400
                 }
             }
             Part {
                 id: jacket
                 visible: !actor.stepping
-                source: actor.folder + (actor.pose ? "jacket-listening.png" : "jacket.png")
+                source: actor.folder + (actor.restingPose ? "jacket-listening.png" : "jacket.png")
                 transformOrigin: Item.TopLeft
                 scale: actor.bodyScale
-                x: actor.pose ? actor.bodyX : 400
-                y: actor.pose ? actor.bodyY : 200
+                x: actor.restingPose ? actor.bodyX : 400
+                y: actor.restingPose ? actor.bodyY : 200
             }
             Part {
                 source: "../../assets/naomi/street/folded.png"
                 x: 400; y: 391
-                visible: !actor.stepping && actor.pose === 0 && musicRig.active < 1
+                visible: !actor.stepping && actor.restingPose === 0 && musicRig.active < 1
                 opacity: 1 - musicRig.active
                 z: 2
             }

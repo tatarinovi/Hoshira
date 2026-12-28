@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ink.h"
 #include <QDir>
 #include <QImage>
 #include <QPainter>
@@ -230,40 +231,44 @@ struct Torso {
         return (1 - v) * mix(rows[j]) + v * mix(rows[j + 1]);
     }
 
-    // Turn the cloth at one pivot. Sample one print at a time so the
-    // stripe, zip and sleeve contour never appear twice on the same arm.
+    // Both prints follow the SAME shoulder and elbow at the sampled time.
+    // Register the stripe and zipper before blending the fabric detail.
     template <class Paint>
     static void material(QPainter &p, int layer, double amount, const QRect &box, Paint paint) {
-        const bool after = amount >= .5;
         if (amount == 0 || amount == 1) {
             p.save();
-            paint(p, after);
+            paint(p, amount == 1);
             p.restore();
             return;
         }
-        QImage cloth(box.size(), QImage::Format_ARGB32_Premultiplied);
-        cloth.fill(Qt::transparent);
-        QPainter pattern(&cloth);
-        pattern.setRenderHints(p.renderHints());
-        pattern.translate(-box.topLeft());
-        paint(pattern, after);
-        pattern.end();
-
-        const double offset = after ? 1 - amount : -amount;
-        QImage result(cloth.size(), cloth.format());
-        for (int y = 0; y < cloth.height(); ++y) {
-            auto row = reinterpret_cast<QRgb *>(result.scanLine(y));
+        const auto pattern = [&](bool after) {
+            QImage cloth(box.size(), QImage::Format_ARGB32_Premultiplied);
+            cloth.fill(Qt::transparent);
+            QPainter painter(&cloth);
+            painter.setRenderHints(p.renderHints());
+            painter.translate(-box.topLeft());
+            paint(painter, after);
+            painter.end();
+            return cloth;
+        };
+        const auto start = pattern(false), end = pattern(true);
+        QImage from(box.size(), start.format()), to(box.size(), start.format());
+        for (int y = 0; y < box.height(); ++y) {
+            auto *first = reinterpret_cast<QRgb *>(from.scanLine(y));
+            auto *last = reinterpret_cast<QRgb *>(to.scanLine(y));
             const QPointF fold = layer == 0
                 ? QPointF(-26 + 24 * smooth(y, 131, 170), 11 - 21 * smooth(y, 71, 110))
                 : QPointF(1, 24 - 49 * smooth(y, 77, 186));
-            for (int x = 0; x < cloth.width(); ++x) {
-                const auto d = offset * (layer < 0 ? fabric(x, y) : fold);
-                const int sy = std::clamp(qRound(y + d.y()), 0, cloth.height() - 1);
-                const int sx = std::clamp(qRound(x + d.x()), 0, cloth.width() - 1);
-                row[x] = reinterpret_cast<const QRgb *>(cloth.constScanLine(sy))[sx];
+            for (int x = 0; x < box.width(); ++x) {
+                const auto d = layer < 0 ? fabric(x, y) : fold;
+                const auto a = QPointF(x, y) - amount * d;
+                const auto b = a + d;
+                first[x] = ink::sample(start, a.x(), a.y());
+                last[x] = ink::sample(end, b.x(), b.y());
             }
         }
-        p.drawImage(box.topLeft(), result);
+        ink::blend(from, to, amount);
+        p.drawImage(box.topLeft(), from);
     }
 
     // Lift the outer sleeve first. The elbow swings out while the wrist
@@ -282,7 +287,10 @@ struct Torso {
         const double bend = (right ? 85 : -70) * (1 - lift) + (right ? -11 : 14) * spread;
         const double pocketRise = smooth(q, .48, .69) * (1 - smooth(q, .725, .914));
         p.save();
-        p.translate((1 - u) * start + u * end);
+        // Match the original folded sleeve pivots (763,522) and (483,528)
+        // before the elbows swing clear of the printed cuffs.
+        const auto pivot = right ? QPointF(-7, 10) : QPointF(4, 15);
+        p.translate((1 - u) * start + u * end + pivot * (1 - smooth(q, .01, .22)));
         p.rotate(angle);
         p.scale(scale, scale);
         p.translate(elbow - shoulder);
@@ -304,7 +312,7 @@ struct Torso {
                 hand(p, right, smooth(q, .188, .317), smooth(q, .753, .864));
                 p.restore();
             }
-            const double rolled = smooth(q, .135, .242);
+            const double rolled = smooth(q, .107, .275);
             material(p, side, rolled, {-95, -90, 195, 280}, [&](QPainter &paint, bool after) {
                 if (after) {
                     paint.translate(-elbow);
@@ -325,7 +333,7 @@ struct Torso {
     void drawMoving(QPainter &p, double t, double u) const {
         const auto jaw = QPointF(667, 249) * (1 - u) + QPointF(486, 243) * u;
         const auto belt = QPointF(600, 602) * (1 - u) + QPointF(504, 548) * u;
-        material(p, -1, smooth(t, .024, .198), {280, 145, 580, 550}, [&](QPainter &paint, bool after) {
+        material(p, -1, smooth(t, .02, .25), {280, 145, 580, 550}, [&](QPainter &paint, bool after) {
             paint.save();
             paint.translate(jaw);
             if (after) {
