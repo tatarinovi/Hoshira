@@ -3,6 +3,7 @@ pub(crate) mod effects;
 mod entries;
 pub(crate) mod nodes;
 mod options;
+mod workspace_order;
 use crate::config::{Error, Result, absolute};
 use nodes::{Node, parse};
 use serde_json::{Value, json};
