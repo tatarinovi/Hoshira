@@ -430,6 +430,11 @@ Window {
                 }
                 onLoaded: {
                     if (window.section === Nav.home) (item as Home).navigate.connect(window.openPage);
+                    if (window.section === 13) (item as Workspaces).openStartup.connect((entry, name, revision) => {
+                        window.openPage(14);
+                        if (window.section === 14 && pageLoader.item) (pageLoader.item as Autostart).openEntry(entry, name, revision);
+                    });
+                    if (window.section === 14) (item as Autostart).openRules.connect(() => window.openPage(12));
                     if (!Tokens.reducedMotion && surface.opacity === 1) entryAnimation.restart();
                     reveal();
                 }

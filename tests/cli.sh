@@ -34,6 +34,18 @@ cat >"$root/bin/secret-tool" <<'MOCK'
 touch "$HOME/wallet"
 echo test-only
 MOCK
+cat >"$root/bin/nm-online" <<'MOCK'
+#!/bin/sh
+test "$*" = "-q -t 45" && test -f "$HOME/online"
+MOCK
+chmod +x "$root/bin/nm-online"
+entry='{"network":true,"delay":0,"workspace":"","command":"touch \"$HOME/started\"","app_id":"","shell":true}'
+if sorae --json startup "$entry" >"$root/offline"; then exit 1; fi
+jq -e '.error.code=="network"' "$root/offline" >/dev/null
+test ! -e "$root/started"
+touch "$root/online"
+sorae --json startup "$entry"
+test -e "$root/started"
 cat >"$root/bin/curl" <<'MOCK'
 #!/bin/sh
 read -r header
@@ -86,7 +98,7 @@ sorae --human assistant-context "" --json | grep 'Контекст проект�
 sorae core >"$root/core.log" 2>&1 </dev/null &
 pid=$!
 for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
-sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 19' >/dev/null
+sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 20' >/dev/null
 sorae --human config set preferences '{"magnifier":{"zoom":300,"size":320,"shape":"square"}}' >"$root/lens"
 grep -q 'Лупа' "$root/lens"
 grep -q 'Увеличение .*300 %' "$root/lens"
