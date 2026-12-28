@@ -58,7 +58,14 @@ SH
 chmod +x "$tmp/backend" "$tmp/bin/systemd-run"
 timeout 14 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
 grep -q UPDATES_PAGE_PASS "$tmp/log"
-diff -u - "$tmp/calls" <<'CALLS'
+# Arch's minimal CI image has Python for the fake backend but no diffutils.
+python3 -c '
+import difflib, pathlib, sys
+expected = sys.stdin.readlines()
+actual = pathlib.Path(sys.argv[1]).read_text().splitlines(True)
+sys.stderr.writelines(difflib.unified_diff(expected, actual))
+sys.exit(expected != actual)
+' "$tmp/calls" <<'CALLS'
 updates status 0
 updates check
 installer sorae
