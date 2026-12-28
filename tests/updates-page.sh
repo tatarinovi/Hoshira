@@ -36,6 +36,23 @@ case "$*" in
     *) exit 3 ;;
 esac
 echo "installer $target" >>"$HOME/calls"
+if [ "$target" = system ]; then
+    echo '{"event":"progress","phase":"auth"}' >&2
+    sleep 0.35
+    echo '{"event":"progress","phase":"sync"}' >&2
+    echo '{"event":"progress","phase":"download","current":2,"total":8,"package":"linux-cachyos"}' >&2
+    echo 'systemd diagnostic' >&2
+    echo '{"event":"progress","phase":"not-a-phase"}' >&2
+    sleep 0.65
+    echo '{"event":"progress","phase":"download","percent":81}' >&2
+    sleep 0.35
+    echo '{"event":"progress","phase":"install","current":2,"total":1}' >&2
+    sleep 0.35
+    echo '{"event":"progress","phase":"hooks"}' >&2
+elif [ "$target" = all ]; then
+    echo '{"event":"progress","phase":"build","package":"aur-package-1"}' >&2
+    sleep 0.35
+fi
 echo '{"ok":true}'
 SH
 chmod +x "$tmp/backend" "$tmp/bin/systemd-run"

@@ -86,3 +86,7 @@ fi
 `sorae ai-usage` параллельно запрашивает доступные лимиты Codex CLI через `account/rateLimits/read` и расходы ключа [OpenRouter](https://openrouter.ai/docs/api/reference/limits) через `curl`. Диалоги не создаются. Вариант `sorae --json ai-usage --codex-only` пропускает OpenRouter и хранилище ключей. Флаг `--openrouter-only` исключает запуск Codex. Явные запросы CLI независимы от переключателей панели.
 
 В JSON поле `ok` обозначает успешную сборку отчёта. Проверяйте `codex.error` и `openrouter.error` отдельно. В `codex.primary` и `codex.secondary` доступны `remaining` в процентах, `minutes` и `reset` в секундах Unix. Отсутствующие окна и неизвестные сроки передаются как null. В `openrouter` поля `daily`, `weekly`, `monthly` содержат расходы ключа в долларах за календарные периоды UTC. Поля `limit` и `remaining` могут быть null. Поле `balance` содержит баланс аккаунта из `/api/v1/credits` (всего кредитов минус расходы). При отказе в доступе или сбое приходит `balance_error`, расходы ключа остаются доступны.
+
+## Прогресс установки пакетов
+
+При графическом обновлении Arch и AUR CLI передаёт в stderr построчные события JSON, например `{"event":"progress","phase":"install","current":2,"total":8,"package":"linux"}`. Поле `phase` принимает auth, sync, prepare, download, build, install или hooks. Имя пакета и счётчики необязательны. Вместо счётчиков возможен `percent` от 0 до 100. Игнорируйте посторонние строки stderr. Итоговый статус остаётся в stdout.

@@ -109,6 +109,9 @@ jobs:
       - name: Check AI usage panel with synthetic provider data
         run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" bash tests/ai-usage.sh
 
+      - name: Verify the package update UI with synthetic progress events
+        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" bash tests/updates-page.sh
+
       - name: Run lock screen PAM tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" bash tests/lock.sh
