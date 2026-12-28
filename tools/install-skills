@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Install optional user skills without replacing local customizations.
+set -euo pipefail
+cd "$(dirname "$0")/../integrations/skills"
+dest=${HOME:?}/.agents/skills
+mkdir -p "$dest"
+for name in sorae-settings biri-settings sorae-apps; do
+    if [[ -e "$dest/$name" || -L "$dest/$name" ]]; then
+        printf 'Пропущен существующий путь %s\n' "$dest/$name"
+        continue
+    fi
+    mkdir "$dest/$name"
+    install -m 644 "$name/SKILL.md" "$dest/$name/"
+    install -Dm 644 "$name/agents/openai.yaml" "$dest/$name/agents/openai.yaml"
+    printf 'Установлен %s\n' "$name"
+done
