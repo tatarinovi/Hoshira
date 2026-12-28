@@ -1,0 +1,203 @@
+"""Run from Blender's built-in Python with --factory-startup in background."""
+from pathlib import Path
+import sys
+import math
+import bpy
+from mathutils import Vector as V
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from studio import SCENE as scene, S, ROOT, collection, palette, world, parts
+import portrait
+
+if not bpy.app.background or bpy.data.filepath:
+    raise RuntimeError("Use a fresh background session to avoid overwriting edits")
+out = Path(sys.argv[sys.argv.index("--")+1]).resolve()
+mode = sys.argv[sys.argv.index("--")+2]
+if mode not in ("face","details","test","model","spin","idle","motion","sheet"):
+    raise ValueError(f"Unknown build mode: {mode}")
+out.mkdir(exist_ok=True,parents=True)
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.object.delete(use_global=False)
+palette()
+portrait.face()
+blinks = [portrait.eye(s) for s in (-1, 1)]
+portrait.hair()
+for key in blinks:
+    key.value = 0
+
+if mode != 'face':
+    import figure
+    figure.body()
+    import haori
+    haori.haori()
+
+if mode in ('model','spin','idle','motion','sheet'):
+    import rig
+    phones = figure.headset()
+    skeleton = rig.skeleton()
+    rig.animate(skeleton,blinks)
+    phones.hide_render = True
+    phones.hide_viewport = True
+
+scene.view_settings.view_transform = 'Standard'
+scene.render.engine = 'CYCLES'
+scene.cycles.samples = 16 if mode in ('face','model') else 5
+scene.cycles.use_denoising = True
+scene.cycles.max_bounces = 3
+scene.cycles.diffuse_bounces = 1
+scene.cycles.glossy_bounces = 1
+scene.render.film_transparent = True
+scene.render.image_settings.file_format = 'PNG'
+scene.render.image_settings.color_mode = 'RGBA'
+scene.render.resolution_percentage = 100
+if scene.world.node_tree is None:
+    scene.world.use_nodes = True
+scene.world.node_tree.nodes.get("Background").inputs[0].default_value = (.57,.50,.58,1)
+scene.world.node_tree.nodes.get("Background").inputs[1].default_value = .70
+stage = collection("Studio • not exported")
+
+
+def lamp(title, loc, power, sz, color):
+    data = bpy.data.lights.new(title,'AREA')
+    obj = bpy.data.objects.new(title, data)
+    stage.objects.link(obj)
+    obj.location = loc
+    obj.rotation_euler = (V((0,0,1.1))-obj.location).to_track_quat('-Z','Y').to_euler()
+    data.energy = power
+    data.color = color
+    data.shape = 'DISK'
+    data.size = sz
+
+
+lamp("Pearl",(-2,-3,3.5),104, 3.3,(1,.88,.84))
+lamp("Sky",(2,-2,2),48, 2.7,(.89,.82,1))
+lamp("Bounce",(0,-1.8,.8),12, 2.4,(1,.8,.77))
+lamp("Rim",(-1,1.9,2.8),111, 1.8,(.89,.68,1))
+cam = bpy.data.objects.new("Portrait",bpy.data.cameras.new("Orthographic"))
+stage.objects.link(cam)
+scene.camera = cam
+
+
+def camera(angle=0, close=False, height=1024):
+    a = math.radians(angle)
+    center = world((0,0,111 if close else 496))
+    cam.location = center + V((math.sin(a),-math.cos(a),0))*4
+    cam.rotation_euler = (center-cam.location).to_track_quat('-Z','Y').to_euler()
+    cam.data.type = 'ORTHO'
+    cam.data.ortho_scale = S*(228 if close else 1030)
+    scene.render.resolution_y = height
+    scene.render.resolution_x = height if close else height//2
+
+
+def render(path):
+    scene.render.filepath = str(out/path)
+    bpy.ops.render.render(write_still=True)
+
+
+def arrange():
+    camera(0, False, 1080)
+    bpy.ops.object.select_all(action='DESELECT')
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            if area.type == 'OUTLINER':
+                area.spaces.active.show_restrict_column_viewport = True
+                area.spaces.active.show_restrict_column_render = True
+            if area.type != 'VIEW_3D':
+                continue
+            v = area.spaces.active
+            v.overlay.show_overlays = False
+            v.shading.type = 'MATERIAL'
+            v.shading.use_scene_lights = True
+            v.shading.use_scene_world = True
+            v.region_3d.view_distance = 2.9
+            v.region_3d.view_location = world((0,0,496))
+            v.region_3d.view_rotation = cam.rotation_euler.to_quaternion()
+            v.region_3d.view_perspective = 'ORTHO'
+            v.clip_start = .002
+
+
+if mode == 'details':
+    for i,(angle,z,span) in enumerate([(0,110,226),(60,110,226),(0,941,180),(53,941,180),(0,391,460),(180,391,460)]):
+        camera(angle, True, 576)
+        cam.location.z=world((0,0,z)).z
+        cam.data.ortho_scale=S*span
+        scene.cycles.samples = 12
+        render(f"details{i}.png")
+
+if mode in ('face','test'):
+    for i,a in enumerate([0,45,90,180]):
+        camera(a, mode=='face', 440 if mode=='face' else 880)
+        render(f"{mode}{i}.png")
+
+if mode == 'motion':
+    for i,frame in enumerate([39,44,78,116,146,181]):
+        scene.frame_set(frame)
+        camera(0,True,464)
+        cam.location.z=world((0,0,123)).z
+        if frame == 181:
+            phones.hide_render = False
+            phones.hide_viewport = False
+        render(f"motion{i}.png")
+
+if mode == 'sheet':
+    scene.cycles.samples=22
+    for i,a in enumerate([0,50,90,180]):
+        camera(a,False,1280)
+        render(f"sheet{i}.png")
+    for i,a in enumerate([0,42,90,180]):
+        camera(a,True,736)
+        render(f"portrait{i}.png")
+
+if mode in ('spin','idle'):
+    scene.cycles.samples=5
+    (out/mode).mkdir(exist_ok=True)
+    start = sys.argv[sys.argv.index('--')+3:]
+    for i in range(int(start[0]) if start else 0,rig.FRAMES):
+        scene.frame_set(i+1)
+        if mode == 'spin':
+            camera(360*i/rig.FRAMES,False,832)
+        else:
+            camera(0,True,640)
+            cam.data.ortho_scale=S*310
+            cam.location.z=world((0,0,149)).z
+        render(f"{mode}/{i:04}.png")
+
+if mode == 'model':
+    arrange()
+    for frame, label in [(1,"Idle"), (39,"Blink"), (68,"Look"), (116,"Blink"), (138,"Return")]:
+        scene.timeline_markers.new(label,frame=frame)
+    stem = out/'Naomi-Haori'
+    skeleton.select_set(True)
+    bpy.context.view_layer.objects.active=skeleton
+    for ob in parts:
+        if phones not in ob.users_collection:
+            ob.select_set(True)
+    # Include the identical boundary key in the file, play it only once in Blender.
+    scene.name='Haori Idle'
+    scene.frame_end=rig.FRAMES+1
+    bpy.ops.export_scene.gltf(
+        filepath=str(stem.with_suffix('.glb')), export_format='GLB',
+        use_selection=True, export_animations=True, export_animation_mode='SCENE',
+        export_anim_scene_split_object=False, export_anim_slide_to_zero=True,
+        export_all_vertex_colors=False, export_force_sampling=True, export_skins=True, export_morph=True,
+        export_morph_animation=True, export_vertex_color='ACTIVE',
+        export_frame_range=True, export_yup=True)
+    # A calibrated front plate only for inspection in the Blender viewport.
+    ref = collection("09 Reference • A")
+    plate = bpy.data.objects.new("Haori • front alignment",None)
+    plate.empty_display_type='IMAGE'
+    plate.data=bpy.data.images.load(str(ROOT/'Haori.png'))
+    plate.data.pack()
+    plate.data.filepath="//Haori.png"
+    plate.empty_display_size = S*1536
+    plate.rotation_euler.x=math.pi/2
+    plate.location=world((768-329,-180,512))
+    plate.empty_image_depth='BACK'
+    plate.show_empty_image_perspective=False
+    ref.objects.link(plate)
+    ref.hide_render=True
+    ref.hide_viewport=True
+    scene.frame_end=rig.FRAMES
+    scene.frame_set(1)
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.ops.wm.save_as_mainfile(filepath=str(stem.with_suffix('.blend')), compress=True)
