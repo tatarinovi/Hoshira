@@ -1,0 +1,4 @@
+interface:
+  display_name: "Настройки Biri и Niri"
+  short_description: "Настроить окна, мониторы, ввод и сочетания клавиш"
+  default_prompt: "Используй $biri-settings, чтобы найти параметр, изменить его и проверить результат."
