@@ -24,19 +24,19 @@ export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$dir/no-bus DBUS_SESSION_BUS_ADDRESS=un
 export NIRI_BACKEND=headless LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software
 mkdir -m700 "$XDG_RUNTIME_DIR"
 cp -a "$project/ui" "$dir/ui"
-cp tests/switcher/test.qml "$dir/ui/test.qml"
+cp tests/switcher/test.qml "$dir/ui/shell.qml"
 cat >"$dir/config.kdl" <<'KDL'
 xwayland-satellite { off; }
 hotkey-overlay { skip-at-startup; }
 animations { off; }
-binds {
-    Alt+Tab repeat=false { spawn "sh" "-c" "sh $HOME/request next"; }
-    Alt+Shift+Tab repeat=false { spawn "sh" "-c" "sh $HOME/request previous"; }
-}
 KDL
-cat >"$dir/request" <<'SH'
-quickshell ipc --pid "$(cat "$HOME/pid")" call switcher "$1" >>"$HOME/call.log" 2>&1
-SH
+lib=$HOME/.local/lib/sorae
+mkdir -p "$lib"
+cp "$project"/integrations/switcher/alt-tab "$lib/"
+ln -s "$SORAE_TEST_LIB/sorae-alt-gate" "$lib/"
+ln -s "$(command -v quickshell)" "$lib/quickshell"
+ln -s "$dir/ui" "$lib/ui"
+cat "$project/integrations/switcher/sorae-switcher.kdl" >>"$dir/config.kdl"
 until_ok() {
     for _ in {1..70}; do
         if "$@"; then return; fi
@@ -72,8 +72,8 @@ ready() {
         length == 3 and all(.[]; .pid==$pid and .title=="Test")' >/dev/null
 }
 until_ok ready
-quickshell -p "$dir/ui/test.qml" >"$dir/switcher.log" 2>&1 & chooser=$!
-echo "$chooser" >"$dir/pid"
+quickshell -p "$dir/ui" >"$dir/switcher.log" 2>&1 & chooser=$!
+
 ipc() { quickshell ipc --pid "$chooser" call "$@" 2>>"$dir/ipc.log"; }
 matches() { [[ $(ipc "$1" "$2") == "$3" ]]; }
 focused() { [[ $(niri msg -j windows | jq -r '.[]|select(.is_focused)|.id') == "$1" ]]; }
@@ -113,6 +113,28 @@ until_ok matches test selected "$a"
 echo SA >&3
 until_ok committed "$a" "$c" "$b"
 matches test reveals 3
+# Keep the visible strip bounded when the window count exceeds five.
+{
+    echo 'import QtQuick'
+    echo 'import Quickshell'
+    echo 'ShellRoot {'
+    for i in {4..20}; do echo "FloatingWindow { visible: true; title: \"Test $i\" }"; done
+    echo '}'
+} >"$dir/many.qml"
+quickshell -p "$dir/many.qml" 3>&- >"$dir/many.log" 2>&1 &
+twenty() { [[ $(ipc test order | awk -F, '{print NF}') == 20 ]]; }
+until_ok twenty
+echo atT >&3
+until_ok matches switcher visible true
+until_ok matches test frames 5
+for i in {2..8}; do
+    echo tT >&3
+    until_ok matches test position "$i"
+done
+until_ok matches test frames 5
+echo eEA >&3
+until_ok matches switcher visible false
 exec 3>&-
 wait "$keyboard"
+if grep -E "Binding loop|TypeError|ReferenceError" "$dir/switcher.log"; then exit 1; fi
 echo SWITCHER_PASS

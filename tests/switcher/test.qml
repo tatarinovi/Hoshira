@@ -27,6 +27,7 @@ ShellRoot {
     IpcHandler {
         target: "test"
         function order(): string { return chooser.available ? core.desktop.recent_windows.join(",") : ""; }
+        function position(): int { return chooser.index; }
         function selected(): string { return chooser.selected; }
         function reveals(): int { return test.reveals; }
         function frames(): int { return overlay.visible ? test.countFrames(overlay.contentItem) : 0; }
