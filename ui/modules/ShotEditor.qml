@@ -493,7 +493,7 @@ FocusScope {
             Column {
                 visible: editor.menu==="more"
                 ShotButton { objectName:"shotTranslate"; text:"Перевести"; width:192; onClicked:{ editor.menu=""; editor.save(false,true,true); } }
-                ShotButton { objectName:"shotPicker"; text:"Пипетка · I"; width:192; onClicked:{editor.menu="";editor.finishText();editor.pickColor();} }
+                ShotButton { objectName:"openShotPicker"; text:"Пипетка · I"; width:192; onClicked:{editor.menu="";editor.finishText();editor.pickColor();} }
                 ShotButton { text:"Заново · Backspace"; width:192; onClicked:editor.reset() }
             }
             Column {

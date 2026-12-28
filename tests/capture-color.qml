@@ -55,7 +55,9 @@ ShellRoot {
                 tryVerify(() => !inspect());
                 picker.selection = Qt.rect(10,20,300,160);
                 wait(50);
-                keyClick(Qt.Key_I);
+                mouseClick(findChild(picker,"shotMore"));
+                wait(80);
+                mouseClick(findChild(picker,"openShotPicker"));
                 tryVerify(() => !!inspect());
                 mouseClick(inspect(),121,93,Qt.LeftButton,Qt.ShiftModifier);
                 tryCompare(picker,"copied",1);
