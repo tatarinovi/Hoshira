@@ -109,7 +109,9 @@ cp tests/hold.qml "$HOME/probe/hold.qml"
 timeout 10 quickshell -p "$HOME/probe/hold.qml" >"$HOME/hold.log" 2>&1 || { cat "$HOME/hold.log"; exit 1; }
 grep HOLD_PASS "$HOME/hold.log"
 cp tests/sound-page.qml "$HOME/probe/"
-timeout 10 quickshell -p "$HOME/probe/sound-page.qml" >"$HOME/sound-page.log" 2>&1 || { cat "$HOME/sound-page.log"; exit 1; }
+# This component uses synthetic audio nodes. Give its animated ListView an
+# independent frame clock so delegate creation never waits for KWin in CI.
+env -u WAYLAND_DISPLAY QT_QPA_PLATFORM=offscreen timeout 10 quickshell -p "$HOME/probe/sound-page.qml" >"$HOME/sound-page.log" 2>&1 || { cat "$HOME/sound-page.log"; exit 1; }
 grep SOUND_PAGE_PASS "$HOME/sound-page.log"
 cp tests/widgets.qml "$HOME/probe/"
 timeout 10 quickshell -p "$HOME/probe/widgets.qml" >"$HOME/widgets.log" 2>&1 || { cat "$HOME/widgets.log";exit 1; }
