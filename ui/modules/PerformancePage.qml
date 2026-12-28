@@ -27,6 +27,8 @@ ColumnLayout {
         elide: Text.ElideRight
     }
     property string metric: "cpu"
+    property bool showProcesses: false
+    onGraphicsChanged: if (graphics) showProcesses = false
     readonly property bool graphics: metric === "gpu"
     readonly property var temperature: graphics ? last?.gpu_temp : last?.cpu_temp
     readonly property bool legacy: !!last && last.gpu === undefined
@@ -174,6 +176,74 @@ ColumnLayout {
         field: page.metric
         thermalField: page.metric !== "ram" ? page.metric + "_temp" : ""
         ink: Tokens.accent
+        objectName: "metricPlot"
+        HoverHandler { enabled: details.enabled && details.visible; cursorShape: Qt.PointingHandCursor }
+        TapHandler { enabled: details.enabled && details.visible; onTapped: details.click() }
+    }
+    ActionButton {
+        id: details
+        objectName: "toggleTop"
+        visible: !page.graphics
+        enabled: page.link.ready && !!page.link.executable
+        Layout.fillWidth: true
+        text: page.metric === "cpu" ? "Топ-5 по загрузке CPU" : "Топ-5 по памяти · RSS"
+        trailingGlyph: page.showProcesses ? "up" : "down"
+        selected: page.showProcesses
+        onClicked: page.showProcesses = !page.showProcesses
+    }
+    Loader {
+        id: top
+        active: page.showProcesses && details.enabled && details.visible && !!page.Window.window?.visible
+        visible: active
+        Layout.fillWidth: true
+        sourceComponent: ColumnLayout {
+            id: section
+            objectName: "processList"
+            readonly property TopProcesses sampler: TopProcesses {
+                executable: page.link.executable
+                metric: page.metric
+            }
+            spacing: 6
+            Label {
+                Layout.fillWidth: true
+                visible: !section.sampler.rows.length
+                text: section.sampler.issue || (section.sampler.loaded ? "Нет активных процессов" : "Сбор данных…")
+            }
+            Repeater {
+                model: section.sampler.rows
+                RowLayout {
+                    id: processRow
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Label {
+                        objectName: "processName" + processRow.index
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        textFormat: Text.PlainText
+                        text: processRow.modelData.name
+                        color: Tokens.text
+                        font.pixelSize: Tokens.label
+                    }
+                    Label {
+                        visible: processRow.modelData.count > 1
+                        text: "×" + processRow.modelData.count
+                        font.family: Tokens.numberFont
+                    }
+                    Label {
+                        objectName: "processValue" + processRow.index
+                        Layout.minimumWidth: 94
+                        horizontalAlignment: Text.AlignRight
+                        text: Number(processRow.modelData.value).toLocaleString(Qt.locale("ru_RU"),"f",1)
+                            + (page.metric === "cpu" ? " %" : " МиБ")
+                        color: Tokens.accent
+                        font.family: Tokens.numberFont
+                        font.pixelSize: Tokens.label
+                    }
+                }
+            }
+        }
     }
     ColumnLayout {
         visible: page.graphics
