@@ -72,6 +72,15 @@ fn execute() -> Result<Value> {
         }
         ["performance"] => json!({"v":1,"op":"performance"}),
         ["performance", "top", metric] => return processes::top(metric),
+        ["models" | "translate", ..] => {
+            // Run the optional language helper in place. Translation reads text from stdin only.
+            use std::os::unix::process::CommandExt;
+            let error = std::process::Command::new("python3")
+                .args(["-IB", "-c", include_str!("languages.py")])
+                .args(&args)
+                .exec();
+            return Err(Error::new("unavailable", format!("Python 3: {error}")));
+        }
         ["diagnostics"] => return Ok(diagnostics::report()),
         ["doctor"] => return Ok(session::doctor()),
         [
