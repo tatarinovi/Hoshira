@@ -121,6 +121,7 @@ const targets = [
     [9,"Хранение в памяти","срок история"],[9,"Правила приложений","исключения отправитель"],
     [10,"Системный трей","скрыть иконки значки"],[10,"История лаунчера","очистить забыть история запуски"],
     [11,"Раскладки XKB","клавиатура язык раскладка",0],[11,"Повтор при удержании","скорость задержка клавиши",0],
+    [11,"Шлейф курсора","мышь motion blur",1],
     [11,"Скорость","мышь ускорение мыши",1],[11,"Фокус следует за указателем","мышь фокус",1],
     [11,"Касание для нажатия","тачпад сенсорная панель touchpad",2],[11,"Жесты","жесты тачпада",3],
     [12,"Добавить","прозрачность скругление плавающее окно app-id"],[13,"Добавить","пространства рабочие столы имя привязка"],[14,"Добавить","старт команды"]
@@ -131,7 +132,8 @@ function find(query, fork) {
     const available = order.filter(i => i !== 8 || fork);
     if (!words.length) return available.map(i=>[i,""]);
     const matches = text => words.every(w=>normal(text).includes(w));
-    const direct = targets.filter(t => available.includes(t[0]) && matches(t[1]+" "+t[2]));
+    const lens = [11,"Лупа","мышь увеличение масштаб размер форма пиксели сглаживание alt magnifier zoom",1];
+    const direct = (fork ? targets.concat([lens]) : targets).filter(t => available.includes(t[0]) && matches(t[1]+" "+t[2]));
     const rank = t => normal(t[1]) === normal(query) ? 2 : matches(t[1]) ? 1 : 0;
     direct.sort((a,b) => rank(b) - rank(a));
     const other = available.filter(i=>matches(pages[i][0]+" "+pages[i][1]) && !direct.some(t=>t[0]===i));

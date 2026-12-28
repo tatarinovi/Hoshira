@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
 import "../design"
 import "../services"
 
@@ -13,7 +15,13 @@ ColumnLayout {
     readonly property bool dirty: Object.keys(draft).length > 0
     readonly property var values: Object.assign({}, source.value ?? {}, draft)
     readonly property var accel: [["","Авто"],["flat","Ровная"],["adaptive","С ускорением"]]
+    readonly property bool writable: link.ready && !link.needsUpdate
+    readonly property var magnifier: link.preferences.magnifier ?? ({zoom:200, size:280, shape:"circle", crisp:false})
     spacing: 12
+    function setMagnifier(field: string, value: var): void {
+        if (!writable || !link.biriDetected || magnifier[field] === value) return;
+        link.setOption("magnifier", {[field]: value});
+    }
     function setValue(field: string, value: var): void {
         const patch = Object.assign({}, draft);
         if (value === source.value[field]) delete patch[field];
@@ -59,11 +67,72 @@ ColumnLayout {
             text: "Шлейф курсора (Motion Blur)"
             current: page.link.preferences.cursor_motion_blur ?? true
             resetValue: true
-            enabled: page.link.ready && !page.link.needsUpdate
+            enabled: page.writable
             onEdited: state => page.link.setOption("cursor_motion_blur", state)
         }
         Note {
             text: "Применяется сразу. Biri может показывать индикатор захвата курсора."
+            color: Tokens.muted
+        }
+    }
+    Process {
+        id: lensCheck
+        property bool missing: false
+        command: ["test", "-x", Quickshell.env("HOME") + "/.local/lib/sorae/sorae-magnifier"]
+        onExited: code => missing = code !== 0
+    }
+    SettingsGroup {
+        objectName: "magnifierSettings"
+        visible: page.tab === 1 && page.link.biriDetected
+        enabled: page.writable
+        heading: "Лупа"
+        icon: "search"
+        description: "Двойной Alt включает и выключает лупу. Esc закрывает её."
+        onVisibleChanged: if (visible && !lensCheck.running) lensCheck.running = true
+        Note {
+            objectName: "magnifierInstall"
+            visible: lensCheck.missing
+            text: "Чтобы подключить лупу, выполните tools/install-magnifier из каталога Sorae."
+            color: Tokens.warning
+        }
+        GridLayout {
+            Layout.fillWidth: true
+            columns: width >= 600 ? 2 : 1
+            columnSpacing: 24
+            rowSpacing: 8
+            SettingChoices {
+                Layout.preferredWidth: 380
+                title: "Увеличение"
+                options: [[150,"×1,5"],[200,"×2"],[300,"×3"],[400,"×4"],[600,"×6"],[800,"×8"],[1200,"×12"]]
+                current: page.magnifier.zoom
+                initial: 200
+                onChosen: value => page.setMagnifier("zoom", value)
+            }
+            SettingChoices {
+                Layout.preferredWidth: 200
+                title: "Форма"
+                options: [["circle","Круг"],["square","Квадрат"]]
+                current: page.magnifier.shape
+                onChosen: value => page.setMagnifier("shape", value)
+            }
+        }
+        SettingRange {
+            title: "Размер лупы"
+            minimum: 120
+            maximum: 900
+            step: 20
+            suffix: " px"
+            current: page.magnifier.size
+            resetValue: 280
+            onEdited: value => page.setMagnifier("size", value)
+        }
+        SettingToggle {
+            text: "Чёткие пиксели без сглаживания"
+            current: page.magnifier.crisp
+            onEdited: value => page.setMagnifier("crisp", value)
+        }
+        Note {
+            text: "Колесо меняет увеличение, Shift + колесо — размер. При следующем открытии лупы вернутся выбранные здесь значения."
             color: Tokens.muted
         }
     }
