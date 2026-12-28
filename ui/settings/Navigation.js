@@ -33,10 +33,12 @@ const pages = [
     ["Лимиты ИИ", "ChatGPT, OpenRouter и частота обновления", "ai_usage", "AiUsageSettings"],
     ["OpenCode", "Модель новых диалогов и активность в острове", "code", "OpenCodeSettings"],
     ["Наоми", "Персонаж в правом нижнем углу экрана", "ai_usage", "NaomiSettings"],
-    ["Остров", "Карточки, смена информации и файловая полка", "modules", "IslandSettings"]
+    ["Остров", "Карточки, смена информации и файловая полка", "modules", "IslandSettings"],
+    ["Активность", "Время использования приложений", "performance", "ActivityPage"]
 ];
 
 const home = pages.findIndex(page => page[3] === "Home");
+const activity = pages.findIndex(page => page[3] === "ActivityPage");
 const account = pages.findIndex(page => page[3] === "Account");
 // The rail is independent of immutable IPC page numbers. Page zero has four views.
 const categories = [
@@ -46,7 +48,7 @@ const categories = [
     ["Наоми", "ai_usage", [30]],
     ["Устройства", "monitor", [4, 11, 16, 22]],
     ["Окна и ввод", "window", [5, 6, 12, 13, 14, 7, 8]],
-    ["Система", "settings", [23, 19, 21]]
+    ["Система", "settings", [23, activity, 19, 21]]
 ];
 const styleViews = [
     ["Тема", "brightness", ["Тема", "Переключение темы"]],
@@ -77,6 +79,7 @@ const indicators = [
 ];
 
 const targets = [
+    [activity,"Учитывать время в приложениях","статистика фокус активность экранное время"],
     [22,"Автоблокировка","блокировка пароль защита"],[22,"Гашение экранов","выключить мониторы DPMS"],[22,"Сон","бездействие спящий режим"],
     [19,"Состояние служб","диагностика сервисы systemd ядро интерфейс Яндекс Музыка"],
     [27,"Игровой режим","Игры Steam авто app_id game gaming"],

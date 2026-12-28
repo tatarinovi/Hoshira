@@ -67,6 +67,26 @@ fn ai_usage(report: &Value) -> String {
 
 fn local(args: &[&str], r: &Value) -> Option<String> {
     Some(match args {
+        ["activity", "clear"] => "Статистика активности очищена".into(),
+        ["activity", "get"] => {
+            let mut view = "Активность приложений за 30 дней".to_string();
+            for day in r["days"].as_array().into_iter().flatten().rev() {
+                view.push_str(&format!("\n{}", day["date"].as_str().unwrap_or_default()));
+                for (id, seconds) in day["apps"].as_object().into_iter().flatten() {
+                    let s = seconds.as_u64().unwrap_or_default();
+                    view.push_str(&format!(
+                        "\n  {id}  {}:{:02}:{:02}",
+                        s / 3600,
+                        s / 60 % 60,
+                        s % 60
+                    ));
+                }
+            }
+            if r["days"].as_array().is_none_or(Vec::is_empty) {
+                view.push_str("\nПока нет данных");
+            }
+            view
+        }
         ["ai-usage"] | ["ai-usage", "--codex-only" | "--openrouter-only"] => ai_usage(r),
         ["settings"] => "Запрошено окно настроек Sorae".into(),
         ["lock"] => "Запрошена блокировка сеанса".into(),

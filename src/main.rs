@@ -1,3 +1,4 @@
+mod activity;
 mod ai_usage;
 mod assistant;
 mod assistant_context;
@@ -116,6 +117,8 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
         ["launcher", "history"] => json!({"v":1,"op":"history"}),
         ["launcher", "clear"] => json!({"v":1,"op":"clear_history"}),
         ["launcher", "forget", app] => json!({"v":1,"op":"forget_launch","app":app}),
+        ["activity", "get"] => json!({"v":1,"op":"activity_get"}),
+        ["activity", "clear"] => json!({"v":1,"op":"activity_clear"}),
         ["desktop", "get"] => json!({"v":1,"op":"desktop"}),
         [
             "desktop",

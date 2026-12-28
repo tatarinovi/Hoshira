@@ -24,7 +24,7 @@ use std::{
 mod handover;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
-pub const UI_API: u32 = 23;
+pub const UI_API: u32 = 24;
 
 const LIMIT: u64 = 65536;
 const MAX_CLIENTS: usize = 32;
@@ -79,6 +79,12 @@ enum Command {
         launcher: bool,
         #[serde(default)]
         notifications: bool,
+    },
+    ActivityGet {},
+    ActivityClear {},
+    ActivityState {
+        active: bool,
+        offset: i32,
     },
     Desktop {},
     Performance {},
@@ -155,6 +161,7 @@ struct Core {
     notices: Vec<Value>,
     unread_count: usize,
     history: Option<Arc<History>>,
+    activity: crate::activity::Activity,
     desktop: Value,
     game: game::Session,
     store: Store,
@@ -243,6 +250,15 @@ impl Core {
         let mut reply = json!({"v":1,"ok":true});
         match command {
             Command::Catalog { .. } | Command::Search { .. } => unreachable!(),
+            Command::ActivityGet {} => return self.activity.get(&self.desktop),
+            Command::ActivityClear {} => self.activity.clear(&self.desktop)?,
+            Command::ActivityState { active, offset } => {
+                if self.store.current.preferences.activity_tracking
+                    && self.watchers.contains_key(&id)
+                {
+                    self.activity.sync(id, active, offset, &self.desktop)?;
+                }
+            }
             Command::History {} => return Ok(json!({"v":1,"ok":true,"history":History::load()?})),
             Command::Launched { .. } | Command::ClearHistory {} | Command::ForgetLaunch { .. } => {
                 if matches!(command, Command::Launched { .. })
@@ -393,6 +409,9 @@ impl Core {
                 }
                 let changed = self.store.set(&key, value)?;
                 let prefs = &self.store.current.preferences;
+                if previous.activity_tracking && !prefs.activity_tracking {
+                    self.activity.stop(None);
+                }
                 if prefs.auto_width != previous.auto_width {
                     niri::set_auto_width(prefs.auto_width);
                 }
@@ -507,7 +526,9 @@ fn serve(core: Arc<Mutex<Core>>, id: usize, stream: UnixStream) {
         }
         drop(state);
     }
-    core.lock().unwrap().watchers.remove(&id);
+    let mut state = core.lock().unwrap();
+    state.watchers.remove(&id);
+    state.activity.stop(Some(id));
 }
 
 pub fn run() -> Result<()> {
@@ -538,6 +559,7 @@ pub fn run() -> Result<()> {
         notices: saved.notifications,
         unread_count: saved.unread_count,
         history: History::load().ok().map(Arc::new),
+        activity: Default::default(),
         desktop: Value::Null,
         game: game::Session::default(),
         watchers: HashMap::new(),
@@ -558,6 +580,7 @@ pub fn run() -> Result<()> {
             } else {
                 None
             };
+            state.activity.focus(&desktop);
             state.desktop = desktop;
             state.refresh_game();
             if let Some(rules) = rules {

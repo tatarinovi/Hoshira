@@ -32,6 +32,8 @@ Scope {
     signal openSettings
     signal openTool(string name, string output)
     property var preferences: ({})
+    readonly property bool activityTracking: preferences.activity_tracking ?? false
+    readonly property bool micDucking: preferences.mic_ducking ?? false
     signal previewOsd(string kind)
     readonly property IntegrationSync integrations: IntegrationSync { link: root }
     readonly property CalendarService calendar: CalendarService { link: root }
@@ -58,7 +60,7 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 23
+    readonly property int requiredApi: 24
     property bool gameActive: false
     property var gameSources: []
     property var gameOutputs: []

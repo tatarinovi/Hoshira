@@ -199,6 +199,10 @@ pub struct Preferences {
     pub integrations: crate::integrations::Options,
     #[serde(default)]
     pub auto_width: bool,
+    #[serde(default)]
+    pub activity_tracking: bool,
+    #[serde(default)]
+    pub mic_ducking: bool,
     #[serde(default = "default_enabled")]
     pub ai_usage_enabled: bool,
     #[serde(default = "default_enabled")]
@@ -346,6 +350,8 @@ impl Default for Preferences {
             game_pause_motion: true,
             game_pause_visualizers: true,
             auto_width: false,
+            activity_tracking: false,
+            mic_ducking: false,
             ai_usage_enabled: default_enabled(),
             ai_chatgpt: default_enabled(),
             ai_openrouter: default_enabled(),

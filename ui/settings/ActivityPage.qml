@@ -1,0 +1,269 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import "../design"
+import "../services"
+
+ColumnLayout {
+    id: page
+    required property CoreLink link
+    property int period: 1
+    property var days: []
+    property string issue: ""
+    property bool clearing: false
+    property bool confirming: false
+    property bool loaded: false
+    property int limit: 8
+    readonly property var report: summarize(days, period)
+    readonly property bool busy: task.running
+    spacing: 16
+
+    function duration(seconds: int): string {
+        if (seconds < 60) return seconds + " с";
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor(seconds / 60) % 60;
+        return hours ? hours + " ч" + (minutes ? " " + minutes + " мин" : "") : minutes + " мин";
+    }
+    function summarize(records: var, count: int): var {
+        const totals = new Map();
+        const bars = [];
+        const date = new Date();
+        date.setHours(12,0,0,0);
+        date.setDate(date.getDate() - count + 1);
+        let total = 0, peak = 1;
+        for (let i = 0; i < count; ++i) {
+            const key = Qt.formatDate(date,"yyyy-MM-dd");
+            const apps = records.find(day => day.date === key)?.apps ?? {};
+            let seconds = 0;
+            for (const app of Object.keys(apps)) {
+                if (!Number.isFinite(apps[app]) || apps[app] <= 0) continue;
+                totals.set(app, (totals.get(app) ?? 0) + apps[app]);
+                seconds += apps[app];
+            }
+            total += seconds;
+            peak = Math.max(peak,seconds);
+            bars.push({day:date.getDate(), date:Qt.formatDate(date,"dd.MM"), seconds:seconds});
+            date.setDate(date.getDate() + 1);
+        }
+        const rows = [];
+        totals.forEach((seconds,app) => rows.push({app:app, seconds:seconds}));
+        rows.sort((a,b) => b.seconds - a.seconds || a.app.localeCompare(b.app));
+        return {total:total, peak:peak, bars:bars, rows:rows};
+    }
+    function request(clear: bool): void {
+        if (busy || !link.executable) return;
+        issue = "";
+        clearing = clear;
+        confirming = false;
+        task.command = [link.executable,"--json","activity",clear ? "clear" : "get"];
+        task.running = true;
+    }
+    Component.onCompleted: request(false)
+    Timer {
+        running: page.visible && page.link.activityTracking && !page.confirming
+        interval: 60000
+        repeat: true
+        onTriggered: page.request(false)
+    }
+    Process {
+        id: task
+        stdout: StdioCollector { id: reply }
+        onExited: code => {
+            try {
+                const data = JSON.parse(reply.text);
+                if (code || data.ok !== true || (!page.clearing && !Array.isArray(data.days))) throw Error();
+                page.days = page.clearing ? [] : data.days;
+                page.loaded = true;
+            } catch (_) {
+                page.issue = page.clearing ? "Не удалось очистить историю." : "Не удалось загрузить статистику.";
+            }
+        }
+    }
+
+    SettingsGroup {
+        heading: "Время в фокусе"
+        icon: "clock"
+        RowLayout {
+            Layout.fillWidth: true
+            Repeater {
+                model: [[1,"Сегодня"],[7,"7 дней"],[30,"30 дней"]]
+                ActionButton {
+                    required property var modelData
+                    text: modelData[1]
+                    selected: page.period === modelData[0]
+                    onClicked: {
+                        page.period = modelData[0];
+                        page.limit = 8;
+                    }
+                }
+            }
+            Item { Layout.fillWidth: true }
+            ActionButton {
+                leadingGlyph: "reset"
+                Accessible.name: "Обновить статистику"
+                enabled: !page.busy
+                onClicked: page.request(false)
+            }
+        }
+        PageText {
+            visible: !!page.issue
+            text: page.issue
+            color: Tokens.warning
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+        }
+        PageText {
+            visible: page.loaded && !!page.report.total
+            text: page.duration(page.report.total)
+            font.family: Tokens.numberFont
+            font.pixelSize: Tokens.title + 12
+            font.weight: Font.DemiBold
+            color: Tokens.text
+        }
+        PageText {
+            visible: !page.report.total && !page.issue
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: !page.loaded ? "Загрузка…" : !page.link.activityTracking ? "Учёт выключен. Выберите другой период или включите сбор ниже."
+                : "За этот период данных пока нет. Статистика обновляется каждую минуту."
+        }
+        RowLayout {
+            visible: page.period > 1 && !!page.report.total
+            Layout.fillWidth: true
+            spacing: 3
+            Repeater {
+                model: page.report.bars
+                Item {
+                    id: bar
+                    required property int index
+                    required property var modelData
+                    Layout.fillWidth: true
+                    implicitHeight: 112
+                    readonly property bool today: index === page.period - 1
+                    Rectangle {
+                        anchors.bottom: number.top
+                        anchors.bottomMargin: 6
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(42,bar.width)
+                        height: Math.max(3,80 * bar.modelData.seconds / page.report.peak)
+                        radius: Math.min(6,width / 2)
+                        color: !bar.modelData.seconds ? Tokens.track : Qt.alpha(Tokens.accent, hover.hovered || bar.today ? 1 : 0.6)
+                    }
+                    PageText {
+                        id: number
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        visible: page.period === 7 || bar.today || bar.index % 5 === 0
+                        text: bar.modelData.day
+                        color: bar.today ? Tokens.accent : Tokens.muted
+                    }
+                    HoverHandler { id: hover }
+                    Hint { showing: hover.hovered; text: bar.modelData.date + " · " + page.duration(bar.modelData.seconds) }
+                }
+            }
+        }
+    }
+    SettingsGroup {
+        visible: page.report.rows.length > 0
+        heading: "Приложения"
+        icon: "window"
+        Repeater {
+            model: page.report.rows.slice(0,page.limit)
+            RowLayout {
+                id: row
+                required property var modelData
+                readonly property var app: DesktopEntries.applications.values.length ? DesktopEntries.heuristicLookup(modelData.app) : null
+                readonly property real fraction: modelData.seconds / Math.max(1,page.report.total)
+                Layout.fillWidth: true
+                spacing: 12
+                Item {
+                    implicitWidth: 28
+                    implicitHeight: 28
+                    Image {
+                        id: icon
+                        anchors.fill: parent
+                        source: row.app?.icon ? Quickshell.iconPath(row.app.icon,true) : ""
+                        sourceSize: Qt.size(32,32)
+                    }
+                    Glyph { anchors.centerIn: parent; visible: icon.status !== Image.Ready; kind: "window"; ink: Tokens.muted }
+                }
+                PageText {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 150
+                    text: row.app?.name || row.modelData.app
+                    color: Tokens.text
+                    font.pixelSize: Tokens.body
+                    HoverHandler { id: nameHover }
+                    Hint { showing: nameHover.hovered; text: row.modelData.app }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 200
+                    implicitHeight: 6
+                    radius: 3
+                    color: Tokens.track
+                    Rectangle {
+                        width: Math.max(3,parent.width * row.fraction)
+                        height: parent.height
+                        radius: parent.radius
+                        color: Tokens.accent
+                    }
+                }
+                PageText {
+                    Layout.preferredWidth: 54
+                    horizontalAlignment: Text.AlignRight
+                    font.family: Tokens.numberFont
+                    text: row.fraction < 0.01 ? "< 1 %" : Math.round(row.fraction * 100) + " %"
+                }
+                PageText {
+                    Layout.preferredWidth: 108
+                    horizontalAlignment: Text.AlignRight
+                    font.family: Tokens.numberFont
+                    text: page.duration(row.modelData.seconds)
+                    color: Tokens.text
+                }
+            }
+        }
+        ActionButton {
+            visible: page.report.rows.length > page.limit
+            text: "Показать ещё"
+            onClicked: page.limit += 12
+        }
+    }
+    SettingsGroup {
+        heading: "Хранение данных"
+        icon: "history"
+        description: "Sorae хранит на этом компьютере только идентификаторы приложений и время по дням за последние 30 дней. Заголовки окон и адреса страниц не записываются."
+        SettingToggle {
+            text: "Учитывать время в приложениях"
+            current: page.link.activityTracking
+            onEdited: state => page.link.setOption("activity_tracking",state)
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: page.days.some(day => Object.keys(day.apps).length > 0)
+            PageText {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: page.confirming ? "Удалить статистику за все 30 дней?" : "История активности"
+            }
+            ActionButton {
+                visible: page.confirming
+                text: "Отмена"
+                onClicked: page.confirming = false
+            }
+            ActionButton {
+                objectName: "clearActivity"
+                text: page.confirming ? "Удалить" : "Очистить"
+                leadingGlyph: "trash"
+                enabled: !page.busy
+                onClicked: {
+                    if (page.confirming) page.request(true);
+                    else page.confirming = true;
+                }
+            }
+        }
+    }
+}

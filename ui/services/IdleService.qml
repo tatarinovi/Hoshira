@@ -14,6 +14,27 @@ Scope {
     readonly property int screenMinutes: link.preferences.idle_screen_minutes ?? 0
     readonly property int sleepMinutes: link.preferences.idle_sleep_minutes ?? 0
 
+    // Focus and elapsed time belong to Core. Send only idle state and local UTC offset.
+    readonly property bool tracking: link.ready && link.activityTracking
+    readonly property IdleMonitor inactivity: IdleMonitor {
+        enabled: idle.tracking
+        timeout: 60
+        respectInhibitors: false
+    }
+    readonly property bool counting: tracking && !secured && !inactivity.isIdle
+    function syncActivity(): void {
+        if (tracking)
+            link.send({v:1,op:"activity_state",active:counting,offset:-new Date().getTimezoneOffset()});
+    }
+    onCountingChanged: Qt.callLater(syncActivity)
+    onTrackingChanged: Qt.callLater(syncActivity)
+    Timer {
+        running: idle.counting
+        repeat: true
+        interval: 60000
+        onTriggered: idle.syncActivity()
+    }
+
     readonly property IdleMonitor lockMonitor: IdleMonitor {
         enabled: idle.lockMinutes > 0
         timeout: Math.max(1, idle.lockMinutes * 60)

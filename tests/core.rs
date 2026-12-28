@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 23);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 23\n"));
+        assert_eq!(initial["ui_api"], 24);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 24\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -2105,4 +2105,57 @@ fn switcher_settings_round_trip() {
         s.call(&["config", "get"])["config"]["preferences"]["switcher"],
         expected
     );
+}
+
+#[test]
+fn activity_requires_opt_in_and_stops_when_idle() {
+    let (mut s, mut stream, mut ui) = game_session();
+    writeln!(
+        stream.get_mut(),
+        "{}",
+        json!({"WindowsChanged":{"windows":[
+            {"id":1,"app_id":"kitty","title":"private","is_focused":true}
+        ]}})
+    )
+    .unwrap();
+    assert_eq!(recv(&mut ui)["event"], "desktop");
+    let sync = |ui: &mut BufReader<UnixStream>, active: bool| {
+        writeln!(
+            ui.get_mut(),
+            "{}",
+            json!({"v":1,"op":"activity_state","active":active,"offset":0})
+        )
+        .unwrap();
+        assert_eq!(recv(ui)["ok"], true);
+    };
+    sync(&mut ui, true);
+    assert_eq!(s.call(&["activity", "get"])["days"], json!([]));
+    let file = s.root.join(".local/state/sorae/activity.json");
+    assert!(!file.exists());
+    assert_eq!(
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            r#"{"activity_tracking":true,"mic_ducking":true}"#
+        ])["ok"],
+        true
+    );
+    assert_eq!(recv(&mut ui)["event"], "changed");
+    sync(&mut ui, true);
+    thread::sleep(Duration::from_millis(1100));
+    sync(&mut ui, false);
+    let response = s.call(&["activity", "get"]);
+    assert!(response["days"][0]["apps"]["kitty"].as_u64().unwrap() >= 1);
+    assert!(!fs::read_to_string(&file).unwrap().contains("private"));
+    assert_eq!(
+        fs::metadata(&file).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["activity", "get"]), response);
+    assert_eq!(s.call(&["activity", "clear"])["ok"], true);
+    assert!(!file.exists());
+    assert_eq!(s.call(&["activity", "get"])["days"], json!([]));
 }

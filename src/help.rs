@@ -130,6 +130,16 @@ const COMMANDS: &[(&str, &str, &str)] = &[
         "desktop get",
         "Мониторы, рабочие столы и окна",
     ),
+    (
+        "Рабочий стол",
+        "activity get",
+        "Активность приложений за 30 дней",
+    ),
+    (
+        "Рабочий стол",
+        "activity clear",
+        "Очистить статистику активности",
+    ),
     ("Рабочий стол", "desktop open", "Меню рабочего стола"),
     (
         "Рабочий стол",
@@ -298,7 +308,9 @@ fn section(group: &'static str, command: &str) -> (u8, &'static str) {
     match command {
         "help" | "doctor" | "diagnostics" | "performance" | "game" => (1, "Диагностика и нагрузка"),
         "settings" | "config" | "integrations" | "login-sync" => (2, "Настройки и оформление"),
-        "desktop" | "open-app" | "focus" | "wallpaper" | "shelf" | "lock" => (3, "Рабочий стол"),
+        "activity" | "desktop" | "open-app" | "focus" | "wallpaper" | "shelf" | "lock" => {
+            (3, "Рабочий стол")
+        }
         "launcher" | "notifications" => (4, "История и уведомления"),
         "brightness" | "displays" if group != "Служебное" => (5, "Мониторы"),
         "preset" | "effects" => (6, "Niri и Biri"),
