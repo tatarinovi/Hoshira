@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 14);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 14\n"));
+        assert_eq!(initial["ui_api"], 15);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 15\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -1072,7 +1072,7 @@ fn desktop_widgets_migrate_and_validate() {
     let wide = json!({"kind":"visualizer","x":500,"y":1000,"width":2560,"height":605,
         "opacity":0,"text":"","visualizer_style":"curtain","full_width":true,"angle":-45,
         "smoothing":60,"gain":115,"gradient":true,"idle_wave":false});
-    let update = json!({"widgets":{"DP-1":[wide]},"pinned_models":["a/b"],"recent_models":["x/y"],"pinned_sessions":["ses_1"]});
+    let update = json!({"widgets":{"DP-1":[wide]},"opencode_model":"provider/test","opencode_activity":false,"pinned_models":["a/b"],"recent_models":["x/y"],"pinned_sessions":["ses_1"]});
     let reply = s.call(&["config", "set", "preferences", &update.to_string()]);
     assert_eq!(reply["config"]["preferences"]["widgets"]["DP-1"][0], wide);
     assert_eq!(
@@ -1083,6 +1083,10 @@ fn desktop_widgets_migrate_and_validate() {
         json!({"pinned_sessions":["id","id"]}),
         json!({"pinned_models":["dup","dup"]}),
         json!({"recent_models":[""]}),
+        json!({"opencode_model":" bad"}),
+        json!({"opencode_model":"a\nb"}),
+        json!({"opencode_model":"x".repeat(321)}),
+        json!({"opencode_activity":1}),
     ] {
         assert_eq!(
             s.call(&["config", "set", "preferences", &patch.to_string()])["ok"],
@@ -1134,6 +1138,8 @@ fn desktop_widgets_migrate_and_validate() {
     assert_eq!(prefs["pinned_models"], json!(["a/b"]));
     assert_eq!(prefs["pinned_sessions"], json!(["ses_1"]));
     assert_eq!(prefs["recent_models"], json!(["x/y"]));
+    assert_eq!(prefs["opencode_model"], "provider/test");
+    assert_eq!(prefs["opencode_activity"], false);
     assert_eq!(prefs["widgets"], saved["widgets"]);
 }
 

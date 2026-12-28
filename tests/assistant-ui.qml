@@ -479,6 +479,10 @@ ShellRoot {
                 tryCompare(island,"progress",0);
                 tryCompare(get("activityPhase"),"text","OpenCode");
                 verify(island.generating && get("islandActivity").visible);
+                apps.link.setOption("opencode_activity", false);
+                tryVerify(() => !island.generating && service.answering);
+                apps.link.setOption("opencode_activity", true);
+                tryVerify(() => island.generating);
                 checkActivities();
                 verify(!island.generating);
                 service.toggle();
@@ -496,8 +500,11 @@ ShellRoot {
                 click("assistantSend");
                 tryCompare(service,"idle",true);
                 compare(service.permissions.length,0);
+                apps.link.setOption("opencode_model", "openai/0");
+                compare(service.modelId, "y");
                 click("assistantNew");
                 tryCompare(service,"sessionId","second");
+                tryCompare(service,"modelId","openai/0");
                 compare(service.messages.count,0);
                 click("assistantHistory");
                 wait(150);
@@ -527,11 +534,14 @@ ShellRoot {
                 wait(150);
                 mouseClick(get("assistantChoices").itemAtIndex(0));
                 tryCompare(service,"sessionId","saved");
+                compare(service.modelId, "x");
+                apps.link.setOption("opencode_model", "not-available");
                 compare(service.messages.get(0).body,"Пример");
                 compare(service.messages.get(1).body,"Ответ");
                 compare(service.directory,"/tmp");
                 checkComposer(get("assistantPrompt"));
                 checkMarkdown(get("assistantPrompt"));
+                compare(service.modelId, "x");
                 win.width=416;
                 wait(240);
                 capture("assistant-narrow");

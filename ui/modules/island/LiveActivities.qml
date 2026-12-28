@@ -12,7 +12,7 @@ QtObject {
     required property bool quiet
     required property bool compact
     readonly property bool decision: !quiet && !!assistant?.needsDecision
-    readonly property bool answering: !quiet && !!assistant?.generating
+    readonly property bool answering: !quiet && !!assistant?.showActivity && assistant.generating
     readonly property var keys: {
         const list = [];
         if (recorder?.recording) list.push("record");
