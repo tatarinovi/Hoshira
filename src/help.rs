@@ -267,25 +267,141 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ),
 ];
 
-pub fn print(mut out: impl std::io::Write) -> std::io::Result<()> {
-    writeln!(
-        out,
-        "Sorae Shell  ·  sorae [--human | --json] КОМАНДА [АРГУМЕНТЫ]"
-    )?;
-    writeln!(
-        out,
-        "В терминале выводится текст, в канале или файле — JSON. Потоковые команды сохраняют свой формат."
-    )?;
-    let mut previous = "";
-    for &(group, usage, description) in COMMANDS {
-        if group != previous {
-            writeln!(out, "\n{group}")?;
-            previous = group;
+// The machine-readable command catalog keeps its original groups and order.
+// Split the broad "Общее" group by task for interactive navigation.
+fn section(group: &'static str, command: &str) -> (u8, &'static str) {
+    match command {
+        "help" | "doctor" | "diagnostics" | "performance" | "game" => (1, "Диагностика и нагрузка"),
+        "settings" | "config" | "integrations" | "login-sync" => (2, "Настройки и оформление"),
+        "desktop" | "focus" | "wallpaper" | "shelf" | "lock" => (3, "Рабочий стол"),
+        "launcher" | "notifications" => (4, "История и уведомления"),
+        "brightness" | "displays" if group != "Служебное" => (5, "Мониторы"),
+        "preset" | "effects" => (6, "Niri и Biri"),
+        "capture" | "clipboard" => (7, "Захват и буфер"),
+        "ngate" | "rawline" => (8, "Сеть"),
+        "assistant" | "models" | "translate" if group != "Служебное" => {
+            (9, "OpenCode и языки")
         }
-        if usage.len() > 35 {
-            writeln!(out, "  {usage}\n      {description}")?;
+        "updates" | "upgrade" => (10, "Обновления"),
+        _ if group == "Службы" => (11, "Службы"),
+        _ => (12, "Служебные команды"),
+    }
+}
+
+fn wrap(
+    out: &mut impl std::io::Write,
+    text: &str,
+    indent: usize,
+    width: usize,
+) -> std::io::Result<()> {
+    let mut column = indent;
+    for word in text.split_whitespace() {
+        let len = word.chars().count();
+        if column > indent {
+            if column + 1 + len > width {
+                write!(out, "\n{:indent$}", "")?;
+                column = indent;
+            } else {
+                write!(out, " ")?;
+                column += 1;
+            }
+        }
+        write!(out, "{word}")?;
+        column += len;
+    }
+    Ok(())
+}
+
+pub fn print(mut out: impl std::io::Write) -> std::io::Result<()> {
+    use std::{
+        collections::{BTreeMap, BTreeSet},
+        env,
+        io::IsTerminal,
+    };
+    let tty = std::io::stdout().is_terminal();
+    let color =
+        tty && env::var_os("NO_COLOR").is_none() && env::var("TERM").as_deref() != Ok("dumb");
+    let (heading, bold, reset) = if color {
+        ("\x1b[1;36m", "\x1b[1m", "\x1b[0m")
+    } else {
+        ("", "", "")
+    };
+    let width = env::var("COLUMNS")
+        .ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(80)
+        .clamp(40, 120);
+    let mut sections = BTreeMap::new();
+    let mut commands = BTreeSet::new();
+    for &(group, usage, description) in COMMANDS {
+        let command = usage.split(' ').next().unwrap_or(usage);
+        commands.insert(command);
+        sections
+            .entry(section(group, command))
+            .or_insert_with(Vec::new)
+            .push((usage, description));
+    }
+    writeln!(
+        out,
+        "{heading}Sorae Shell{reset}  ·  {} команд",
+        commands.len()
+    )?;
+    wrap(
+        &mut out,
+        "sorae [--human | --json] КОМАНДА [АРГУМЕНТЫ]",
+        0,
+        width,
+    )?;
+    writeln!(out)?;
+    wrap(
+        &mut out,
+        "В терминале — текст. В файле и канале — JSON. Потоки сохраняют свой формат.",
+        0,
+        width,
+    )?;
+    writeln!(out, "\n\n{heading}Быстрый старт{reset}")?;
+    for (cmd, desc) in [
+        ("doctor", "Проверить окружение"),
+        ("settings", "Открыть настройки"),
+        ("updates status", "Показать кэш обновлений"),
+    ] {
+        write!(out, "  {bold}sorae {cmd:14}{reset}  ")?;
+        wrap(&mut out, desc, 24, width)?;
+        writeln!(out)?;
+    }
+    writeln!(out, "\n{heading}Разделы{reset}")?;
+    let columns = (width / 28).clamp(1, 3);
+    for (i, (num, label)) in sections.keys().enumerate() {
+        if (i + 1) % columns == 0 || i + 1 == sections.len() {
+            writeln!(out, "  {num:02}  {label}")?;
         } else {
-            writeln!(out, "  {usage:35}  {description}")?;
+            write!(out, "  {num:02}  {label:22}")?;
+        }
+    }
+    for ((num, label), entries) in sections {
+        writeln!(out, "\n{heading}{num:02}  {label}{reset}")?;
+        let longest = entries
+            .iter()
+            .map(|(s, _)| s.len())
+            .max()
+            .unwrap_or_default();
+        let column = longest.min(width.saturating_sub(36).min(36)) + 4;
+        for (usage, desc) in entries {
+            write!(out, "  {bold}")?;
+            wrap(&mut out, usage, 2, width)?;
+            write!(out, "{reset}")?;
+            let indent = if width >= 56
+                && usage.len() + 4 <= column
+                && column + desc.chars().count() <= width
+            {
+                write!(out, "{:pad$}", "", pad = column - 2 - usage.len())?;
+                column
+            } else {
+                write!(out, "\n      ")?;
+                6
+            };
+            wrap(&mut out, desc, indent, width)?;
+            writeln!(out)?;
         }
     }
     Ok(())

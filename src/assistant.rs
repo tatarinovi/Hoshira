@@ -180,8 +180,91 @@ struct Selection {
 fn string(v: &V) -> &str {
     v.as_str().unwrap_or_default()
 }
-fn rows(v: &V) -> impl Iterator<Item = &V> {
+fn rows(v: &V) -> impl Iterator<Item = &V> + Clone {
     v.as_array().into_iter().flatten()
+}
+
+// Locations are untrusted display metadata. Never open a file to describe a step.
+fn tool_location(location: &V, cwd: &Path) -> Option<String> {
+    let path = Path::new(location["path"].as_str()?);
+    let relative = if path.is_absolute() {
+        path.strip_prefix(cwd).ok()?
+    } else {
+        path
+    };
+    let name = relative.to_str()?;
+    if name.is_empty()
+        || name.len() > 120
+        || name.split('/').any(|part| part.starts_with('.'))
+        || !name
+            .chars()
+            .all(|c| c.is_alphanumeric() || "/ _-.".contains(c))
+    {
+        return None;
+    }
+    Some(match location["line"].as_u64() {
+        Some(line @ 1..=4_294_967_295) => format!("{name}:{line}"),
+        _ => name.to_owned(),
+    })
+}
+
+fn tool_action(update: &V, cwd: &Path) -> V {
+    // Agent titles can include shell arguments, URLs or search strings.
+    // Project only known categories, paths and counts into the UI.
+    let kind = string(&update["kind"]);
+    let title = match kind {
+        "read" => "Чтение файла",
+        "edit" => "Изменение файла",
+        "delete" => "Удаление",
+        "move" => "Перемещение",
+        "search" => "Поиск",
+        "execute" => "Выполнение команды",
+        "fetch" => "Загрузка данных",
+        "switch_mode" => "Смена режима",
+        "think" | "other" => "Действие",
+        _ => "",
+    };
+    let mut event = json!({"event":"action","id":string(&update["toolCallId"])});
+    if !title.is_empty() {
+        event["kind"] = json!(kind);
+    }
+    event["title"] = json!(match (title, string(&update["title"])) {
+        ("", name @ ("Read" | "Write" | "Edit" | "Search" | "Bash" | "Glob" | "Grep")) => name,
+        ("", _) if update["sessionUpdate"] == "tool_call" => "Действие",
+        _ => title,
+    });
+    event["status"] = json!(match string(&update["status"]) {
+        status @ ("pending" | "in_progress" | "completed" | "failed") => status,
+        _ => "",
+    });
+    if kind == "think" {
+        return event;
+    }
+    let mut details = Vec::new();
+    let diffs = rows(&update["content"]).filter(|item| item["type"] == "diff");
+    let count = diffs.clone().count();
+    for item in rows(&update["locations"]).chain(diffs) {
+        if details.len() < 3
+            && let Some(path) = tool_location(item, cwd)
+            && !details.contains(&path)
+        {
+            details.push(path);
+        }
+    }
+    if count > 0 {
+        details.push(format!("Изменений: {count}"));
+    }
+    let result = &update["rawOutput"];
+    if let Some(code) = [&result["exitCode"], &result["metadata"]["exit"]]
+        .into_iter()
+        .find_map(|v| v.as_i64())
+    {
+        details.push(format!("Код выхода: {code}"));
+    }
+    if !details.is_empty() {
+        event["detail"] = json!(details.join(" · "));
+    }
+    event
 }
 
 impl Selection {
@@ -568,8 +651,13 @@ impl<W: Write> Bridge<W> {
                 }
             }
             "tool_call" | "tool_call_update" => {
-                emit(json!({"event":"action","id":string(&update["toolCallId"]),
-                    "title":string(&update["title"]),"status":string(&update["status"])}))?;
+                let directory = loading.map_or(self.directory.as_str(), |p| p.directory.as_str());
+                let cwd = if directory.is_empty() {
+                    self.base.as_path()
+                } else {
+                    Path::new(directory)
+                };
+                emit(tool_action(update, cwd))?;
             }
             "config_option_update" if loading.is_none() => {
                 self.model.read(update, "model");

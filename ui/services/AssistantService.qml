@@ -119,6 +119,7 @@ Scope {
         target: "assistant"
         function toggle(): void { service.toggle(); }
         function current(): string { return service.output; }
+        function busy(): bool { return service.answering || service.terminal.running || !!service.permissions.length; }
         function close(): void { service.close(); }
     }
     function close(): void { output = ""; }
@@ -212,20 +213,48 @@ Scope {
         const last = messages.count-1;
         if (role === "assistant" && last >= 0 && messages.get(last).role === role)
             messages.setProperty(last,"body",messages.get(last).body + body);
-        else messages.append({role:role,body:body,key:key,phase:state});
+        else messages.append({role:role,body:body,key:key,phase:state,steps:[],expanded:false});
         changed();
     }
+    // Keep consecutive calls together. Late events update their original group.
     function action(data: var): void {
-        for (let i=messages.count-1; i>=0; --i) {
+        let group = messages.count-1;
+        let index = -1;
+        for (let i=group; data.id && i>=0; --i) {
             const row = messages.get(i);
             if (row.role === "user") break;
-            if (row.role === "action" && row.key === data.id) {
-                if (data.title) messages.setProperty(i,"body",data.title);
-                messages.setProperty(i,"phase",data.status || "");
-                return;
+            if (row.role !== "action") continue;
+            for (let j=row.steps.count-1;j>=0;--j) {
+                if (row.steps.get(j).callId === data.id) {
+                    group=i;
+                    index=j;
+                    break;
+                }
             }
+            if (index>=0) break;
         }
-        append("action",data.title || "Действие",data.id,data.status);
+        if (group<0 || messages.get(group).role !== "action") {
+            messages.append({role:"action",body:"",key:"",phase:"",steps:[],expanded:false});
+            group=messages.count-1;
+        }
+        const steps=messages.get(group).steps;
+        if (index<0) {
+            index=steps.count;
+            steps.append({callId:data.id || "",title:"",kind:"",detail:"",status:"pending",opened:false});
+        }
+        const oldDetail = steps.get(index).detail;
+        if (data.detail && oldDetail && data.detail !== oldDetail)
+            data.detail = Array.from(new Set((oldDetail+" · "+data.detail).split(" · "))).slice(-6).join(" · ");
+        for (const field of ["title","kind","detail","status"])
+            if (data[field]) steps.setProperty(index,field,data[field]);
+        let phase="completed";
+        for (let i=0;i<steps.count;++i) {
+            const status=steps.get(i).status;
+            if (status==="failed") { phase="failed"; break; }
+            if (status!=="completed") phase="in_progress";
+        }
+        messages.setProperty(group,"phase",phase);
+        changed();
     }
     function configure(data: var): void {
         models = data.models ?? models;
@@ -235,6 +264,18 @@ Scope {
     }
     function finish(failed = false): void {
         flushText();
+        for (let i=messages.count-1;i>=0;--i) {
+            const row=messages.get(i);
+            if (row.role==="user") break;
+            if (row.role!=="action") continue;
+            for (let j=0;j<row.steps.count;++j) {
+                const status=row.steps.get(j).status;
+                if (status!=="pending" && status!=="in_progress") continue;
+                const finalState=failed ? "failed" : stopping ? "cancelled" : "unknown";
+                row.steps.setProperty(j,"status",finalState);
+                if (row.phase!=="failed") messages.setProperty(i,"phase",finalState);
+            }
+        }
         if (failed && submission && !draft && !context.attachments.length) {
             draft = submission.text;
             context.attachments = submission.files;

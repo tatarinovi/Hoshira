@@ -51,3 +51,52 @@ function splitBlocks(value, cache) {
     }
     return result;
 }
+
+// The only navigation allowed from a conversation is a direct web URL.
+// Reject credentials, local paths, hidden whitespace and backslashes.
+function webLink(value) {
+    return /^https?:\/\/[^\s\\/?#@<>:]+(?::\d{1,5})?(?:[/?#][^\s\\<>]*)?$/i.test(value)
+        && !/[\u0000-\u001f\u007f-\u009f]/.test(value)
+}
+
+// Input is Qt's serialized rich document, never user HTML. Change only markup,
+// preserving the escaped text, list numbering and selection across paragraphs.
+function styleDocument(html, style) {
+    let first = true
+    let link = false
+    let heading = 0
+    const mono = style.mono.replace(/[^\w .\-\u0400-\u04ff]/g,"") || "monospace"
+    return html.replace(/<\/?[A-Za-z][^>]*>/g, tag => {
+        if (/^<img\b/i.test(tag)) return ""
+        if (tag.startsWith("<a ")) {
+            const href = tag.match(/ href="([^"]+)"/)
+            link = !!href && webLink(href[1])
+            return link ? '<a href="' + href[1] + '">' : ""
+        }
+        if (tag === "</a>") {
+            const close = link
+            link = false
+            return close ? tag : ""
+        }
+        if (/^<\/h[1-6]>/.test(tag)) heading = 0
+        const block = tag.match(/^<(p|li|h[1-6])\b/)
+        if (block) {
+            heading = Number(block[1][1]) || 0
+            const gap = first ? 0 : heading ? 14 : block[1] === "li" ? 4 : 10
+            first = false
+            tag = tag.replace(/margin-top:\s*\d+px;/g,"margin-top:" + gap + "px;")
+                .replace(/margin-bottom:\s*\d+px;/g,"margin-bottom:0px;")
+        }
+        if (!block && !tag.startsWith("<span ")) return tag
+        return tag.replace(/style="([^"]*)"/g, (_, css) => {
+            const code = /font-family:/.test(css) && !css.includes("'sans-serif'")
+            css = css.replace(/(?:font-family|font-size|font-weight|color|text-decoration):[^;]+;/g,"")
+                + (/font-weight:/.test(css) ? "font-weight:550;" : "")
+            if (heading) css += "font-size:" + (style.size + (heading === 1 ? 5 : heading === 2 ? 3 : 1)) + "px;font-weight:600;"
+            if (code) css += "font-family:'" + mono + "';font-size:" + (style.size - 1)
+                + "px;background-color:" + style.fill + ";color:" + style.ink + ";"
+            if (link) css += "color:" + style.link + ";text-decoration:underline;"
+            return 'style="' + css + '"'
+        })
+    })
+}

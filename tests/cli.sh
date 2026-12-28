@@ -21,7 +21,9 @@ chmod +x "$root"/bin/*
 tty_run() { script -qec "$*" /dev/null </dev/null >"$root/tty"; }
 failure() { local code=0; "$@" >"$root/failure" || code=$?; test "$code" = 1; }
 sorae help | jq -e '.ok and (.commands | length > 40)' >/dev/null
-sorae --json help | cmp - <(sorae help --json)
+sorae --json help >"$root/global-help"
+sorae help --json >"$root/local-help"
+python3 -c 'import pathlib,sys; sys.exit(pathlib.Path(sys.argv[1]).read_bytes()!=pathlib.Path(sys.argv[2]).read_bytes())' "$root/global-help" "$root/local-help"
 sorae --human help 2>"$root/stderr" | head -14 >/dev/null
 test ! -s "$root/stderr"
 tty_run sorae help
@@ -37,15 +39,15 @@ failure sorae config set show_seconds bad-json
 jq -e '.error.code=="invalid_json"' "$root/failure" >/dev/null
 failure sorae --human doctor
 grep -q 'sorae status core' "$root/failure"
-grep -q 'Quickshell fixture' "$root/failure"
-sorae --human updates status | grep 'Система — нет данных' >/dev/null
+grep -q 'Quickshell.*fixture' "$root/failure"
+sorae --human updates status | grep 'Система.*нет данных' >/dev/null
 sorae --human models list | grep 'Языковые модели' >/dev/null
 sorae models list | jq -e '.models|length > 0' >/dev/null
 sorae --human spectrum </dev/null >"$root/stream"
 test ! -s "$root/stream"
 sorae --human capture record bad maybe >"$root/stream" && exit 1
 jq -e '.ok==false' "$root/stream" >/dev/null
-sorae --human assistant-context "" --json | grep 'results = ' >/dev/null
+sorae --human assistant-context "" --json | grep 'Контекст проекта' >/dev/null
 sorae core >"$root/core.log" 2>&1 </dev/null &
 pid=$!
 for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
@@ -53,14 +55,14 @@ sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 12' >/dev/null
 tty_run sorae doctor
 grep -q 'API ядра' "$root/tty"
 tty_run sorae config get
-grep -q 'show_seconds =' "$root/tty"
+grep -q 'Секунды' "$root/tty"
 ! grep -Eq 'game_active|version =|revision' "$root/tty"
 tty_run sorae --json config get
 jq -e '.ok and .config.version' "$root/tty" >/dev/null
 sorae --human config set preferences '{"game_mode":"on"}' >"$root/patch"
-grep -q 'preferences.game_mode = "on"' "$root/patch"
+grep -q 'Игровой режим.*включён' "$root/patch"
 test "$(wc -l <"$root/patch")" = 2
-sorae --human game | grep 'активен — да' >/dev/null
+sorae --human game | grep 'Активен.*да' >/dev/null
 sorae game | jq -e '.mode=="on" and .active' >/dev/null
 sorae config set show_seconds true | jq -e '.config.show_seconds==true' >/dev/null
 sorae --human config set show_seconds true | grep 'Без изменений' >/dev/null

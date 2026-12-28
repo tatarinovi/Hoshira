@@ -44,6 +44,8 @@ Popup {
                 text: "Папка\n" + dialog.service.terminal.directory + "\n\nКоманда\n" + dialog.service.terminal.command
                 readOnly: true
                 selectByMouse: true
+                selectionColor: Tokens.accent
+                selectedTextColor: Tokens.accentInk
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
                 color: Tokens.text
