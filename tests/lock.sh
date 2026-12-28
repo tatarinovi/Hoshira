@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test only on a fresh headless compositor with a private Wayland socket.
+# Test only on a fresh virtual compositor with a private Wayland socket.
 set -euo pipefail
 if [[ ${1:-} != --session ]]; then
     root=$(mktemp -d /tmp/sorae-lock.XXXXXXXX)
@@ -15,17 +15,38 @@ if [[ ${1:-} != --session ]]; then
   <policy context="default"><allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/></policy>
 </busconfig>
 BUS
-    timeout -k 5 35 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
+    timeout -k 5 60 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
     exit
 fi
 [[ "$HOME" == /tmp/sorae-lock.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
 export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
 echo 'hotkey-overlay { skip-at-startup; }' >"$HOME/config.kdl"
-NIRI_BACKEND=headless niri -c "$HOME/config.kdl" >"$HOME/niri.log" 2>&1 & compositor=$!
-trap 'kill "$compositor" 2>/dev/null || true' EXIT
+parent= compositor= shell=
+cleanup() {
+    for pid in "$shell" "$compositor" "$parent"; do
+        if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
+    done
+    wait || true
+}
+trap cleanup EXIT
+# Upstream Niri selects its nested winit backend when WAYLAND_DISPLAY is set.
+# Biri supports NIRI_BACKEND=headless directly; keep that path for local tests.
+if [[ ${SORAE_TEST_NESTED:-${CI:-false}} == true || ${SORAE_TEST_NESTED:-0} == 1 ]]; then
+    kwin_wayland --virtual --output-count 1 --socket lock-parent >"$HOME/parent.log" 2>&1 & parent=$!
+    for _ in {1..100}; do
+        [[ -S "$XDG_RUNTIME_DIR/lock-parent" ]] && break
+        kill -0 "$parent" 2>/dev/null || break
+        sleep .1
+    done
+    [[ -S "$XDG_RUNTIME_DIR/lock-parent" ]] || { cat "$HOME/parent.log"; exit 1; }
+    WAYLAND_DISPLAY=lock-parent niri -c "$HOME/config.kdl" >"$HOME/niri.log" 2>&1 & compositor=$!
+else
+    NIRI_BACKEND=headless niri -c "$HOME/config.kdl" >"$HOME/niri.log" 2>&1 & compositor=$!
+fi
 export WAYLAND_DISPLAY=wayland-1
 for _ in {1..100}; do
     if [[ -S "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]]; then break; fi
+    kill -0 "$compositor" 2>/dev/null || break
     sleep .1
 done
 [[ -S "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]] || { cat "$HOME/niri.log"; exit 1; }
@@ -67,7 +88,6 @@ ShellRoot {
 }
 QML
 quickshell -p "$HOME/ui" >"$HOME/log" 2>&1 & shell=$!
-trap 'kill "$shell" "$compositor" 2>/dev/null || true' EXIT
 await_line() {
     for _ in {1..100}; do
         if grep -q "$1" "$HOME/log"; then return; fi
