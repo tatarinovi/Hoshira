@@ -5,6 +5,7 @@ mod brightness;
 mod capture;
 mod clipboard;
 mod config;
+mod diagnostics;
 mod displays;
 mod encoding;
 mod game;
@@ -69,6 +70,7 @@ fn execute() -> Result<Value> {
             json!({"v":1,"op":"set","key":"preferences","value":{"game_mode":mode}})
         }
         ["performance"] => json!({"v":1,"op":"performance"}),
+        ["diagnostics"] => return Ok(diagnostics::report()),
         ["doctor"] => return Ok(session::doctor()),
         [
             action @ ("start" | "stop" | "restart" | "reload" | "status" | "logs"),
