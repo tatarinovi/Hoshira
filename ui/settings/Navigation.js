@@ -32,7 +32,7 @@ const pages = [
     ["Игры", "Игровой режим и правила для отдельных игр", "game", "GameSettings"],
     ["Лимиты ИИ", "ChatGPT, OpenRouter и частота обновления", "ai_usage", "AiUsageSettings"],
     ["OpenCode", "Модель новых диалогов и активность в острове", "code", "OpenCodeSettings"],
-    ["Наоми", "Персонаж в правом нижнем углу экрана", "account", "NaomiSettings"]
+    ["Наоми", "Персонаж в правом нижнем углу экрана", "ai_usage", "NaomiSettings"]
 ];
 
 const home = pages.findIndex(page => page[3] === "Home");
@@ -41,7 +41,8 @@ const account = pages.findIndex(page => page[3] === "Account");
 const categories = [
     ["Главная", "home", [home]],
     ["Внешний вид", "palette", [0, 2, 1, 20]],
-    ["Рабочий стол", "modules", [3, 30, 24, 25, 26, 27, 9, 10, 18, 28, 29]],
+    ["Рабочий стол", "modules", [3, 24, 25, 26, 27, 9, 10, 18, 28, 29]],
+    ["Наоми", "ai_usage", [30]],
     ["Устройства", "monitor", [4, 11, 16, 22]],
     ["Окна и ввод", "window", [5, 6, 12, 13, 7, 8]],
     ["Система", "settings", [23, 19, 14, 21]]

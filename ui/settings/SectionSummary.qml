@@ -54,7 +54,6 @@ QtObject {
         case 27: return link.gameActive ? "Игровой режим активен" : "Игровой режим";
         case 28: return prefs.ai_usage_enabled === false ? "Выключены" : "ChatGPT и OpenRouter";
         case 29: return prefs.opencode_model || "Модель по умолчанию";
-        case 30: return prefs.naomi_enabled ? (prefs.naomi_output || "Включена") + " · " + (prefs.naomi_scale ?? 100) + " %" : "Выключена";
         case 23: return prefs.update_interval_hours ? "Проверка · " + prefs.update_interval_hours + " ч" : "Проверка вручную";
         }
         return "";

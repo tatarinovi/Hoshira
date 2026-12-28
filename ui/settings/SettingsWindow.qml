@@ -56,7 +56,7 @@ Window {
     property int pending: -1
     readonly property var pages: Nav.pages
     readonly property int category: Nav.category(section)
-    readonly property bool standalone: section === Nav.home || section === Nav.account
+    readonly property bool standalone: section === Nav.account || Nav.categories[category]?.[2].length === 1
     readonly property int gutter: narrow ? 14 : 25
     property int stylePart: 1
     readonly property bool searching: !!search.text.trim()

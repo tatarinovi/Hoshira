@@ -89,7 +89,7 @@ ShellRoot {
             tryVerify(() => list.visible && settings.results[0]?.[0]===23);
             keyClick(Qt.Key_Escape);
             tryVerify(() => !list.visible);
-            const system=findChild(settings.contentItem,"category-5");
+            const system=findChild(settings.contentItem,"category-" + Nav.category(23));
             core.setOption("motion",0);
             tryVerify(() => core.preferences.motion===0);
             system.click();
@@ -162,7 +162,7 @@ ShellRoot {
             findChild(settings.contentItem,"category-2").click();
             tryCompare(settings,"section",3);
             for (const [section, keyword] of [[24,"CalDAV"], [25,"лаунчер"], [26,"Скриншотер"],
-                                             [27,"Steam"], [28,"OpenRouter"], [29,"OpenCode"], [30,"Naomi"]]) {
+                                             [27,"Steam"], [28,"OpenRouter"], [29,"OpenCode"]]) {
                 const title = Nav.pages[section][0];
                 tryVerify(() => !!button(title));
                 button(title).click();
@@ -170,6 +170,15 @@ ShellRoot {
                 compare(Nav.category(section),Nav.category(3));
                 compare(Nav.find(keyword,false)[0][0],section);
             }
+            compare(Nav.category(30), Nav.category(3) + 1);
+            compare(Nav.find("Naomi", false)[0][0], 30);
+            const naomi = findChild(rail, "category-" + Nav.category(30));
+            compare(naomi.text, "Наоми");
+            naomi.click();
+            tryCompare(settings, "section", 30);
+            tryCompare(rail, "width", rail.fullWidth);
+            verify(!list.visible && search.visible && !settings.results.length);
+            tryCompare(active, "y", naomi.mapToItem(active.parent,0,0).y);
             if (dir) {
                 for (const [theme,w,h] of [["dark",800,510],["light",1240,860]]) {
                     core.setOption("theme",theme);
