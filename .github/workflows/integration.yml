@@ -29,6 +29,9 @@ jobs:
           persist-credentials: false
 
       - name: Run core integration tests
+        # Parallel fork during a test binary copy can inherit its open write fd (ETXTBSY).
+        env:
+          RUST_TEST_THREADS: "1"
         run: |
           cargo test --locked --test core --test assistant --test assistant_shell
           cargo test --locked --bin sorae preset
@@ -106,4 +109,4 @@ jobs:
 
       - name: Run virtual desktop UI tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" bash tests/ui.sh
+        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" SORAE_UI_SWAY_PARENT=1 bash tests/ui.sh

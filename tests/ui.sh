@@ -49,7 +49,8 @@ cleanup() {
 }
 trap cleanup EXIT
 until_ok() {
-    for ((i=0; i<100; i++)); do
+    local deadline=$((SECONDS+15))
+    for ((i=0; i<100 && SECONDS<deadline; i++)); do
         if "$@"; then return; fi
         sleep .08
     done
@@ -283,10 +284,29 @@ echo 'dev: two QML reloads OK'
 
 printf 'include "%s/integrations/niri/sorae.kdl"\nhotkey-overlay { skip-at-startup; }\ninput { keyboard { xkb { layout "us,ru"; }; }; }\n' "$PWD" > "$HOME/config.kdl"
 niri validate -c "$HOME/config.kdl"
+# In the container, give nested Niri its own presenting output. KWin's
+# virtual outputs can stop sending frames after the preceding hotplug test.
+if [[ ${SORAE_UI_SWAY_PARENT:-0} == 1 ]]; then
+    printf 'xwayland disable\noutput * mode 1600x1000\n' >"$HOME/sway.conf"
+    WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=pixman \
+        sway -c "$HOME/sway.conf" >"$HOME/sway.log" 2>&1 &
+    sway_ready() {
+        local sockets=("$XDG_RUNTIME_DIR"/wayland-*)
+        [[ -S ${sockets[0]} ]] || return 1
+        export WAYLAND_DISPLAY=${sockets[0]##*/}
+    }
+    until_ok sway_ready
+fi
 env -u PIPEWIRE_RUNTIME_DIR niri -c "$HOME/config.kdl" > "$HOME/niri.log" 2>&1 & compositor=$!
-until_ok test -S "$XDG_RUNTIME_DIR/wayland-1"
-export WAYLAND_DISPLAY=wayland-1
-export NIRI_SOCKET=$(echo "$XDG_RUNTIME_DIR"/niri.wayland-1.*.sock)
+find_socket() {
+    local sockets=("$XDG_RUNTIME_DIR"/niri.wayland-*."$compositor".sock)
+    [[ -S ${sockets[0]} ]] || return 1
+    export NIRI_SOCKET="${sockets[0]}"
+    local name=${NIRI_SOCKET##*/niri.}
+    export WAYLAND_DISPLAY=${name%.*.sock}
+    [[ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]]
+}
+until_ok find_socket
 stop "$core"
 start_core
 connected() { "$bin" desktop get | jq -e '.desktop.workspaces | length > 0' >/dev/null; }
@@ -301,11 +321,11 @@ sed -i '/active: tools.page === "wallpapers"/a id:stripProbe
 sed -i '/import QtQuick$/a import QtTest\nimport Quickshell.Io
 /id: desktop$/r tests/context.inc' "$HOME/desktop-test/layout/WidgetWindow.qml"
 env -u QT_QUICK_BACKEND quickshell -p "$HOME/desktop-test" >"$HOME/shell.log" 2>&1 & shell_pid=$!
-layer() { niri msg layers | grep -q 'Namespace: "quickshell"' >/dev/null; }
+layer() { timeout 2 niri msg layers | grep -q 'Namespace: "quickshell"' >/dev/null; }
 until_ok layer
 niri msg layers
 grep 'Configuration Loaded' "$HOME/shell.log"
-wallpaper_layer() { niri msg layers | grep -q 'Namespace: "sorae-wallpaper"'; }
+wallpaper_layer() { timeout 2 niri msg layers | grep -q 'Namespace: "sorae-wallpaper"'; }
 until_ok wallpaper_layer
 overview() { "$bin" desktop get | jq -e ".desktop.overview == $1" >/dev/null; }
 capture() {
