@@ -427,12 +427,14 @@ PanelWindow { // qmllint disable uncreatable-type
         closePolicy: Controls.Popup.CloseOnEscape | Controls.Popup.CloseOnPressOutsideParent
         atTop: panel.top
         readonly property var controls: centerLoader.item
-        height: Math.min(!controls || controls.page === 0 ? 374 + 6 * Math.max(0, Tokens.delta) : Math.min(440, Math.max(190, controls.naturalHeight + 32)), panel.displayHeight - 112)
+        readonly property real contentLimit: panel.displayHeight - 112 - topPadding - bottomPadding
+        height: Math.min(contentLimit, Math.ceil(controls?.implicitHeight ?? 0)) + topPadding + bottomPadding
         onOpened: controls?.refresh()
         contentItem: Loader {
             id: centerLoader
             active: center.visible
             sourceComponent: ControlCenter {
+                maximumHeight: center.contentLimit
                 service: panel.indicators
                 outputName: panel.displayName
                 sessionActive: center.opened
@@ -442,6 +444,7 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     PanelPopup {
         id: inbox
+        height: Math.min(panel.displayHeight - 112, Math.max(240, Math.ceil((inboxLoader.item as Item)?.implicitHeight ?? 0) + topPadding + bottomPadding))
         property string trackedOutput: ""
         onVisibleChanged: {
             if (visible) trackedOutput = panel.displayName;
@@ -453,8 +456,25 @@ PanelWindow { // qmllint disable uncreatable-type
         atTop: panel.top
         onOpened: panel.indicators.notices.markRead()
         contentItem: Loader {
+            id: inboxLoader
             active: inbox.visible
-            sourceComponent: NotificationCenter {
+            sourceComponent: panel.link.hideNotifications ? privateNotices : publicNotices
+        }
+        Component {
+            id: privateNotices
+            Text {
+                text: "Уведомления скрыты на время демонстрации"
+                color: Tokens.muted
+                font.family: Tokens.uiFont
+                font.pixelSize: Tokens.body
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+        }
+        Component {
+            id: publicNotices
+            NotificationCenter {
                 notices: panel.indicators.notices
                 onClosePanel: inbox.close()
             }
@@ -497,7 +517,7 @@ PanelWindow { // qmllint disable uncreatable-type
             backdrop.outputHeight: panel.displayHeight
             backdrop.offsetX: islandLoader.x
             backdrop.offsetY: panel.top ? islandLoader.y : panel.displayHeight - panel.height + islandLoader.y
-            calendarService: panel.link.calendar
+            calendarService: panel.link.visibleCalendar
             weather: panel.weather
             shelf: panel.shelf
             searching: panel.searching

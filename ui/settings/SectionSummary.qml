@@ -30,7 +30,8 @@ QtObject {
         case 0: return style(part);
         case 1: return link.panelStyle === "capsules" ? "Капсулы" : "Сплошной фон";
         case 2: return Object.keys(link.wallpapers).some(key => key !== "*") ? "По мониторам" : "На всех экранах";
-        case 3: return "Остров и погода";
+        case 3: return "Часы и погода";
+        case 31: return "Смена карточек · " + (prefs.island?.cycle_seconds ?? 5) + " с";
         case 4: return Quickshell.screens.map(screen => screen.name).filter(Boolean).join(" · ") || "Разрешение и частота";
         case 5: return "Рамки и интервалы";
         case 6: return "Сочетания и действия";

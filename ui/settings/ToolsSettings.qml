@@ -57,6 +57,42 @@ ColumnLayout {
         }
     }
     SettingsGroup {
+        objectName: "sharingPrivacy"
+        heading: "Приватность при демонстрации"
+        icon: "shield"
+        enabled: page.link.ready && !page.link.needsUpdate
+        description: "Действует на всех мониторах при демонстрации или записи экрана и окон. История продолжает работать по вашим настройкам."
+        SettingToggle {
+            text: "Включать автоматически"
+            current: page.prefs.privacy?.enabled ?? true
+            resetValue: true
+            onEdited: value => page.link.setOption("privacy", {enabled:value})
+        }
+        Repeater {
+            model: [
+                ["notifications", "Скрывать уведомления и их прогресс"],
+                ["clipboard", "Скрывать историю буфера обмена"],
+                ["calendar", "Скрывать события и ссылки на встречи"],
+                ["notes", "Скрывать текст заметок"]
+            ]
+            SettingToggle {
+                required property var modelData
+                enabled: page.prefs.privacy?.enabled ?? true
+                text: modelData[1]
+                current: page.prefs.privacy?.[modelData[0]] ?? true
+                resetValue: true
+                onEdited: value => page.link.setOption("privacy", {[modelData[0]]:value})
+            }
+        }
+        PageText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            visible: page.link.privacyActive
+            text: "Сейчас действует режим приватности"
+            color: Tokens.accent
+        }
+    }
+    SettingsGroup {
         heading: "Буфер обмена"
         icon: "clipboard"
         description: "До 50 записей в памяти. После перезапуска оболочки запись возобновится с пустой историей."

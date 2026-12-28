@@ -19,6 +19,13 @@ ShellRoot {
     readonly property string primaryOutput: Quickshell.screens.find(s => s.name === core.preferences.primary_output)?.name ?? activeOutput
     DevReload {}
     SessionLock { id: sessionLock; link: core }
+    WindowSwitcher {
+        id: switcher
+        link: core
+        activeOutput: shell.activeOutput
+        blocked: sessionLock.locking || polkit.pending
+    }
+    SwitcherOverlay { controller: switcher }
     IdleService { link: core; awake: statusService.awake; secured: sessionLock.secured }
     PolkitService { id: polkit; displayName: shell.activeOutput; locked: sessionLock.locking }
     CursorMotion {
@@ -87,6 +94,7 @@ ShellRoot {
         primaryOutput: shell.primaryOutput
     }
     KeyboardOverlay {
+        blocked: sessionLock.locking || polkit.pending
         displayName: shell.activeOutput
         service: statusService
     }

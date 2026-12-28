@@ -52,6 +52,9 @@ ShellRoot {
             return JSON.stringify({ready:core.ready && !core.needsUpdate && inbox.own, values:inbox.tasks.map(t=>t.percent), banner:inbox.banner,
                 pane:island.pane, task:island.task?.percent ?? -1, count: Object.keys(inbox.live).length});
         }
+        function share(enabled: bool): void {
+            core.desktop = {active_casts: enabled ? 1 : 0, casts_ready:true};
+        }
         function record(enabled: bool): void { capture.recording = enabled; }
         function open(): void { test.mouseClick(island,300,16); }
         function invoke(): bool {

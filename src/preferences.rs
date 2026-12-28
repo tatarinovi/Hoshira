@@ -4,6 +4,32 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct OsdOptions {
+    pub output: String,
+    pub position: u8,
+    pub duration_ms: u16,
+    pub keyboard: bool,
+    pub sound: bool,
+    pub mic: bool,
+    pub brightness: bool,
+}
+
+impl Default for OsdOptions {
+    fn default() -> Self {
+        Self {
+            output: String::new(),
+            position: 4,
+            duration_ms: 950,
+            keyboard: true,
+            sound: true,
+            mic: true,
+            brightness: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct NoticeRule {
     pub banner: bool,
@@ -105,8 +131,34 @@ pub enum Theme {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct SharingPrivacy {
+    pub enabled: bool,
+    pub notifications: bool,
+    pub calendar: bool,
+    pub clipboard: bool,
+    pub notes: bool,
+    pub naomi: bool,
+}
+
+impl Default for SharingPrivacy {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            notifications: true,
+            calendar: true,
+            clipboard: true,
+            notes: true,
+            naomi: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Preferences {
+    #[serde(default)]
+    pub privacy: SharingPrivacy,
     #[serde(default)]
     pub game_mode: crate::game::Mode,
     #[serde(default)]
@@ -140,6 +192,8 @@ pub struct Preferences {
     #[serde(default = "default_enabled")]
     pub opencode_activity: bool,
     #[serde(default)]
+    pub island: crate::island::Island,
+    #[serde(default)]
     pub recent_models: Vec<String>,
     #[serde(default)]
     pub hidden_indicators: Vec<Indicator>,
@@ -160,6 +214,8 @@ pub struct Preferences {
     pub cursor_motion_blur: bool,
     #[serde(default)]
     pub magnifier: MagnifierOptions,
+    #[serde(default)]
+    pub osd: OsdOptions,
     pub clock_12h: bool,
     pub date_format: String,
     pub current_workspace_only: bool,
@@ -261,6 +317,7 @@ impl Default for Preferences {
             pinned_models: Vec::new(),
             opencode_model: String::new(),
             opencode_activity: true,
+            island: Default::default(),
             recent_models: Vec::new(),
             widgets: Default::default(),
             calendar: None,
@@ -271,6 +328,7 @@ impl Default for Preferences {
             wireguard_uuid: String::new(),
             cursor_motion_blur: default_enabled(),
             magnifier: MagnifierOptions::default(),
+            osd: OsdOptions::default(),
             clock_12h: false,
             date_format: "short".into(),
             current_workspace_only: false,
@@ -278,6 +336,7 @@ impl Default for Preferences {
             hidden_indicators: Vec::new(),
             indicator_order: Vec::new(),
             hidden_tray: Vec::new(),
+            privacy: SharingPrivacy::default(),
             notice_rules: Default::default(),
             notice_sound: false,
             retention_minutes: 0,
@@ -320,7 +379,23 @@ impl Default for Preferences {
 impl Preferences {
     pub fn validate(&self) -> Result<()> {
         self.integrations.validate()?;
+        if self.osd.position > 8
+            || !(300..=3000).contains(&self.osd.duration_ms)
+            || self.osd.output.len() > 320
+            || self.osd.output.chars().any(char::is_control)
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверьте параметры экранных индикаторов",
+            ));
+        }
         crate::game::validate(&self.game_apps)?;
+        if !self.island.valid() {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверьте порядок карточек и интервалы острова",
+            ));
+        }
         if !self.magnifier.valid() {
             return Err(Error::new(
                 "invalid_value",
@@ -571,8 +646,10 @@ impl Preferences {
             .as_object()
             .ok_or_else(|| Error::new("invalid_value", "Expected preferences object"))?;
         for (k, v) in entries {
-            if matches!(k.as_str(), "integrations" | "magnifier")
-                && let Some(options) = v.as_object()
+            if matches!(
+                k.as_str(),
+                "integrations" | "magnifier" | "privacy" | "island" | "osd"
+            ) && let Some(options) = v.as_object()
             {
                 for (key, value) in options {
                     current[k][key] = value.clone();

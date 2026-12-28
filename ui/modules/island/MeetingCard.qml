@@ -15,6 +15,11 @@ Item {
     onVisibleChanged: meeting = current
     readonly property string link: meeting?.event.link ?? ""
     readonly property int minutes: meeting ? Math.ceil((meeting.from - calendar.now.getTime()) / 60000) : 0
+    readonly property string unit: {
+        const last = minutes % 10;
+        if (minutes >= 11 && minutes <= 14) return "минут";
+        return last === 1 ? "минуту" : last >= 2 && last <= 4 ? "минуты" : "минут";
+    }
     implicitHeight: 86
     visible: !!current
     enabled: !!current
@@ -45,8 +50,7 @@ Item {
                 lineHeight: 1
                 color: Tokens.accent
                 font.pixelSize: Tokens.caption
-                text: card.minutes <= 0 ? "Идёт сейчас" : "Через " + card.minutes +
-                    (card.minutes === 1 ? " минуту" : card.minutes < 5 ? " минуты" : " минут")
+                text: card.minutes <= 0 ? "Идёт сейчас" : "Через " + card.minutes + " " + card.unit
             }
             IslandLabel {
                 Layout.fillWidth: true
