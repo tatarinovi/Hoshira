@@ -193,6 +193,27 @@ ShellRoot {
                 reset(toolsPage,"Цвет разметки");
                 compare(core.preferences.shot_weight,3);
                 compare(core.preferences.shot_color,"");
+                const privacy = findChild(toolsPage, "sharingPrivacy");
+                core.desktop = {active_casts:2, casts_ready:true};
+                verify(core.hideCalendar && core.hideClipboard && core.hideNotes && core.hideNotifications && core.hideNaomi);
+                function togglePrivacy(label) {
+                    const row = find(privacy, o => o.text === label && o.current !== undefined);
+                    find(row, o => !!o.click).click();
+                }
+                togglePrivacy("Скрывать Наоми");
+                tryVerify(() => !core.hideNaomi && core.hideCalendar);
+                togglePrivacy("Включать автоматически");
+                tryVerify(() => !core.privacyActive && !core.hideCalendar);
+                reset(privacy, "Включать автоматически");
+                tryVerify(() => core.privacyActive && !core.hideNaomi);
+                core.desktop = null;
+                verify(core.hideNotifications);
+                core.desktop = {active_casts:0, casts_ready:false};
+                verify(core.hideClipboard);
+                core.desktop = {active_casts:1, casts_ready:true};
+                verify(core.hideNotifications);
+                core.desktop = {active_casts:0, casts_ready:true};
+                verify(!core.privacyActive && !core.hideNotifications && !core.hideClipboard);
                 toolsPage.visible = false;
                 modules.visible = true;
                 core.send({v:1, op:"set", key:"preferences", value:{fox_tracking:false,hover_ms:800}});
@@ -204,6 +225,8 @@ ShellRoot {
                 compare(core.preferences.fox_tracking, true);
                 modules.visible = false;
                 naomi.visible = true;
+                reset(naomi, "Скрывать при демонстрации экрана");
+                tryVerify(() => core.preferences.privacy.naomi);
                 for (const [key, label, initial] of [
                     ["naomi_enabled", "Показывать Наоми", false],
                     ["naomi_tracking", "Следить за курсором", true],

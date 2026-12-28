@@ -5,6 +5,7 @@ import "../../design"
 
 Rectangle {
     id: face
+    property bool hideNotes: false
     required property var spec
     required property var clock
     required property var weather
@@ -133,7 +134,7 @@ Rectangle {
             wrapMode:Text.Wrap
             textFormat:Text.PlainText
             color:Tokens.text
-            text:face.spec.text || "Заметка"
+            text:face.hideNotes ? "Заметка скрыта" : face.spec.text || "Заметка"
             font.family:Tokens.uiFont
             font.pixelSize:Tokens.body+2
         }

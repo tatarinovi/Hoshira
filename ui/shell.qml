@@ -24,7 +24,7 @@ ShellRoot {
     NaomiOverlay {
         preferences: core.preferences
         musicPlaying: sharedMedia.playing
-        paused: !core.ready || sessionLock.locking || polkit.pending
+        paused: !core.ready || core.hideNaomi || sessionLock.locking || polkit.pending
         animate: !Tokens.userReducedMotion && !(core.gamePauseMotion && core.gameOn(pinned))
     }
     CursorMotion {

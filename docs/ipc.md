@@ -25,10 +25,10 @@
 `desktop get` возвращает `desktop` и `config`. При `watch` с флагом `desktop:true` поле `desktop` входит в начальный снимок. Каждое последующее событие `desktop` заменяет его целиком. Значение null означает отсутствие данных, в том числе при разрыве связи. Поле `desktop.keyboard` содержит полное название текущей раскладки Niri или null, если она неизвестна. Обычный watch не получает заголовков окон.
 
 ```json
-{"v":1,"ok":true,"event":"desktop","game_active":false,"game_sources":[],"game_returning":false,"desktop":{"active_casts":0,"keyboard":"English (US)","keyboard_layouts":["English (US)","Russian"],"keyboard_index":0,"overview":false,"workspaces":[{"id":"2","index":1,"name":null,"output":"DP-1","active_window":"42","active":true,"focused":true}],"windows":[{"id":"42","workspace":"2","title":"Editor","app_id":"editor","focused":true}]}}
+{"v":1,"ok":true,"event":"desktop","game_active":false,"game_sources":[],"game_returning":false,"desktop":{"active_casts":0,"casts_ready":true,"keyboard":"English (US)","keyboard_layouts":["English (US)","Russian"],"keyboard_index":0,"overview":false,"workspaces":[{"id":"2","index":1,"name":null,"output":"DP-1","active_window":"42","active":true,"focused":true}],"windows":[{"id":"42","workspace":"2","title":"Editor","app_id":"editor","focused":true}]}}
 ```
 
-Поле `active_casts` содержит число активных потоков захвата экрана или окна по событиям Niri. Приостановленные потоки и одноразовые снимки Sorae (freeze и shot-region) не учитываются. Одновременная запись и сторонние демонстрации учитываются как обычно. Поле `keyboard_layouts` содержит список раскладок, а `keyboard_index` — активный индекс с нуля. Команда `{"v":1,"op":"switch_layout","index":1}` выбирает вторую раскладку. Клиент ждёт подтверждения от Niri в событии desktop.
+Поле `active_casts` содержит число активных потоков захвата экрана или окна по событиям Niri. `casts_ready` становится истинным после первого списка CastsChanged в текущем соединении. При повторном подключении UI сохраняет действующую приватность до подтверждения отсутствия захвата. Приостановленные потоки, потоки одного курсора `ExtImageCopyCaptureCursor` и одноразовые снимки Sorae (freeze и shot-region) не учитываются. Одновременная запись и сторонние демонстрации учитываются как обычно. Поле `keyboard_layouts` содержит список раскладок, а `keyboard_index` — активный индекс с нуля. Команда `{"v":1,"op":"switch_layout","index":1}` выбирает вторую раскладку. Клиент ждёт подтверждения от Niri в событии desktop.
 
 Поле `desktop.overview` отражает состояние обзора Niri. Обновляется по событию открытия или закрытия. ID передаются десятичными строками для точности u64 в JavaScript. У окна workspace, title и app_id могут быть null, у пространства name и output могут быть null. Успешный ответ focus содержит v и ok. Подтверждение фокуса берите из состояния рабочего стола. Событие может прийти до ответа.
 
@@ -134,6 +134,7 @@ CLI добавляет к ответу doctor поле `environment` с окру
 |---|---|
 | theme | `dark` по умолчанию или `light`. Не изменяет сохранённые значения accent и tint |
 | lyrics_lrclib | По умолчанию false. Резервный поиск синхронного текста после Яндекса. При включённых титрах название трека, исполнитель и длительность могут передаваться LRCLIB |
+| privacy | Независимые логические поля `enabled`, `notifications`, `clipboard`, `calendar`, `notes`, `naomi`. Все по умолчанию true. Например, `{"privacy":{"naomi":false}}` отключает только скрытие Наоми. Частичный патч сохраняет остальные поля. |
 | clipboard_history | Логическое значение, по умолчанию false. Автоматический запуск записи буфера, без сохранения содержимого на диск |
 | calendar | null или пара `{"url":"https://example.org/dav/","user":"demo"}`. Полная замена одним запросом. [Пароль через Secret Service](calendar.md) |
 | gallery_folder | Абсолютный путь к папке галереи. По умолчанию пустая строка. Выбор независим от rotation_folder |

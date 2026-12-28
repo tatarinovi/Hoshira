@@ -111,8 +111,34 @@ pub enum Theme {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct SharingPrivacy {
+    pub enabled: bool,
+    pub notifications: bool,
+    pub calendar: bool,
+    pub clipboard: bool,
+    pub notes: bool,
+    pub naomi: bool,
+}
+
+impl Default for SharingPrivacy {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            notifications: true,
+            calendar: true,
+            clipboard: true,
+            notes: true,
+            naomi: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Preferences {
+    #[serde(default)]
+    pub privacy: SharingPrivacy,
     #[serde(default)]
     pub game_mode: crate::game::Mode,
     #[serde(default)]
@@ -302,6 +328,7 @@ impl Default for Preferences {
             hidden_indicators: Vec::new(),
             indicator_order: Vec::new(),
             hidden_tray: Vec::new(),
+            privacy: SharingPrivacy::default(),
             notice_rules: Default::default(),
             notice_sound: false,
             retention_minutes: 0,
@@ -610,7 +637,7 @@ impl Preferences {
             .as_object()
             .ok_or_else(|| Error::new("invalid_value", "Expected preferences object"))?;
         for (k, v) in entries {
-            if matches!(k.as_str(), "integrations" | "magnifier")
+            if matches!(k.as_str(), "integrations" | "magnifier" | "privacy")
                 && let Some(options) = v.as_object()
             {
                 for (key, value) in options {
