@@ -136,7 +136,7 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             model: panel.matches
             cacheBuffer: 0
-            highlightMoveDuration: Tokens.fade
+            highlightMoveDuration: Tokens.clipboardFade
             Controls.ScrollBar.vertical: Controls.ScrollBar {}
             delegate: Column {
                 id: entry
@@ -267,7 +267,7 @@ Item {
         y: Math.min(panel.height-height, Math.max(0, panel.previewCenter-height/2))
         visible: panel.shown && !!panel.enlarged && large.status === Image.Ready
         onVisibleChanged: if (visible) reveal.restart()
-        NumberAnimation { id: reveal; target: preview; property: "opacity"; from: 0; to: 1; duration: Tokens.fade }
+        NumberAnimation { id: reveal; target: preview; property: "opacity"; from: 0; to: 1; duration: Tokens.clipboardFade }
         Image {
             id: large
             objectName: "clipboardImagePreview"

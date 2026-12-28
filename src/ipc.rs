@@ -24,7 +24,7 @@ use std::{
 mod handover;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
-pub const UI_API: u32 = 10;
+pub const UI_API: u32 = 11;
 
 const LIMIT: u64 = 65536;
 const MAX_CLIENTS: usize = 32;

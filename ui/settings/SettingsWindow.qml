@@ -45,7 +45,7 @@ Window {
             return;
         }
         transition.to = goal;
-        transition.duration = outgoing ? Tokens.fade : Tokens.revealMotion;
+        transition.duration = outgoing ? Tokens.settingsFade : Tokens.settingsReveal;
         transition.easing.type = outgoing ? Easing.InQuad : Easing.OutCubic;
         transition.start();
     }
@@ -359,7 +359,7 @@ Window {
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
                         : idx<4 || idx===9 || idx===10 || idx===15 || idx===18 ? {link:window.link} : {executable:window.link.executable};
                     if (idx===7 || idx===8) {props.fork=idx===8;props.link=window.link;}
-                    if (idx===4 || idx===5 || idx===19 || window.pages[idx][3] === "InputDevices") props.link=window.link;
+                    if (idx===4 || idx===5 || idx===19 || idx===20 || window.pages[idx][3] === "InputDevices") props.link=window.link;
                     setSource(Qt.resolvedUrl(window.pages[idx][3]+".qml"),props);
                 }
                 onLoaded: {
@@ -419,8 +419,8 @@ Window {
                 }
                 ParallelAnimation {
                     id:entryAnimation
-                    NumberAnimation {target:pageLoader;property:"opacity";from:0;to:1;duration:Tokens.fade}
-                    NumberAnimation {target:pageLoader;property:"y";from:10;to:0;duration:Tokens.fade*1.5;easing.type:Easing.OutCubic}
+                    NumberAnimation {target:pageLoader;property:"opacity";from:0;to:1;duration:Tokens.settingsFade}
+                    NumberAnimation {target:pageLoader;property:"y";from:10;to:0;duration:Tokens.settingsFade*1.5;easing.type:Easing.OutCubic}
                 }
                 Connections {
                     target: window
@@ -443,7 +443,7 @@ Window {
                     id:pulse
                     PropertyAction {target:focusMark;property:"opacity";value:0.16}
                     PauseAnimation {duration:650}
-                    NumberAnimation {target:focusMark;property:"opacity";to:0;duration:Tokens.fade}
+                    NumberAnimation {target:focusMark;property:"opacity";to:0;duration:Tokens.settingsFade}
                 }
             }
             PageText {visible:pageLoader.status===Loader.Error; text:"Не удалось открыть раздел.";color:Tokens.warning}
@@ -455,7 +455,7 @@ Window {
         modal: true
         focus: true
         enter: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Tokens.fade; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Tokens.settingsFade; easing.type: Easing.OutCubic }
         }
         onOpened: stay.forceActiveFocus()
         onClosed: {

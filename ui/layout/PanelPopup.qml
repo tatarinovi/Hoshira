@@ -44,7 +44,7 @@ Popup {
     Behavior on available {
         id: preparation
         enabled: preparation.targetValue === 1
-        NumberAnimation { duration: Tokens.revealMotion; easing.type: Easing.OutQuad }
+        NumberAnimation { duration: Tokens.menuReveal; easing.type: Easing.OutQuad }
     }
     // Wayland blur is binary. Drop the region before the first exit frame,
     // while glass still covers it. Never re-enable it on Qt's opacity reset.
@@ -53,9 +53,9 @@ Popup {
     y: atTop ? parent.height + clearance - slide : slide - height - clearance
     background: Glass {}
     enter: Transition {
-        NumberAnimation { target: popup; property: "reveal"; to: 1; duration: Tokens.revealMotion; easing.type: Easing.OutQuad }
+        NumberAnimation { target: popup; property: "reveal"; to: 1; duration: Tokens.menuReveal; easing.type: Easing.OutQuad }
     }
     exit: Transition {
-        NumberAnimation { target: popup; property: "reveal"; to: 0; duration: Tokens.fade; easing.type: Easing.OutQuad }
+        NumberAnimation { target: popup; property: "reveal"; to: 0; duration: Tokens.menuFade; easing.type: Easing.OutQuad }
     }
 }

@@ -172,6 +172,8 @@ pub struct Preferences {
     pub radius: u8,
     pub spacing: u8,
     pub motion: u16,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub motion_durations: std::collections::BTreeMap<String, u16>,
     pub hover_ms: u16,
     pub fox_tracking: bool,
     pub recent_first: bool,
@@ -258,6 +260,7 @@ impl Default for Preferences {
             radius: 12,
             spacing: 8,
             motion: 100,
+            motion_durations: Default::default(),
             hover_ms: 400,
             fox_tracking: true,
             recent_first: false,
@@ -425,6 +428,40 @@ impl Preferences {
             || self.radius > 20
             || !(6..=12).contains(&self.spacing)
             || self.motion > 200
+            || self.motion_durations.iter().any(|(key, ms)| {
+                *ms > 1000
+                    || !matches!(
+                        key.as_str(),
+                        "fade"
+                            | "revealMotion"
+                            | "hintMotion"
+                            | "settingsReveal"
+                            | "settingsFade"
+                            | "clipboardFade"
+                            | "launcherFade"
+                            | "menuReveal"
+                            | "menuFade"
+                            | "keyboardReveal"
+                            | "keyboardFade"
+                            | "bannerFade"
+                            | "bannerShift"
+                            | "bannerSwipe"
+                            | "islandMotion"
+                            | "islandResize"
+                            | "islandFade"
+                            | "captionMotion"
+                            | "captionFade"
+                            | "musicMotion"
+                            | "musicReveal"
+                            | "lyricsMotion"
+                            | "lyricsZoom"
+                            | "calendarMotion"
+                            | "wallpaperMotion"
+                            | "overviewMotion"
+                            | "wallpaperStrip"
+                            | "editorMotion"
+                    )
+            })
             || !(100..=1500).contains(&self.hover_ms)
             || !(90..=260).contains(&self.task_width)
             || !(2..=20).contains(&self.banner_seconds)

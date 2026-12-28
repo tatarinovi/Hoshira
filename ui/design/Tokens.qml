@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import "Tone.js" as Tone
+import "Motion.js" as Motion
 
 QtObject {
     property var prefs: ({})
@@ -77,11 +78,38 @@ QtObject {
     readonly property int panelHeight: 38
     readonly property int itemHeight: 32
     readonly property int taskWidth: prefs.task_width ?? 174
-    readonly property int motion: Math.round(120 * timing)
-    readonly property int fade: reducedMotion ? 0 : motion
-    readonly property int revealMotion: reducedMotion ? 0 : Math.round(180 * timing)
-    readonly property int overviewMotion: reducedMotion ? 0 : Math.round(220 * timing)
-    readonly property int wallpaperMotion: reducedMotion ? 0 : Math.round(360 * timing)
+    function duration(key: string): int {
+        return reducedMotion ? 0 : Math.round((prefs.motion_durations?.[key] ?? Motion.defaults[key]) * timing);
+    }
+    readonly property int fade: duration("fade")
+    readonly property int revealMotion: duration("revealMotion")
+    readonly property int hintMotion: duration("hintMotion")
+    readonly property int settingsReveal: duration("settingsReveal")
+    readonly property int settingsFade: duration("settingsFade")
+    readonly property int clipboardFade: duration("clipboardFade")
+    readonly property int launcherFade: duration("launcherFade")
+    readonly property int menuReveal: duration("menuReveal")
+    readonly property int menuFade: duration("menuFade")
+    readonly property int keyboardReveal: duration("keyboardReveal")
+    readonly property int keyboardFade: duration("keyboardFade")
+    readonly property int bannerFade: duration("bannerFade")
+    readonly property int bannerShift: duration("bannerShift")
+    readonly property int bannerSwipe: duration("bannerSwipe")
+    readonly property int islandMotion: duration("islandMotion")
+    readonly property int islandResize: duration("islandResize")
+    readonly property int islandFade: duration("islandFade")
+    readonly property int captionMotion: duration("captionMotion")
+    readonly property int captionFade: duration("captionFade")
+    readonly property int musicMotion: duration("musicMotion")
+    readonly property int musicReveal: duration("musicReveal")
+    readonly property int lyricsMotion: duration("lyricsMotion")
+    readonly property int lyricsZoom: duration("lyricsZoom")
+    readonly property int calendarMotion: duration("calendarMotion")
+    readonly property int wallpaperMotion: duration("wallpaperMotion")
+    readonly property int overviewMotion: duration("overviewMotion")
+    readonly property int wallpaperStrip: duration("wallpaperStrip")
+    readonly property int editorMotion: duration("editorMotion")
+    readonly property int motion: musicMotion
     readonly property color badge: accent
     function linear(channel: real): real {
         return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
@@ -101,7 +129,6 @@ QtObject {
     readonly property bool userReducedMotion: (prefs.motion ?? 100) === 0 || style.accessibility?.motionPreference === Qt.ReducedMotion
     readonly property bool reducedMotion: gamePauseMotion || userReducedMotion
     readonly property int islandHeight: 42
-    readonly property int islandMotion: reducedMotion ? 0 : Math.round(280 * timing)
     readonly property color islandBorder: Qt.alpha(text, 0.22)
     // Copper coat and cream chest. The tail tip follows the shell accent.
     readonly property var fox: QtObject {

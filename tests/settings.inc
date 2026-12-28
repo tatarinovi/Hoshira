@@ -9,7 +9,7 @@ page_ready() { [[ $(settings_call current) == "$1" ]]; }
 pages=(StylePage Zones Wallpapers Modules Displays Geometry Shortcuts Effects)
 if "$bin" effects detect | jq -e '.biri' >/dev/null; then pages+=(Effects); fi
 pages[9]=Alerts
-pages+=(Applications InputDevices WindowRules Workspaces Autostart Account NetworkPage Home Integrations Diagnostics)
+pages+=(Applications InputDevices WindowRules Workspaces Autostart Account NetworkPage Home Integrations Diagnostics MotionPage)
 for index in "${!pages[@]}"; do
     settings_call page "$index"
     until_ok page_ready "${pages[$index]}" || { tail -30 "$HOME/shell.log"; exit 1; }

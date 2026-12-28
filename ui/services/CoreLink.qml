@@ -7,6 +7,7 @@ Scope {
     signal openKeyboardSettings()
     signal openNetworkSettings()
     signal lockRequested()
+    property string idleIssue: ""
     property var luminanceMaps: ({})
     signal openShortcutSettings(string key)
     signal openSettingField(int page, string label, int tab)
@@ -54,7 +55,7 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 10
+    readonly property int requiredApi: 11
     property bool gameActive: false
     property var gameSources: []
     property var gameOutputs: []

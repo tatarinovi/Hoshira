@@ -9,7 +9,6 @@ ColumnLayout {
     id: page
     required property string executable
     required property CoreLink link
-    property var original: null
     readonly property bool dirty: filters.dirty
     property bool fork: false
     property var dataSet: ({})
@@ -37,7 +36,6 @@ ColumnLayout {
                         page.issue = reply.error.message;
                         return;
                     }
-                    if (!page.original) page.original = reply.animations;
                     if (job.command[4] === "filters" || job.command[2] === "get") filters.draft=null;
                     page.dataSet = reply;
                     if (job.command[2] === "set") page.feedback = "Изменения сохранены";
@@ -60,9 +58,9 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 16
         SettingsGroup {
-            heading: page.fork ? "Упругое движение окон" : "Скорость и размытие"
+            heading: page.fork ? "Упругое движение окон" : "Размытие"
             icon: page.fork ? "biri" : "effects"
-            description: page.fork ? "При перетаскивании края окна слегка отстают от указателя." : "Множитель 1 сохраняет обычную скорость. Размытие применяется к поверхностям, которые его запрашивают."
+            description: page.fork ? "При перетаскивании края окна слегка отстают от указателя." : "Размытие применяется к поверхностям, которые его запрашивают."
             SettingToggle {
                 visible: page.fork
                 text: "Деформировать окно при перетаскивании"
@@ -71,7 +69,7 @@ ColumnLayout {
             }
             Repeater {
                 model: page.fork ? [["Жёсткость","stiffness",10,150,1,36],["Затухание","damping",1,25,0.5,6.5],
-                    ["Связь точек","coupling",0,500,1,100]] : [["Длительность анимаций","speed",0.2,3,0.1,1],["Сила размытия","blur",0,12,0.5,3]]
+                    ["Связь точек","coupling",0,500,1,100]] : [["Сила размытия","blur",0,12,0.5,3]]
                 EffectRange { visible: !page.fork || !!page.dataSet.elastic }
             }
         }
@@ -95,44 +93,6 @@ ColumnLayout {
                 windows: page.link.desktop?.windows ?? []
                 onApply: values => page.run(["set",page.dataSet.revision,"filters",JSON.stringify(values)])
             }
-        }
-        Repeater {
-            model: page.fork ? [] : [
-                ["Анимации окон","window",true],
-                ["Рабочие столы и обзор","workspace",false]
-            ]
-            SettingsGroup {
-                required property var modelData
-                readonly property var entries: (page.dataSet.animations ?? []).filter(a => a.name.startsWith("window-") === modelData[2])
-                visible: entries.length > 0
-                heading: modelData[0]
-                icon: modelData[1]
-                description: "Для пружин указана жёсткость, для остальных переходов — длительность."
-                id: section
-                Repeater {
-                    model: section.entries
-                        SettingRange {
-                            required property var modelData
-                            readonly property bool spring: modelData.kind==="spring"
-                            title: ({"workspace-switch":"Смена стола","window-open":"Открытие окна","window-close":"Закрытие окна",
-                                    "horizontal-view-movement":"Прокрутка","window-movement":"Перемещение окна","window-resize":"Размер окна",
-                                    "config-notification-open-close":"Сообщение Niri","screenshot-ui-open":"Снимок экрана","overview-open-close":"Обзор"})[modelData.name]
-                            minimum: spring ? 1 : 0
-                            maximum: spring ? 5000 : 3000
-                            suffix: spring ? "" : " мс"
-                            current: modelData.value
-                            resetValue: page.original?.find(a=>a.name===modelData.name)?.value ?? current
-                            resetHint: "При открытии · " + resetValue + suffix
-                            onEdited: number => page.write("animation."+modelData.name,number)
-                        }
-                    }
-            }
-        }
-        PageText {
-            visible: !page.fork && !page.dataSet.animations?.length
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            text: "В файле нет переходов с явно заданной длительностью или жёсткостью."
         }
     }
     component EffectRange: SettingRange {

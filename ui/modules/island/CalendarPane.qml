@@ -58,7 +58,7 @@ FocusScope {
         return true
     }
     function changeMonth(delta) { month = new Date(month.getFullYear(), month.getMonth() + delta, 1) }
-    Behavior on position { NumberAnimation { duration: Tokens.reducedMotion ? 0 : Tokens.revealMotion; easing.type: Easing.InOutCubic } }
+    Behavior on position { NumberAnimation { duration: Tokens.reducedMotion ? 0 : Tokens.calendarMotion; easing.type: Easing.InOutCubic } }
     component Caption: IslandLabel { font.pixelSize: 12; color: Tokens.muted }
     component Heading: IslandLabel { font.family: Tokens.headingFont; font.pixelSize: 26 }
     component Action: IslandAction {}

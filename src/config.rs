@@ -157,7 +157,6 @@ impl Config {
                     spacing: prefs.spacing,
                     radius: prefs.radius,
                     text_size: prefs.text_size,
-                    motion: prefs.motion,
                     ..self.preferences.clone()
                 };
             }

@@ -34,7 +34,7 @@ Item {
             property: "opacity"
             from: 0.45
             to: 1
-            duration: Tokens.fade
+            duration: Tokens.captionFade
         }
         Text {
             height: line.height

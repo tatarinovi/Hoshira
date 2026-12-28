@@ -63,9 +63,9 @@ Item {
             : deck.ordered.slice(0,depth).reduce((y,tile) => y + tile.natural + Tokens.gap, 0)
         y: deck.atTop ? distance : deck.height - height - distance
         z: 3 - depth
-        Behavior on y { enabled: tile.opacity > 0.1; NumberAnimation { duration: Tokens.revealMotion; easing.type: Easing.OutCubic } }
-        Behavior on width { enabled: tile.opacity > 0.1; NumberAnimation { duration: Tokens.revealMotion; easing.type: Easing.OutCubic } }
-        Behavior on height { enabled: tile.opacity > 0.1; NumberAnimation { duration: Tokens.revealMotion; easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: tile.opacity > 0.1; NumberAnimation { duration: Tokens.bannerShift; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: tile.opacity > 0.1; NumberAnimation { duration: Tokens.bannerShift; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: tile.opacity > 0.1; NumberAnimation { duration: Tokens.bannerShift; easing.type: Easing.OutCubic } }
     }
     Tile { id: first }
     Tile { id: second }

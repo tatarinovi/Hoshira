@@ -30,13 +30,13 @@ Rectangle {
     readonly property bool blurVisible: present && !glide.running && opacity >= 0.80
     visible: opacity > 0
     enabled: present && !folded && !glide.running
-    Behavior on visibilityFactor { enabled: card.present || card.travel < 1; NumberAnimation { duration: Tokens.fade } }
+    Behavior on visibilityFactor { enabled: card.present || card.travel < 1; NumberAnimation { duration: Tokens.bannerFade } }
     NumberAnimation {
         id: springBack
         target: card
         property: "shift"
         to: 0
-        duration: Tokens.revealMotion
+        duration: Tokens.bannerShift
         easing.type: Easing.OutCubic
     }
     function showEntry(value: var, index: int): void {
@@ -60,7 +60,7 @@ Rectangle {
         id: glide
         target: card
         property: "shift"
-        duration: Tokens.reducedMotion ? 0 : Math.round(240 * Tokens.timing)
+        duration: Tokens.bannerSwipe
         easing.type: Easing.OutQuad
         onFinished: if (card.present) card.notices.dismiss(card.entry.key)
     }
@@ -83,7 +83,7 @@ Rectangle {
         spacing: 5
         visible: opacity > 0
         opacity: card.folded ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: Tokens.fade } }
+        Behavior on opacity { NumberAnimation { duration: Tokens.bannerFade } }
         Item {
             id: header
             Layout.fillWidth: true

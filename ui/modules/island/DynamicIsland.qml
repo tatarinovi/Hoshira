@@ -87,26 +87,26 @@ Item {
         && !errorMessage && media.playing && !!media.currentLine
     property real lyricReveal: showingLyrics ? 1 : 0
     Behavior on lyricReveal {
-        NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.overviewMotion; easing.type: Easing.InOutCubic }
+        NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.captionMotion; easing.type: Easing.InOutCubic }
     }
     readonly property int captionSize: clockLabel.width < 82 ? 13 : 16
     readonly property string track: media.playing ? media.player.trackTitle : ""
     readonly property string heldTitle: media.controlsVisible ? media.player?.trackTitle ?? "" : ""
     property real naturalWidth: heldTitle ? Math.max(400, Math.min(448, metrics.advanceWidth * 2 + 140)) : 352
     Behavior on naturalWidth {
-        NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.overviewMotion; easing.type: Easing.InOutCubic }
+        NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.captionMotion; easing.type: Easing.InOutCubic }
     }
     readonly property real closedWidth: Math.min(compactLimit, naturalWidth)
     property real openWidth: Math.min(assistantView ? Math.min(880, Math.max(704, Math.round(availableWidth * 0.52))) : pane === "yandex" ? 768 : 680, availableWidth)
     Behavior on openWidth {
         enabled: island.progress === 1 && !island.reducedMotion
-        NumberAnimation { duration: Tokens.motion; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Tokens.islandResize; easing.type: Easing.OutCubic }
     }
     property real openHeight: Math.min(availableHeight, assistantView ? availableHeight : launcherView ? ((searchLoader.item as Launcher)?.implicitHeight ?? 382) : pane === "yandex" ? 476 : 422)
     Behavior on openHeight {
         enabled: island.progress === 1 && !island.reducedMotion
         NumberAnimation {
-            duration: Tokens.motion
+            duration: Tokens.islandResize
             easing.type: Easing.OutCubic
         }
     }
@@ -136,7 +136,7 @@ Item {
     }
     Behavior on progress {
         NumberAnimation {
-            duration: Tokens.islandMotion
+            duration: island.reducedMotion ? 0 : Tokens.islandMotion
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.32, 0.02, 0.18, 1, 1, 1]
         }
@@ -359,7 +359,7 @@ Item {
             property: "opacity"
             from: 0
             to: 1
-            duration: Tokens.fade
+            duration: Tokens.islandFade
             easing.type: Easing.OutQuad
         }
         sourceComponent: island.pane === "tasks" ? tasksPage : island.pane === "yandex" ? yandexPage : island.pane === "weather" ? weatherPage : island.pane === "shelf" ? shelfPage : homePage

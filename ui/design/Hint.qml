@@ -25,6 +25,6 @@ ToolTip {
         elide:Text.ElideRight
     }
     background:PopupSurface {radius:Tokens.radius}
-    enter:Transition {NumberAnimation {property:"opacity";from:0;to:1;duration:Tokens.fade}}
-    exit:Transition {NumberAnimation {property:"opacity";from:1;to:0;duration:Tokens.fade}}
+    enter:Transition {NumberAnimation {property:"opacity";from:0;to:1;duration:Tokens.hintMotion}}
+    exit:Transition {NumberAnimation {property:"opacity";from:1;to:0;duration:Tokens.hintMotion}}
 }

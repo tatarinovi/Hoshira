@@ -56,7 +56,7 @@ FocusScope {
         initial=saved;draft=saved;history=[];future=[];selected=-1;writing=-1;
     }
     Component.onCompleted:{load();if(initialIndex<draft.length)selected=initialIndex;forceActiveFocus();}
-    NumberAnimation on opacity {from:0;to:1;duration:Tokens.revealMotion;easing.type:Easing.OutCubic}
+    NumberAnimation on opacity {from:0;to:1;duration:Tokens.editorMotion;easing.type:Easing.OutCubic}
     function remember():void { history=history.slice(-39).concat([draft]);future=[]; }
     function undo():void {
         if(!history.length)return;

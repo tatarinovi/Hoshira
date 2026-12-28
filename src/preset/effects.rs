@@ -152,6 +152,8 @@ fn describe(text: &str, biri: bool) -> Result<Value> {
         data[key] = json!(value);
     }
     data["animations"] = motion::data(text)?;
+    data["motion_enabled"] = json!(lookup(&tree, &["animations", "off"])?.is_none());
+    data["motion_controls"] = motion::controls(text, biri)?;
     if biri {
         data["filters"] = filters::data(text)?;
     }
@@ -159,6 +161,9 @@ fn describe(text: &str, biri: bool) -> Result<Value> {
 }
 
 fn update(text: &str, key: &str, value: &str, biri: bool) -> Result<String> {
+    if key == "motion" {
+        return motion::batch(text, value, biri);
+    }
     if let Some(name) = key.strip_prefix("animation.") {
         return motion::update(text, name, value);
     }

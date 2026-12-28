@@ -82,7 +82,7 @@ FocusScope {
             target: glass
             property: "opacity"
             from: 0; to: 1
-            duration: Tokens.fade
+            duration: Tokens.wallpaperStrip
             easing.type: Easing.OutCubic
         }
         transform: Translate { y: (1 - glass.opacity) * 12 }
@@ -97,7 +97,7 @@ FocusScope {
             spacing: strip.padding
             boundsBehavior: Flickable.StopAtBounds
             keyNavigationEnabled: false
-            highlightMoveDuration: Tokens.fade
+            highlightMoveDuration: Tokens.wallpaperStrip
             delegate: Thumbnail {}
             WheelHandler {
                 onWheel: event => {

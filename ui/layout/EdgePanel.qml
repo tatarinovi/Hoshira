@@ -456,7 +456,7 @@ PanelWindow { // qmllint disable uncreatable-type
         onDestinationChanged: if (destination >= 0) anchorX = destination
         opacity: destination >= 0 ? 1 : 0
         Behavior on opacity {
-            NumberAnimation { duration: Tokens.reducedMotion ? 0 : Tokens.overviewMotion; easing.type: Easing.InOutCubic }
+            NumberAnimation { duration: Tokens.reducedMotion ? 0 : Tokens.captionMotion; easing.type: Easing.InOutCubic }
         }
         visible: opacity > 0
         x: anchorX + (Tokens.reducedMotion ? 0 : (1-opacity) * (anchorX < islandLoader.x ? 24 : -24))

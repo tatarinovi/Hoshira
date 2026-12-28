@@ -70,7 +70,7 @@ ColumnLayout {
             target: slide
             property: "x"
             to: 0
-            duration: Tokens.revealMotion
+            duration: Tokens.musicReveal
             easing.type: Easing.OutCubic
         }
         NumberAnimation {
@@ -397,7 +397,7 @@ ColumnLayout {
                     id: scroll
                     target: lyricList
                     property: "contentY"
-                    duration: Tokens.islandMotion
+                    duration: Tokens.lyricsMotion
                     easing.type: Easing.InOutCubic
                 }
                 onCurrentIndexChanged: {
@@ -433,7 +433,7 @@ ColumnLayout {
                         color: line.distance === 0 ? Tokens.accent : Tokens.text
                         opacity: line.distance < 1 ? 1 : line.distance === 1 ? 0.88 : 0.68
                         Behavior on scale {
-                            NumberAnimation { duration: Tokens.overviewMotion; easing.type: Easing.InOutCubic }
+                            NumberAnimation { duration: Tokens.lyricsZoom; easing.type: Easing.InOutCubic }
                         }
                         Behavior on color { ColorAnimation { duration: Tokens.fade } }
                         Behavior on opacity { NumberAnimation { duration: Tokens.fade } }

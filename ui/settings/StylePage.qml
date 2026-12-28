@@ -143,7 +143,7 @@ ColumnLayout {
         Appearance { id: appearance; link: page.link; Layout.fillWidth: true }
     }
     SettingsGroup {
-        heading: "Масштаб и движение"
+        heading: "Масштаб и форма"
         icon: "effects"
         visible: !appearance.editing
         ColumnLayout {
@@ -154,22 +154,20 @@ ColumnLayout {
                 model: [
                     ["Размер текста","text_size",12,17,14," px"],
                     ["Радиус скругления","radius",0,20,12," px"],
-                    ["Интервалы","spacing",6,12,8," px"],
-                    ["Длительность анимаций","motion",0,200,100," %"]
+                    ["Интервалы","spacing",6,12,8," px"]
                 ]
                 SettingRange {
                     required property var modelData
                     title: modelData[0]; minimum: modelData[2]; maximum: modelData[3]; suffix: modelData[5]
                     current: page.prefs[modelData[1]] ?? modelData[4]
                     resetValue: modelData[4]
-                    step: modelData[1] === "motion" ? 10 : 1
                     onEdited: number => page.link.setOption(modelData[1], Math.round(number))
                 }
             }
             ActionButton {
                 visible: Tokens.light || (page.prefs.theme_mode ?? "manual") !== "manual" || (page.prefs.light_start ?? 480)!==480 || (page.prefs.dark_start ?? 1170)!==1170 || appearance.fontsChanged || page.link.surfaceOpacity !== 62 || !!page.prefs.auto_accent || !!page.prefs.auto_tint
                     || page.prefs.accent !== "#a8e6d2" || page.prefs.tint !== "#242d3b" || page.prefs.text_size !== 14
-                    || page.prefs.radius !== 12 || page.prefs.spacing !== 8 || page.prefs.motion !== 100
+                    || page.prefs.radius !== 12 || page.prefs.spacing !== 8
                 text: "Восстановить оформление по умолчанию"
                 Layout.alignment: Qt.AlignRight
                 onClicked: page.link.send({v:1, op:"set",key:"reset_appearance",value:true})

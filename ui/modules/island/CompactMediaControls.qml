@@ -24,7 +24,7 @@ Glass {
     opacity: reveal
     Behavior on reveal {
         NumberAnimation {
-            duration: Tokens.reducedMotion ? 0 : Tokens.overviewMotion
+            duration: Tokens.reducedMotion ? 0 : Tokens.captionMotion
             easing.type: Easing.BezierSpline
             easing.bezierCurve: [0.23, 1, 0.32, 1, 1, 1]
         }

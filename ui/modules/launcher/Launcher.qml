@@ -183,7 +183,7 @@ FocusScope {
         clip: true
         model: launcher.results
         populate: Transition {
-            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Tokens.fade; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Tokens.launcherFade; easing.type: Easing.OutCubic }
         }
         boundsBehavior: Flickable.StopAtBounds
         Text {

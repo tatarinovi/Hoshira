@@ -39,7 +39,7 @@ PanelWindow { // qmllint disable uncreatable-type
         }
     }
     Timer { id: lifetime; interval: 950; onTriggered: finish.restart() }
-    Timer { id: finish; interval: Tokens.fade; onTriggered: overlay.output = "" }
+    Timer { id: finish; interval: Tokens.keyboardFade; onTriggered: overlay.output = "" }
     Rectangle {
         id: bubble
         anchors.fill: parent
@@ -51,7 +51,7 @@ PanelWindow { // qmllint disable uncreatable-type
         opacity: lifetime.running ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
-                duration: lifetime.running ? Tokens.revealMotion : Tokens.fade
+                duration: lifetime.running ? Tokens.keyboardReveal : Tokens.keyboardFade
                 easing.type: lifetime.running ? Easing.OutCubic : Easing.InQuad
             }
         }
