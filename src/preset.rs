@@ -180,6 +180,38 @@ fn bindings(text: &str) -> Result<Value> {
         .collect::<Result<Vec<_>>>()?;
     Ok(json!(items))
 }
+fn all_bindings(text: &str, config: &str, modifier: &str) -> Result<Value> {
+    let mut entries = bindings(text)?;
+    let switcher = parse(config)?.children.iter().any(|node| {
+        node.name == "include"
+            && node.args.first().is_some_and(|arg| {
+                config[arg.clone()].trim_matches('"') == "~/.local/lib/sorae/sorae-switcher.kdl"
+            })
+    });
+    if switcher {
+        let items = entries.as_array_mut().ok_or_else(unsupported)?;
+        for mut row in bindings(include_str!("../integrations/switcher/sorae-switcher.kdl"))?
+            .as_array()
+            .ok_or_else(unsupported)?
+            .iter()
+            .cloned()
+        {
+            let key = chord_id(row["key"].as_str().ok_or_else(unsupported)?, modifier);
+            if items
+                .iter()
+                .any(|item| chord_id(item["key"].as_str().unwrap_or_default(), modifier) == key)
+            {
+                return Err(Error::new(
+                    "duplicate",
+                    "Сочетание занято переключателем окон Sorae.",
+                ));
+            }
+            row["readonly"] = json!(true);
+            items.push(row);
+        }
+    }
+    Ok(entries)
+}
 fn mod_key(files: &BTreeMap<String, String>) -> Result<String> {
     let Some(s) = files.get("cfg/input.kdl") else {
         return Ok("Super".into());
@@ -284,7 +316,15 @@ fn shortcut_with_mod(text: &str, patch: &Value, modifier: &str) -> Result<String
             next.replace_range(node.token.clone(), key);
         }
     } else {
-        next.insert_str(binds.body()?.end, &format!("\n    {key} {{ {action}; }}\n"));
+        let options = if matches!(single.name, "spawn" | "spawn-sh") {
+            " repeat=false"
+        } else {
+            ""
+        };
+        next.insert_str(
+            binds.body()?.end,
+            &format!("\n    {key}{options} {{ {action}; }}\n"),
+        );
     }
     Ok(next)
 }
@@ -598,7 +638,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         _ => return Err(invalid()),
     };
     let value = match section {
-        "shortcuts" => bindings(&data)?,
+        "shortcuts" => all_bindings(&data, &files[CONFIG], &modifier)?,
         "geometry" => geometry(&data)?,
         "input" => options::read(&data, true)?,
         _ => entries::read(&data, section)?,
@@ -633,6 +673,18 @@ mod tests {
     }
     layer-rule { match namespace="^sorae-wallpaper$"; place-within-backdrop true; }
 "#;
+    #[test]
+    fn switcher_bindings_are_visible_and_reserved() {
+        let config = r#"include "~/.local/lib/sorae/sorae-switcher.kdl""#;
+        let entries = all_bindings(KEYS, config, "Super").unwrap();
+        assert_eq!(entries[2]["readonly"], true);
+        assert_eq!(entries[3]["key"], "Alt+Shift+Tab");
+        assert!(all_bindings("binds { Shift+Alt+Tab { quit; }; }", config, "Super").is_err());
+        assert_eq!(
+            all_bindings(KEYS, "", "Super").unwrap(),
+            bindings(KEYS).unwrap()
+        );
+    }
     #[test]
     fn shortcuts_preserve_context() {
         let entries = bindings(KEYS).unwrap();

@@ -41,6 +41,9 @@ function keyName(key) {
         case Qt.Key_Period: return "period";
         case Qt.Key_Slash: return "slash";
         case Qt.Key_Backslash: return "backslash";
+        case Qt.Key_MicMute: return "XF86AudioMicMute";
+        case Qt.Key_MonBrightnessUp: return "XF86MonBrightnessUp";
+        case Qt.Key_MonBrightnessDown: return "XF86MonBrightnessDown";
         case Qt.Key_VolumeUp: return "XF86AudioRaiseVolume";
         case Qt.Key_VolumeDown: return "XF86AudioLowerVolume";
         case Qt.Key_VolumeMute: return "XF86AudioMute";
