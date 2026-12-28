@@ -29,19 +29,6 @@ ColumnLayout {
     readonly property var network: service.rows.find(r => ["wifi", "wired"].includes(r.icon))
     readonly property var bluetooth: service.devices?.values.find(d => d.connected)
     readonly property var profiles: ({"performance": "Мощность", "balanced": "Баланс", "power-saver": "Экономия"})
-    component BrightnessSlider: LevelSlider {
-        required property string output
-        readonly property var reading: center.backlight.preview(output)
-        readonly property string label: reading === null ? "—" : Math.round(value) + " %"
-        Layout.fillWidth: true
-        from: 1
-        to: 100
-        stepSize: 1
-        enabled: !!center.link.executable && center.backlight.outputs.includes(output)
-        value: reading ?? 1
-        Accessible.name: "Яркость " + output
-        onMoved: center.backlight.adjust(output, Math.round(value))
-    }
     readonly property var titles: ["Центр управления", "Сеть", "Питание и яркость", "Bluetooth", "Громкость", "Сеанс", "Нагрузка системы"]
     readonly property real naturalHeight: body.implicitHeight + 44
     signal closePanel
@@ -291,7 +278,7 @@ ColumnLayout {
                             text: "Яркость дисплеев"
                             onClicked: center.page = 2
                         }
-                        BrightnessSlider { id: quickLight; output: center.outputName }
+                        BrightnessSlider { id: quickLight; backlight: center.backlight; output: center.outputName }
                         ValueButton {
                             text: quickLight.label
                             onClicked: center.page = 2
@@ -440,7 +427,7 @@ ColumnLayout {
                             font.family: Tokens.numberFont
                             text: display.modelData + "  ·  " + light.label
                         }
-                        BrightnessSlider { id: light; output: display.modelData }
+                        BrightnessSlider { id: light; backlight: center.backlight; output: display.modelData }
                     }
                 }
                 Caption {
