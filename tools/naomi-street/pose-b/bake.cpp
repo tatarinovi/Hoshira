@@ -123,6 +123,84 @@ QImage torso(const QImage &art) {
     p.end();
     return result;
 }
+
+// The listening rig puts its earcups on the head. Complete the hood, straps
+// and necklace behind the original cups while retaining the moon pendant.
+QImage listening(const QImage &jacket) {
+    auto result = jacket;
+    QPainter p(&result);
+    p.setRenderHint(QPainter::Antialiasing);
+    const QPen ink(QColor("#21111d"), 1.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+    p.setCompositionMode(QPainter::CompositionMode_Clear);
+    p.fillRect(130, 161, 23, 12, Qt::black);
+    p.fillRect(191, 161, 25, 12, Qt::black);
+    p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+    QPainterPath lining;
+    lining.moveTo(109, 182);
+    lining.quadTo(127, 165, 155, 168);
+    lining.lineTo(191, 168);
+    lining.quadTo(215, 166, 225, 182);
+    lining.lineTo(222, 197);
+    lining.lineTo(123, 197);
+    QLinearGradient purple(0, 168, 0, 197);
+    purple.setColorAt(0, QColor("#412043"));
+    purple.setColorAt(.4, QColor("#7d3d93"));
+    purple.setColorAt(1, QColor("#9b5bac"));
+    p.setPen(ink);
+    p.setBrush(purple);
+    p.drawPath(lining);
+
+    QPainterPath shoulders;
+    shoulders.moveTo(154, 161);
+    shoulders.cubicTo(154, 180, 146, 176, 130, 188);
+    shoulders.quadTo(120, 192, 122, 209);
+    shoulders.lineTo(124, 219);
+    shoulders.lineTo(136, 219);
+    shoulders.lineTo(145, 231);
+    shoulders.lineTo(204, 231);
+    shoulders.lineTo(222, 220);
+    shoulders.quadTo(229, 194, 216, 188);
+    shoulders.cubicTo(201, 177, 190, 182, 190, 161);
+    QLinearGradient skin(0, 161, 0, 231);
+    skin.setColorAt(0, QColor("#c87c6c"));
+    skin.setColorAt(.24, QColor("#d88c7a"));
+    skin.setColorAt(.5, QColor("#f6c1aa"));
+    skin.setColorAt(.72, QColor("#ffceb9"));
+    skin.setColorAt(.87, QColor("#fcd3c3"));
+    skin.setColorAt(1, QColor("#00fcd3c3"));
+    p.fillPath(shoulders, skin);
+    p.drawPolyline(QPolygonF{{154, 160}, {153, 171}, {150, 176}, {141, 182},
+                             {129, 188}, {123, 194}, {121, 203}, {123, 218}});
+    p.drawPolyline(QPolygonF{{190, 160}, {191, 170}, {195, 176}, {206, 182},
+                             {216, 188}, {223, 194}, {225, 201}, {223, 217}});
+    p.setBrush(QColor("#3e2c3d"));
+    for (const auto &strap : {QPolygonF{{125, 224}, {131, 187}, {140, 182}, {134, 212}, {134, 225}},
+                              QPolygonF{{214, 225}, {207, 183}, {215, 187}, {221, 222}}}) {
+        QPainterPath path;
+        path.addPolygon(strap);
+        p.drawPath(path);
+    }
+
+    p.setPen(QPen(QColor("#bc7266"), 1.3, Qt::SolidLine, Qt::RoundCap));
+    p.drawLine(141, 196, 157, 199);
+    p.drawLine(189, 199, 205, 196);
+    p.drawPolyline(QPolygonF{{148, 179}, {160, 205}, {173, 215}, {186, 205}, {197, 179}});
+    p.setPen(ink);
+    p.setBrush(QColor("#392737"));
+    QPainterPath choker;
+    choker.moveTo(151, 176);
+    choker.quadTo(173, 192, 194, 176);
+    choker.lineTo(198, 179);
+    choker.quadTo(174, 201, 147, 179);
+    choker.closeSubpath();
+    p.drawPath(choker);
+    QPainterPath moon;
+    moon.addEllipse(QRectF(165, 213, 16, 18));
+    p.setClipPath(moon);
+    p.drawImage(0, 0, jacket);
+    p.end();
+    return result;
+}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -131,6 +209,8 @@ int main(int argc, char **argv) {
     if (sheet.size() != QSize(1536, 1024) || !QDir::setCurrent(argv[2]))
         qFatal("Expected the Street stance sheet and an output directory");
     const auto art = silhouette(sheet);
-    if (!legs(art).save("ground.png") || !torso(art).save("jacket.png"))
+    const auto jacket = torso(art);
+    if (!legs(art).save("ground.png") || !jacket.save("jacket.png")
+        || !listening(jacket).save("jacket-listening.png"))
         qFatal("Failed to save pose B sprites");
 }
