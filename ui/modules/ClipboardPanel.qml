@@ -16,10 +16,10 @@ Item {
     readonly property var categories: ["Все записи", "Закреплённые", "Текст", "Изображения", "Файлы"]
     readonly property var matches: {
         const query = search.text.trim().toLowerCase();
-        const filtered = clipboard.rows.filter(row => (filter === 0 || (filter === 1 && row.pinned) ||
+        // Preserve the worker's copy order, including ties within one second.
+        return clipboard.rows.filter(row => (filter === 0 || (filter === 1 && row.pinned) ||
             (filter === 2 && row.mime.startsWith("text/plain")) || (filter === 3 && row.mime.startsWith("image/")) ||
             (filter === 4 && row.mime === "text/uri-list")) && (row.preview + " " + row.mime).toLowerCase().includes(query));
-        return filtered.sort((a, b) => Number(b.pinned) - Number(a.pinned));
     }
     function choose(index: int): void {
         const row = matches[index];
@@ -30,10 +30,18 @@ Item {
         if (actions.visible) actions.close();
         else actions.present(null, 0);
     }
+    function firstRow(): void {
+        if (!shown) return;
+        list.cancelFlick();
+        list.currentIndex = matches.length ? 0 : -1;
+        list.positionViewAtBeginning();
+    }
     function reset(): void {
         actions.close();
         search.clear();
         filter = 0;
+        panel.enlarged = "";
+        if (shown) Qt.callLater(firstRow);
         if (shown) Qt.callLater(() => {
             if (shown) (clipboard.ready ? search : begin).forceActiveFocus();
         });
@@ -41,8 +49,8 @@ Item {
     onShownChanged: reset()
     Component.onCompleted: reset()
     onMatchesChanged: {
-        list.currentIndex = matches.length > 0 ? 0 : -1;
         panel.enlarged = "";
+        if (shown) Qt.callLater(firstRow);
     }
     Connections {
         target: panel.clipboard
@@ -100,6 +108,7 @@ Item {
         spacing: 6
         Field {
             id: search
+            objectName: "historySearch"
             Layout.fillWidth: true
             leftPadding: 36
             placeholderText: panel.filter ? panel.categories[panel.filter] : "Поиск"
@@ -138,7 +147,7 @@ Item {
             cacheBuffer: 0
             highlightMoveDuration: Tokens.clipboardFade
             Controls.ScrollBar.vertical: Controls.ScrollBar {}
-            delegate: Column {
+            delegate: Item {
                 id: entry
                 required property var modelData
                 required property int index
@@ -147,22 +156,13 @@ Item {
                 readonly property bool active: ListView.isCurrentItem
                 property string picture: ""
                 width: list.width - 8
+                height: row.height
                 Component.onCompleted: if (image) panel.clipboard.send({op:"preview", id:modelData.id})
                 Connections {
                     target: entry.image ? panel.clipboard : null
                     function onPreview(entryId: int, source: string): void {
                         if (entryId === entry.modelData.id) entry.picture = source;
                     }
-                }
-                Label {
-                    visible: entry.index === 0 || entry.pinned !== panel.matches[entry.index - 1]?.pinned
-                    width: parent.width
-                    topPadding: 10
-                    bottomPadding: 5
-                    font.pixelSize: Tokens.label
-                    font.weight: Font.DemiBold
-                    color: Tokens.muted
-                    text: entry.pinned ? "Закреплено" : "Недавние"
                 }
                 HoverFill {
                     id: row
@@ -205,7 +205,7 @@ Item {
                             Glyph {
                                 anchors.centerIn: parent
                                 visible: thumb.status !== Image.Ready
-                                kind: entry.pinned ? "pin" : entry.image ? "wallpaper" : entry.modelData.mime === "text/uri-list" ? "folder" : "file"
+                                kind: entry.image ? "wallpaper" : entry.modelData.mime === "text/uri-list" ? "folder" : "file"
                                 ink: Tokens.accent
                                 size: 19
                             }
@@ -226,6 +226,13 @@ Item {
                             wrapMode: Text.NoWrap
                             elide: Text.ElideRight
                             Layout.minimumWidth: 0
+                        }
+                        Glyph {
+                            visible: entry.pinned
+                            kind: "pin"
+                            ink: Tokens.accent
+                            size: 15
+                            Accessible.name: "Закреплено"
                         }
                         Label {
                             Layout.fillWidth: false

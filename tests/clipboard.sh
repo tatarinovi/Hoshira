@@ -79,6 +79,34 @@ ShellRoot {
         TestCase {
             id: hover
             when: false
+            function order() {
+                const list = findChild(panel, "historyList");
+                const search = findChild(panel, "historySearch");
+                const row = id => ({id, mime:"text/plain", preview:"copy-"+id, time:1000, pinned:id === 4});
+                // Even when timestamps tie, the worker sends the correct order.
+                service.rows = Array.from({length:24}, (_,i) => row(24-i));
+                tryVerify(() => list.count === 24 && list.atYBeginning);
+                compare(panel.matches[0].id,24);
+                compare(panel.matches[20].id,4);
+                list.currentIndex = 22;
+                list.positionViewAtEnd();
+                tryVerify(() => !list.atYBeginning);
+                panel.shown = false;
+                panel.shown = true;
+                tryVerify(() => list.currentIndex === 0 && list.atYBeginning);
+                panel.filter = 1;
+                search.text = "copy-4";
+                compare(panel.matches.length,1);
+                compare(panel.matches[0].id,4);
+                panel.shown = false;
+                panel.shown = true;
+                tryVerify(() => panel.filter === 0 && !search.text && list.count === 24 && list.atYBeginning);
+                list.positionViewAtEnd();
+                tryVerify(() => !list.atYBeginning);
+                service.rows = [row(25),...service.rows];
+                tryVerify(() => list.currentIndex === 0 && list.atYBeginning && list.itemAtIndex(0)?.modelData.id === 25);
+                console.log("CLIPBOARD_ORDER_PASS");
+            }
             function smart() {
                 const actions = findChild(panel, "clipboardActions");
                 actions.present(panel.matches[0], 56);
@@ -127,6 +155,7 @@ ShellRoot {
             property bool restarted: false
             property bool copied: false
             property int ticks: 0
+            property double pinnedTime: 0
             interval: 220
             repeat: true
             running: true
@@ -137,8 +166,13 @@ ShellRoot {
                 else if (step === 2 && service.ready && !service.rows.length) Quickshell.clipboardText="Пример №1";
                 else if (step === 3 && service.rows[0]?.preview==="Пример №1") service.send({op:"pin",id:service.rows[0].id});
                 else if (step === 4 && service.rows[0]?.pinned) Quickshell.clipboardText="Пример №2";
-                else if (step === 5 && service.rows.length===2 && panel.matches[0]?.pinned) panel.choose(0);
-                else if (step === 6 && copied && Quickshell.clipboardText==="Пример №1") service.send({op:"pause",value:true});
+                else if (step === 5 && service.rows.length===2 && panel.matches[1]?.pinned &&
+                        panel.matches[0]?.preview==="Пример №2" && Date.now() >= (panel.matches[1].time+1)*1000) {
+                    pinnedTime = panel.matches[1].time;
+                    panel.choose(1);
+                }
+                else if (step === 6 && copied && Quickshell.clipboardText==="Пример №1" &&
+                        panel.matches[0]?.pinned && panel.matches[0].time > pinnedTime) service.send({op:"pause",value:true});
                 else if (step === 7 && service.paused) Quickshell.clipboardText="skip-paused";
                 else if (step === 8 && service.rows.length===2) service.send({op:"pause",value:false});
                 else if (step === 9 && !service.paused && service.rows.length===2) service.send({op:"remove",id:service.rows[0].id});
@@ -158,6 +192,7 @@ ShellRoot {
                 else if (step === 18 && service.rows[0]?.preview==="#f03") {
                     stop();
                     hover.smart();
+                    hover.order();
                     service.link.preferences = {clipboard_history:false};
                     start();
                 }
@@ -171,6 +206,7 @@ ShellRoot {
 QML
 quickshell -p "$HOME/shell.qml" >"$HOME/shell.log" 2>&1 || { cat "$HOME/shell.log"; exit 1; }
 if grep -E 'TypeError|ReferenceError|Unable to assign|Binding loop|ERROR|recursive rearrange|WARN scene' "$HOME/shell.log"; then exit 1; fi
+grep CLIPBOARD_ORDER_PASS "$HOME/shell.log"
 grep CLIPBOARD_ACTION_PASS "$HOME/shell.log"
 grep CLIPBOARD_PREVIEW_PASS "$HOME/shell.log"
 grep CLIPBOARD_PASS "$HOME/shell.log"
