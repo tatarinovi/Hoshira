@@ -7,15 +7,32 @@ import sys
 import bpy
 
 out = Path(sys.argv[sys.argv.index("--") + 1])
-stem = out / "Naomi-Haori"
+a2 = "--a2" in sys.argv
+variant = "A2" if a2 else "Haori"
+stem = out / ("Naomi-" + variant)
 bpy.ops.wm.open_mainfile(filepath=str(stem.with_suffix(".blend")), load_ui=False)
 scene = bpy.context.scene
 rig = bpy.data.objects["Naomi"]
-assert scene.frame_end == 180 and scene.render.fps == 30
-assert bpy.data.objects["Haori • front alignment"].data.packed_file
-for name in ("08 Headphones", "09 Reference • A"):
-    group = bpy.data.collections[name]
-    assert group.hide_render and group.hide_viewport
+frames = 240 if a2 else 180
+assert scene.frame_end == frames and scene.render.fps == 30
+assert bpy.data.objects[variant+" • front alignment"].data.packed_file
+ref = bpy.data.collections["09 Reference • "+("A2" if a2 else "A")]
+assert ref.hide_render and ref.hide_viewport
+phones = bpy.data.collections["08 Headphones"]
+assert phones.hide_render == phones.hide_viewport == (not a2)
+if a2:
+    assert len(phones.objects) == 3
+    assert scene.camera.name == "Portrait" and "Full body" in scene.objects
+    assert scene.timeline_markers["Headphones"].frame == 211
+    for view in ("Portrait","Gesture"):
+        assert bpy.data.node_groups["A2 • "+view]
+    for name in ("Eye.L", "Eye.R", "A2 • cheeks and jaw", "A2 • swept fringe"):
+        surface = bpy.data.objects[name].data
+        for view in ("Portrait","Gesture"):
+            assert surface.uv_layers.get(view) and surface.attributes.get(view+" coverage")
+    for name in ("Court sneaker.L", "Court sneaker.R", "Balloon sleeve.L",
+                 "Balloon sleeve.R", "Scoop tee", "Box pleats", "Lilac slides"):
+        assert name in bpy.data.objects
 meshes = [ob for ob in scene.objects if ob.type == "MESH"]
 triangles = 0
 for ob in meshes:
@@ -41,11 +58,13 @@ def check_loop(armature, start):
     eyes = [ob.data.shape_keys.key_blocks["Blink"] for ob in scene.objects
             if ob.type == "MESH" and ob.data.shape_keys]
     assert len(eyes) == 2
-    for i in range(181):
+    for i in range(frames+1):
         scene.frame_set(i+start)
         for bone in bones:
             delta = matrix_error(bone.matrix, initial[bone.name])
-            if i == 180:
+            if a2 and i == 210 and bone.name in ("Hand.R", "Head"):
+                assert delta > .15, (bone.name, "missing second pose")
+            if i in (180, frames):
                 assert delta < .00002, (bone.name, "seam", delta)
             peak[bone.name] = max(peak[bone.name], delta)
         assert abs(eyes[0].value - eyes[1].value) < .001
@@ -72,7 +91,7 @@ with glb.open("rb") as stream:
     doc = json.loads(stream.read(length))
 assert len(doc["animations"]) == len(doc["skins"]) == 1
 assert not doc.get("images") and not doc.get("cameras")
-assert len(doc["meshes"]) == len(meshes) - len(bpy.data.collections["08 Headphones"].objects)
+assert len(doc["meshes"]) == len(meshes) - (0 if a2 else len(phones.objects))
 paths = [c["target"]["path"] for c in doc["animations"][0]["channels"]]
 assert paths.count("weights") == 2
 for mesh in doc["meshes"]:
@@ -80,7 +99,7 @@ for mesh in doc["meshes"]:
         attrs = primitive["attributes"]
         assert {"POSITION", "JOINTS_0", "WEIGHTS_0", "NORMAL"} <= attrs.keys()
         mat = doc["materials"][primitive["material"]]["name"]
-        if mat in ("Bob", "Violet glass", "Velvet", "Blush", "Stockings"):
+        if mat in ("Bob", "Plum silk", "Violet glass", "Velvet", "Blush", "Stockings"):
             assert "COLOR_0" in attrs, mat
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

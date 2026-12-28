@@ -5,10 +5,12 @@ from mathutils import Euler, Quaternion, Vector as V
 from studio import collection, parts, side, world, S, smooth, SCENE
 
 FRAMES = 180
+GESTURE = 211
+A2_FRAMES = 240
 
 
-def skeleton():
-    data = bpy.data.armatures.new("Naomi • Haori")
+def skeleton(variant="Haori"):
+    data = bpy.data.armatures.new("Naomi • "+variant)
     rig = bpy.data.objects.new("Naomi",data)
     collection("00 Skeleton").objects.link(rig)
     bpy.context.view_layer.objects.active=rig
@@ -34,9 +36,11 @@ def skeleton():
     for s,b in side.items():
         joint("Hair"+b,(s*52,-9,79),(s*56,-23,159),"Head")
         joint("Hem"+b,(s*54,0,353),(s*80,0,545),"Pelvis")
-        joint("UpperArm"+b,(s*78,0,223),(s*120,0,335),"Chest")
-        joint("Forearm"+b,(s*120,0,335),(s*153,8,475),"UpperArm"+b)
-        joint("Hand"+b,(s*153,8,475),(s*157,14,524),"Forearm"+b)
+        elbow = (s*119, -6, 319) if variant == "A2" else (s*120,0,335)
+        wrist = (s*163, 8, 448) if variant == "A2" else (s*153,8,475)
+        joint("UpperArm"+b,(s*78,0,223),elbow,"Chest")
+        joint("Forearm"+b,elbow,wrist,"UpperArm"+b)
+        joint("Hand"+b,wrist,(s*182,15,508) if variant == "A2" else (s*157,14,524),"Forearm"+b)
         joint("Thigh"+b,(s*45,0,422),(s*36,9,646),"Pelvis")
         joint("Shin"+b,(s*36,9,646),(s*33,-7,908),"Thigh"+b)
         joint("Foot"+b,(s*33,-7,908),(s*33,75,952),"Shin"+b)
@@ -73,7 +77,7 @@ def solve_leg(rig,b,offset):
     return q,q.inverted()@r,r.inverted()
 
 
-def animate(rig,blinks):
+def animate(rig,blinks, *, a2=False):
     SCENE.render.fps=30
     SCENE.frame_start=1
     SCENE.frame_end=FRAMES
@@ -109,16 +113,53 @@ def animate(rig,blinks):
         rotate("Spine",.60*air,-.56*wave,-1.2*gaze)
         rotate("Chest",-.99*air,-.02*wave,-2.55*gaze)
         rotate("Neck",-.42*air-.97*gaze,.34*wave,-3.15*gaze)
-        rotate("Head",.53*air-1.09*gaze,1.8*gaze-.12*wave,-12.9*gaze+.65*wave)
+        tilt = -10 + 7*gaze + .7*wave if a2 else 1.8*gaze-.12*wave
+        rotate("Head",.53*air-1.09*gaze,tilt,-12.9*gaze+.65*wave)
         for s,b in side.items():
             rotate("Hair"+b,.9*sin(2*t-.47),s*.64*sin(t-.35)+.6*air,-7.6*delay)
             rotate("Hem"+b,.47*sin(2*t-.6),.59*sin(t-.44),s*.28*wave)
             rotate("UpperArm"+b,s*.83*wave+.35*air,-s*(.54*air+.45*gaze),.86*wave)
             rotate("Forearm"+b,-1.15*air,-s*.61*wave,-s*.72*wave)
             rotate("Hand"+b,1.72*sin(2*t-.73),s*1.35*sin(t-.64),s*1.1*wave)
-    rig.animation_data.action.name="Haori • breathe and glance"
+    rig.animation_data.action.name=rig.data.name+" • breathe and glance"
     for key in blinks:
         for f,val in [(1,0),(37,0),(39,1),(40,1),(43,0),(114,0),(116,1),(119,0),(181,0)]:
             key.value=val
             key.keyframe_insert(data_path='value',frame=f)
+    SCENE.frame_set(1)
+
+
+def pose_a2(rig):
+    """Two-link arm placement with forearm roll following the hand."""
+    def joint(name, rotation, parent=None):
+        bone = rig.pose.bones[name]
+        basis = bone.bone.matrix_local.to_quaternion()
+        local = parent.inverted() @ rotation if parent else rotation
+        q = basis.inverted() @ local @ basis
+        if q.dot(bone.rotation_quaternion)<0:
+            q.negate()
+        bone.keyframe_insert(data_path="rotation_quaternion",frame=A2_FRAMES+1,group=name)
+        bone.rotation_quaternion = q
+        bone.keyframe_insert(data_path="rotation_quaternion",frame=GESTURE,group=name)
+
+    SCENE.frame_set(FRAMES+1)
+    joint("Head",Euler(tuple(map(radians,(.45,-21.9,-9.4)))).to_quaternion())
+    joint("Hair.R",Euler(tuple(map(radians,(-7,-.85,5)))).to_quaternion())
+    joint("Hair.L",Euler(tuple(map(radians,(-1,-1.5,0)))).to_quaternion())
+    upper, fore, hand = [rig.data.bones[n+".R"] for n in ("UpperArm","Forearm","Hand")]
+    wrist = world((-96,85,206))
+    goal = wrist - upper.head_local
+    pole = V((-1.15,-.3,-1))
+    cross = (pole-pole.project(goal)).normalized()
+    along = (upper.length**2-fore.length**2+goal.length_squared)/(2*goal.length)
+    elbow = goal.normalized()*along + cross*sqrt(upper.length**2-along**2)
+    u = (upper.tail_local-upper.head_local).rotation_difference(elbow)
+    axis = world((-43,60,159))-wrist
+    h = (hand.tail_local-hand.head_local).rotation_difference(axis)
+    h = Quaternion(axis.normalized(),radians(73)) @ h
+    f = (h @ (fore.tail_local-fore.head_local)).rotation_difference(goal-elbow) @ h
+    joint(upper.name,u)
+    joint(fore.name,f,u)
+    joint(hand.name,h,f)
+    SCENE.frame_end = A2_FRAMES
     SCENE.frame_set(1)

@@ -16,7 +16,9 @@ unset BLENDER_USER_CONFIG BLENDER_USER_SCRIPTS DISPLAY WAYLAND_DISPLAY NIRI_SOCK
 mkdir -m700 "$tmp/run"
 run_blender() {
     "$blender" --background --factory-startup --disable-autoexec --threads 4 \
-        --python-exit-code 1 --python "tools/naomi-3d/$1.py" -- "$tmp/out" model
+        --python-exit-code 1 --python "tools/naomi-3d/$1.py" -- "$tmp/out" model "${@:2}"
 }
-run_blender build > "$tmp/log" 2>&1 || { tail -n 40 "$tmp/log"; exit 1; }
-run_blender verify
+for option in "" "--a2"; do
+    run_blender build "$option" > "$tmp/log" 2>&1 || { tail -n 40 "$tmp/log"; exit 1; }
+    run_blender verify "$option"
+done
