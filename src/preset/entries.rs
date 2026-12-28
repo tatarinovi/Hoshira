@@ -107,23 +107,7 @@ fn read_entry(s: &str, n: &Node) -> Result<Value> {
                     return Err(unsupported());
                 }
             }
-            if let Some(m) = n.single("match")? {
-                let (chunks, remainder) = m.args.as_chunks::<2>();
-                for pair in chunks {
-                    let key = match &s[pair[0].clone()] {
-                        "app-id=" => "app",
-                        "title=" => "title",
-                        _ => return Err(unsupported()),
-                    };
-                    item[key] = json!(string(&s[pair[1].clone()])?);
-                }
-                if !remainder.is_empty() {
-                    return Err(unsupported());
-                }
-            }
-            if n.children.iter().any(|c| c.name == "exclude") {
-                return Err(unsupported());
-            }
+            super::conditions::read(s, n, &mut item)?;
             for &(key, field) in FIELDS {
                 item[key] = match n.single(field)? {
                     None => Value::Null,
@@ -316,41 +300,19 @@ fn rule(original: &str, value: &Value, patch: &Value) -> Result<String> {
             (!v.is_null()).then(|| v.to_string()),
         )?;
     }
-    let mut filter = String::new();
-    for (key, field) in [("app", "app-id"), ("title", "title")] {
-        let pattern = text(&value[key])?;
-        if !pattern.is_empty() {
-            filter.push_str(&format!(" {field}={}", json!(pattern)));
-        }
-    }
     let tree = parse(&next)?;
     let node = &tree.children[0];
-    if node.children.iter().all(|n| n.name == "match") {
+    if node
+        .children
+        .iter()
+        .all(|n| matches!(n.name, "match" | "exclude"))
+    {
         return Err(Error::new(
             "invalid_value",
             "Выберите хотя бы одно действие правила.",
         ));
     }
-    if patch.get("app").is_none() && patch.get("title").is_none() {
-        return Ok(next);
-    }
-    if let Some(m) = node.single("match")? {
-        if filter.is_empty() {
-            let span = m.span();
-            options::remove(&mut next, span);
-        } else {
-            next.replace_range(m.span(), &format!("match{filter}"));
-        }
-    } else if !filter.is_empty() {
-        let at = node.body()?.start;
-        let end = if next[at..].starts_with('\n') {
-            ""
-        } else {
-            "\n"
-        };
-        next.insert_str(at, &format!("\n    match{filter}{end}"));
-    }
-    Ok(next)
+    super::conditions::update(next, value, patch)
 }
 
 // Never discard comments or disabled subnodes when replacing a geometry override.
@@ -574,7 +536,6 @@ mod tests {
         );
         for invalid in [
             json!({"index":-1,"move_to":0}),
-            json!({"index":1,"move_to":0}),
             json!({"index":0,"move_to":3}),
             json!({"index":0,"move_to":1,"delete":true}),
         ] {

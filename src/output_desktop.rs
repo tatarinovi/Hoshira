@@ -519,6 +519,14 @@ fn preset(section: &str, writing: bool, r: &Value) -> String {
                             .filter(|s| !s.is_empty())
                             .unwrap_or("без фильтра ID"),
                     );
+                    let count = list(&row["matches"]).len();
+                    if count > 1 {
+                        line(&mut out, "Условий", count);
+                    }
+                    let excluded = list(&row["excludes"]).len();
+                    if excluded > 0 {
+                        line(&mut out, "Исключений", excluded);
+                    }
                     fields(
                         &mut out,
                         row,

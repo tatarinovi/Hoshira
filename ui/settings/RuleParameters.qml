@@ -12,7 +12,18 @@ ColumnLayout {
     required property var monitors
     required property string caption
     required property bool advanced
+    required property string pickerField
+    required property int pickerIndex
+    signal pick(string field, int index)
+    signal toggleAdvanced()
+    signal toggleTitle(bool checked)
     signal edited(var patch)
+    function change(field: string, index: int, patch: var): void {
+        const rows = values[field].slice();
+        if (patch === null) rows.splice(index,1);
+        else rows[index] = Object.assign({},rows[index],patch);
+        edited({[field]:rows});
+    }
     Layout.fillWidth: true
     spacing: 10
 
@@ -23,39 +34,88 @@ ColumnLayout {
             Layout.fillWidth: true
             PageText {
                 Layout.fillWidth: true
-                text: !form.values.app ? (form.values.title ? "Окна с подходящим заголовком" : "Любое приложение")
+                elide: Text.ElideRight
+                text: form.values.matches.length > 1 || form.values.excludes.length
+                    ? "Условия " + form.values.matches.length + "   ·   Исключения " + form.values.excludes.length
+                    : !form.values.app ? (form.values.title ? "Окна с подходящим заголовком" : "Любое приложение")
                 : (form.values.title ? "По заголовку · " : "Все окна · ") + (Info.literal(form.values.app) || form.values.app)
             }
             ActionButton {
                 text: "Уточнить"
                 trailingGlyph: form.advanced ? "up" : "down"
-                onClicked: form.advanced = !form.advanced
+                onClicked: form.toggleAdvanced()
             }
         }
         SettingToggle {
-            visible: !!form.caption && !!form.values.app
+            readonly property var chosen: form.values[form.pickerField][form.pickerIndex]
+            visible: !!form.caption && !!chosen?.app
             text: "Только с заголовком «" + form.caption + "»"
-            current: form.values.title === Info.exact(form.caption)
-            onEdited: state => form.edited({title:state ? Info.exact(form.caption) : ""})
+            current: chosen?.title === Info.exact(form.caption)
+            onEdited: state => form.toggleTitle(state)
         }
         ColumnLayout {
             visible: form.advanced
             Layout.fillWidth: true
-            PresetText {
-                title: "ID приложения"
-                hint: "^firefox$"
-                current: form.values.app
-                original: form.original.app ?? ""
-                onEdited: value => form.edited({app:value})
+            PageText {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: "Достаточно одного условия. Внутри него должны совпасть все заполненные поля. Исключения имеют приоритет. Можно использовать регулярные выражения."
             }
-            PresetText {
-                title: "Заголовок"
-                hint: "Фрагмент названия"
-                current: form.values.title
-                original: form.original.title ?? ""
-                onEdited: value => form.edited({title:value})
+            ConditionGroup { field: "matches" }
+            ConditionGroup { field: "excludes" }
+        }
+    }
+    component ConditionGroup: ColumnLayout {
+        id: group
+        required property string field
+        readonly property bool excluding: field === "excludes"
+        readonly property var rows: form.values[field]
+        Layout.fillWidth: true
+        Repeater {
+            model: group.rows.length
+            ColumnLayout {
+                id: entry
+                required property int index
+                Layout.fillWidth: true
+                RowLayout {
+                    Layout.fillWidth: true
+                    PageText {
+                        Layout.fillWidth: true
+                        text: group.excluding ? "Исключить" : entry.index ? "Или" : "Если"
+                        color: Tokens.accent
+                    }
+                    ActionButton {
+                        text: "Выбрать окно"
+                        leadingGlyph: "shot_select"
+                        onClicked: form.pick(group.field,entry.index)
+                    }
+                    ActionButton {
+                        leadingGlyph: "trash"
+                        objectName: "remove-" + group.field + entry.index
+                        Accessible.name: group.excluding ? "Удалить исключение" : "Удалить условие"
+                        onClicked: form.change(group.field,entry.index,null)
+                    }
+                }
+                PresetText {
+                    title: "ID приложения"
+                    hint: "^firefox$"
+                    current: group.rows[entry.index]?.app ?? ""
+                    original: form.original[group.field]?.[entry.index]?.app ?? ""
+                    onEdited: value => form.change(group.field,entry.index,{app:value})
+                }
+                PresetText {
+                    title: "Заголовок"
+                    hint: "Фрагмент названия"
+                    current: group.rows[entry.index]?.title ?? ""
+                    original: form.original[group.field]?.[entry.index]?.title ?? ""
+                    onEdited: value => form.change(group.field,entry.index,{title:value})
+                }
             }
-            PageText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Оба поля поддерживают регулярные выражения. Окно должно соответствовать всем заполненным условиям." }
+        }
+        ActionButton {
+            text: group.excluding ? "Добавить исключение" : "Добавить условие"
+            leadingGlyph: "plus"
+            onClicked: form.change(group.field,group.rows.length,{app:"",title:""})
         }
     }
     SettingsGroup {

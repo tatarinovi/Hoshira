@@ -11,9 +11,15 @@ function literal(pattern) {
     return exact(id) === pattern ? id : "";
 }
 
+function matchesId(row,id) {
+    return !row.readonly && !!id && (row.matches ?? [row]).some(c => !c.title && literal(c.app) === id);
+}
+
 function summary(row) {
     if (row.readonly) return "Сложное условие · только чтение";
     const parts = [];
+    if (row.matches?.length > 1) parts.push("Условия " + row.matches.length);
+    if (row.excludes?.length) parts.push("Исключения " + row.excludes.length);
     if (row.workspace || row.output) parts.push(row.workspace || row.output);
     if (row.fullscreen) parts.push("Во весь экран");
     else if (row.maximized) parts.push("Развернуть");
