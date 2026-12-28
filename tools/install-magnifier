@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Install only the optional Biri lens in a split Sorae preset.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+config=${NIRI_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/niri/config.kdl}
+root=${config%/*}
+lib=$HOME/.local/lib/sorae
+src=integrations/biri
+keys=cfg/keybinds.kdl
+lens=cfg/sorae-magnifier.kdl
+include='include "cfg/sorae-magnifier.kdl"'
+binding='    Alt hotkey-overlay-title=null { release { spawn "~/.local/lib/sorae/sorae-magnifier" "tap"; }; }'
+fail() { echo "$*" >&2; exit 1; }
+[[ $config = /*/config.kdl && -f $config && ! -L $config && -f $root/$keys && ! -L $root/$keys ]] ||
+    fail 'Ожидается config.kdl с cfg/keybinds.kdl'
+[[ $# == 0 || ( $# == 1 && $1 == --check ) ]] || fail 'tools/install-magnifier [--check]'
+grep -Eq '^[[:space:]]*include[[:space:]]+"cfg/keybinds.kdl"' "$config" ||
+    fail 'Подключите cfg/keybinds.kdl в config.kdl'
+stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
+mkdir -p "$stage"/{old,new}/cfg
+cp "$config" "$stage/old/config.kdl"
+cp "$root"/cfg/*.kdl "$stage/old/cfg/"
+cp -R "$stage/old/." "$stage/new/"
+next=$stage/new
+printf '%s\n' '// Sorae magnifier off' > "$stage/off"
+if [[ -e $root/$lens || -L $root/$lens ]]; then
+    [[ ! -L $root/$lens ]] && cmp -s "$stage/off" "$root/$lens" ||
+        fail 'Сначала выключите лупу или проверьте cfg/sorae-magnifier.kdl'
+fi
+if grep -hvFx "$binding" "$next/config.kdl" "$next"/cfg/*.kdl |
+    grep -Ei '^[[:space:]]*(global-shader|Escape|Alt(_L|_R)?)[[:space:]{]' >/dev/null; then
+    fail 'В профиле уже есть глобальный шейдер, действие Alt или Escape'
+fi
+if ! grep -Fxq "$binding" "$next/$keys"; then
+    sed -i '/^[[:space:]]*binds[[:space:]]*{[[:space:]]*$/a\'"$binding" "$next/$keys"
+    grep -Fxq "$binding" "$next/$keys" || fail 'Блок binds не найден'
+fi
+if ! grep -Fxq "$include" "$config"; then
+    printf '\n%s\n' "$include" >> "$next/config.kdl"
+fi
+cp "$src/magnifier.kdl" "$next/$lens"
+niri validate -c "$next/config.kdl"
+cp "$stage/off" "$next/$lens"
+niri validate -c "$next/config.kdl"
+rustc --edition 2024 -O "$src/magnifier.rs" -o "$stage/sorae-magnifier"
+if [[ ${1:-} == --check ]]; then
+    echo 'Оба состояния лупы проверены на копии профиля'
+    exit 0
+fi
+for file in "$stage/old/config.kdl" "$stage/old"/cfg/*.kdl; do
+    file=${file#"$stage/old/"}
+    cmp -s "$root/$file" "$stage/old/$file" || fail 'Профиль изменился во время проверки'
+done
+publish() {
+    local tmp
+    tmp=$(mktemp "$2.XXXXXXXX")
+    install -m "$3" -- "$1" "$tmp"
+    mv -fT -- "$tmp" "$2"
+}
+mkdir -p "$lib"
+publish "$stage/sorae-magnifier" "$lib/sorae-magnifier" 755
+publish "$src/magnifier.frag" "$lib/magnifier.frag" 644
+publish "$stage/off" "$root/$lens" 600
+for file in "$keys" config.kdl; do
+    if ! cmp -s "$next/$file" "$root/$file"; then
+        backup=$(mktemp "$root/$file.before-magnifier.XXXXXXXX")
+        cp "$stage/old/$file" "$backup"
+        publish "$next/$file" "$root/$file" 600
+        echo "Резервная копия $backup"
+    fi
+done
+niri validate -c "$config"

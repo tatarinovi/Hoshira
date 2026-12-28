@@ -1,0 +1,10 @@
+// Sorae magnifier. Generated while the lens is active.
+global-shader {
+    enable
+    cursor-radius 148
+    redraw "on-damage"
+    path "~/.local/lib/sorae/magnifier.frag"
+}
+binds {
+    Escape repeat=false hotkey-overlay-title=null { spawn "~/.local/lib/sorae/sorae-magnifier" "off"; }
+}
