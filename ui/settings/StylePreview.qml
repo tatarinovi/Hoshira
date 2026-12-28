@@ -1,0 +1,108 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import QtQuick.Layouts
+import "../design"
+import "../services"
+
+Item {
+    id: preview
+    required property CoreLink link
+    readonly property string output: Quickshell.screens.find(s => s.name === link.preferences.primary_output)?.name || link.desktop?.workspaces?.find(w => w.focused)?.output || Screen.name
+    readonly property string path: link.wallpapers[output] ?? link.wallpapers["*"] ?? ""
+    readonly property alias wallpaperUrl: picture.source
+    readonly property int corner: Tokens.radius + 4
+    Layout.fillWidth: true
+    implicitHeight: Math.round(Math.max(134, Math.min(244, width * 0.31)))
+    clip: true
+    Image {
+        id: picture
+        objectName: "styleWallpaper"
+        anchors.fill: parent
+        asynchronous: true
+        retainWhileLoading: true
+        sourceSize: Qt.size(1440, 720)
+        readonly property url builtin: Qt.resolvedUrl("../assets/dusk.png")
+        property string failedPath: ""
+        source: preview.path && failedPath !== preview.path
+            ? "file://" + preview.path.split("/").map(encodeURIComponent).join("/") : builtin
+        onStatusChanged: if (status === Image.Error && source !== builtin) failedPath = preview.path
+        fillMode: Image.PreserveAspectCrop
+    }
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -preview.corner
+        color: "transparent"
+        radius: preview.corner * 2
+        border.width: preview.corner
+        border.color: Tokens.panel
+    }
+    component Capsule: Rectangle {
+        id: capsule
+        default property alias contents: items.data
+        implicitWidth: items.implicitWidth + 24
+        implicitHeight: 34 + Tokens.delta
+        radius: height / 2
+        color: Qt.alpha(Tokens.tint, preview.link.surfaceOpacity / 100)
+        RowLayout {
+            id: items
+            anchors.centerIn: parent
+            spacing: 11
+        }
+    }
+    component Label: PageText {
+        font.pixelSize: Tokens.label
+        font.family: Tokens.numberFont
+        font.weight: Font.Medium
+        color: Tokens.text
+    }
+    Capsule {
+        anchors {left: parent.left; top: parent.top; margins: 13}
+        Rectangle {
+            implicitHeight: 24
+            implicitWidth: 30
+            radius: 12
+            color: Tokens.panelSelection
+            Label {anchors.centerIn: parent; text: "1"; color: Tokens.accent}
+        }
+        Label {text: "2"}
+        Label {text: "3"}
+    }
+    Capsule {
+        anchors {horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 13}
+        Label {text: "18:42"}
+        SettingsFox {}
+        Label {visible: preview.width > 525; text: "24 июн."; font.family: Tokens.uiFont}
+    }
+    Capsule {
+        anchors {right: parent.right; top: parent.top; margins: 13}
+        Label {visible: preview.width > 525; text: "RU"}
+        Glyph {kind: "wifi"; size: 16}
+        Glyph {kind: "sound"; size: 16}
+        Glyph {kind: "bell"; size: 16}
+    }
+    Capsule {
+        anchors {left: parent.left; bottom: parent.bottom; margins: 16}
+        radius: Tokens.radius
+        implicitHeight: 44
+        Glyph {kind: "sound"}
+        Rectangle {
+            implicitWidth: 124
+            implicitHeight: 4
+            radius: 2
+            color: Tokens.track
+            Rectangle {
+                height: parent.height
+                width: parent.width * 0.67
+                radius: 2
+                color: Tokens.accent
+                Rectangle {
+                    anchors {verticalCenter: parent.verticalCenter; horizontalCenter: parent.right}
+                    width: 13; height: width; radius: width / 2
+                    color: Tokens.accent
+                }
+            }
+        }
+        Label {text: "67 %"}
+    }
+}

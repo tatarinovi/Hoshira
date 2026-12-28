@@ -227,6 +227,7 @@ ShellRoot {
                 compare(core.preferences.accent,"#8bd3ff");
                 core.send({v:1, op:"set", key:"fonts", value:{ui:"Inter",heading:"Inter",numbers:"Onest"}});
                 tryVerify(() => core.fonts.heading === "Inter");
+                stylePage.part = 2;
                 reset(stylePage, "Заголовки");
                 compare(core.fonts.heading, null);
                 compare(core.fonts.ui, "Inter");

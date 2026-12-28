@@ -32,6 +32,7 @@ QtObject {
     readonly property WireGuard wireguard: WireGuard {link: parentService.link}
     id: parentService
     readonly property Throne throne: Throne {}
+    readonly property NGate ngate: NGate {}
     readonly property var rows: [{icon:"wired", title:"Ethernet", value:"eth0"}]
     readonly property string keyboard: "Russian"
     function layoutLabel(name) {return name.slice(0,2).toUpperCase()}

@@ -9,6 +9,10 @@ import "design"
 ShellRoot {
     CoreLink { id: core }
     Binding { target: Tokens; property: "prefs"; value: core.preferences }
+    WallpaperPalette {id: colors; source: Qt.resolvedUrl("assets/dusk.png")}
+    Binding {target: Tokens; property: "wallpaperAccent"; value: colors.highlight}
+    Binding {target: Tokens; property: "wallpaperSecondary"; value: colors.secondary}
+    Binding {target: Tokens; property: "wallpaperTint"; value: colors.shade}
     SettingsWindow {
         id: settings
         link: core
@@ -61,11 +65,49 @@ ShellRoot {
             core.send({v:1,op:"set",key:"preferences",value:{auto_accent:true,auto_tint:true}});
             tryVerify(() => !!button("Из обоев"));
             verify(!button("Акцент #8bd3ff"));
-            settings.width=800;
-            settings.height=510;
+
             button("Из обоев").click();
             tryCompare(settings,"section",0);
             verify(core.preferences.auto_accent && core.preferences.auto_tint);
+            compare(settings.stylePart,1);
+            compare(Nav.order.slice().sort((a,b) => a-b).join(), Nav.pages.map((_,i)=>i).join());
+            verify(!Nav.entries(Nav.category(8),false).some(row => row[0]===8));
+            verify(Nav.entries(Nav.category(8),true).some(row => row[0]===8));
+            const wallpaper = findChild(settings.contentItem,"styleWallpaper");
+            tryVerify(() => wallpaper.status === Image.Ready && wallpaper.source.toString().includes("%23"));
+            const dir=Quickshell.env("SORAE_NAV_SHOTS");
+            if (dir) {
+                for (const [theme,w,h] of [["light",1240,860],["dark",1114,788],["dark",800,510]]) {
+                    core.setOption("theme",theme);
+                    tryVerify(() => core.preferences.theme===theme);
+                    settings.width=w;
+                    settings.height=h;
+                    wait(450);
+                    grabImage(settings.contentItem).save(dir+"/settings-"+theme+"-"+w+".png");
+                }
+            }
+            settings.width=800;
+            settings.height=510;
+            const search = findChild(settings.contentItem,"settingsSearch");
+            for (const [label, part] of [["Моноширинный",2],["Размер текста",3],["Тема",0],["Непрозрачность фона",1]]) {
+                search.text=label;
+                compare(settings.results[0][1],label);
+                search.accepted();
+                compare(search.text,"");
+                tryCompare(settings,"lastTarget",label);
+                compare(settings.stylePart,part);
+            }
+            settings.movePage(1);
+            compare(settings.stylePart,2);
+            settings.movePage(-1);
+            compare(settings.stylePart,1);
+            findChild(settings.contentItem,"category-2").click();
+            tryCompare(settings,"section",3);
+            findChild(settings.contentItem,"category-1").click();
+            tryCompare(settings,"section",0);
+            button("Шрифты").click();
+            tryCompare(settings,"stylePart",2);
+            tryVerify(() => findChild(settings.contentItem,"fontChoice-mono").visible);
             settings.openPage(Nav.home);
             tryVerify(() => !!button("Светлая"));
             const profile = findChild(settings.contentItem, "profileInfo");

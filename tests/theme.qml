@@ -65,6 +65,7 @@ ShellRoot {
                 try { runChecks(); } catch (e) { console.error(e.message, e.stack); Qt.exit(1); }
             }
             function automaticTheme() {
+                page.part = 0;
                 verify(!left.active && !right.active);
                 right.editing = true;
                 tryVerify(() => core.luminanceMaps.B?.length === 2304);
@@ -119,6 +120,7 @@ ShellRoot {
                 tryCompare(core, "ready", true);
                 tryCompare(second, "ready", true);
                 tryVerify(() => colors.colors.length > 0);
+                page.part = 2;
                 for (const key of ["ui", "heading", "numbers", "mono"])
                     verify(findChild(page, "fontSample-" + key).visible);
                 compare(Tokens.monoFont, "monospace");
@@ -138,13 +140,19 @@ ShellRoot {
                 find(page,"Sorae").click();
                 tryVerify(() => second.fonts.ui === "Onest" && second.fonts.mono === null && Tokens.monoFont === "monospace");
                 const dark = [Tokens.accent, Tokens.tint, Tokens.panel, Tokens.text].map(c => c.toString());
+                page.part = 0;
+                wait(50);
                 mouseClick(find(page,"Светлая"));
                 tryVerify(() => Tokens.light && second.preferences.theme === "light");
                 checkColors();
                 mouseClick(find(page,"Восстановить оформление по умолчанию"));
                 tryVerify(() => !Tokens.light);
+                page.part = 0;
+                wait(50);
                 mouseClick(find(page,"Светлая"));
                 tryVerify(() => Tokens.light);
+                page.part = 1;
+                wait(50);
                 mouseClick(find(page,"Из обоев"));
                 tryVerify(() => core.preferences.auto_accent && core.preferences.auto_tint);
                 compare(Tokens.sourceTint, colors.shade);
@@ -157,6 +165,8 @@ ShellRoot {
                     tryVerify(() => core.preferences.accent === hex);
                     checkColors();
                 }
+                page.part = 0;
+                wait(50);
                 mouseClick(find(page,"Тёмная"));
                 tryVerify(() => !Tokens.light && second.preferences.theme === "dark");
                 compare(Tokens.accent.toString(),"#8bd3ff");

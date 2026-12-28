@@ -130,29 +130,6 @@ ColumnLayout {
                 }
             }
         }
-        RowLayout {
-            Sample { text: "Непрозрачность фона"; Layout.fillWidth: true }
-            Sample {
-                font.family: Tokens.numberFont
-                text: Math.round(opacitySlider.value) + " %"
-            }
-            Settings.ResetButton {
-                field: "Непрозрачность фона"
-                hint: "По умолчанию · 62 %"
-                enabled: appearance.link.surfaceOpacity !== 62
-                onClicked: appearance.link.send({v: 1, op: "set", key: "surface_opacity", value: 62})
-            }
-        }
-        LevelSlider {
-            id: opacitySlider
-            Layout.fillWidth: true
-            Accessible.name: "Непрозрачность фона"
-            to: 100
-            stepSize: 1
-            value: appearance.link.surfaceOpacity
-            onPressedChanged: if (!pressed && Math.round(value) !== appearance.link.surfaceOpacity)
-                appearance.link.send({v: 1, op: "set", key: "surface_opacity", value: Math.round(value)})
-        }
     }
     RowLayout {
         visible: !!appearance.editing

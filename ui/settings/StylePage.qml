@@ -10,39 +10,12 @@ ColumnLayout {
     required property CoreLink link
     readonly property var prefs: link.preferences
     spacing: 14
-    Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: 112
-        radius: 18
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Tokens.light ? Qt.tint(Tokens.panel, Qt.alpha(Tokens.accent, 0.3)) : Qt.darker(Tokens.accent, 3.8) }
-            GradientStop { position: 1; color: Qt.lighter(Tokens.glass, 1.6) }
-        }
-        Glass {
-            anchors.centerIn: parent
-            width: sample.implicitWidth + 44
-            height: 58
-            RowLayout {
-                id: sample
-                anchors.centerIn: parent
-                spacing: Tokens.gap * 2
-                Rectangle {
-                    implicitWidth: 32; implicitHeight: 32; radius: Tokens.radius
-                    color: Tokens.panelSelection
-                    PageText { anchors.centerIn: parent; font.family: Tokens.numberFont; text: "1"; color: Tokens.text }
-                }
-                PageText { heading: true; text: "Sorae" }
-                PageText { font.family: Tokens.numberFont; text: "18:42"; color: Tokens.accent; font.pixelSize: Tokens.subtitle }
-            }
-        }
-    }
+    property int part: 1
+    StylePreview { id: preview; link: page.link; visible: !appearance.editing }
     SettingsGroup {
-        heading: "Цвета интерфейса"
-        icon: "palette"
-        readonly property bool autoAccent: !!page.prefs.auto_accent
-        readonly property bool autoGlass: !!page.prefs.auto_tint
-        id: theme
+        visible: page.part === 0
+        heading: "Режим"
+        icon: "brightness"
         SettingChoices {
             title: "Переключение темы"
             options: [["manual","Фиксированная"],["schedule","По времени"],["wallpaper","По яркости обоев"]]
@@ -107,20 +80,82 @@ ColumnLayout {
             current: page.prefs.theme ?? "dark"
             onChosen: choice => page.link.setOption("theme", choice)
         }
-        SettingChoices {
-            title: "Источник цветов"
-            options: [["manual","Вручную"],["auto","Из обоев"]]
-            current: theme.autoAccent !== theme.autoGlass ? "mixed" : theme.autoAccent ? "auto" : "manual"
-            onChosen: mode => page.link.send({v:1, op:"set", key:"preferences",
-                value:{auto_accent:mode==="auto", auto_tint:mode==="auto"}})
-        }
-        PageText {
+    }
+    SettingsGroup {
+        id: theme
+        visible: page.part === 1
+        heading: ""
+        icon: "palette"
+        readonly property bool autoAccent: !!page.prefs.auto_accent
+        readonly property bool autoGlass: !!page.prefs.auto_tint
+        RowLayout {
             Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            text: theme.autoAccent !== theme.autoGlass
-                ? (theme.autoAccent ? "Акцент подбирается из обоев, фон задан вручную." : "Фон подбирается из обоев, акцент задан вручную.")
-                : theme.autoAccent ? "Акцент и фон панелей следуют за обоями активного экрана."
-                : "Акцент выделяет кнопки и переключатели. Оттенок стекла задаёт цвет фона панелей и окон."
+            spacing: 8
+            Glyph { kind: "palette"; ink: Tokens.accent }
+            PageText {
+                Layout.fillWidth: true
+                text: "Источник цветов"
+                color: Tokens.text
+                font.pixelSize: Tokens.body
+                wrapMode: Text.Wrap
+            }
+            ActionButton {
+                text: "Из обоев"
+                selected: theme.autoAccent && theme.autoGlass
+                onClicked: theme.choose(true)
+            }
+            ActionButton {
+                text: "Вручную"
+                selected: !theme.autoAccent && !theme.autoGlass
+                onClicked: theme.choose(false)
+            }
+            ResetButton {
+                field: "Источник цветов"
+                enabled: theme.autoAccent || theme.autoGlass
+                hint: "Вручную"
+                onClicked: theme.choose(false)
+            }
+        }
+        WallpaperPalette {
+            id: swatches
+            source: theme.visible && theme.autoAccent && theme.autoGlass ? preview.wallpaperUrl : ""
+        }
+        function choose(automatic: bool): void {
+            page.link.send({v:1, op:"set", key:"preferences", value:{auto_accent:automatic, auto_tint:automatic}});
+        }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.14); Layout.topMargin: 7; Layout.bottomMargin: 7 }
+        RowLayout {
+            visible: theme.autoAccent && theme.autoGlass
+            Layout.fillWidth: true
+            spacing: 10
+            PageText {
+                text: "Палитра обоев"
+                color: Tokens.text
+                font.pixelSize: Tokens.body
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+            }
+            Repeater {
+                // Sample the full range, including lighter and less frequent colours.
+                model: {
+                    const colors = swatches.colors;
+                    if (colors.length <= 6) return colors;
+                    return [0,1,2,3,4,5].map(i => colors[Math.round(i * (colors.length - 1) / 5)]);
+                }
+                Rectangle {
+                    id: swatch
+                    required property color modelData
+                    required property int index
+                    implicitWidth: 30
+                    implicitHeight: 30
+                    radius: 15
+                    color: modelData
+                    border.color: Tokens.divider
+                    Accessible.name: "Цвет " + (index + 1) + " · " + modelData
+                    HoverHandler {id: hover}
+                    Hint {showing: hover.hovered; text: swatch.Accessible.name}
+                }
+            }
         }
         PaletteRow {
             visible: !theme.autoAccent
@@ -136,16 +171,42 @@ ColumnLayout {
             colors: ["#242d3b","#172132","#162c29","#30283e","#3c2b31","#17191e"]
             onChosen: hex => page.link.setOption("tint",hex)
         }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.14); Layout.topMargin: 7; Layout.bottomMargin: 7 }
+        SettingRange {
+            title: "Непрозрачность фона"
+            minimum: 0
+            maximum: 100
+            suffix: " %"
+            current: page.link.surfaceOpacity
+            resetValue: 62
+            onEdited: value => page.link.send({v:1, op:"set", key:"surface_opacity", value:Math.round(value)})
+        }
+    }
+    RowLayout {
+        visible: theme.visible
+        Layout.fillWidth: true
+        Layout.margins: 6
+        spacing: 12
+        Glyph { kind: "info"; ink: Tokens.muted; Layout.alignment: Qt.AlignTop }
+        PageText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: theme.autoAccent !== theme.autoGlass
+                ? (theme.autoAccent ? "Акцент подбирается из обоев, фон задан вручную." : "Фон подбирается из обоев, акцент задан вручную.")
+                : theme.autoAccent ? "Акцент и оттенок стекла меняются вместе с обоями основного экрана. Если он не задан, используется активный экран."
+                : "Акцент выделяет кнопки и переключатели. Оттенок стекла задаёт цвет фона панелей и окон."
+        }
     }
     SettingsGroup {
-        heading: "Шрифты и прозрачность"
+        visible: page.part === 2
+        heading: ""
         icon: "settings"
         Appearance { id: appearance; link: page.link; Layout.fillWidth: true }
     }
     SettingsGroup {
-        heading: "Масштаб и форма"
+        heading: ""
         icon: "effects"
-        visible: !appearance.editing
+        visible: page.part === 3
         ColumnLayout {
             visible: !appearance.editing
             Layout.fillWidth: true
@@ -164,14 +225,14 @@ ColumnLayout {
                     onEdited: number => page.link.setOption(modelData[1], Math.round(number))
                 }
             }
-            ActionButton {
-                visible: Tokens.light || (page.prefs.theme_mode ?? "manual") !== "manual" || (page.prefs.light_start ?? 480)!==480 || (page.prefs.dark_start ?? 1170)!==1170 || appearance.fontsChanged || page.link.surfaceOpacity !== 62 || !!page.prefs.auto_accent || !!page.prefs.auto_tint
-                    || page.prefs.accent !== "#a8e6d2" || page.prefs.tint !== "#242d3b" || page.prefs.text_size !== 14
-                    || page.prefs.radius !== 12 || page.prefs.spacing !== 8
-                text: "Восстановить оформление по умолчанию"
-                Layout.alignment: Qt.AlignRight
-                onClicked: page.link.send({v:1, op:"set",key:"reset_appearance",value:true})
-            }
         }
+    }
+    ActionButton {
+        visible: !appearance.editing && (Tokens.light || (page.prefs.theme_mode ?? "manual") !== "manual" || (page.prefs.light_start ?? 480)!==480 || (page.prefs.dark_start ?? 1170)!==1170 || appearance.fontsChanged || page.link.surfaceOpacity !== 62 || !!page.prefs.auto_accent || !!page.prefs.auto_tint
+            || page.prefs.accent !== "#a8e6d2" || page.prefs.tint !== "#242d3b" || page.prefs.text_size !== 14
+            || page.prefs.radius !== 12 || page.prefs.spacing !== 8)
+        text: "Восстановить оформление по умолчанию"
+        Layout.alignment: Qt.AlignRight
+        onClicked: page.link.send({v:1, op:"set",key:"reset_appearance",value:true})
     }
 }

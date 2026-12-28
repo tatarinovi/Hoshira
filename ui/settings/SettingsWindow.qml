@@ -14,8 +14,8 @@ Window {
     title: "Настройки Sorae"
     flags: Qt.Window | Qt.FramelessWindowHint
     readonly property bool compact: height < 705
-    width: 1000
-    height: 760
+    width: Math.min(1240, Math.max(800, Math.round(Screen.width * 0.58)))
+    height: Math.min(860, Math.max(510, Math.round(Screen.height * 0.73)))
     minimumWidth: 800
     minimumHeight: 510
     color: "transparent"
@@ -54,7 +54,12 @@ Window {
     onBiriChanged: if (!biri && section === 8) section = Nav.home
     property int pending: -1
     readonly property var pages: Nav.pages
-    readonly property var results: Nav.find(search.text, biri)
+    readonly property int category: Nav.category(section)
+    property int stylePart: 1
+    readonly property bool searching: !!search.text.trim()
+    readonly property bool narrow: width < 960
+    readonly property var results: searching ? Nav.find(search.text, biri) : Nav.entries(category, biri)
+    SectionSummary {id: summaries; link: window.link; indicators: window.indicators}
     property int cursor: 0
     property string shortcutTarget: ""
     property string targetLabel: ""
@@ -74,6 +79,11 @@ Window {
     }
     function activatePage(index: int): void {
         const same = section===index;
+        if (index === 0) {
+            const nextPart = targetTab >= 0 && targetTab < Nav.styleViews.length ? targetTab : Nav.stylePart(targetLabel);
+            if (stylePart !== nextPart) scroll.contentY = 0;
+            stylePart = nextPart;
+        }
         section=index;
         search.clear();
         scroll.forceActiveFocus();
@@ -82,12 +92,14 @@ Window {
         Qt.callLater(ensureSelection);
     }
     function ensureSelection(): void {
-        const entry=menu.itemAt(Nav.order.indexOf(section));
+        const entry=menu.itemAt(results.findIndex(row => row[0] === section && (section !== 0 || row[3] === stylePart)));
         if (entry && !search.text) navScroll.contentY=Math.max(0,Math.min(entry.y,Math.max(navScroll.contentY,entry.y+entry.height-navScroll.height)));
     }
     function movePage(direction: int): void {
-        const order=Nav.order.filter(i=>i!==8 || biri);
-        openPage(order[(order.indexOf(section)+direction+order.length)%order.length]);
+        const all=Nav.categories.reduce((rows,_,i) => rows.concat(Nav.entries(i,biri)),[]);
+        const current=all.findIndex(row => row[0]===section && (section!==0 || row[3]===stylePart));
+        const next=all[(current+direction+all.length)%all.length];
+        openPage(next[0],"",next[3] ?? -1);
     }
     function dirty(): bool {
         const current = pageLoader.loadedPage;
@@ -173,36 +185,62 @@ Window {
         while (parent && parent!==pageLoader.item) parent=parent.parent;
         if (parent) scroll.ensureVisible(field);
     }
+    SettingsRail {
+        id: rail
+        parent: surface
+        anchors {top: parent.top; bottom: parent.bottom; left: parent.left}
+        width: window.narrow ? 54 : 68
+        section: window.section
+        onNavigate: index => window.openPage(index)
+    }
     Rectangle {
         id: side
         parent: surface
-        anchors {top: parent.top; bottom: parent.bottom; left: parent.left}
-        width: window.width < 900 ? 214 : 240
+        anchors {top: parent.top; bottom: parent.bottom; left: parent.left; leftMargin: rail.width}
+        width: window.narrow ? 183 : Math.min(284,Math.round(window.width * 0.248))
         color: Tokens.sidebar
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: window.compact ? 11 : 16
-            spacing: 5
-            RowLayout {
-                Layout.topMargin: window.compact ? 2 : 8
-                Layout.bottomMargin: window.compact ? 6 : 14
-                spacing: 10
-                Rectangle {
-                    implicitWidth: 32; implicitHeight: 32; radius: 11; color: Tokens.panelSelection
-                    PageText {anchors.centerIn: parent; text: "S"; color: Tokens.accent; heading: true; font.pixelSize: 21}
-                }
-                PageText {text: "Sorae"; heading: true; font.pixelSize: 23}
+            anchors.margins: window.narrow ? 7 : 12
+            spacing: 8
+            PageText {
+                Layout.leftMargin: 9
+                Layout.topMargin: window.compact ? 6 : 13
+                Layout.bottomMargin: window.compact ? 4 : 9
+                text: window.searching ? "Результаты" : Nav.categories[window.category][0]
+                heading: true
+                font.pixelSize: 19 + Tokens.delta
+                DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
             }
             Field {
                 id: search
+                objectName: "settingsSearch"
                 leftPadding: 36
                 Glyph { x: 10; anchors.verticalCenter:parent.verticalCenter; kind:"search"; ink:Tokens.muted; size:17 }
                 Layout.fillWidth: true
-                placeholderText: "Поиск    Ctrl+F"
+                placeholderText: "Поиск"
+                rightPadding: text ? 32 : 9
+                PageText {
+                    visible: !search.text && search.width > 155
+                    anchors {right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter}
+                    text: "Ctrl F"
+                    color: Qt.alpha(Tokens.text, 0.67)
+                    font.pixelSize: Tokens.caption
+                }
+                ActionButton {
+                    anchors {right: parent.right; verticalCenter: parent.verticalCenter}
+                    visible: !!search.text
+                    implicitWidth: 30
+                    implicitHeight: 30
+                    text: "Очистить поиск"
+                    contentItem: Item { Glyph {anchors.centerIn: parent; kind: "close"; size: 14} }
+                    onClicked: {search.clear(); search.forceActiveFocus();}
+                }
                 Accessible.name: "Поиск настроек"
                 onTextChanged: {
                     window.cursor=0;
                     navScroll.contentY=0;
+                    if (!text) Qt.callLater(window.ensureSelection);
                 }
                 onAccepted: window.selectResult(window.cursor)
                 Keys.onDownPressed: window.cursor=Math.max(0, Math.min(window.results.length-1,window.cursor+1))
@@ -233,32 +271,24 @@ Window {
                             readonly property var info: window.pages[pageId]
                             Layout.fillWidth: true
                             spacing: 2
-                            PageText {
-                                visible: !search.text && (group.pageId===0 || group.pageId===4)
-                                text: group.pageId === 0 ? "ОБОЛОЧКА" : "КОМПОЗИТОР"
-                                font.pixelSize: Tokens.small
-                                font.letterSpacing: 1.3
-                                color: Tokens.muted
-                                Layout.leftMargin: 11
-                                Layout.topMargin: 10
-                                Layout.bottomMargin: 4
+                            readonly property bool isStyle: !window.searching && pageId === 0
+                            readonly property int part: isStyle ? modelData[3] : -1
+                            Rectangle {
+                                visible: !window.searching && group.pageId === 2
+                                Layout.fillWidth: true
+                                Layout.margins: window.compact ? 4 : 9
+                                implicitHeight: 1
+                                color: Tokens.divider
                             }
                             NavItem {
-                                id: navLink
-                                implicitHeight: window.compact ? 34 : 38
-                                text: group.modelData[1] || (window.compact && group.info[3] === "PowerIdle" ? "Питание" : group.info[0])
-                                selected: search.activeFocus && !!search.text ? group.index===window.cursor : window.section === group.pageId
-                                iconPath: group.info[2]
-                                Hint { showing: navLink.hovered && !!group.modelData[1]; text: group.info[0] + " · " + navLink.text }
+                                compact: window.narrow || window.compact
+                                text: group.isStyle ? Nav.styleViews[group.part][0] : group.modelData[1] || group.info[0]
+                                detail: window.searching ? (group.modelData[1] ? group.info[0] : group.info[1]) : summaries.describe(group.pageId,group.part)
+                                selected: window.searching ? group.index===window.cursor
+                                    : window.section === group.pageId && (!group.isStyle || window.stylePart === group.part)
+                                iconPath: group.isStyle ? Nav.styleViews[group.part][1] : group.info[2]
                                 onClicked: window.selectResult(group.index)
                                 onActiveFocusChanged: if (activeFocus) navScroll.reveal(group)
-                            }
-                            PageText {
-                                visible: !!group.modelData[1]
-                                Layout.leftMargin: 45
-                                Layout.fillWidth: true
-                                text: group.info[0]
-                                font.pixelSize: Tokens.caption
                             }
                         }
                     }
@@ -274,45 +304,22 @@ Window {
                     function onCursorChanged() {navScroll.reveal(menu.itemAt(window.cursor));}
                 }
             }
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: statusLine.implicitHeight + 8
-                color: side.color
-                Row {
-                    id: statusLine
-                    anchors.left: parent.left
-                    anchors.leftMargin: 11
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-                    Rectangle {
-                        width: 7
-                        height: 7
-                        radius: 4
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: window.link.ready ? Tokens.accent : Tokens.warning
-                    }
-                    PageText {
-                        text: window.link.ready ? (window.biri ? "Biri" : "Sorae Shell") : "Подключение…"
-                        color: window.link.ready ? Tokens.accent : Tokens.warning
-                    }
-                }
-            }
         }
     }
     ColumnLayout {
         parent: surface
-        anchors {left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom; margins: 26}
+        anchors {left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom; margins: window.narrow ? 14 : 25}
         spacing: 10
         RowLayout {
             PageText {
-                text: window.pages[window.section][0]; heading:true; font.pixelSize: 27 + Tokens.delta; Layout.fillWidth:true
+                text: window.section===0 ? Nav.styleViews[window.stylePart][0] : window.pages[window.section][0]; heading:true; font.pixelSize: (window.narrow ? 22 : 26) + Tokens.delta; Layout.fillWidth:true
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
                 TapHandler { onDoubleTapped: window.visibility === Window.Maximized ? window.showNormal() : window.showMaximized() }
             }
             ActionButton {
                 objectName: "checkUpdates"
                 visible: window.pages[window.section][3] === "Updates"
-                enabled: window.link.updates.enabled && !window.link.updates.busy
+                enabled: visible && window.link.updates.enabled && !window.link.updates.busy
                 text: "Проверить"
                 leadingGlyph: "reset"
                 onClicked: window.link.updates.check()
@@ -324,7 +331,7 @@ Window {
                 onClicked:window.close()
             }
         }
-        PageText {visible: !!text; text: window.pages[window.section][3] === "Updates" ? window.link.updates.subtitle : window.pages[window.section][1]; Layout.fillWidth:true; wrapMode:Text.Wrap}
+        PageText {visible: window.section !== 0 && !!text; text: window.pages[window.section][3] === "Updates" ? window.link.updates.subtitle : window.pages[window.section][1]; Layout.fillWidth:true; wrapMode:Text.Wrap}
         PageText {
             visible: window.link.needsUpdate || !!window.link.errorMessage || !window.link.ready
             Layout.fillWidth:true
@@ -366,6 +373,7 @@ Window {
                     const props = idx === Nav.home ? {link: window.link, indicators: window.indicators}
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
                         : idx<4 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 || idx===23 ? {link:window.link} : {executable:window.link.executable};
+                    if (idx===0) props.part = Qt.binding(() => window.stylePart);
                     if (idx===7 || idx===8) {props.fork=idx===8;props.link=window.link;}
                     if (idx===4 || idx===5 || idx===19 || idx===20 || window.pages[idx][3] === "InputDevices") props.link=window.link;
                     setSource(Qt.resolvedUrl(window.pages[idx][3]+".qml"),props);

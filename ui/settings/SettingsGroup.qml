@@ -13,7 +13,9 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: contents.implicitHeight + 2 * inset
     radius: Tokens.radius + 4
-    color: Qt.alpha(Tokens.text, 0.052)
+    color: Tokens.light ? Qt.tint(Tokens.panel, Qt.alpha("white", 0.68)) : Qt.alpha(Tokens.text, 0.052)
+    border.width: Tokens.light ? 1 : 0
+    border.color: Qt.alpha(Tokens.text, 0.12)
 
     ColumnLayout {
         id: contents
@@ -22,6 +24,7 @@ Rectangle {
         width: Math.max(0, group.width - 2 * group.inset)
         spacing: 10
         RowLayout {
+            visible: !!group.heading
             spacing: 10
             Glyph { kind: group.icon; ink: Tokens.accent }
             PageText {

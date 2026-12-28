@@ -566,6 +566,9 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     launcher_call settings page 0
     until_ok settings_ready StylePage
     capture appearance
+    launcher_call settings find Моноширинный
+    appearance_visible() { [[ $(launcher_call settings field) == "Моноширинный" ]]; }
+    until_ok appearance_visible
     launcher_call appearanceTest filter
     choose_heading() { [[ $(launcher_call appearanceTest choose) == true ]]; }
     until_ok choose_heading

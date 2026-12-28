@@ -29,7 +29,35 @@ const pages = [
 ];
 
 const home = pages.findIndex(page => page[3] === "Home");
-const order = [home,0,20,1,2,3,21,16,22,9,10,18,15,23,19,4,11,6,5,12,13,14,7,8];
+// The rail is independent of immutable IPC page numbers. Page zero has four views.
+const categories = [
+    ["Sorae", "home", [home, 15, 23, 19]],
+    ["Внешний вид", "palette", [0, 2, 1, 20]],
+    ["Рабочий стол", "modules", [3, 9, 10, 18]],
+    ["Устройства", "monitor", [4, 11, 16, 22]],
+    ["Окна и ввод", "window", [5, 6, 12, 13, 7, 8]],
+    ["Система", "settings", [14, 21]]
+];
+const styleViews = [
+    ["Тема", "brightness", ["Тема", "Переключение темы"]],
+    ["Палитра и стекло", "palette", ["Источник цветов", "Непрозрачность фона", "Акцент", "Оттенок стекла"]],
+    ["Шрифты", "keyboard", ["Основной текст", "Заголовки", "Цифры", "Моноширинный"]],
+    ["Масштаб и форма", "effects", ["Размер текста", "Радиус скругления", "Интервалы"]]
+];
+function stylePart(label) {
+    const part = styleViews.findIndex(v => v[2].includes(label));
+    return part === -1 ? 1 : part;
+}
+const order = categories.reduce((items,c) => items.concat(c[2]), []);
+function category(page) {return categories.findIndex(c => c[2].includes(page));}
+function entries(group, fork) {
+    const rows = [];
+    for (const i of categories[group][2]) {
+        if (i === 0) styleViews.forEach((_, part) => rows.push([0, "", "", part]));
+        else if (i !== 8 || fork) rows.push([i, ""]);
+    }
+    return rows;
+}
 // Target is a field name, visible label or section heading. Last number opens a subpage.
 const indicators = [
     ["wifi","Wi-Fi"], ["wired","Проводная сеть"],
@@ -57,11 +85,11 @@ const targets = [
     ...indicators.map(row => [1,row[1],"значки центра управления индикатор "+row[0]]),
     [3,"Календарь","CalDAV расписание события"],[3,"Буфер обмена","копирование история"],
     [3,"Погода","город прогноз"],
-    [0,"Основной текст","шрифт гарнитура onest"], [0,"Заголовки","шрифт"], [0,"Цифры","inter шрифт"],
-    [0,"Непрозрачность фона","стекло прозрачность"], [0,"Размер текста","масштаб шрифт"],
+    [0,"Основной текст","шрифт гарнитура onest шрифты"], [0,"Заголовки","шрифт"], [0,"Цифры","inter шрифт"],
+    [0,"Непрозрачность фона","стекло прозрачность"], [0,"Размер текста","масштаб и форма шрифт"],
     [0,"Радиус скругления","углы"], [0,"Интервалы","отступы"], [20,"Движение Sorae","длительность анимаций скорость пресет"],
     [0,"Тема","светлая тёмная светлый темный light dark"],
-    [0,"Источник цветов","автоцвет палитра оттенок стекла акцент из обоев автоподбор"],
+    [0,"Источник цветов","автоцвет палитра и стекло оттенок стекла акцент из обоев автоподбор"],
     [1,"Центр управления","порядок значки сеть"],[1,"Уведомления","колокольчик"],[1,"Приложения","задачи"],[1,"Расположение","зоны перетаскивание порядок пресеты"],[1,"Фон панелей","капсулы сплошной"],
     [2,"Размытие в Overview","блюр обзор"], [2,"Папка автосмены","галерея фото"],[2,"Период автосмены","ротация смена"],
     [3,"Показывать секунды","время"],[3,"12-часовой формат","часы am pm"],[3,"Формат даты","день недели"],
@@ -93,6 +121,8 @@ function find(query, fork) {
     if (!words.length) return available.map(i=>[i,""]);
     const matches = text => words.every(w=>normal(text).includes(w));
     const direct = targets.filter(t => available.includes(t[0]) && matches(t[1]+" "+t[2]));
+    const rank = t => normal(t[1]) === normal(query) ? 2 : matches(t[1]) ? 1 : 0;
+    direct.sort((a,b) => rank(b) - rank(a));
     const other = available.filter(i=>matches(pages[i][0]+" "+pages[i][1]) && !direct.some(t=>t[0]===i));
     return direct.concat(other.map(i=>[i,""]));
 }

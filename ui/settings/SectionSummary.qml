@@ -1,0 +1,57 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import "../design"
+import "../services"
+
+QtObject {
+    id: summary
+    required property CoreLink link
+    required property StatusService indicators
+    readonly property var prefs: link.preferences
+
+    function style(part: int): string {
+        switch (part) {
+        case 0:
+            const mode = prefs.theme_mode;
+            return (Tokens.light ? "Светлая" : "Тёмная") + (mode === "schedule" ? " · по времени" : mode === "wallpaper" ? " · по обоям" : "");
+        case 1:
+            return !!prefs.auto_accent !== !!prefs.auto_tint ? "Смешанная" : prefs.auto_accent ? "Из обоев" : "Вручную";
+        case 2:
+            return Tokens.uiFont === Tokens.numberFont ? Tokens.uiFont : Tokens.uiFont + " и " + Tokens.numberFont;
+        case 3:
+            return (prefs.text_size ?? 14) + " px · Радиус " + Tokens.radius + " px";
+        }
+        return "";
+    }
+    function describe(index: int, part: int): string {
+        if (!link.ready) return "";
+        switch (index) {
+        case 0: return style(part);
+        case 1: return link.panelStyle === "capsules" ? "Капсулы" : "Сплошной фон";
+        case 2: return Object.keys(link.wallpapers).some(key => key !== "*") ? "По мониторам" : "На всех экранах";
+        case 3: return link.gameActive ? "Игровой режим" : "Остров и календарь";
+        case 4: return Quickshell.screens.map(screen => screen.name).filter(Boolean).join(" · ") || "Разрешение и частота";
+        case 5: return "Рамки и интервалы";
+        case 6: return "Сочетания и действия";
+        case 7: return "Размытие фона";
+        case 8: return "Физика и фильтры";
+        case 9: return link.quiet ? "Не беспокоить" : "Баннеры и звуки";
+        case 10: return "Трей и история";
+        case 11: return (link.desktop?.keyboard_layouts ?? []).map(name => indicators.layoutLabel(name)).join(" · ") || "Клавиатура и мышь";
+        case 12: return "Условия и размещение";
+        case 13: return "Имена и экраны";
+        case 14: return "При входе в сеанс";
+        case 15: return link.account?.username ?? "";
+        case 16: return indicators.rows?.find(r => ["wifi", "wired", "offline"].includes(r.icon))?.title || "VPN и профили";
+        case 17: return "Быстрые настройки";
+        case 18: return "Темы приложений";
+        case 19: return "Службы Sorae";
+        case 20: return ({0:"Без движения",65:"Быстро",100:"Обычно",145:"Плавно"})[prefs.motion] ?? (prefs.motion ?? 100) + " %";
+        case 21: return "OCR и перевод";
+        case 22: return prefs.idle_lock_minutes ? "Блокировка · " + prefs.idle_lock_minutes + " мин" : "Экран, блокировка и сон";
+        case 23: return prefs.update_interval_hours ? "Проверка · " + prefs.update_interval_hours + " ч" : "Проверка вручную";
+        }
+        return "";
+    }
+}
