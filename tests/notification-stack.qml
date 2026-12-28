@@ -9,7 +9,7 @@ ShellRoot {
     Window {
         id: window
         width: 490
-        height: 480
+        height: deck.maximumHeight + 32
         visible: true
         Image { anchors.fill: parent; source:"assets/dusk.png"; fillMode: Image.PreserveAspectCrop }
         NotificationStack {
@@ -31,12 +31,12 @@ ShellRoot {
                 function setBannerPaused(key, value) { paused = value; }
                 function dismiss(key) { dismissed = key; banners = banners.filter(b => b.key !== key); }
                 function invoke(key, action) { invoked = key + ":" + action.identifier; dismiss(key); }
-                function post(key, actions) {
+                function post(key, actions, body = "") {
                     const state = Object.assign({}, live);
                     state[key] = {notice:{actions}};
                     live = state;
                     banners = [{key, app:key === "A" ? "Telegram" : "ChatGPT", summary:key === "A" ? "Алина" : "Ответ готов",
-                        body:key === "A" ? "Встретимся в семь?" : "Я собрал три варианта оформления.",
+                        body:body || (key === "A" ? "Встретимся в семь?" : "Я собрал три варианта оформления."),
                         icon:key === "B" ? Qt.resolvedUrl("assets/dusk.png").toString() : "",image:key === "A" ? Qt.resolvedUrl("assets/dusk.png").toString() : ""}].concat(banners.filter(b => b.key !== key)).slice(0,3);
                 }
             }
@@ -103,6 +103,25 @@ ShellRoot {
                 tryCompare(service,"invoked","A:default");
                 mouseMove(window.contentItem,456,450);
                 tryCompare(service,"paused",false);
+                const lines = "Первая\nВторая\nТретья\nЧетвёртая\nПятая\nШестая";
+                service.post("A", actions, lines);
+                service.post("B", actions, "Длинное сообщение ".repeat(24));
+                service.post("C", actions, "Я".repeat(350));
+                wait(350);
+                mouseMove(deck, 130, deck.height - 42);
+                tryCompare(deck, "expanded", true);
+                wait(350);
+                let bottom = deck.height;
+                for (const card of deck.ordered) {
+                    const body = findChild(card, "bannerBody");
+                    compare(body.lineCount, 5);
+                    verify(body.truncated);
+                    verify(body.mapToItem(card, 0, body.height).y <= card.height - 44);
+                    verify(card.y >= 0 && card.y + card.height <= bottom);
+                    bottom = card.y;
+                }
+                mouseClick(deck.ordered[0], 76, deck.ordered[0].height - 26);
+                tryCompare(service,"invoked","C:read");
                 console.log("BANNER_STACK_PASS");
                 Qt.quit();
             }

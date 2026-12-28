@@ -8,7 +8,13 @@ Item {
     required property bool atTop
     required property bool closeLeft
     readonly property int corner: Tokens.radius + 9
-    readonly property int maximumHeight: (124 + 4 * Math.max(0, Tokens.delta)) * 3 + 2 * Tokens.gap
+    FontMetrics {
+        id: bodyMetrics
+        font.family: Tokens.uiFont
+        font.pixelSize: Tokens.body
+    }
+    readonly property int maximumHeight: (124 + 4 * Math.max(0, Tokens.delta)
+        + 4 * Math.ceil(bodyMetrics.height)) * 3 + 2 * Tokens.gap
     readonly property var tiles: [first, second, third]
     readonly property bool painted: tiles.some(tile => tile.opacity > 0 || tile.present)
     readonly property var entries: notices.banners
@@ -57,10 +63,10 @@ Item {
         radius: deck.corner
         folded: depth > 0 && !deck.expanded
         width: deck.width - (folded ? depth * 16 : 0)
-        height: Math.min(folded ? deck.ordered[0]?.natural ?? natural : natural,
-                         Math.max(0, (deck.height - 2 * Tokens.gap) / 3))
+        readonly property real expandedHeight: Math.min(natural, Math.max(0, (deck.height - 2 * Tokens.gap) / 3))
+        height: folded ? deck.ordered[0]?.expandedHeight ?? expandedHeight : expandedHeight
         readonly property real distance: folded ? depth * 8
-            : deck.ordered.slice(0,depth).reduce((y,tile) => y + tile.natural + Tokens.gap, 0)
+            : deck.ordered.slice(0,depth).reduce((y,tile) => y + tile.expandedHeight + Tokens.gap, 0)
         y: deck.atTop ? distance : deck.height - height - distance
         z: 3 - depth
         Behavior on y { enabled: tile.opacity > 0.1; NumberAnimation { duration: Tokens.bannerShift; easing.type: Easing.OutCubic } }

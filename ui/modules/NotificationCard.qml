@@ -18,7 +18,8 @@ Rectangle {
     readonly property var live: entry ? notices.live[entry.key] : null
     readonly property var actions: (live?.notice?.actions ?? []).filter(a => a.identifier !== "default")
     readonly property var primary: live?.notice?.actions?.find(a => a.identifier === "default")
-    readonly property int natural: 84 + 3 * Tokens.delta + (actions.length ? 39 + Tokens.delta : 0)
+    readonly property int natural: Math.ceil(Math.max(84 + 3 * Tokens.delta, copy.implicitHeight + 24))
+        + (actions.length ? 39 + Tokens.delta : 0)
     color: Qt.alpha(Tokens.tint, folded ? 0.8 : 0.47 + Tokens.glass.a * 0.53)
     border.color: Qt.alpha(Tokens.text, 0.10)
     border.width: 1
@@ -86,6 +87,7 @@ Rectangle {
         Behavior on opacity { NumberAnimation { duration: Tokens.bannerFade } }
         Item {
             id: header
+            clip: true
             Layout.fillWidth: true
             Layout.fillHeight: true
             DragHandler {
@@ -156,6 +158,8 @@ Rectangle {
                     }
                 }
                 ColumnLayout {
+                    id: copy
+                    Layout.minimumWidth: 0
                     Layout.fillWidth: true
                     spacing: 0
                     Label {
@@ -173,7 +177,11 @@ Rectangle {
                     }
                     Label {
                         visible: !!text
-                        text: (card.entry?.body ?? "").replace(/\s+/g," ").trim()
+                        objectName: "bannerBody"
+                        text: (card.entry?.body ?? "").trim()
+                        Layout.minimumWidth: 0
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 5
                         color: Tokens.muted
                     }
                 }
