@@ -1,297 +1,153 @@
-//! Human-readable presentation of CLI replies. Never transform the IPC payload.
+//! Terminal-only views. The machine protocol is emitted separately by main.
 use serde_json::Value;
-use std::io::{self, Write};
+use std::{
+    env,
+    io::{self, IsTerminal, Write},
+};
 
-fn text(v: &Value) -> String {
-    let Some(s) = v.as_str() else {
-        return v.to_string();
-    };
-    // Data may contain terminal control characters, e.g. window titles or paths.
-    if s.chars().any(char::is_control) {
-        v.to_string()
-    } else {
-        s.to_owned()
-    }
-}
-
-fn yes(v: &Value) -> &'static str {
-    match v.as_bool() {
-        Some(true) => "да",
-        Some(false) => "нет",
-        None => "неизвестно",
-    }
-}
-
-fn error(out: &mut dyn Write, e: &Value) -> io::Result<()> {
-    let hint = match e["code"].as_str() {
-        Some("unknown_key") => {
-            "Неизвестный ключ настройки. Список доступен через sorae config get."
+fn local(args: &[&str], r: &Value) -> Option<String> {
+    Some(match args {
+        ["settings"] => "Запрошено окно настроек Sorae".into(),
+        ["lock"] => "Запрошена блокировка сеанса".into(),
+        ["assistant", "toggle"] => "Команда переключения передана Quake Console".into(),
+        ["core"] => "Ядро Sorae остановлено".into(),
+        ["assistant-context", "--paste"] => r["image"]["name"].as_str().map_or_else(
+            || "В буфере нет изображения".into(),
+            |name| format!("Изображение из буфера · {name}"),
+        ),
+        ["assistant-context", _, _] => {
+            let rows = r["results"]
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            let mut view = format!("Контекст проекта · найдено {}", rows.len());
+            for row in rows {
+                view.push_str("\n  ");
+                view.push_str(row["name"].as_str().unwrap_or_default());
+            }
+            view
         }
-        Some("invalid_json") => "Некорректный JSON.",
-        Some("invalid_value") => "Недопустимое значение настройки или аргумента.",
-        Some("unavailable") => "Служба или программа недоступна.",
-        Some("disconnected") => "Соединение с ядром закрыто.",
+        _ => return None,
+    })
+}
+
+fn render(args: &[&str], r: &Value) -> Option<String> {
+    local(args, r)
+        .or_else(|| crate::output_system::render(args, r))
+        .or_else(|| crate::output_desktop::render(args, r))
+}
+
+fn error(e: &Value) -> String {
+    let code = e["code"].as_str().unwrap_or("unknown");
+    let message = e["message"].as_str().unwrap_or_default();
+    let hint = match code {
+        "invalid_json" => {
+            "Введите корректное значение JSON. Например, sorae config set show_seconds true"
+        }
+        "unknown_key" => {
+            "Неизвестный ключ настройки. Проверьте список через sorae --json config get"
+        }
+        "invalid_value" => "Проверьте тип и допустимый диапазон значения.",
+        "disconnected" => "Соединение с ядром закрыто. Проверьте sorae doctor",
+        "unavailable" => "Проверьте доступность службы через sorae diagnostics",
         _ => "",
     };
-    write!(out, "Ошибка [{}] — ", text(&e["code"]))?;
-    if !hint.is_empty() {
-        write!(out, "{hint} ")?;
-    }
-    writeln!(out, "{}", text(&e["message"]))
-}
-
-fn doctor(out: &mut dyn Write, reply: &Value) -> io::Result<()> {
-    let core = &reply["core"];
-    if core.is_object() {
-        let compat = &reply["compatibility"];
-        writeln!(
-            out,
-            "Sorae {} · PID {} · подключений {}",
-            text(&core["version"]),
-            core["pid"],
-            core["watchers"]
-        )?;
-        writeln!(
-            out,
-            "API ядра {} · API CLI {} · совместимы — {}",
-            compat["core_api"],
-            compat["cli_api"],
-            yes(&compat["matched"])
-        )?;
-        writeln!(
-            out,
-            "Настройки — {} ({})",
-            text(&core["config_path"]),
-            text(&core["startup"])
-        )?;
-        writeln!(
-            out,
-            "Сокет — {} · Niri подключён — {}",
-            text(&core["socket"]),
-            yes(&core["niri"])
-        )?;
-    } else {
-        writeln!(out, "Проверьте состояние ядра командой sorae status core.")?;
-    }
-    let env = &reply["environment"];
-    writeln!(
-        out,
-        "Wayland — {}",
-        env["wayland"]
-            .as_str()
-            .map(|_| text(&env["wayland"]))
-            .unwrap_or_else(|| "нет дисплея".into())
-    )?;
-    for (key, label) in [
-        ("quickshell", "Quickshell"),
-        ("managed_quickshell", "Quickshell Sorae"),
-    ] {
-        let q = &env[key];
-        if q.is_object() {
-            let qt = &q["qt"];
-            writeln!(
-                out,
-                "{label} {} · {} · Qt {} (сборка {}) · совпадают — {}",
-                text(&q["version"]),
-                text(&q["binary"]),
-                text(&qt["runtime"]),
-                text(&qt["built"]),
-                yes(&qt["compatible"])
-            )?;
+    let mut view = format!("Ошибка [{code}]");
+    for line in [message, hint] {
+        if !line.is_empty() {
+            view.push_str("\n  ");
+            view.push_str(line);
         }
     }
-    for (key, title) in [("services", "Службы D-Bus"), ("tools", "Утилиты")] {
-        if let Some(group) = env[key].as_object() {
-            writeln!(out, "\n{title}")?;
-            for (name, found) in group {
-                writeln!(out, "  {name} — {}", yes(found))?;
-            }
-        }
-    }
-    Ok(())
+    view
 }
 
-fn config(out: &mut dyn Write, args: &[&str], r: &Value) -> io::Result<()> {
-    let cfg = &r["config"];
-    let field = |out: &mut dyn Write, key: &str, value: &Value| writeln!(out, "  {key} = {value}");
-    if let ["config", "set", key, raw] = args {
-        writeln!(
-            out,
-            "{}",
-            if r["changed"] == true {
-                "Сохранено"
+// Reject terminal escape sequences even in filenames, titles and journal entries.
+fn plain(text: &str) -> String {
+    text.chars()
+        .map(|c| {
+            if c.is_control() && c != '\n' && c != '\t' {
+                '�'
             } else {
-                "Без изменений"
+                c
             }
-        )?;
-        match *key {
-            "game_rule" => field(
-                out,
-                "preferences.game_apps",
-                &cfg["preferences"]["game_apps"],
-            )?,
-            "reset_appearance" => writeln!(out, "  Восстановлены настройки оформления.")?,
-            "preferences" => {
-                if let Ok(Value::Object(patch)) = serde_json::from_str(raw) {
-                    for (k, v) in patch {
-                        if k == "integrations"
-                            && let Some(apps) = v.as_object()
-                        {
-                            for app in apps.keys() {
-                                field(
-                                    out,
-                                    &format!("preferences.integrations.{app}"),
-                                    &cfg["preferences"][&k][app],
-                                )?;
-                            }
-                        } else {
-                            field(out, &format!("preferences.{k}"), &cfg["preferences"][&k])?;
-                        }
-                    }
-                }
-            }
-            _ => field(out, key, &cfg[*key])?,
-        }
-    } else if let Some(entries) = cfg.as_object() {
-        writeln!(out, "Настройки Sorae")?;
-        for (k, v) in entries {
-            if k != "version" && k != "preferences" {
-                field(out, k, v)?;
-            }
-        }
-        if let Some(prefs) = cfg["preferences"].as_object() {
-            writeln!(out, "\nПараметры (preferences)")?;
-            for (k, v) in prefs {
-                field(out, k, v)?;
-            }
-        }
-    }
-    Ok(())
-}
-
-fn updates(out: &mut dyn Write, r: &Value) -> io::Result<()> {
-    for (key, name) in [("sorae", "Sorae"), ("pacman", "Система"), ("aur", "AUR")] {
-        let s = &r["sources"][key];
-        let state = match s["state"].as_str() {
-            Some("current") => "актуально",
-            Some("available") => "есть обновления",
-            Some("local_ahead") => "локальная ветка впереди",
-            Some("diverged") => "ветки разошлись",
-            Some("different") => "версии различаются, направление неизвестно",
-            Some("error") => "ошибка проверки",
-            _ => "нет данных",
-        };
-        write!(out, "{name} — {state}")?;
-        let items = s["items"].as_array().map(Vec::as_slice).unwrap_or_default();
-        if !items.is_empty() {
-            write!(out, " ({})", items.len())?;
-        }
-        if s["stale"] == true && s["checked_at"].is_number() {
-            write!(out, " · устаревшие данные")?;
-        }
-        writeln!(out)?;
-        if s["error"].is_object() {
-            error(out, &s["error"])?;
-        }
-        if key == "sorae" && s["current"].as_str().is_some_and(|c| !c.is_empty()) {
-            writeln!(
-                out,
-                "  Локально {:.10} · main {:.10}",
-                text(&s["current"]),
-                text(&s["latest"])
-            )?;
-        }
-        for pkg in items {
-            writeln!(
-                out,
-                "  {}  {} → {}",
-                text(&pkg["name"]),
-                text(&pkg["current"]),
-                text(&pkg["latest"])
-            )?;
-        }
-    }
-    Ok(())
-}
-
-fn models(out: &mut dyn Write, r: &Value) -> io::Result<()> {
-    writeln!(out, "Языковые модели")?;
-    for m in r["models"].as_array().into_iter().flatten() {
-        let state = if m["managed"] == true && m["installed"] == true {
-            "установлена в Sorae"
-        } else if m["installed"] == true {
-            "системная"
-        } else {
-            "не установлена"
-        };
-        writeln!(
-            out,
-            "  {:6} {} · {} · {:.1} МиБ",
-            text(&m["id"]),
-            text(&m["title"]),
-            state,
-            m["bytes"].as_f64().unwrap_or_default() / 1048576.
-        )?;
-    }
-    if r["runtime_error"]
-        .as_str()
-        .is_some_and(|err| !err.is_empty())
-    {
-        writeln!(out, "{}", text(&r["runtime_error"]))?;
-    } else if let Some(bytes) = r["runtime_bytes"].as_u64()
-        && bytes > 0
-    {
-        writeln!(
-            out,
-            "При первой установке перевода движок потребует ещё {:.1} МиБ.",
-            bytes as f64 / 1048576.
-        )?;
-    }
-    Ok(())
+        })
+        .collect()
 }
 
 pub fn write(out: &mut dyn Write, args: &[&str], r: &Value) -> io::Result<()> {
-    if r["ok"] != true {
-        error(out, &r["error"])?;
-        if args != ["doctor"] {
-            return Ok(());
+    let failed = r["ok"] != true;
+    let mut view = String::new();
+    if failed {
+        view = error(&r["error"]);
+    }
+    if !failed || args == ["doctor"] || r["issues"].is_array() {
+        if failed {
+            view.push_str("\n\n");
+        }
+        view.push_str(
+            &render(args, r).unwrap_or_else(|| "Ответ доступен через sorae --json".to_owned()),
+        );
+    }
+    let color = io::stdout().is_terminal()
+        && env::var_os("NO_COLOR").is_none()
+        && env::var("TERM").as_deref() != Ok("dumb");
+    let clean = plain(&view);
+    if !color || args.first() == Some(&"translate") {
+        return writeln!(out, "{clean}");
+    }
+    for (i, line) in clean.lines().enumerate() {
+        if line.is_empty() || line.starts_with(' ') {
+            writeln!(out, "{line}")?;
+        } else {
+            let ink = if i == 0 && failed { 31 } else { 36 };
+            writeln!(out, "\x1b[1;{ink}m{line}\x1b[0m")?;
         }
     }
-    match args {
-        ["doctor"] => doctor(out, r),
-        ["config", ..] => config(out, args, r),
-        ["updates", ..] => updates(out, r),
-        ["models", ..] => models(out, r),
-        ["game", ..] => {
-            let mode = match r["mode"].as_str() {
-                Some("auto") => "автоматический",
-                Some("on") => "включён",
-                Some("off") => "выключен",
-                _ => "неизвестно",
-            };
-            writeln!(
-                out,
-                "Игровой режим — {mode} · активен — {}",
-                yes(&r["active"])
-            )?;
-            if r["returning"] == true {
-                writeln!(out, "Ожидается возврат к обычному режиму.")?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn documented_actions_have_a_terminal_view() {
+        let catalogue = crate::help::json();
+        for command in catalogue["commands"].as_array().unwrap() {
+            let words = command["usage"]
+                .as_str()
+                .unwrap()
+                .split_whitespace()
+                .map(|word| word.split('|').next().unwrap())
+                .collect::<Vec<_>>();
+            if matches!(
+                &words[..],
+                ["help" | "spectrum" | "assistant-shell", ..]
+                    | ["assistant"]
+                    | ["assistant", "resume"]
+                    | ["capture", "freeze" | "record-region" | "record", ..]
+                    | ["displays", "preview" | "guard", ..]
+                    | ["clipboard", "watch"]
+            ) {
+                continue;
             }
-            for source in r["sources"].as_array().into_iter().flatten() {
-                writeln!(out, "  {}", text(source))?;
-            }
-            Ok(())
+            assert!(
+                render(&words, &json!({"ok":true})).is_some(),
+                "{}",
+                command["usage"]
+            );
         }
-        _ => {
-            writeln!(out, "Выполнено")?;
-            if let Some(fields) = r.as_object() {
-                for (key, value) in fields {
-                    if key != "ok" && key != "v" {
-                        writeln!(out, "  {key} = {value:#}")?;
-                    }
-                }
-            }
-            Ok(())
-        }
+    }
+    #[test]
+    fn avoid_terminal_controls_and_attachment_data() {
+        assert!(!plain("\x1b[2J\r\u{009b}").chars().any(char::is_control));
+        let image = json!({"image":{"name":"test.png","data":"private bytes"}});
+        assert!(
+            !render(&["assistant-context", "--paste"], &image)
+                .unwrap()
+                .contains("private")
+        );
     }
 }

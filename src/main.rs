@@ -17,6 +17,8 @@ mod layout;
 mod login;
 mod niri;
 mod output;
+mod output_desktop;
+mod output_system;
 mod performance;
 mod preferences;
 mod preset;
