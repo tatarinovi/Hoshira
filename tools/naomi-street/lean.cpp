@@ -35,12 +35,6 @@ QImage cut(const QImage &art, const QPainterPath &path) {
 void body(const QImage &art) {
     // Boots and belt stay grounded. Extend the waistband behind the jacket so
     // the pivot at the outer shoulder can lift the free sleeve on each breath.
-    const auto hem = shape({{380, 264}, {597, 264}, {609, 254}, {623, 249}, {637, 249},
-                            {645, 254}, {645, 234}, {702, 220}, {702, 253}, {715, 249},
-                            {728, 251}, {741, 259}, {747, 269}, {860, 269}, {860, 590},
-                            {723, 621}, {701, 629}, {699, 650}, {686, 654}, {679, 604},
-                            {642, 596}, {595, 584}, {539, 575}, {518, 606}, {511, 616}, {505, 619},
-                            {500, 617}, {469, 600}, {445, 581}, {380, 580}});
     auto lower = cut(art, shape({{470, 599}, {496, 608}, {531, 562}, {689, 597}, {701, 620},
                                  {722, 611}, {730, 672}, {730, 1536}, {150, 1536}, {150, 598}}));
     QPainter under(&lower);
@@ -48,26 +42,9 @@ void body(const QImage &art) {
     under.fillPath(shape({{464, 585}, {471, 601}, {509, 619}, {541, 574}, {677, 604},
                           {687, 652}, {694, 656}, {722, 638}, {715, 601}, {534, 555}}),
                    QColor("#21192a"));
+    under.fillPath(shape({{508, 551}, {697, 551}, {702, 610}, {534, 571}}), QColor("#1d1124"));
     under.end();
     save(lower, "ground", {150, 550, 590, 986});
-
-    auto upper = cut(art, hem);
-    QPainter collar(&upper);
-    collar.setRenderHint(QPainter::Antialiasing);
-    collar.setPen(QPen(QColor("#241322"), 2));
-    collar.setBrush(QColor("#d88e79"));
-    collar.drawPolygon(QPolygonF{{644, 214}, {684, 201}, {701, 226}, {667, 247}, {645, 237}});
-    collar.setPen(Qt::NoPen);
-    collar.drawPolygon(QPolygonF{{646, 227}, {700, 224}, {700, 235}, {667, 253}, {646, 241}});
-    neckline(collar, art);
-    collar.end();
-    save(upper, "jacket", {400, 200, 450, 195});
-    save(upper, "folded", {400, 391, 450, 279});
-    QPainter moving(&upper);
-    moving.setRenderHint(QPainter::Antialiasing);
-    jacket(moving);
-    moving.end();
-    save(upper, "open", {400, 391, 450, 279});
 }
 
 void eyes(QImage &head) {

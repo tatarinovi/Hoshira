@@ -12,9 +12,7 @@
 namespace uncross {
 struct Torso {
     explicit Torso(const QDir &street)
-        : jacket(load(street, "jacket.png")), folded(load(street, "folded.png")),
-          opened(load(street, "open.png")),
-          leaning{load(street, "forearm-left.png"), load(street, "forearm-right.png")},
+        : leaning{load(street, "forearm-left.png"), load(street, "forearm-right.png")},
           standing(load(street, "pose-a/jacket-listening.png")) {
         // Cut the sleeve along the hood, the inner sleeve and the seam at
         // the elbow. The overlap at each joint stays under the nearer link.
@@ -90,28 +88,48 @@ struct Torso {
                        {302, 360}});
     }
 
-    void draw(QPainter &p, double t) const {
+    // Use the same shoulder pieces and hood in the resting drawing, during
+    // the step, and underneath the separate headphone gesture.
+    void saveRest(const QDir &output) const {
+        QImage layer(450, 470, QImage::Format_ARGB32_Premultiplied);
+        layer.fill(Qt::transparent);
+        QPainter p(&layer);
+        p.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+        p.translate(-400, -200);
+        coat(p, 0, 0);
+        if (!layer.copy(0, 0, 450, 195).save(output.filePath("jacket.png"))
+            || !layer.copy(0, 191, 450, 279).save(output.filePath("open.png")))
+            qFatal("Cannot save leaning jacket");
+        arm(p, 0, 0, 0, true);
+        arm(p, 1, 0, 0, true);
+        p.end();
+        if (!layer.copy(0, 191, 450, 279).save(output.filePath("folded.png")))
+            qFatal("Cannot save crossed arms");
+    }
+
+    void draw(QPainter &p, double t, double u, QPointF jaw, bool across = false) const {
         p.save();
-        p.setRenderHint(QPainter::Antialiasing);
-        p.setRenderHint(QPainter::SmoothPixmapTransform);
-        const double u = smooth(t, 0, 1);
-        p.translate(0, 12 * std::sin(std::numbers::pi * t));
-        if (t <= 0) {
-            p.drawImage(400, 200, jacket);
-            p.drawImage(400, 391, folded);
-        } else if (t >= 1) {
-            p.translate(135, -17);
+        p.translate(jaw - neck(u));
+        if (t < 1) {
+            coat(p, t, u, across);
+            arm(p, 0, t, u, true, across);
+            arm(p, 1, t, u, true, across);
+        }
+        if (t > .89) {
+            p.translate(neck(u));
             p.scale(scale, scale);
-            p.drawImage(0, 0, standing);
-        } else {
-            drawMoving(p, t, u);
+            p.setOpacity(smooth(t, .89, .955));
+            p.drawImage(-216, -160, standing);
         }
         p.restore();
     }
 
   private:
     static constexpr double scale = 1.625;
-    QImage jacket, folded, opened, leaning[2], standing, core, upper[2], fore[2];
+    QImage leaning[2], standing, core, upper[2], fore[2];
+    static QPointF neck(double u) {
+        return QPointF(667, 249) * (1 - u) + QPointF(486, 243) * u;
+    }
     static double smooth(double t, double from, double to) {
         const double a = std::clamp((t - from) / (to - from), 0., 1.);
         return a * a * (3 - 2 * a);
@@ -199,40 +217,8 @@ struct Torso {
         p.restore();
     }
 
-    // Registration of cloth seams at the shoulder, pendant, zipper and hem.
-    // The two prints differ in their cut, even with the jaw and belt aligned.
-    // Displacements are relative to the source print. No face or limb is
-    // part of this register. The forearms simply pivot over the fabric.
-    static QPointF fabric(int x, int y) {
-        struct Row {
-            int y;
-            QPointF delta[8];
-        };
-        static const Row rows[] = {
-            {50, {{0, 0}, {0, 0}, {0, 0}, {10, 0}, {12, 0}, {4, 0}, {0, 0}, {0, 0}}},
-            {120, {{0, 3}, {3, 4}, {11, 5}, {5, 5}, {-4, 5}, {-5, 5}, {-13, 16}, {-20, 19}}},
-            {160, {{0, 4}, {1, 2}, {1, 6}, {-5, 8}, {-5, 11}, {-8, 9}, {-15, 17}, {-19, 18}}},
-            {190, {{0, 6}, {27, 13}, {-5, 6}, {-4, 7}, {-5, 11}, {-10, 13}, {-13, 17}, {-21, 19}}},
-            {220, {{6, 15}, {34, 14}, {-4, 9}, {-5, 8}, {-5, 10}, {-12, 12}, {-10, 22}, {-33, 19}}},
-            {280, {{7, 16}, {21, 19}, {-15, 18}, {-17, 10}, {-10, 9}, {-5, 37}, {-12, 24}, {-16, 5}}},
-            {380, {{-1, 8}, {-10, 17}, {-17, 10}, {-11, 0}, {-5, 0}, {2, -5}, {-21, 0}, {-18, 0}}},
-            {440, {{-6, 28}, {-22, 12}, {-17, -6}, {-8, -6}, {-4, -8}, {-7, 0}, {-36, 10}, {-34, 10}}},
-            {515, {{-6, 28}, {-21, 12}, {-15, 0}, {-5, 0}, {-11, -2}, {-11, -2}, {-29, 12}, {-34, 10}}}};
-        constexpr int columns[] = {140, 210, 280, 330, 380, 420, 480, 540};
-        int i = 0, j = 0;
-        while (i < 6 && x > columns[i + 1]) ++i;
-        while (j < 7 && y > rows[j + 1].y) ++j;
-        const auto lerp = [](int a, int sample, int b) {
-            return std::clamp((sample - a) / double(b - a), 0., 1.);
-        };
-        const double h = lerp(columns[i], x, columns[i + 1]);
-        const double v = lerp(rows[j].y, y, rows[j + 1].y);
-        const auto mix = [i, h](const Row &a) { return (1 - h) * a.delta[i] + h * a.delta[i + 1]; };
-        return (1 - v) * mix(rows[j]) + v * mix(rows[j + 1]);
-    }
-
     // Both prints follow the SAME shoulder and elbow at the sampled time.
-    // Register the stripe and zipper before blending the fabric detail.
+    // Register the stripe before blending the fabric detail.
     template <class Paint>
     static void material(QPainter &p, int layer, double amount, const QRect &box, Paint paint) {
         if (amount == 0 || amount == 1) {
@@ -256,13 +242,15 @@ struct Torso {
         for (int y = 0; y < box.height(); ++y) {
             auto *first = reinterpret_cast<QRgb *>(from.scanLine(y));
             auto *last = reinterpret_cast<QRgb *>(to.scanLine(y));
+            // The white stripe bends towards the outside of the elbow.
+            // Align its ends and the fold independently of the cuff.
             const QPointF fold = layer == 0
-                ? QPointF(-26 + 24 * smooth(y, 131, 170), 11 - 21 * smooth(y, 71, 110))
+                ? QPointF(-31 - 5 * smooth(y, 107, 121) + 12 * smooth(y, 123, 144)
+                              + 22 * smooth(y, 150, 177), -9 + 18 * smooth(y, 89, 143))
                 : QPointF(1, 24 - 49 * smooth(y, 77, 186));
             for (int x = 0; x < box.width(); ++x) {
-                const auto d = layer < 0 ? fabric(x, y) : fold;
-                const auto a = QPointF(x, y) - amount * d;
-                const auto b = a + d;
+                const auto a = QPointF(x, y) - amount * fold;
+                const auto b = a + fold;
                 first[x] = ink::sample(start, a.x(), a.y());
                 last[x] = ink::sample(end, b.x(), b.y());
             }
@@ -273,7 +261,7 @@ struct Torso {
 
     // Lift the outer sleeve first. The elbow swings out while the wrist
     // turns down, then the hand rises just above the pocket before entry.
-    void arm(QPainter &p, int side, double t, double u, bool front) const {
+    void arm(QPainter &p, int side, double t, double u, bool front, bool across = false) const {
         const bool right = side;
         const auto shoulder = right ? QPointF(300, 230) : QPointF(126, 214);
         const auto elbow = right ? QPointF(327, 325) : QPointF(89, 310);
@@ -283,14 +271,22 @@ struct Torso {
         const double lift = smooth(q, .095, .53);
         const double settle = smooth(q, .52, .839);
         const double spread = lift - settle;
-        const double angle = (right ? 15 : -2) * (1 - u) + (right ? -7 : 7) * spread;
-        const double bend = (right ? 85 : -70) * (1 - lift) + (right ? -11 : 14) * spread;
-        const double pocketRise = smooth(q, .48, .69) * (1 - smooth(q, .725, .914));
+        const double swing = across ? smooth(t, .29, .47) : 0;
+        const double rotation = across ? (right ? -17 : 16)
+            * (1 - smooth(.4 + (t - .5) * 1.2 - (right ? 0 : .035), .17, .48)) : 0;
+        const double angle = std::lerp((right ? 15 : -2) * (1 - u) + (right ? -7 : 7) * spread,
+                                       rotation, swing);
+        const double bend = std::lerp((right ? 85 : -70) * (1 - lift) + (right ? -11 : 14) * spread,
+                                      (right ? -28 : 36) - angle, swing);
+        const double pocketRise = across ? 0 : smooth(q, .48, .69) * (1 - smooth(q, .725, .914));
         p.save();
         // Match the original folded sleeve pivots (763,522) and (483,528)
         // before the elbows swing clear of the printed cuffs.
         const auto pivot = right ? QPointF(-7, 10) : QPointF(4, 15);
         p.translate((1 - u) * start + u * end + pivot * (1 - smooth(q, .01, .22)));
+        // The wall still constrains the outer elbow while the wrists open.
+        if (across && right)
+            p.translate(-31 * smooth(t, .18, .39) * (1 - smooth(t, .42, .515)), 0);
         p.rotate(angle);
         p.scale(scale, scale);
         p.translate(elbow - shoulder);
@@ -302,7 +298,14 @@ struct Torso {
             elbowFill.setColorAt(1, QColor("#2a192a"));
             p.setBrush(elbowFill);
             p.drawEllipse(QPointF(0, 0), right ? 23 : 32, right ? 21 : 27);
-            p.drawImage(-elbow, upper[side]);
+            p.translate(-elbow);
+            if (!right) {
+                // Cover the shoulder all the way to the folded sleeve.
+                p.translate(0, 310);
+                p.shear(.25 * (1 - u), 0);
+                p.translate(0, -310);
+            }
+            p.drawImage(0, 0, upper[side]);
         } else {
             p.translate(0, -17 * pocketRise);
             p.rotate(bend);
@@ -328,46 +331,28 @@ struct Torso {
         p.restore();
     }
 
-    // Interpolate between the two fixed skeletal landmarks. The shoulder
-    // blocks follow the jaw, the bottom hem follows the belt buckle.
-    void drawMoving(QPainter &p, double t, double u) const {
-        const auto jaw = QPointF(667, 249) * (1 - u) + QPointF(486, 243) * u;
-        const auto belt = QPointF(600, 602) * (1 - u) + QPointF(504, 548) * u;
-        material(p, -1, smooth(t, .02, .25), {280, 145, 580, 550}, [&](QPainter &paint, bool after) {
-            paint.save();
-            paint.translate(jaw);
-            if (after) {
-                const auto shift = belt - jaw;
-                paint.shear((shift.x() - 18) / shift.y(), 0);
-                paint.scale(scale, scale * shift.y() / 305);
-                paint.drawImage(QPointF(-216, -160), core);
-            } else {
-                paint.drawImage(-267, -49, jacket);
-                paint.drawImage(-267, 142, opened);
-            }
-            paint.restore();
-            if (after) {
-                arm(paint, 0, t, u, false);
-                arm(paint, 1, t, u, false);
-            }
-        });
-        arm(p, 0, t, u, true);
-        arm(p, 1, t, u, true);
-        if (t < .09) {
-            p.save();
-            p.translate(jaw);
-            p.setOpacity(1 - smooth(t, .015, .09));
-            p.drawImage(-267, 142, folded);
-            p.restore();
-        }
-        if (t > .89) {
-            p.save();
-            p.translate(jaw);
-            p.scale(scale, scale);
-            p.setOpacity(smooth(t, .89, .955));
-            p.drawImage(-216, -160, standing);
-            p.restore();
-        }
+    // Keep the hood attached to the collar and tilt the hem with the belt.
+    void coat(QPainter &p, double t, double u, bool across = false) const {
+        p.save();
+        p.translate(neck(u));
+        const double lean = 1 - u;
+        const double trail = across ? u * (1 - smooth(t, .34, .5)) : 0;
+        p.rotate(1.5 * lean);
+        p.shear(-.21 * lean - .042 * trail, 0);
+        p.scale(scale * (1 + .147 * lean), scale * (1 + .162 * lean + .065 * trail));
+        p.translate(-216, -160);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor("#241525"));
+        p.drawPolygon(QPolygonF{{119, 206}, {151, 216}, {171, 212}, {279, 212},
+                                {313, 220}, {313, 255}, {281, 325}, {151, 324}, {126, 234}});
+        const auto fabric = p.transform();
+        p.restore();
+        arm(p, 0, t, u, false, across);
+        arm(p, 1, t, u, false, across);
+        p.save();
+        p.setTransform(fabric);
+        p.drawImage(0, 0, core);
+        p.restore();
     }
 };
 } // namespace uncross

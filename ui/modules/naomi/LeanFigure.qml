@@ -13,7 +13,10 @@ Item {
     readonly property int pose: stance.pose
     readonly property bool changingPose: stance.changing
     readonly property bool wearHeadphones: !automaticPoses || (pose === 0 && !changingPose) ? musicPlaying : stance.worn
-    readonly property real stancePosition: stance.position
+    function blendPose(lean: real, pockets: real, back: real): real {
+        return stance.blend(lean, pockets, back);
+    }
+    function requestPose(target: int): void { stance.requestPose(target); }
     function nextPose(): void { stance.nextPose(); }
     readonly property int restingPose: stance.restingPose
     readonly property real bodyScale: restingPose ? 1.625 : 1
@@ -142,8 +145,7 @@ Item {
                 Image {
                     id: sheet
                     mipmap: true
-                    source: !actor.changingPose ? "" : stance.pair === 0
-                        ? "../../assets/naomi/street/step-out.png" : "../../assets/naomi/street/step-in.png"
+                    source: actor.changingPose ? "../../assets/naomi/street/" + stance.sheet + ".png" : ""
                     asynchronous: true
                     cache: false
                     width: 700 * 10; height: 1400 * stance.rows

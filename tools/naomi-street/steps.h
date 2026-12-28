@@ -93,6 +93,17 @@ inline const Stance poses[] = {
      {}}
 };
 
+struct Path {
+    int from, to;
+    bool across() const { return from == 0 && to == 2; }
+    // Leave enough room for the far wrist before uncrossing. Keep the
+    // live collar and hit mask on this same trajectory in StreetStance.
+    double travel(double t) const {
+        const double arc = std::sin(std::numbers::pi * t);
+        return smooth(t) + (across() ? .22 * arc * arc : 0);
+    }
+};
+
 struct Legs {
     explicit Legs(const QDir &street) {
         for (int i = 0; i != 3; ++i) {
@@ -155,9 +166,9 @@ struct Legs {
         }
     }
 
-    void draw(QPainter &p, int pair, double t) const {
+    void draw(QPainter &p, Path path, double t) const {
         if (t <= 0 || t >= 1) {
-            const auto &end = layers[pair + (t >= 1)];
+            const auto &end = layers[t >= 1 ? path.to : path.from];
             p.drawImage(end.bounds, end.source);
             return;
         }
@@ -166,10 +177,10 @@ struct Legs {
         // and finish matching the shoes before the toe leaves the floor.
         const double distance = std::min(t, 1 - t);
         if (distance >= .125) {
-            strideFrame(p, pair, t);
+            strideFrame(p, path, t);
             return;
         }
-        const auto &rest = layers[pair + (t > .5)];
+        const auto &rest = layers[t > .5 ? path.to : path.from];
         const QRect box(132, 470, 700, 1060);
         QImage still(box.size(), QImage::Format_ARGB32_Premultiplied);
         still.fill(Qt::transparent);
@@ -182,7 +193,7 @@ struct Legs {
         step.fill(Qt::transparent);
         QPainter moving(&step);
         moving.translate(-box.topLeft());
-        strideFrame(moving, pair, t);
+        strideFrame(moving, path, t);
         moving.end();
         ink::blendRows(still, step, [&](int row) {
             const double boot = smooth((box.y() + row - 1130) / 140.);
@@ -192,29 +203,37 @@ struct Legs {
     }
 
 private:
-    void strideFrame(QPainter &p, int pair, double t) const {
+    void strideFrame(QPainter &p, Path path, double t) const {
         p.save();
         p.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-        const auto &a = poses[pair], &b = poses[pair + 1];
-        const double w = smooth(t);
+        const auto &a = poses[path.from], &b = poses[path.to];
+        const double w = path.travel(t);
         const Point drop(0, 12 * std::sin(std::numbers::pi * t));
         auto stride = [&](bool left) {
             const Leg &from = left ? a.planted : a.stepping, &to = left ? b.planted : b.stepping;
-            const double u = pair == 0 ? (left ? w : smooth((t - .08) / .84))
+            const double u = path.to == 1 ? (left ? w : smooth((t - .08) / .84))
                                        : left ? smooth((t - .57) / .39) : smooth((t - .03) / .51);
             const double arc = std::sin(std::numbers::pi * u);
-            const double lift = arc * (left ? (pair ? 27 : 0) : (pair ? 39 : 66));
+            const double lift = arc * (left ? (path.to == 2 ? 27 : 0) : (path.from ? 39 : 66));
             const Point hip = mix(from.hip, to.hip, w) + drop;
-            const Point ankle = mix(from.ankle, to.ankle, u) - Point(0, lift);
-            const double kneeX = mix(from.knee, to.knee, w).x() + (left ? -.26 : .24) * lift
+            // Plant the far sole before the near foot lifts. After the
+            // second landing the supporting heel can recede into depth.
+            const double plant = path.across() && !left
+                ? 31 * smooth((t - .35) / .19) * (1 - smooth((t - .89) / .11)) : 0;
+            const Point ankle = mix(from.ankle, to.ankle, u) + Point(0, plant - lift);
+            // As the crossed foot clears the supporting leg the knees
+            // open out, leaving room to transfer weight to the far foot.
+            const double separation = path.across() ? std::pow(std::sin(std::numbers::pi * t), 2) : 0;
+            const double kneeX = (left ? -16 : 45) * separation + mix(from.knee, to.knee, w).x() + (left ? -.26 : .24) * lift
                 + .31 * (ankle.x() - mix(from.ankle, to.ankle, w).x());
             const Point knee = Leg::bend(hip, ankle, kneeX, std::lerp(from.depth(), to.depth(), u));
-            leg(p, pair, left, {hip, knee, ankle}, w);
-            shoe(p, pair, left, ankle, u);
+            leg(p, path, left, {hip, knee, ankle}, w);
+            shoe(p, path, left, ankle, u);
         };
-        stride(pair == 0);
-        stride(pair != 0);
-        clothes(p, pair, w, drop);
+        const bool rightInFront = path.to == 1 || (path.across() && t < .55);
+        stride(rightInFront);
+        stride(!rightInFront);
+        clothes(p, path, w, drop);
         p.restore();
     }
 
@@ -333,10 +352,10 @@ private:
         return fabric;
     }
 
-    void leg(QPainter &p, int pair, bool left, const Leg &now, double w) const {
-        const auto &a = left ? poses[pair].planted : poses[pair].stepping;
-        const auto &b = left ? poses[pair + 1].planted : poses[pair + 1].stepping;
-        const auto &from = layers[pair].fabric[left], &to = layers[pair + 1].fabric[left];
+    void leg(QPainter &p, Path path, bool left, const Leg &now, double w) const {
+        const auto &a = left ? poses[path.from].planted : poses[path.from].stepping;
+        const auto &b = left ? poses[path.to].planted : poses[path.to].stepping;
+        const auto &from = layers[path.from].fabric[left], &to = layers[path.to].fabric[left];
         // Keep the ring widths while the IK solution moves the knee and
         // ankle off their straight paths. Smooth only the bend at the knee.
         const double knee = now.knee.x() - std::lerp(a.knee.x(), b.knee.x(), w);
@@ -346,8 +365,8 @@ private:
         strip.fill(Qt::transparent);
         for (int i = 0; i < strip.height(); ++i) {
             const double z = now.station(top + i + .5);
-            const auto start = Stocking::section(pair, left, z);
-            const auto end = Stocking::section(pair + 1, left, z);
+            const auto start = Stocking::section(path.from, left, z);
+            const auto end = Stocking::section(path.to, left, z);
             const double delta = std::lerp(z * knee, knee + (z - 1) * (foot - knee), smooth((z - .84) / .32));
             const double lo = std::lerp(start.left, end.left, w) + delta - 132;
             const double hi = std::lerp(start.right, end.right, w) + delta - 132;
@@ -365,7 +384,7 @@ private:
         p.drawImage(132, top, strip);
     }
 
-    void shoe(QPainter &p, int pair, bool left, Point ankle, double u) const {
+    void shoe(QPainter &p, Path path, bool left, Point ankle, double u) const {
         // Four shoe views, registered by their cuff, laces and the two edges
         // of the sole. The toe turns out during the step, not on the ground.
         // The knot, final lace, toe seam and tread share the same grid
@@ -404,12 +423,12 @@ private:
              {{0,218},{34,217},{58,225},{88,227},{135,216},{301,218}},
              {{0,294},{34,294},{58,294},{88,294},{140,294},{301,294}}}
         };
-        const auto &a = layers[pair], &b = layers[pair+1];
+        const auto &a = layers[path.from], &b = layers[path.to];
         const double shade = smooth((u - .38) / .24);
         p.save();
         p.translate(ankle);
         if (left) {
-            if (!pair) {
+            if (path.to == 1) {
                 // Lock the bearing sole to the floor through the turn. Both
                 // views have different tread, even after aligning the laces.
                 const auto shoe = panels(a.shoeL.rect(), a.shoeL, b.shoeL, views[3], views[2], u, shade);
@@ -421,16 +440,16 @@ private:
                 p.drawImage(Point(-100, 1529 - bottom - ankle.y()), shoe);
             } else {
                 p.drawImage(-100, -45, panels(a.shoeL.rect(), a.shoeL, b.shoeL,
-                                              views[2], views[2], u, shade));
+                                              views[path.from ? 2 : 3], views[2], u, shade));
             }
         } else {
-            p.rotate((pair ? 0 : 21 * (1 - u)) + 7 * std::sin(std::numbers::pi * u));
-            p.drawImage(-100, -45, panels(a.shoeR.rect(), a.shoeR, b.shoeR, views[pair], views[pair+1], u, shade));
+            p.rotate((path.from ? 0 : 21 * (1 - u)) + 7 * std::sin(std::numbers::pi * u));
+            p.drawImage(-100, -45, panels(a.shoeR.rect(), a.shoeR, b.shoeR, views[path.from], views[path.to], u, shade));
         }
         p.restore();
     }
 
-    void clothes(QPainter &p, int pair, double w, Point drop) const {
+    void clothes(QPainter &p, Path path, double w, Point drop) const {
         // Left hem, keyring, buckle, both edges of the strap and right hem.
         static const Net<6> seams[] = {
             {{{359,480}, {531,480}, {596,480}, {635,480}, {690,480}, {746,480}},
@@ -454,9 +473,9 @@ private:
         };
         const QRect rect(260, 470, 495, 440);
         // Both views share buckle and ring positions through the seam mesh.
-        const double view = smooth((w - (pair ? .57 : .4)) / .38);
-        p.drawImage(rect.topLeft() + drop, panels(rect, layers[pair].shorts, layers[pair+1].shorts,
-                                                seams[pair], seams[pair+1], w, view));
+        const double view = smooth((w - (path.from ? .57 : .4)) / .38);
+        p.drawImage(rect.topLeft() + drop, panels(rect, layers[path.from].shorts, layers[path.to].shorts,
+                                                seams[path.from], seams[path.to], w, view));
     }
 };
 } // namespace steps

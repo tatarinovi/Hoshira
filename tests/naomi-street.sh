@@ -54,9 +54,34 @@ check_step() {
             }
         }'
 }
+endpoint() {
+    ffmpeg -v error -i "$1" -vf "crop=224:448:$2" -f md5 -
+}
 for dir in ui "$tmp/app"; do
-    check_step "$dir/assets/naomi/street/step-out.png" 6
-    check_step "$dir/assets/naomi/street/step-in.png" 5
+    street="$dir/assets/naomi/street"
+    check_step "$street/step-out.png" 6
+    check_step "$street/step-in.png" 5
+    check_step "$street/step-across.png" 8
+    # All three routes must use exactly the same drawing of each stance.
+    [[ $(endpoint "$street/step-out.png" 0:0) == "$(endpoint "$street/step-across.png" 0:0)" ]]
+    [[ $(endpoint "$street/step-out.png" iw-224:ih-448) == "$(endpoint "$street/step-in.png" 0:0)" ]]
+    [[ $(endpoint "$street/step-in.png" iw-224:ih-448) == "$(endpoint "$street/step-across.png" iw-224:ih-448)" ]]
+    # On the direct stride the right wrist must clear the wall, the
+    # undershirt must cover the waist and at least one sole must be down.
+    ffmpeg -v error -i "$street/step-across.png" -vf 'untile=10x8,alphaextract' -f rawvideo - |
+        od -An -v -tu1 -w224 | awk '{
+            y=(NR-1)%448
+            if (y==0) sole=0
+            if (y>=114 && y<222 && $224>128) exit 1
+            if (y>=446) for (i=1;i<=224;i++) if ($i>128) sole=1
+            if (y==447 && !sole) exit 1
+            if (y>=120 && y<170) {
+                t=int((NR-1)/448)/79
+                w=t*t*(3-2*t)+0.22*sin(3.14159265*t)^2
+                x=1+int(0.32*(600-115*w-132))
+                for (i=x-10;i<=x+10;i++) if ($i<200) exit 1
+            }
+        } END {if (NR!=80*448) exit 1}'
 done
 cat > "$tmp/niri.kdl" <<'KDL'
 output "HEADLESS-1" { mode "2560x1440"; }
@@ -121,14 +146,16 @@ stance 21 0 false 0
 stance 25 1 false 1  # music continues across both changes
 stance 28 2 false 1
 stance 29 2 true 1   # headphones stay on until the hands are free
-stance 31 1 false 1
+stance 31 2 true 1   # back to the wall without a stop at the pockets
 stance 34 0 false 0
 stance 36 1 false 0
 stance 37 1 true 0
 stance 39 0 false 1
+stance 42 0 true 1
+stance 44 2 false 1
 # The feet and the body stay in the viewport throughout the step. Test
 # intermediate drawings as well as both endpoints, in both directions.
-for frame in 3 4 5 6 11 12 16 19 24 25 27 28; do
+for frame in 3 4 5 6 11 12 16 19 24 25 27 28 30 31 41 42 43; do
     ffmpeg -v error -i "$out/stances/$frame.png" -vf 'alphaextract' -f rawvideo - |
         od -An -v -tu1 -w187 | awk '{
             for(i=1;i<=NF;i++) if($i>95) {area++; if (NR>=416) shoe=1}

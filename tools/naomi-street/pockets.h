@@ -19,10 +19,9 @@ struct Torso {
             qFatal("Missing Street listening poses");
     }
 
-    void draw(QPainter &p, double t) const {
-        const double w = ease(t);
+    void draw(QPainter &p, double t, double w, QPointF jaw) const {
         p.save();
-        p.translate(135 + 93 * w, -17 + 12 * std::sin(std::numbers::pi * t));
+        p.translate(jaw - P(351 - 76.375 * w, 260 + 6.5 * w));
         p.scale(scale, scale);
         if (t <= 0 || t >= 1) {
             p.drawImage(0, 0, t <= 0 ? a : b);
