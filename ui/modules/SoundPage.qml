@@ -131,6 +131,27 @@ ColumnLayout {
         }
     }
     QuickCard {
+        implicitHeight: duckRow.implicitHeight + 8
+        RowLayout {
+            id: duckRow
+            x: 14
+            y: 4
+            width: parent.width - 22
+            Label {
+                text: "Приглушать звук при работе микрофона"
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+            }
+            QuickSwitch {
+                objectName: "micDuckingToggle"
+                text: "Приглушать звук при работе микрофона"
+                checkedState: !!page.audio.coreLink?.micDucking
+                enabled: !!page.audio.coreLink
+                onClicked: page.audio.coreLink.setOption("mic_ducking", !checkedState)
+            }
+        }
+    }
+    QuickCard {
         implicitHeight: rows.implicitHeight + 20
         ColumnLayout {
             id: rows

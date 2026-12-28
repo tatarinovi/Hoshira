@@ -8,6 +8,7 @@ import Quickshell.Services.Pipewire
 import "../../design"
 import ".."
 import "TimedLines.js" as Timed
+import "../audio"
 import "../audio/Streams.js" as Streams
 
 // Shared by all outputs. Track selection follows Nayori MusicService.
@@ -170,8 +171,13 @@ Scope {
         return DesktopEntries.applications.values.length ? DesktopEntries.heuristicLookup(id) : null;
     }
     readonly property var captureStreams: Streams.activeStreams(audioLinks, PwLinkState.Active, true)
-    readonly property var microphoneUsers: Streams.groupStreams(
-        captureStreams, lookupApp, () => "").map(group => group.name)
+    readonly property var captureGroups: Streams.groupStreams(captureStreams, lookupApp, () => "")
+    readonly property var microphoneUsers: captureGroups.map(group => group.name)
+    MicDucking {
+        enabled: !!root.coreLink?.micDucking
+        captures: root.captureGroups
+        playback: root.playbackGroups
+    }
     readonly property var playbackGroups: Streams.groupStreams(
         Streams.activeStreams(audioLinks, PwLinkState.Active, false), lookupApp,
         icon => icon ? Quickshell.iconPath(icon, true) : "")
