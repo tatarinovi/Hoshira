@@ -19,6 +19,7 @@ mod niri;
 mod performance;
 mod preferences;
 mod preset;
+mod processes;
 mod rebuild;
 mod session;
 mod shelf;
@@ -70,6 +71,7 @@ fn execute() -> Result<Value> {
             json!({"v":1,"op":"set","key":"preferences","value":{"game_mode":mode}})
         }
         ["performance"] => json!({"v":1,"op":"performance"}),
+        ["performance", "top", metric] => return processes::top(metric),
         ["diagnostics"] => return Ok(diagnostics::report()),
         ["doctor"] => return Ok(session::doctor()),
         [

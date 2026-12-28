@@ -3,7 +3,16 @@ use serde_json::{Value, json};
 const COMMANDS: &[(&str, &str, &str)] = &[
     ("Общее", "help [--json]", "Все команды. Также -h и --help"),
     ("Общее", "doctor", "Диагностика ядра и окружения"),
-    ("Общее", "diagnostics", "Состояние пользовательских служб Sorae"),
+    (
+        "Общее",
+        "diagnostics",
+        "Состояние пользовательских служб Sorae",
+    ),
+    (
+        "Общее",
+        "performance top cpu|ram",
+        "Пять самых ресурсоёмких групп процессов",
+    ),
     (
         "Общее",
         "performance",
