@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ink.h"
+#include "stockings.h"
 #include <QDir>
 #include <QImage>
 #include <QPainter>
@@ -25,6 +26,14 @@ inline Point mix(Point a, Point b, double t) {
 
 struct Leg {
     Point hip, knee, ankle;
+
+    double heightAt(double z) const {
+        return z <= 1 ? std::lerp(hip.y(), knee.y(), z) : std::lerp(knee.y(), ankle.y(), z - 1);
+    }
+    double station(double y) const {
+        return y <= knee.y() ? (y - hip.y()) / (knee.y() - hip.y())
+                             : 1 + (y - knee.y()) / (ankle.y() - knee.y());
+    }
 
     // The rear foot in the crossed pose and in B is farther away. Recover
     // this depth from each drawing, then solve the same two rigid links for
@@ -92,6 +101,7 @@ struct Legs {
             const char *name = i == 0 ? "ground.png" : i == 1 ? "pose-a/ground.png" : "pose-b/ground.png";
             layer.source.load(street.filePath(name));
             if (layer.source.isNull()) qFatal("Missing Street sprite %s", name);
+            layer.source = layer.source.convertToFormat(QImage::Format_ARGB32_Premultiplied);
             layer.bounds = i ? QRectF(i == 1 ? 135 : 228, -17, layer.source.width() * 1.625, 1560)
                              : QRectF(150, 550, 590, 986);
             auto cut = [&](const QPolygonF &outline, QSize size, Point ankle = {}, double angle = 0) {
@@ -114,8 +124,12 @@ struct Legs {
             layer.shoeL = cut(pose.shoeL, {302, 295}, pose.planted.ankle);
             if (i < 2) layer.shoeR = cut(pose.shoeR, {302, 295}, pose.stepping.ankle, i == 0 ? -21 : 0);
         }
-        // The rear shoe is half hidden in B. Use its matching front shoe
-        // for the turn, set back to line up with the visible toe at landing.
+        for (bool left : {true, false}) {
+            // A exposes both legs, so it supplies the fabric hidden in the other views.
+            for (int pose : {1, 0, 2}) layers[pose].fabric[left] = stocking(pose, left);
+        }
+        // Only the inside of the rear shoe is hidden by the nearer one.
+        // Complete that portion with the matching front view at the same tilt.
         layers[2].shoeR = QImage(layers[2].shoeL.size(), layers[2].shoeL.format());
         layers[2].shoeR.fill(Qt::transparent);
         QPainter heel(&layers[2].shoeR);
@@ -125,7 +139,20 @@ struct Legs {
         heel.drawImage(-100, -45, layers[2].shoeL);
         heel.resetTransform();
         heel.setCompositionMode(QPainter::CompositionMode_SourceAtop);
-        heel.fillRect(heel.viewport(), QColor("#36133439"));
+        heel.fillRect(heel.viewport(), QColor("#34290c29"));
+        heel.end();
+        auto &back = layers[2];
+        const auto origin = poses[2].stepping.ankle - Point(100, 45) - back.bounds.topLeft();
+        const double pixel = back.bounds.width() / back.source.width();
+        for (int y = 0; y < back.shoeR.height(); ++y) {
+            auto *row = reinterpret_cast<QRgb *>(back.shoeR.scanLine(y));
+            const double seam = 78 + 22 * smooth((y - 60) / 28.) + 26 * smooth((y - 172) / 62.);
+            for (int x = int(seam); x < 185; ++x) {
+                const auto art = ink::sample(back.source, (x + origin.x()) / pixel, (y + origin.y()) / pixel);
+                const double cuff = 42 - 21 * smooth((x - 105) / 12.);
+                row[x] = ink::mix(row[x], art, smooth((x - seam) / 10) * smooth((y - cuff) / 4));
+            }
+        }
     }
 
     void draw(QPainter &p, int pair, double t) const {
@@ -182,8 +209,7 @@ private:
             const double kneeX = mix(from.knee, to.knee, w).x() + (left ? -.26 : .24) * lift
                 + .31 * (ankle.x() - mix(from.ankle, to.ankle, w).x());
             const Point knee = Leg::bend(hip, ankle, kneeX, std::lerp(from.depth(), to.depth(), u));
-            const double calf = left ? -22 : pair ? std::lerp(-18., 9., w) : -18;
-            leg(p, hip, knee, ankle, left, calf);
+            leg(p, pair, left, {hip, knee, ankle}, w);
             shoe(p, pair, left, ankle, u);
         };
         stride(pair == 0);
@@ -194,6 +220,7 @@ private:
 
     struct Layer {
         QImage source, shorts, shoeL, shoeR;
+        QImage fabric[2];
         QRectF bounds;
     };
     std::array<Layer, 3> layers;
@@ -264,95 +291,118 @@ private:
         return out;
     }
 
-    static void leg(QPainter &p, Point hip, Point knee, Point ankle, bool left, double calf) {
-        auto normal = [](Point d) { return Point(d.y(), -d.x()) / std::hypot(d.x(), d.y()); };
-        const Point high = normal(knee - hip), low = normal(ankle - knee);
-        const Point h = hip - (knee - hip) * .15;
-        QPainterPath path;
-        path.moveTo(h - high * 68);
-        auto side = [&](double sign) {
-            const Point top = high * sign, bottom = low * sign;
-            QPainterPath s;
-            s.moveTo(h + top * 68);
-            s.cubicTo(mix(h, knee, .28) + top * 84, mix(h, knee, .65) + top * 53,
-                      mix(h, knee, .83) + top * 44);
-            s.cubicTo(mix(h, knee, .95) + top * 38, mix(knee, ankle, .05) + bottom * 39,
-                      mix(knee, ankle, .17) + bottom * 44);
-            s.cubicTo(mix(knee, ankle, .38) + bottom * 61 + low * calf,
-                      mix(knee, ankle, .62) + bottom * 32 + low * (calf * .35),
-                      ankle + bottom * 26);
-            s.lineTo(ankle + (ankle - knee) * .12 + bottom * 23);
-            return s;
-        };
-        path.connectPath(side(-1));
-        path.connectPath(side(1).toReversed());
-        path.closeSubpath();
-        p.setPen(QPen(QColor("#160e19"), 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        QLinearGradient tights(hip, ankle);
-        tights.setColorAt(0, QColor("#291c2a"));
-        tights.setColorAt(.11, QColor("#563448"));
-        tights.setColorAt(.24, QColor("#6c4255"));
-        tights.setColorAt(.49, QColor("#5e384a"));
-        tights.setColorAt(.60, QColor("#664054"));
-        tights.setColorAt(1, QColor("#43283a"));
-        p.setBrush(tights);
-        p.drawPath(path);
-        p.save();
-        p.setClipPath(path, Qt::IntersectClip);
-        // Narrow highlights on the tights stay attached to the two links.
-        for (const Point center : {mix(hip, knee, .39), mix(knee, ankle, .38)}) {
-            QRadialGradient sheen(center, 80);
-            sheen.setColorAt(0, QColor("#1cd49399"));
-            sheen.setColorAt(1, QColor("#00d49399"));
-            p.fillPath(path, sheen);
+    // Unwrap the painted tights once. Sample the crease, highlights and
+    // cast shadows relative to the same joints in all three drawings.
+    QImage stocking(int pose, bool left) const {
+        const auto &layer = layers[pose];
+        const auto &link = left ? poses[pose].planted : poses[pose].stepping;
+        const auto &other = left ? poses[pose].stepping : poses[pose].planted;
+        const double scale = layer.bounds.width() / layer.source.width();
+        const bool behind = (pose == 0 && left) || (pose == 2 && !left);
+        constexpr int knee = Stocking::kneeRow;
+        QImage fabric(Stocking::width, 2 * knee + 1, QImage::Format_ARGB32_Premultiplied);
+        // Travel away from the knee. Where the hem, hanging strap or
+        // sneaker covers the fabric, extend the last visible texel along
+        // that same meridian instead of picking up the garment's outline.
+        for (int dir : {-1, 1}) {
+            for (int i = knee; i >= 0 && i < fabric.height(); i += dir) {
+                auto *row = reinterpret_cast<QRgb *>(fabric.scanLine(i));
+                const double z = double(i) / knee;
+                const double y = link.heightAt(z);
+                const auto ring = Stocking::section(pose, left, z);
+                const auto near = Stocking::section(pose, !left, other.station(y));
+                for (int j = 0; j < fabric.width(); ++j) {
+                    const double u = double(j) / (fabric.width() - 1);
+                    const double x = std::clamp(ring.at(u), ring.left + 4, ring.right - 4);
+                    const auto color = ink::sample(layer.source, (x - layer.bounds.x()) / scale - .5,
+                                                   (y - layer.bounds.y()) / scale - .5);
+                    const bool covered = (y < layer.shorts.height() && qAlpha(layer.shorts.pixel(int(x), int(y))))
+                        || y > link.ankle.y() - (left ? 10 : 29) || qAlpha(color) < 250
+                        || qRed(color) < 40 || qRed(color) <= qBlue(color);
+                    if (covered && i != knee) {
+                        row[j] = fabric.pixel(j, i - dir);
+                        continue;
+                    }
+                    // Restore only the patch occluded by the other leg.
+                    const double clear = left ? near.left - x : x - near.right;
+                    row[j] = behind ? ink::mix(layers[1].fabric[left].pixel(j, i), color,
+                                               smooth((clear - 4) / 18)) : color;
+                }
+            }
         }
-        p.translate(knee);
-        p.rotate(std::atan2(high.y(), high.x()) * 180 / std::numbers::pi);
-        QRadialGradient hollow({0, 24}, 46);
-        hollow.setColorAt(0, QColor("#34241124"));
-        hollow.setColorAt(1, QColor("#00241124"));
-        QPainterPath fold;
-        const double sign = left ? -1 : 1;
-        fold.moveTo(-22 * sign, -12);
-        fold.quadTo(9 * sign, 18, 23 * sign, -30);
-        fold.lineTo(8 * sign, 58);
-        fold.lineTo(-8 * sign, 64);
-        p.fillPath(fold, hollow);
-        p.restore();
+        return fabric;
+    }
+
+    void leg(QPainter &p, int pair, bool left, const Leg &now, double w) const {
+        const auto &a = left ? poses[pair].planted : poses[pair].stepping;
+        const auto &b = left ? poses[pair + 1].planted : poses[pair + 1].stepping;
+        const auto &from = layers[pair].fabric[left], &to = layers[pair + 1].fabric[left];
+        // Keep the ring widths while the IK solution moves the knee and
+        // ankle off their straight paths. Smooth only the bend at the knee.
+        const double knee = now.knee.x() - std::lerp(a.knee.x(), b.knee.x(), w);
+        const double foot = now.ankle.x() - std::lerp(a.ankle.x(), b.ankle.x(), w);
+        const int top = int(now.hip.y()) - 48;
+        QImage strip(700, int(now.ankle.y()) + 30 - top, from.format());
+        strip.fill(Qt::transparent);
+        for (int i = 0; i < strip.height(); ++i) {
+            const double z = now.station(top + i + .5);
+            const auto start = Stocking::section(pair, left, z);
+            const auto end = Stocking::section(pair + 1, left, z);
+            const double delta = std::lerp(z * knee, knee + (z - 1) * (foot - knee), smooth((z - .84) / .32));
+            const double lo = std::lerp(start.left, end.left, w) + delta - 132;
+            const double hi = std::lerp(start.right, end.right, w) + delta - 132;
+            auto *row = reinterpret_cast<QRgb *>(strip.scanLine(i));
+            const double v = z * Stocking::kneeRow;
+            for (int x = std::max(0, int(lo) - 2); x <= std::min(strip.width() - 1, int(hi) + 2); ++x) {
+                const double u = (x + .5 - lo) / (hi - lo) * (Stocking::width - 1);
+                const auto color = ink::mix(ink::sample(from, u, v), ink::sample(to, u, v), w);
+                const double edge = std::min(x + .5 - lo, hi - x - .5);
+                const auto tint = ink::mix(qRgb(27, 15, 28), color, smooth(edge - .6));
+                const int alpha = qRound(255 * std::clamp(edge + 1.5, 0., 1.));
+                row[x] = qPremultiply(qRgba(qRed(tint), qGreen(tint), qBlue(tint), alpha));
+            }
+        }
+        p.drawImage(132, top, strip);
     }
 
     void shoe(QPainter &p, int pair, bool left, Point ankle, double u) const {
         // Four shoe views, registered by their cuff, laces and the two edges
         // of the sole. The toe turns out during the step, not on the ground.
-        static const Net<7> views[] = {
-            {{{0,0},{58,0},{85,0},{133,0},{161,0},{301,0}},
-             {{0,42},{55,42},{80,44},{124,46},{146,48},{301,48}},
-             {{0,90},{55,92},{79,94},{128,94},{138,95},{301,95}},
-             {{0,160},{31,160},{71,161},{123,161},{128,165},{301,169}},
-             {{0,202},{42,203},{62,218},{126,231},{135,218},{301,221}},
-             {{0,260},{48,240},{71,259},{119,268},{134,252},{301,268}},
-             {{0,294},{45,294},{73,294},{122,294},{154,294},{301,294}}},
-            {{{0,0},{50,0},{99,0},{147,0},{173,0},{301,0}},
-             {{0,55},{57,55},{99,55},{149,32},{162,56},{301,66}},
-             {{0,91},{58,90},{119,79},{154,74},{164,92},{301,99}},
-             {{0,145},{48,145},{154,135},{195,142},{223,162},{301,179}},
-             {{0,172},{43,167},{155,195},{234,191},{257,186},{301,198}},
-             {{0,230},{41,210},{153,232},{245,229},{270,210},{301,226}},
-             {{0,294},{44,294},{153,294},{244,294},{272,294},{301,294}}},
-            {{{0,0},{50,0},{83,0},{126,0},{145,0},{301,0}},
-             {{0,51},{58,48},{76,45},{121,44},{139,46},{301,48}},
-             {{0,92},{57,90},{84,89},{134,88},{144,89},{301,90}},
-             {{0,149},{51,149},{78,154},{141,154},{146,154},{301,154}},
-             {{0,194},{49,194},{71,199},{142,199},{152,194},{301,194}},
-             {{0,240},{45,230},{72,238},{141,234},{157,226},{301,240}},
-             {{0,294},{44,294},{72,294},{151,294},{182,294},{301,294}}},
-            {{{0,0},{50,0},{80,0},{121,0},{145,0},{301,0}},
-             {{0,51},{58,48},{76,45},{121,44},{139,46},{301,48}},
-             {{0,92},{57,90},{78,87},{126,86},{141,89},{301,90}},
-             {{0,145},{42,145},{54,150},{121,150},{142,150},{301,152}},
-             {{0,187},{32,179},{55,191},{124,189},{145,178},{301,190}},
-             {{0,232},{31,212},{58,226},{123,223},{144,210},{301,213}},
-             {{0,294},{44,294},{72,294},{151,294},{182,294},{301,294}}}
+        // The knot, final lace, toe seam and tread share the same grid
+        // even when the toe points towards us instead of sideways.
+        static const Net<8> views[] = {
+            {{{0,0},{52,0},{82,0},{105,0},{138,0},{301,0}},
+             {{0,42},{52,41},{75,47},{105,50},{136,46},{301,46}},
+             {{0,92},{51,91},{76,88},{105,99},{134,94},{301,93}},
+             {{0,141},{25,136},{62,128},{101,134},{123,131},{301,131}},
+             {{0,167},{46,172},{60,176},{99,179},{127,184},{301,184}},
+             {{0,197},{39,205},{60,213},{102,236},{134,226},{301,224}},
+             {{0,240},{54,244},{73,262},{103,270},{127,255},{301,263}},
+             {{0,294},{54,294},{73,294},{103,294},{138,294},{301,294}}},
+            {{{0,0},{57,0},{108,0},{145,0},{161,0},{301,0}},
+             {{0,55},{57,56},{100,57},{136,31},{158,52},{301,55}},
+             {{0,80},{58,78},{105,80},{144,77},{163,76},{301,76}},
+             {{0,112},{59,112},{109,110},{157,110},{180,113},{301,114}},
+             {{0,150},{50,148},{131,155},{180,156},{211,146},{301,146}},
+             {{0,164},{47,164},{124,186},{190,200},{259,184},{301,184}},
+             {{0,210},{41,210},{123,222},{190,239},{268,218},{301,219}},
+             {{0,294},{41,294},{123,294},{190,294},{268,294},{301,294}}},
+            {{{0,0},{52,0},{77,0},{100,0},{137,0},{301,0}},
+             {{0,46},{54,51},{75,44},{100,42},{136,48},{301,48}},
+             {{0,87},{54,86},{77,84},{101,86},{142,86},{301,86}},
+             {{0,119},{59,118},{76,119},{102,118},{139,118},{301,118}},
+             {{0,152},{56,154},{71,155},{105,154},{143,153},{301,155}},
+             {{0,191},{49,188},{68,198},{107,201},{155,191},{301,191}},
+             {{0,230},{46,231},{76,239},{110,241},{163,225},{301,229}},
+             {{0,294},{46,294},{76,294},{110,294},{163,294},{301,294}}},
+            {{{0,0},{58,0},{83,0},{101,0},{137,0},{301,0}},
+             {{0,46},{64,54},{84,44},{101,42},{138,50},{301,50}},
+             {{0,86},{62,82},{83,85},{100,87},{143,82},{301,82}},
+             {{0,114},{62,113},{80,113},{96,114},{136,111},{301,112}},
+             {{0,151},{52,151},{72,150},{92,151},{133,150},{301,150}},
+             {{0,180},{38,180},{57,190},{89,192},{140,183},{301,184}},
+             {{0,218},{34,217},{58,225},{88,227},{135,216},{301,218}},
+             {{0,294},{34,294},{58,294},{88,294},{140,294},{301,294}}}
         };
         const auto &a = layers[pair], &b = layers[pair+1];
         const double shade = smooth((u - .38) / .24);

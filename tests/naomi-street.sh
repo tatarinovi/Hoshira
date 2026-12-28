@@ -31,15 +31,28 @@ check_step() {
     local sheet=$1 rows=$2
     [[ $(ffprobe -v error -select_streams v:0 -show_entries stream=width,height \
         -of csv=p=0 "$sheet") == "2240,$((448 * rows))" ]]
-    ffmpeg -v error -i "$sheet" -vf \
-        "untile=10x$rows,format=gbrap,premultiply=inplace=1,format=yuv444p,signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-" \
-        -f null - | awk -F= -v frames="$((rows * 10))" '
+    local stats="format=gbrap,premultiply=inplace=1,format=yuv444p,signalstats,metadata=print:key=lavfi.signalstats.YDIF:file=-"
+    ffmpeg -v error -i "$sheet" -vf "untile=10x$rows,$stats" -f null - |
+        awk -F= -v frames="$((rows * 10))" '
         /YDIF/ {
             if (n && ($2 <= 0 || $2 > 6 || ((n == 1 || n == frames-1) && $2 > 1))) {
                 print "Unexpected frame delta", n, $2; bad=1
             }
             n++
         } END {exit bad || n != frames}'
+    # The whole-body average misses a change in knee shading. Check the
+    # knees and calves separately during the first and last three intervals.
+    ffmpeg -v error -i "$sheet" -vf "untile=10x$rows,crop=224:124:0:230,$stats" -f null - |
+        awk -F= -v frames="$((rows * 10))" '
+        /YDIF/ {
+            if (n > 0 && n <= 3) lift += $2
+            if (n >= frames-3) land += $2
+            n++
+        } END {
+            if (n != frames || lift > 0.65 || land > 0.65) {
+                print "Unexpected leg delta", lift, land; exit 1
+            }
+        }'
 }
 for dir in ui "$tmp/app"; do
     check_step "$dir/assets/naomi/street/step-out.png" 6
