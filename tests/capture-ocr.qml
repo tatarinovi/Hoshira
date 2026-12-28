@@ -34,7 +34,11 @@ ShellRoot {
                     waitForRendering(editor)
                     wait(100);
                     editor.forceActiveFocus();
-                    keyClick(Qt.Key_O);
+                    if (Quickshell.env("OCR_TEST")==="direct") {
+                        mouseClick(findChild(editor,"shotMore"));
+                        wait(80);
+                        mouseClick(findChild(editor,"shotTranslate"));
+                    } else keyClick(Qt.Key_O);
                     tryVerify(() => !!findChild(editor,"shotOcr"));
                     const pane = findChild(editor,"shotOcr");
                     tryCompare(pane,"busy",false,7000);
@@ -62,11 +66,13 @@ ShellRoot {
                             tryCompare(pane,"busy",false,7000);
                             verify(!pane.issue);
                         }
-                        if (mode === "translation") {
+                        if (mode === "translation" || mode === "direct") {
                             tryVerify(() => !!findChild(pane, "translate-en_ru"));
                             verify(!findChild(pane, "translate-ru_en"));
-                            field.select(0,5);
-                            mouseClick(findChild(pane,"translate-en_ru"));
+                            if (mode === "translation") {
+                                field.select(0,5);
+                                mouseClick(findChild(pane,"translate-en_ru"));
+                            }
                             tryCompare(findChild(pane,"translatedText"),"text","Привет");
                             compare(field.text, "HELLO SORAE");
                             mouseClick(findChild(pane, "copyTranslation"));

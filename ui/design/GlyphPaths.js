@@ -8,6 +8,18 @@ const battery = "M5 6 H16 Q19 6 19 9 V15 Q19 18 16 18 H5 Q2 18 2 15 V9 Q2 6 5 6 
 const speaker = "M3 9 H6 L11 5 V19 L6 15 H3 Z";
 const slash = " M3 3 L21 21";
 const paths = {
+    shot_select: "M4 3 L20 12 L13 14 L10 21 Z",
+    shot_arrow: "M4 20 L19 5 M7 5 H19 V17",
+    shot_rect: frame,
+    shot_pen: "M4 15 L16 3 Q17 2 18 3 L21 6 Q22 7 21 8 L9 20 L3 21 Z M14 5 L19 10",
+    shot_number: ring + " M9 10 L12 8 V16 M10 16 H14",
+    shot_text: "M5 7 V4 H19 V7 M12 4 V20 M9 20 H15",
+    shot_blur: "M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z",
+    shot_undo: "M9 4 L3 10 L9 16 M3 10 H14 Q21 10 21 18",
+    shot_ocr: "M3 8 V4 H8 M16 4 H21 V8 M3 16 V20 H8 M16 20 H21 V16 M7 10 H17 M7 14 H14",
+    shot_save: "M12 3 V15 M7 10 L12 15 L17 10 M4 15 V20 H20 V15",
+    shot_copy: "M11 9 H19 Q21 9 21 11 V19 Q21 21 19 21 H11 Q9 21 9 19 V11 Q9 9 11 9 Z M15 5 Q15 3 13 3 H5 Q3 3 3 5 V13 Q3 15 5 15",
+
     game: "M8 6 H16 Q19 6 20 10 L21.5 16 Q22 19 19.5 19 Q18 19 15 15.5 H9 Q6 19 4.5 19 Q2 19 2.5 16 L4 10 Q5 6 8 6 Z M6.5 11 H10 M8.25 9.25 V12.75 M14.5 12 h0.2 M17 10 h0.2",
     home: "M3 10 L12 2.8 L21 10 V19 Q21 21 19 21 H15 V14 H9 V21 H5 Q3 21 3 19 Z",
     shield: "M12 2 L21 6 V11 C21 16 17 20 12 22 C7 20 3 16 3 11 V6 Z M8 12 L11 15 L16 9",

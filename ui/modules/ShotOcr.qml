@@ -8,6 +8,18 @@ import "../services"
 
 FocusScope {
     property string executable: ""
+    property bool translateOnOpen: false
+    property bool pendingTranslation: false
+    function translateOnce(): void {
+        if (!pendingTranslation || ocr.busy || ocr.listing) return;
+        pendingTranslation = false;
+        const ru = (result.text.match(/[а-яё]/gi) || []).length;
+        const en = (result.text.match(/[a-z]/gi) || []).length;
+        if (ru === en) return;
+        const pair = ru > en ? "ru_en" : "en_ru";
+        if (ocr.directions.includes(pair)) ocr.translate(pair,result.text);
+        else if (!ocr.translationIssue) ocr.translationIssue = "Установите " + (ru > en ? "RU → EN" : "EN → RU") + " в настройках языковых моделей.";
+    }
     id: pane
     objectName: "shotOcr"
     required property string path
@@ -32,8 +44,12 @@ FocusScope {
         id: ocr
         path: pane.path
         executable: pane.executable
+        onListingChanged: Qt.callLater(pane.translateOnce)
+        onBusyChanged: Qt.callLater(pane.translateOnce)
         onRecognized: text => {
             result.text = text;
+            pane.pendingTranslation = pane.translateOnOpen;
+            Qt.callLater(pane.translateOnce);
             result.cursorPosition = 0;
             result.forceActiveFocus();
         }

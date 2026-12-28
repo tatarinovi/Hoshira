@@ -38,6 +38,8 @@ run full
 [[ ! -f $tmp/received ]]
 run translation
 [[ $(cat "$tmp/received") == HELLO ]]
+run direct
+[[ $(cat "$tmp/received") == "HELLO SORAE" ]]
 if [[ -n ${SORAE_TEST_RUS:-} ]]; then
     models="$XDG_DATA_HOME/sorae/tessdata"
     mkdir -p "$models"

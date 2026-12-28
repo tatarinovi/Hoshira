@@ -1,6 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
+import QtQuick.Templates as T
 import "../design"
 import "ShotGeometry.js" as Geo
 
@@ -94,6 +94,7 @@ FocusScope {
         forceActiveFocus();
     }
     function choose(name:string):void {
+        menu="";
         finishText();
         selected=-1;
         tool=name;
@@ -115,6 +116,7 @@ FocusScope {
         future=future.slice(0,-1);
     }
     function shortcut(e:var):bool {
+        menu="";
         if (input.visible) return false;
         const ctrl = e.modifiers & Qt.ControlModifier;
         const key = e.key;
@@ -138,7 +140,7 @@ FocusScope {
         }
         return true;
     }
-    function save(copy: bool, ocr = false): void {
+    function save(copy: bool, ocr = false, translate = false): void {
         if (saving || draw.pressed || recognition.active) return;
         finishText();
         if (frame.status !== Image.Ready) {
@@ -146,6 +148,7 @@ FocusScope {
             return;
         }
         error = "";
+        requestTranslation = translate;
         recognizing = ocr;
         copyImage = copy;
         saving = true;
@@ -360,73 +363,184 @@ FocusScope {
             Keys.onEscapePressed: editor.finishText(true)
         }
     }
-    PopupSurface {
-        id: toolbar
-        width: Math.min(editor.width-20,840)
-        height: body.implicitHeight+24
-        x: Math.max(10,Math.min(editor.width-width-10,editor.selection.x+(editor.selection.width-width)/2))
-        y: editor.selection.bottom+height+24<editor.height ? editor.selection.bottom+12 :
-            editor.selection.y>height+52 ? editor.selection.y-height-44 : editor.height-height-10
-        MouseArea { anchors.fill: parent }
-        ColumnLayout {
-            id: body
-            anchors.centerIn: parent
-            width: parent.width-24
-            spacing: 6
-            Flow {
-                Layout.fillWidth: true
-                spacing: 5
-                Repeater {
-                    model: editor.tools
-                    ActionButton {
-                        required property var modelData
-                        selected: editor.tool===modelData[0]
-                        text: modelData[1]
-                        onClicked: editor.choose(modelData[0])
-                    }
+    property string menu: ""
+    Keys.onEscapePressed: e => {
+        if (menu) menu=""; else e.accepted=false;
+    }
+    property bool requestTranslation: false
+    component ShotButton: T.AbstractButton {
+        id: button
+        property string symbol: ""
+        property string tip: text
+        property bool primary: false
+        property bool highlighted: false
+        property color swatch: "transparent"
+        readonly property color inkColor: primary ? Tokens.accentInk : highlighted ? Tokens.accent : Tokens.text
+        implicitWidth: text ? contentItem.implicitWidth+22 : 36
+        implicitHeight: 36
+        hoverEnabled: true
+        focusPolicy: Qt.NoFocus
+        Accessible.name: tip
+        opacity: enabled ? 1 : 0.42
+        HoverHandler { enabled: button.enabled; cursorShape: Qt.PointingHandCursor }
+        background: HoverFill {
+            radius: Tokens.radius
+            targetColor: button.primary ? (button.hovered ? Qt.tint(Tokens.accent,Qt.alpha(Tokens.accentInk,0.12)) : Tokens.accent)
+                : button.highlighted ? Tokens.panelSelection : button.hovered ? Tokens.hover : "transparent"
+        }
+        contentItem: Item {
+            implicitWidth: contents.implicitWidth
+            Row {
+                id: contents
+                anchors.centerIn: parent
+                spacing: 7
+                Glyph { visible: !!button.symbol; kind: button.symbol; ink: button.inkColor; size: 18; anchors.verticalCenter: parent.verticalCenter }
+                Rectangle {
+                    visible: button.swatch.a>0
+                    width: 18; height: 18; radius: 9
+                    color: button.swatch
+                    border.color: button.highlighted ? Tokens.text : Qt.alpha(Tokens.text,0.25)
+                    border.width: button.highlighted ? 2 : 1
                 }
-                ActionButton {
-                    text: editor.weight+" px"
-                    enabled: editor.tool!=="blur" && editor.current?.tool!=="blur"
-                    onClicked: editor.style(editor.ink,editor.weight===3?5:editor.weight===5?8:3)
-                }
-                ActionButton { text:"Пипетка · I"; onClicked:{editor.finishText();editor.pickColor();} }
-                ActionButton { text:"Распознать · O"; onClicked:editor.save(false, true) }
-                ActionButton { text:"Заново"; onClicked:editor.reset() }
-                ActionButton { leadingGlyph:"close"; Accessible.name:"Закрыть"; onClicked:editor.dismiss() }
-            }
-            Flow {
-                Layout.fillWidth: true
-                spacing: 5
-                Repeater {
-                    model: [Tokens.accent,"#ffffff","#15151a","#ff565e","#ffc252","#47da94","#62aeff"]
-                    Rectangle {
-                        required property var modelData
-                        width: 26; height: 26; radius: 13
-                        y: 5
-                        color: modelData
-                        border.color: Qt.colorEqual(color,editor.ink) ? Tokens.text : "transparent"
-                        border.width: 3
-                        TapHandler { onTapped: editor.style(parent.color,editor.weight) }
-                    }
-                }
-                ActionButton { leadingGlyph:"trash"; text:"Удалить"; enabled:!!editor.current && !input.visible; onClicked:editor.remove() }
-                ActionButton { text:"Ctrl+Z"; enabled:editor.past.length>0; onClicked:editor.undo() }
-                ActionButton { text:"Ctrl+Y"; enabled:editor.future.length>0; onClicked:editor.redo() }
-                ActionButton { text:"Сохранить · Ctrl+S"; onClicked:editor.save(false) }
-                ActionButton { text:"В буфер · Ctrl+C"; selected:true; onClicked:editor.save(true) }
-            }
-            Text {
-                Layout.fillWidth:true
-                color: editor.error ? Tokens.warning : Tokens.muted
-                font.family: Tokens.uiFont
-                font.pixelSize: Tokens.caption
-                text: editor.error || (editor.tool==="select"
-                    ? "Перетащите отметку или её узлы     ·     Двойной щелчок — править текст     ·     Del — удалить"
-                    : "V — выбрать отметку     ·     Enter — сохранить и скопировать     ·     Esc — отменить     ·     Tab — монитор")
-                wrapMode: Text.Wrap
+                Text { visible: !!text; text: button.text; font.family: Tokens.uiFont; font.pixelSize: Tokens.label; font.weight: Font.Medium; color: button.inkColor; anchors.verticalCenter: parent.verticalCenter }
             }
         }
+        Hint { showing: button.hovered && !button.down && !editor.menu; text: button.tip }
+    }
+    component Strip: PopupSurface {
+        MouseArea { anchors.fill: parent }
+    }
+    Strip {
+        id: toolsBar
+        objectName: "shotTools"
+        width: 48
+        height: toolList.implicitHeight+12
+        readonly property bool leftSide: editor.selection.right+width+22>editor.width && editor.selection.x>width+22
+        x: leftSide ? editor.selection.x-width-12 : Math.min(editor.width-width-10,editor.selection.right+12)
+        y: Math.max(10,Math.min(editor.height-height-10,Math.round(editor.selection.y+(editor.selection.height-height)/2)))
+        Column {
+            id: toolList
+            anchors.centerIn: parent
+            spacing: 2
+            Repeater {
+                model: editor.tools
+                ShotButton {
+                    required property var modelData
+                    objectName: "shot-"+modelData[0]
+                    symbol: "shot_"+modelData[0]
+                    tip: modelData[1]
+                    highlighted: editor.tool===modelData[0]
+                    onClicked: editor.choose(modelData[0])
+                }
+            }
+            Rectangle { width: 22; height: 1; anchors.horizontalCenter: parent.horizontalCenter; color: Qt.alpha(Tokens.text,0.15) }
+            ShotButton {
+                objectName: "shotStyle"
+                swatch: editor.ink
+                tip: "Цвет и толщина · "+editor.weight+" px"
+                highlighted: editor.menu==="style"
+                onClicked: editor.menu="style"
+            }
+            ShotButton { symbol:"shot_undo"; tip:"Отменить · Ctrl+Z"; enabled:editor.past.length>0; onClicked: editor.undo() }
+            ShotButton { symbol:"more"; tip:"Правка"; onClicked:editor.menu="edit" }
+        }
+    }
+    Strip {
+        id: actions
+        objectName: "shotActions"
+        width: actionList.implicitWidth+12
+        height: actionList.implicitHeight+12
+        x: {
+            const end = editor.width-width-10;
+            const left = toolsBar.x-width-12;
+            const right = toolsBar.x+toolsBar.width+12;
+            if (left<10 && right<=end) return right;
+            return Math.max(10,Math.min(end,left,editor.selection.right-width));
+        }
+        y: editor.selection.bottom+height+22<=editor.height ? editor.selection.bottom+12 :
+            editor.selection.y>=height+52 ? editor.selection.y-height-42 : editor.height-height-10
+        Row {
+            id: actionList
+            anchors.centerIn: parent
+            spacing: 2
+            ShotButton { symbol:"shot_ocr"; text:"Распознать"; tip:"Распознать · O"; onClicked:editor.save(false,true) }
+            ShotButton { objectName:"shotMore"; symbol:"more"; tip:"Ещё"; onClicked:editor.menu="more" }
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Qt.alpha(Tokens.text,0.15) }
+            ShotButton { symbol:"shot_save"; text:"Сохранить"; tip:"Сохранить · Ctrl+S"; onClicked:editor.save(false) }
+            ShotButton { symbol:"shot_copy"; text:"В буфер"; tip:"В буфер · Ctrl+C"; primary:true; onClicked:editor.save(true) }
+            ShotButton { symbol:"close"; tip:"Закрыть · Esc"; onClicked:editor.dismiss() }
+        }
+    }
+    MouseArea {
+        anchors.fill:parent
+        visible: !!editor.menu
+        acceptedButtons: Qt.AllButtons
+        onPressed: editor.menu=""
+    }
+    Strip {
+        id: flyout
+        visible: !!editor.menu
+        readonly property bool below: editor.menu==="more"
+        width: choices.implicitWidth+16
+        height: choices.implicitHeight+16
+        x: Math.max(10,Math.min(editor.width-width-10,below ? actions.x+90-width/2 :
+            toolsBar.x+toolsBar.width+width+18<editor.width ? toolsBar.x+toolsBar.width+8 : toolsBar.x-width-8))
+        y: below ? (actions.y+actions.height+height+18<=editor.height ? actions.y+actions.height+8 : actions.y-height-8)
+            : Math.max(10,Math.min(editor.height-height-10,toolsBar.y+toolsBar.height-height))
+        Column {
+            id: choices
+            anchors.centerIn: parent
+            Column {
+                visible: editor.menu==="more"
+                ShotButton { objectName:"shotTranslate"; text:"Перевести"; width:192; onClicked:{ editor.menu=""; editor.save(false,true,true); } }
+                ShotButton { objectName:"shotPicker"; text:"Пипетка · I"; width:192; onClicked:{editor.menu="";editor.finishText();editor.pickColor();} }
+                ShotButton { text:"Заново · Backspace"; width:192; onClicked:editor.reset() }
+            }
+            Column {
+                visible: editor.menu==="edit"
+                ShotButton { text:"Повторить · Ctrl+Y"; enabled:editor.future.length>0; onClicked:{editor.menu="";editor.redo();} }
+                ShotButton { text:"Удалить · Del"; enabled:!!editor.current && !input.visible; onClicked:{editor.menu="";editor.remove();} }
+            }
+            Column {
+                visible: editor.menu==="style"
+                Row {
+                    Repeater {
+                        model: [Tokens.accent,"#ffffff","#15151a","#ff565e","#ffc252","#47da94","#62aeff"]
+                        ShotButton {
+                            required property var modelData
+                            swatch: modelData
+                            tip: String(modelData)
+                            highlighted: Qt.colorEqual(swatch,editor.ink)
+                            onClicked: editor.style(swatch,editor.weight)
+                        }
+                    }
+                }
+                Row {
+                    Repeater {
+                        model: [3,5,8]
+                        ShotButton {
+                            required property int modelData
+                            objectName: "shotWeight"+modelData
+                            width:84
+                            text:modelData+" px"
+                            highlighted: editor.weight===modelData
+                            onClicked: editor.style(editor.ink,modelData)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Text {
+        visible: !!editor.error
+        x: actions.x
+        y: actions.y>editor.height/2 ? actions.y-height-6 : actions.y+actions.height+6
+        width: actions.width
+        text: editor.error
+        color: Tokens.warning
+        font.family: Tokens.uiFont
+        font.pixelSize: Tokens.caption
+        wrapMode: Text.Wrap
     }
     Loader {
         id: recognition
@@ -434,6 +548,7 @@ FocusScope {
         active: false
         focus: active
         sourceComponent: ShotOcr {
+            translateOnOpen: editor.requestTranslation
             executable: editor.executable
             path: editor.resultPath
             onCopied: editor.dismiss()
