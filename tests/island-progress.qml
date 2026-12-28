@@ -50,6 +50,9 @@ ShellRoot {
         target: "progress"
         function state(): string {
             return JSON.stringify({ready:core.ready && !core.needsUpdate && inbox.own, values:island.allowTasks ? inbox.tasks.map(t=>t.percent) : [], banner:inbox.banner,
+                fish: !!core.preferences.integrations?.fish, kitty: inbox.kitty.active,
+                phase: island.showingActivity ? test.findChild(island, "activityPhase")?.text : "",
+                elapsed: island.showingActivity ? test.findChild(island, "activityValue")?.text : "",
                 pane:island.pane, task:island.task?.percent ?? -1, count: Object.keys(inbox.live).length});
         }
         function share(enabled: bool): void {

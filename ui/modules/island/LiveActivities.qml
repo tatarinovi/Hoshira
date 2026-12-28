@@ -11,6 +11,7 @@ QtObject {
     required property AssistantService assistant
     required property var update
     required property var tasks
+    property KittyFinish kitty: null
     required property bool quiet
     required property bool compact
     readonly property bool decision: !quiet && !!assistant?.needsDecision
@@ -23,6 +24,7 @@ QtObject {
     readonly property var rotation: Cards.available(settings, {
         date: true, weather: hasWeather, track: hasTrack,
         record: recorder?.recording, update: !quiet && !!update, assistant: decision || answering,
+        kitty: !quiet && !!kitty?.active,
         tasks: quiet ? [] : tasks
     })
     property string current: "date"
@@ -34,6 +36,11 @@ QtObject {
     onRotationChanged: {
         if (!rotation.includes(current)) current = rotation[0] ?? "";
         if (selected === "weather" && !rotation.includes("weather")) selected = keys[0] ?? "";
+    }
+    readonly property bool showKitty: compact && !decision && keys.includes("kitty")
+    onShowKittyChanged: if (showKitty) {
+        cancelTransition();
+        selected = current = "kitty";
     }
     onDecisionChanged: if (decision && compact) {
         cancelTransition();
@@ -56,7 +63,7 @@ QtObject {
     }
     readonly property Timer cycle: Timer {
         interval: 1000 * (live.settings?.cycle_seconds ?? 5)
-        running: live.compact && live.rotation.length > 1
+        running: live.compact && !live.showKitty && live.rotation.length > 1
         repeat: true
         onTriggered: live.switchTo(live.rotation[(live.rotation.indexOf(live.current) + 1) % live.rotation.length])
     }
@@ -94,6 +101,10 @@ QtObject {
 
     // The compact slot and expanded tiles read the same service data independently.
     function describe(key: string): var {
+        if (key === "kitty" && kitty) return {
+            title: "Kitty", icon: "code", value: kitty.elapsed, task: null, step: null,
+            detail: kitty.code ? "Ошибка · код " + kitty.code : "Команда выполнена"
+        };
         const entry = key.startsWith("task:") ? tasks.find(item => "task:" + item.key === key) ?? null : null;
         const progress = key === "update" ? update : entry ? {current: entry.percent, total: 100, percent: true} : null;
         return {
@@ -117,6 +128,7 @@ QtObject {
     readonly property string detail: info.detail
     readonly property string value: info.value
     readonly property string label: selected === "record" ? "Запись"
+        : selected === "kitty" && kitty ? kitty.label
         : selected === "update" ? stage
         : selected === "assistant" && decision ? "Подтверждение" : title
 }

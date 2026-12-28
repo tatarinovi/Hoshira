@@ -23,6 +23,7 @@ Item {
         recorder: island.recorder
         assistant: island.assistant
         update: island.packageProgress
+        kitty: island.allowTasks ? island.notifications.kitty : null
         tasks: island.allowTasks ? island.notifications.tasks : []
         quiet: !island.online || !!island.errorMessage
             || !!(island.notifications?.link?.gameQuiet && island.notifications.link.gameOn(island.outputName))
@@ -40,6 +41,8 @@ Item {
         if (key === "record") {
             if (fromCard) recorder?.stop();
             else expanded = true;
+        } else if (key === "kitty") {
+            notifications.kitty.dismiss();
         } else if (key === "assistant") {
             assistant?.returnTo(outputName);
         } else if (key === "update") {
@@ -137,6 +140,8 @@ Item {
             content = 16 + activityFont.advanceWidth("Запись") + 12 + numberFont.advanceWidth("00:00");
         if (live.keys.includes("assistant"))
             content = Math.max(content, live.decision ? activityFont.advanceWidth("Подтверждение") : 24 + activityFont.advanceWidth("OpenCode"));
+        if (live.keys.includes("kitty") && live.kitty)
+            content = Math.max(content, activityFont.advanceWidth(live.kitty.label) + 12 + numberFont.advanceWidth(live.kitty.elapsed));
         if (live.keys.includes("update")) {
             const total = packageProgress?.total ?? 0;
             const counter = packageProgress?.percent ? "100%" : total ? total + "/" + total : "";
