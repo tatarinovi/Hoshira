@@ -94,15 +94,21 @@ Scope {
     // event stream first sends unrelated desktop events before CastsChanged.
     property bool sharing: false
     readonly property bool privacyActive: sharing && (preferences.privacy?.enabled ?? true)
-    function conceals(field: string): bool {
-        return privacyActive && (preferences.privacy?.[field] ?? true);
+    // A disconnected or unknown output must never unmask the remaining displays.
+    readonly property string castOutput: {
+        const name = desktop?.cast_output;
+        return desktop?.casts_ready && desktop.active_casts === 1 && name
+            && Quickshell.screens.some(s => s.name === name) ? name : "";
     }
-    readonly property bool hideNotifications: conceals("notifications")
-    readonly property bool hideClipboard: conceals("clipboard")
-    readonly property bool hideCalendar: conceals("calendar")
-    readonly property CalendarService visibleCalendar: hideCalendar ? null : calendar
-    readonly property bool hideNaomi: conceals("naomi")
-    readonly property bool hideNotes: conceals("notes")
+    function privateOn(output: string): bool {
+        return privacyActive && (!castOutput || !output || output === castOutput);
+    }
+    function conceals(field: string, output: string): bool {
+        return privateOn(output) && (preferences.privacy?.[field] ?? true);
+    }
+    function visibleCalendar(output: string): CalendarService {
+        return conceals("calendar", output) ? null : calendar;
+    }
     property var spaces: []
     property var windows: []
     // Keep panel models stable on keyboard, overview and unrelated updates.

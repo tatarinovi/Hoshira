@@ -454,11 +454,11 @@ PanelWindow { // qmllint disable uncreatable-type
         Component.onDestruction: if (trackedOutput) panel.indicators?.notices?.setCenterVisible(trackedOutput, false)
         parent: bar
         atTop: panel.top
-        onOpened: panel.indicators.notices.markRead()
+        onOpened: panel.indicators.notices.markRead(panel.displayName)
         contentItem: Loader {
             id: inboxLoader
             active: inbox.visible
-            sourceComponent: panel.link.hideNotifications ? privateNotices : publicNotices
+            sourceComponent: panel.link.conceals("notifications", panel.displayName) ? privateNotices : publicNotices
         }
         Component {
             id: privateNotices
@@ -484,7 +484,7 @@ PanelWindow { // qmllint disable uncreatable-type
             enabled: inbox.opened
             function onUnreadChanged() {
                 if (panel.link.unread)
-                    panel.indicators.notices.markRead();
+                    panel.indicators.notices.markRead(panel.displayName);
             }
         }
     }
@@ -517,7 +517,7 @@ PanelWindow { // qmllint disable uncreatable-type
             backdrop.outputHeight: panel.displayHeight
             backdrop.offsetX: islandLoader.x
             backdrop.offsetY: panel.top ? islandLoader.y : panel.displayHeight - panel.height + islandLoader.y
-            calendarService: panel.link.visibleCalendar
+            calendarService: panel.link.visibleCalendar(panel.displayName)
             weather: panel.weather
             shelf: panel.shelf
             searching: panel.searching

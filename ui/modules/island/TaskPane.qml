@@ -7,6 +7,7 @@ import "../../services"
 ColumnLayout {
     id: pane
     required property Notices notifications
+    required property var entries
     signal back()
     spacing: Tokens.gap
     RowLayout {
@@ -20,7 +21,7 @@ ColumnLayout {
         Layout.fillHeight: true
         clip: true
         spacing: Tokens.gap
-        model: pane.notifications.tasks
+        model: pane.entries
         IslandLabel {
             anchors.centerIn: parent
             visible: tasks.count === 0

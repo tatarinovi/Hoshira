@@ -12,9 +12,9 @@ Scope {
     property bool islandAvailable: false
     readonly property bool canShowProgress: islandAvailable && link.ready && !link.needsUpdate
         && !link.errorMessage && !quiet
-    readonly property bool concealed: link.hideNotifications
+    readonly property bool concealed: link.conceals("notifications", bannerOutput)
     onConcealedChanged: if (concealed) clearBanners()
-    readonly property var tasks: canShowProgress && !concealed
+    readonly property var tasks: canShowProgress
         ? Object.values(live).filter(entry => entry.hasProgress
             && link.preferences.notice_rules?.[entry.sender]?.progress !== false).reverse() : []
     function stackTag(n: Notification): string {
@@ -177,7 +177,7 @@ Scope {
         const inIsland = entry.percent >= 0 && canShowProgress && rule?.progress !== false;
         const critical = n.urgency === NotificationUrgency.Critical;
         const announce = !concealed && !quiet && (!gameSuppressBanners || critical);
-        const audible = !concealed && !quiet && (!link.gameMute || critical);
+        const audible = !link.conceals("notifications", "") && !quiet && (!link.gameMute || critical);
         if (!inIsland && initial && audible && link.preferences.notice_sound && rule?.sound !== false && !n.hints["suppress-sound"] && !chime.running)
             chime.running = true;
         if (!inIsland && announce && !centerVisible && rule?.banner !== false) {
@@ -271,8 +271,8 @@ Scope {
             }
         }
     }
-    function markRead(): void {
-        if (concealed) return;
+    function markRead(output: string): void {
+        if (link.conceals("notifications", output)) return;
         clearBanners();
         if (link.ready && link.unread)
             link.send({

@@ -57,7 +57,7 @@ PanelWindow { // qmllint disable uncreatable-type
                         selected: slot.index === overlay.controller.index
                         distance: Math.abs(slot.index - overlay.controller.index)
                         inStrip: overlay.controller.revealed && slot.index >= overlay.first && slot.index < overlay.first + overlay.slotsShown
-                        privateMode: overlay.controller.link.privacyActive
+                        privateMode: overlay.controller.link.privateOn(overlay.controller.output)
                         lib: overlay.controller.lib
                         onChoose: overlay.controller.finish(entry.id)
                     }

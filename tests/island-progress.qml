@@ -49,7 +49,7 @@ ShellRoot {
     IpcHandler {
         target: "progress"
         function state(): string {
-            return JSON.stringify({ready:core.ready && !core.needsUpdate && inbox.own, values:inbox.tasks.map(t=>t.percent), banner:inbox.banner,
+            return JSON.stringify({ready:core.ready && !core.needsUpdate && inbox.own, values:island.allowTasks ? inbox.tasks.map(t=>t.percent) : [], banner:inbox.banner,
                 pane:island.pane, task:island.task?.percent ?? -1, count: Object.keys(inbox.live).length});
         }
         function share(enabled: bool): void {

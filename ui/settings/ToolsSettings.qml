@@ -61,7 +61,7 @@ ColumnLayout {
         heading: "Приватность при демонстрации"
         icon: "shield"
         enabled: page.link.ready && !page.link.needsUpdate
-        description: "Действует на всех мониторах при демонстрации или записи экрана и окон. История продолжает работать по вашим настройкам."
+        description: "При показе или записи одного экрана защищается только он. Для окна, нескольких потоков или неизвестного источника защищаются все экраны."
         SettingToggle {
             text: "Включать автоматически"
             current: page.prefs.privacy?.enabled ?? true
@@ -89,7 +89,7 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: page.link.privacyActive
-            text: "Сейчас действует режим приватности"
+            text: page.link.castOutput ? "Защищён экран " + page.link.castOutput : "Защищены все экраны"
             color: Tokens.accent
         }
     }

@@ -229,25 +229,26 @@ ShellRoot {
                 compare(core.preferences.shot_color,"");
                 const privacy = findChild(toolsPage, "sharingPrivacy");
                 core.desktop = {active_casts:2, casts_ready:true};
-                verify(core.hideCalendar && core.hideClipboard && core.hideNotes && core.hideNotifications && core.hideNaomi);
+                for (const field of ["calendar", "clipboard", "notes", "notifications", "naomi"])
+                    verify(core.conceals(field, "DP-Test"));
                 function togglePrivacy(label) {
                     const row = find(privacy, o => o.text === label && o.current !== undefined);
                     find(row, o => !!o.click).click();
                 }
                 togglePrivacy("Скрывать Наоми");
-                tryVerify(() => !core.hideNaomi && core.hideCalendar);
+                tryVerify(() => !core.conceals("naomi", "DP-Test") && core.conceals("calendar", "DP-Test"));
                 togglePrivacy("Включать автоматически");
-                tryVerify(() => !core.privacyActive && !core.hideCalendar);
+                tryVerify(() => !core.privacyActive && !core.conceals("calendar", "DP-Test"));
                 reset(privacy, "Включать автоматически");
-                tryVerify(() => core.privacyActive && !core.hideNaomi);
+                tryVerify(() => core.privacyActive && !core.conceals("naomi", "DP-Test"));
                 core.desktop = null;
-                verify(core.hideNotifications);
+                verify(core.conceals("notifications", "DP-Test"));
                 core.desktop = {active_casts:0, casts_ready:false};
-                verify(core.hideClipboard);
+                verify(core.conceals("clipboard", "DP-Test"));
                 core.desktop = {active_casts:1, casts_ready:true};
-                verify(core.hideNotifications);
+                verify(core.conceals("notifications", "DP-Test"));
                 core.desktop = {active_casts:0, casts_ready:true};
-                verify(!core.privacyActive && !core.hideNotifications && !core.hideClipboard);
+                verify(!core.privacyActive && !core.conceals("notifications", "DP-Test") && !core.conceals("clipboard", "DP-Test"));
                 toolsPage.visible = false;
                 island.visible = true;
                 compare(Nav.find("Смена карточек", false)[0][0], 31);

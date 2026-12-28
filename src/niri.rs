@@ -5,7 +5,7 @@ pub use auto_width::set_auto_width;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
-    collections::HashSet,
+    collections::HashMap,
     io::{BufRead, BufReader, Write},
     os::unix::net::UnixStream,
     path::Path,
@@ -57,9 +57,20 @@ struct Cast {
     kind: Option<String>,
     stream_id: u64,
     is_active: bool,
+    #[serde(default)]
+    target: Value,
 }
 
 impl Cast {
+    // An unrecognized target must not discard the entire event or narrow protection.
+    fn stream(self) -> (u64, Option<String>) {
+        let output = self.target["Output"]["name"]
+            .as_str()
+            .filter(|s| !s.is_empty() && s.len() <= 320 && !s.chars().any(char::is_control))
+            .map(str::to_owned);
+        (self.stream_id, output)
+    }
+
     fn visible(&self) -> bool {
         // Cursor-only streams are used by Sorae's pointer trail. An output
         // captured alongside the cursor has its own stream ID.
@@ -79,7 +90,7 @@ impl Cast {
 #[derive(Default)]
 struct Desktop {
     recent: Vec<u64>,
-    active_casts: HashSet<u64>,
+    active_casts: HashMap<u64, Option<String>>,
     casts_ready: bool,
     keyboard: Keyboard,
     overview: bool,
@@ -153,11 +164,12 @@ impl Desktop {
                 self.active_casts = casts
                     .into_iter()
                     .filter(|c| c.visible())
-                    .map(|c| c.stream_id)
+                    .map(Cast::stream)
                     .collect();
             }
             Event::CastStartedOrChanged { cast } if cast.visible() => {
-                self.active_casts.insert(cast.stream_id);
+                let (id, output) = cast.stream();
+                self.active_casts.insert(id, output);
             }
             Event::CastStopped { stream_id }
             | Event::CastStartedOrChanged {
@@ -251,7 +263,12 @@ impl Desktop {
             })
             .collect();
         let recent: Vec<_> = self.recent.iter().map(u64::to_string).collect();
-        json!({"recent_windows":recent,"active_casts":self.active_casts.len(),"casts_ready":self.casts_ready,"keyboard":self.keyboard.names.get(self.keyboard.current_idx),"keyboard_layouts":self.keyboard.names,"keyboard_index":self.keyboard.current_idx,"workspaces":workspaces,"windows":windows,"overview":self.overview})
+        let cast_output = if self.casts_ready && self.active_casts.len() == 1 {
+            self.active_casts.values().next().and_then(Option::as_deref)
+        } else {
+            None
+        };
+        json!({"recent_windows":recent,"cast_output":cast_output,"active_casts":self.active_casts.len(),"casts_ready":self.casts_ready,"keyboard":self.keyboard.names.get(self.keyboard.current_idx),"keyboard_layouts":self.keyboard.names,"keyboard_index":self.keyboard.current_idx,"workspaces":workspaces,"windows":windows,"overview":self.overview})
     }
 }
 
@@ -393,6 +410,43 @@ mod tests {
         assert_eq!(d.snapshot()["active_casts"], 1);
         d.apply(Event::CastStopped { stream_id: 2 });
         assert_eq!(d.snapshot()["active_casts"], 0);
+    }
+
+    #[test]
+    fn cast_scope_tracks_target_and_falls_back_to_all_outputs() {
+        let mut d = Desktop::default();
+        let change = |id, target| {
+            serde_json::from_value(json!({"CastStartedOrChanged":{
+                "cast":{"stream_id":id,"kind":"PipeWire","is_active":true,"target":target}
+            }}))
+            .unwrap()
+        };
+        d.apply(change(7, json!({"Output":{"name":"DP-1"}})));
+        assert!(d.snapshot()["cast_output"].is_null());
+        d.apply(
+            serde_json::from_value(json!({"CastsChanged":{"casts":[
+                {"stream_id":7,"is_active":true,"target":{"Output":{"name":"DP-1"}}},
+                {"stream_id":8,"is_active":true,"kind":"ExtImageCopyCaptureCursor"}
+            ]}}))
+            .unwrap(),
+        );
+        assert_eq!(d.snapshot()["cast_output"], "DP-1");
+        d.apply(change(7, json!({"Output":{"name":"DP-2"}})));
+        assert_eq!(d.snapshot()["cast_output"], "DP-2");
+        d.apply(change(9, json!({"Output":{"name":"DP-1"}})));
+        assert!(d.snapshot()["cast_output"].is_null());
+        d.apply(Event::CastStopped { stream_id: 9 });
+        assert_eq!(d.snapshot()["cast_output"], "DP-2");
+        for target in [
+            json!({"Window":{"id":42}}),
+            json!({"Output":{"name":""}}),
+            json!("future"),
+            Value::Null,
+        ] {
+            d.apply(change(7, target));
+            assert_eq!(d.snapshot()["active_casts"], 1);
+            assert!(d.snapshot()["cast_output"].is_null());
+        }
     }
 
     #[test]

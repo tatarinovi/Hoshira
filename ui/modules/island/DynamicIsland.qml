@@ -23,7 +23,7 @@ Item {
         recorder: island.recorder
         assistant: island.assistant
         update: island.packageProgress
-        tasks: island.notifications?.tasks ?? []
+        tasks: island.allowTasks ? island.notifications.tasks : []
         quiet: !island.online || !!island.errorMessage
             || !!(island.notifications?.link?.gameQuiet && island.notifications.link.gameOn(island.outputName))
         hasWeather: Number.isFinite(island.weather?.temperature)
@@ -51,6 +51,7 @@ Item {
         }
     }
     readonly property bool allowTasks: !live.quiet && !!notifications
+        && !notifications.link.conceals("notifications", outputName)
     onAllowTasksChanged: if (!allowTasks && pane === "tasks") pane = "home"
     required property WeatherService weather
     property var calendarService: null
@@ -474,6 +475,7 @@ Item {
         id: tasksPage
         TaskPane {
             notifications: island.notifications
+            entries: live.tasks
             onBack: island.pane = "home"
         }
     }
