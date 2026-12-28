@@ -21,6 +21,8 @@ echo "$*" >>"$HOME/calls"
 if [ "$*" = "--json ai-usage --codex-only" ]; then
     sleep 0.1
     echo '{"ok":true,"codex":{"primary":{"remaining":43,"minutes":300}}}'
+elif [ "$*" = "--json ai-usage --openrouter-only" ]; then
+    echo '{"ok":true,"openrouter":{"balance":15.5,"daily":1.24,"weekly":7.83,"monthly":18.60}}'
 elif [ "$*" = "--json ai-usage" ]; then
     echo '{"ok":true,"codex":{"primary":{"remaining":68,"minutes":300,"reset":'$(($(date +%s)+3000))'},"secondary":{"remaining":42,"minutes":10080,"reset":'$(($(date +%s)+300000))'}},"openrouter":{"daily":1.24,"weekly":7.83,"monthly":18.60,"limit":50,"remaining":31.40}}'
 else
@@ -43,4 +45,4 @@ timeout 12 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
 test -e "$tmp/key-saved"
 grep -q AI_USAGE_PASS "$tmp/log"
 ! grep -E 'ERROR|WARN scene|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/log"
-[[ $(cat "$tmp/calls") == $'--json ai-usage --codex-only\n--json ai-usage\n--json ai-usage --codex-only\n--json ai-usage' ]]
+[[ $(cat "$tmp/calls") == $'--json ai-usage --codex-only\n--json ai-usage\n--json ai-usage --codex-only\n--json ai-usage\n--json ai-usage --openrouter-only\n--json ai-usage --codex-only' ]]

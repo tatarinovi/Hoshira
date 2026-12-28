@@ -190,7 +190,14 @@ Window {
         id: rail
         parent: surface
         anchors {top: parent.top; bottom: parent.bottom; left: parent.left}
-        width: window.narrow ? 54 : 68
+        objectName: "settingsRail"
+        z: 3
+        compactWidth: window.narrow ? 54 : 68
+        width: window.standalone ? fullWidth : compactWidth
+        Behavior on width {
+            enabled: window.visible && !Tokens.reducedMotion
+            NumberAnimation { duration: Tokens.settingsReveal; easing.type: Easing.OutCubic }
+        }
         section: window.section
         onNavigate: index => window.openPage(index)
     }
@@ -208,9 +215,12 @@ Window {
         readonly property int inset: window.standalone ? 6 : window.narrow ? 7 : 12
         // The same search field lives in the header on standalone pages. Its
         // results expand over the content without moving the page or focus.
-        x: window.standalone ? parent.width - window.gutter - 44 - width : rail.width
+        readonly property int listWidth: window.narrow ? 183 : Math.min(284,Math.round(window.width * 0.248))
+        readonly property real occupied: listWidth * (1 - rail.expansion)
+        x: window.standalone ? parent.width - window.gutter - 44 - width : rail.width + occupied - width
+        opacity: window.standalone ? 1 : 1 - rail.expansion
         y: window.standalone ? window.gutter - inset : 0
-        width: window.standalone ? 286 : window.narrow ? 183 : Math.min(284,Math.round(window.width * 0.248))
+        width: window.standalone ? (window.narrow ? 220 : 286) : listWidth
         height: window.standalone ? 2*inset + search.implicitHeight +
             (window.searching ? 8 + Math.min(window.height - 110, Math.max(60,navigation.implicitHeight)) : 0) : parent.height
         color: window.standalone && !window.searching ? "transparent" : Tokens.sidebar
@@ -345,7 +355,7 @@ Window {
     }
     ColumnLayout {
         parent: surface
-        anchors {left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom; margins: window.gutter; leftMargin: window.gutter + rail.width + (window.standalone ? 0 : side.width)}
+        anchors {left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom; margins: window.gutter; leftMargin: window.gutter + rail.width + side.occupied}
         spacing: 10
         RowLayout {
             PageText {
@@ -425,6 +435,10 @@ Window {
                     if (window.shortcutTarget && loadedPage && window.pages[window.section][3] === "Shortcuts") {
                         (item as Shortcuts).requestEdit(window.shortcutTarget);
                         window.shortcutTarget = "";
+                    }
+                    if (window.section === 3 && loadedPage) {
+                        loadedPage.tab = window.targetTab === 1 ? 1 : 0;
+                        scroll.contentY = 0;
                     }
                     if (window.targetTab>=0 && window.section===11 && loadedPage) loadedPage.tab=window.targetTab;
                     window.lastTarget="";

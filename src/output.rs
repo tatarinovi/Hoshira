@@ -6,7 +6,11 @@ use std::{
 };
 
 fn ai_usage(report: &Value) -> String {
-    let mut view = String::from("ChatGPT");
+    let mut view = if report.get("codex").is_some() {
+        String::from("ChatGPT")
+    } else {
+        String::new()
+    };
     let codex = &report["codex"];
     if let Some(err) = codex["error"].as_str() {
         view.push_str(&format!("\n  {err}"));
@@ -35,11 +39,18 @@ fn ai_usage(report: &Value) -> String {
         }
     }
     if let Some(router) = report.get("openrouter") {
-        view.push_str("\n\nOpenRouter · ключ");
+        if !view.is_empty() {
+            view.push_str("\n\n");
+        }
+        view.push_str("OpenRouter · ключ");
         if let Some(err) = router["error"].as_str() {
             view.push_str(&format!("\n  {err}"));
         }
+        if let Some(err) = router["balance_error"].as_str() {
+            view.push_str(&format!("\n  {err}"));
+        }
         for (key, title) in [
+            ("balance", "Баланс аккаунта"),
             ("remaining", "Осталось"),
             ("limit", "Лимит"),
             ("daily", "Сегодня"),
@@ -56,7 +67,7 @@ fn ai_usage(report: &Value) -> String {
 
 fn local(args: &[&str], r: &Value) -> Option<String> {
     Some(match args {
-        ["ai-usage"] | ["ai-usage", "--codex-only"] => ai_usage(r),
+        ["ai-usage"] | ["ai-usage", "--codex-only" | "--openrouter-only"] => ai_usage(r),
         ["settings"] => "Запрошено окно настроек Sorae".into(),
         ["lock"] => "Запрошена блокировка сеанса".into(),
         ["assistant", "toggle"] => "Команда переключения передана Quake Console".into(),

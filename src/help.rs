@@ -24,6 +24,11 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ),
     (
         "Общее",
+        "ai-usage --openrouter-only",
+        "Проверить только расходы ключа OpenRouter",
+    ),
+    (
+        "Общее",
         "ai-usage --codex-only",
         "Проверить только лимиты ChatGPT",
     ),

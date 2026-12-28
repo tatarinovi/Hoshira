@@ -81,7 +81,7 @@ const targets = [
     [18,"Starship","Приглашение командной строки терминал"],
     [0,"Моноширинный","Гарнитура код шрифт mono терминал"],
     [16,"WireGuard","VPN сеть импорт профиль конфигурация wg"], [16,"Rawline","VPN сеть Throne TUN API ключ"],
-    [1,"Лимиты ИИ","chatgpt codex cli openrouter ai usage расходы ключ процент частота обновления"],
+    [3,"Лимиты ИИ","chatgpt codex cli openrouter ai usage расходы ключ процент частота обновления",1],
     [1,"Раскладка","язык индикатор отдельная капсула keyboard"],
     ...indicators.map(row => [1,row[1],"значки центра управления индикатор "+row[0]]),
     [3,"Календарь","CalDAV расписание события"],[3,"Буфер обмена","копирование история"],
@@ -126,5 +126,8 @@ function find(query, fork) {
     const rank = t => normal(t[1]) === normal(query) ? 2 : matches(t[1]) ? 1 : 0;
     direct.sort((a,b) => rank(b) - rank(a));
     const other = available.filter(i=>matches(pages[i][0]+" "+pages[i][1]) && !direct.some(t=>t[0]===i));
+    // An exact page name takes priority over keywords on other pages.
+    const exact = other.find(i => normal(pages[i][0]) === normal(query));
+    if (exact !== undefined) return [[exact,""], ...direct, ...other.filter(i => i !== exact).map(i => [i,""])];
     return direct.concat(other.map(i=>[i,""]));
 }

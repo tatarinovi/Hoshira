@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 13);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 13\n"));
+        assert_eq!(initial["ui_api"], 14);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 14\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -349,6 +349,49 @@ fn ai_usage_layout_and_percent_migrate_once() {
     assert_eq!(saved["config"]["layouts"], custom);
     assert_eq!(saved["config"]["ai_usage_percent"], false);
     assert_eq!(saved["config"]["ai_usage_minutes"], 0);
+}
+
+#[test]
+fn ai_usage_preferences_default_and_persist_independently() {
+    let mut s = Session::new();
+    s.start();
+    let mut old = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    let keys = ["ai_usage_enabled", "ai_chatgpt", "ai_openrouter"];
+    assert_eq!(old["version"], 13);
+    let prefs = old["preferences"].as_object_mut().unwrap();
+    for key in keys {
+        assert_eq!(prefs.remove(key), Some(json!(true)));
+    }
+    fs::write(s.path(), old.to_string()).unwrap();
+    s.start();
+    let loaded = s.call(&["config", "get"]);
+    let patch = |v: Value| s.call(&["config", "set", "preferences", &v.to_string()]);
+    for key in keys {
+        assert_eq!(loaded["config"]["preferences"][key], true);
+        assert_eq!(
+            patch(json!({(key): "false"}))["error"]["code"],
+            "invalid_value"
+        );
+        assert_eq!(patch(json!({(key): false}))["changed"], true);
+    }
+    s.stop();
+    s.start();
+    let saved = s.call(&["config", "get"]);
+    for key in keys {
+        assert_eq!(saved["config"]["preferences"][key], false);
+    }
+    let enabled = s.call(&[
+        "config",
+        "set",
+        "preferences",
+        r#"{"ai_usage_enabled":true}"#,
+    ]);
+    assert_eq!(enabled["config"]["preferences"]["ai_usage_enabled"], true);
+    assert_eq!(enabled["config"]["preferences"]["ai_chatgpt"], false);
+    assert_eq!(enabled["config"]["preferences"]["ai_openrouter"], false);
+    assert_eq!(enabled["config"]["ai_usage_percent"], true);
+    assert_eq!(enabled["config"]["layouts"], old["layouts"]);
 }
 
 #[test]

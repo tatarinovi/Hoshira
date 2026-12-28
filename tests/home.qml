@@ -55,6 +55,9 @@ ShellRoot {
             tryVerify(() => !!button("Светлая"));
             verify(!list.visible && search.visible && active.visible);
             verify(!settings.results.length);
+            const rail = findChild(settings.contentItem,"settingsRail");
+            tryCompare(rail, "width", rail.fullWidth);
+            compare(active.height,44);
             const homeButton=findChild(settings.contentItem,"category-0");
             tryVerify(() => homeButton.y > 0);
             const initialY=homeButton.mapToItem(active.parent,0,0).y;
@@ -63,6 +66,12 @@ ShellRoot {
             tryCompare(settings,"section",Nav.account);
             tryCompare(active,"y",account.mapToItem(active.parent,0,0).y);
             verify(!!button("Изменить пароль"));
+            tryCompare(rail, "width", rail.fullWidth);
+            core.openSettingField(3,"Лимиты ИИ",1);
+            tryCompare(rail,"width",rail.compactWidth);
+            tryVerify(() => !!find(settings.contentItem, obj => obj.objectName === "aiUsageInterval"));
+            account.click();
+            tryCompare(rail,"width",rail.fullWidth);
             verify(!list.visible && search.visible);
             search.text = "учётная запись";
             verify(list.visible && !settings.results.length);
@@ -86,6 +95,7 @@ ShellRoot {
             system.click();
             compare(active.y,system.mapToItem(active.parent,0,0).y);
             compare(list.opacity,1);
+            compare(rail.width,rail.compactWidth);
             core.setOption("motion",100);
             tryVerify(() => core.preferences.motion===100);
             tryVerify(() => list.visible && !!button("Обновления") && !!button("Диагностика"));

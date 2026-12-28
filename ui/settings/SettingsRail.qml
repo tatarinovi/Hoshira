@@ -8,6 +8,9 @@ import "Navigation.js" as Nav
 Rectangle {
     id: rail
     required property int section
+    required property int compactWidth
+    readonly property int fullWidth: compactWidth < 60 ? 186 : 218
+    readonly property real expansion: Math.max(0, Math.min(1, (width - compactWidth) / (fullWidth - compactWidth)))
     signal navigate(int index)
     color: Qt.tint(Tokens.sidebar, Qt.alpha(Tokens.accent, 0.07))
     readonly property Item current: section === Nav.account ? account
@@ -19,7 +22,7 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         y: buttons.y + (rail.current?.y ?? 0)
         width: rail.current?.width ?? 0
-        height: width
+        height: rail.current?.height ?? 44
         radius: Tokens.radius
         color: Tokens.panel
         Behavior on y {
@@ -33,15 +36,15 @@ Rectangle {
         required property string iconPath
         required property bool selected
         Layout.alignment: Qt.AlignHCenter
-        implicitHeight: Math.min(44, rail.width - 10)
-        implicitWidth: implicitHeight
+        implicitHeight: 44
+        implicitWidth: rail.width - (rail.compactWidth - 44)
         hoverEnabled: true
         HoverHandler {cursorShape: Qt.PointingHandCursor}
         focusPolicy: Qt.StrongFocus
         Accessible.name: text
         Accessible.selected: selected
         onClicked: rail.navigate(page)
-        Hint { showing: button.hovered || button.visualFocus; text: button.text }
+        Hint { showing: rail.expansion < 0.1 && (button.hovered || button.visualFocus); text: button.text }
         background: HoverFill {
             radius: Tokens.radius
             targetColor: !button.selected && button.hovered ? Tokens.hover : "transparent"
@@ -49,8 +52,23 @@ Rectangle {
             border.color: Tokens.accent
         }
         contentItem: Item {
+            clip: true
+            Text {
+                anchors.left: parent.left
+                anchors.leftMargin: 44
+                anchors.verticalCenter: parent.verticalCenter
+                width: rail.fullWidth - rail.compactWidth - 6
+                opacity: rail.expansion
+                text: button.text
+                color: button.selected ? Tokens.accent : Tokens.text
+                font.family: Tokens.uiFont
+                font.weight: button.selected ? Font.DemiBold : Font.Medium
+                font.pixelSize: Tokens.body
+                elide: Text.ElideRight
+            }
             Glyph {
-                anchors.centerIn: parent
+                x: Math.round((44-width)/2)
+                anchors.verticalCenter: parent.verticalCenter
                 kind: button.iconPath
                 size: 21
                 ink: button.selected || button.hovered ? Tokens.accent : Tokens.text
@@ -69,7 +87,28 @@ Rectangle {
         anchors.topMargin: 17
         anchors.bottomMargin: 12
         spacing: 7
-        SettingsFox { Layout.alignment: Qt.AlignHCenter; Layout.bottomMargin: 10 }
+        Item {
+            Layout.fillWidth: true
+            Layout.bottomMargin: 10
+            implicitHeight: 34
+            clip: true
+            SettingsFox {
+                x: Math.round((rail.compactWidth-width)/2)
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: -4
+                scale: 0.82
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                x: rail.compactWidth - 3
+                text: "Sorae"
+                color: Tokens.text
+                opacity: rail.expansion
+                font.family: Tokens.headingFont
+                font.pixelSize: Tokens.subtitle + 2
+                font.weight: Font.DemiBold
+            }
+        }
         Repeater {
             id: categories
             model: Nav.categories

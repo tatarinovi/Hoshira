@@ -101,6 +101,17 @@ Name=Sorae Test
 Keywords=изолированный;
 Exec=/usr/bin/touch $HOME/launched
 EOF
+cat > "$XDG_DATA_HOME/applications/sorae-probe.desktop.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=DoubleSuffixProbe
+Exec=/usr/bin/false
+EOF
+cat > "$HOME/bin/gtk-launch" <<'MOCK'
+#!/bin/sh
+test "$#" -eq 1 && test -f "$XDG_DATA_HOME/applications/$1" && echo "$1" > "$HOME/gtk-entry"
+MOCK
+chmod +x "$HOME/bin/gtk-launch"
 cp -r ui "$HOME/probe"
 if [[ ${SORAE_BENCHMARK:-0} == 1 ]]; then
     source tests/performance.inc
@@ -462,7 +473,18 @@ until_ok first_result empty
 launcher_call launcher toggle
 launcher_closed() { [[ $(grep -c "ISLAND winit 0" "$HOME/buttons.log") -ge 2 ]]; }
 until_ok launcher_closed
-echo 'Launcher: focus, keyword search and desktop entry execution OK'
+before_suffix=$(grep -c "ISLAND winit 0" "$HOME/buttons.log")
+launcher_call launcher toggle
+double_suffix() { launcher_call searchTest search "DoubleSuffixProbe" | grep -q true:1; }
+until_ok double_suffix
+until_ok first_result sorae-probe.desktop
+launcher_call searchTest submitGtk
+until_ok test -f "$HOME/gtk-entry"
+grep -Fxq sorae-probe.desktop.desktop "$HOME/gtk-entry"
+suffix_closed() { [[ $(grep -c "ISLAND winit 0" "$HOME/buttons.log") -gt $before_suffix ]]; }
+until_ok suffix_closed
+"$bin" launcher clear >/dev/null
+echo 'Launcher: focus, keyword search, desktop entry execution and double suffix OK'
 until_ok island_state audio 'true:false:'
 island_call volume
 until_ok island_state audio 'true:false:42'
