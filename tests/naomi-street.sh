@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 tmp=$(mktemp -d /tmp/sorae-street.XXXXXXXX)
 finish() {
     if (( $? )); then tail -n 25 "$tmp"/*.log || true; fi
-    for pid in ${player:-} ${compositor:-}; do
+    for pid in ${player:-} ${client:-} ${compositor:-}; do
         kill "$pid" 2>/dev/null || true
         wait "$pid" || true
     done
@@ -24,18 +24,23 @@ unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET NIRI_CONFIG SESSION_MAN
 unset SORAE_STREET_CAPTURE SORAE_STREET_VIDEO
 mkdir -m700 "$tmp/run"
 bash tools/naomi-street/build.sh "$tmp/app"
-printf 'hotkey-overlay { skip-at-startup; }\nanimations { off; }\nwindow-rule { open-floating true; }\n' > "$tmp/niri.kdl"
+cat > "$tmp/niri.kdl" <<'KDL'
+output "HEADLESS-1" { mode "2560x1440"; }
+hotkey-overlay { skip-at-startup; }
+animations { off; }
+window-rule { open-floating true; }
+KDL
 NIRI_BACKEND=headless niri -c "$tmp/niri.kdl" >"$tmp/niri.log" 2>&1 & compositor=$!
 export WAYLAND_DISPLAY=wayland-1 NIRI_SOCKET=$tmp/run/niri.wayland-1.$compositor.sock
 for i in {1..100}; do [[ -S $NIRI_SOCKET ]] && break; sleep .05; done
 [[ -S $NIRI_SOCKET ]]
 niri msg -j outputs | jq -e 'length == 1 and (.["HEADLESS-1"].logical |
-    .width >= 960 and .height >= 800 and .scale == 1)'
+    .width == 2560 and .height == 1440 and .scale == 1)'
 
 capture() {
     mkdir -p "$out/$1"
     SORAE_STREET_CAPTURE="$out/$1" SORAE_STREET_VIDEO="$2" \
-        timeout 130 "$qs" -p "$tmp/app/shell.qml" >"$tmp/$1.log" 2>&1
+        timeout 130 "$qs" -p "$tmp/app/${3:-shell}.qml" >"$tmp/$1.log" 2>&1
     grep STREET_CAPTURE_PASS "$tmp/$1.log"
 }
 capture stills 0
@@ -50,22 +55,59 @@ first=$(pixels 0 110)
 [[ $first != "$(pixels 1 590)" && $first != "$(pixels 2 110)" ]]
 [[ $(pixels 2 110) == "$(pixels 2 590)" ]]
 [[ $(pixels 3 110) == "$(pixels 4 110)" && $(pixels 3 590) != "$(pixels 4 590)" ]]
+capture lean 0 lean
+cmp "$out/lean/0.png" "$out/lean/6.png"
+part() {
+    ffmpeg -v error -i "$out/lean/$1.png" -vf "crop=$2" -f md5 -
+}
+for frame in 1 2 3 5; do
+    [[ $(part "$frame" 187:218:0:200) == "$(part 0 187:218:0:200)" ]]
+    [[ $(part "$frame" 90:74:95:5) != "$(part 0 90:74:95:5)" ]]
+    # The rightmost column of the shoulder must touch the edge.
+    ffmpeg -v error -i "$out/lean/$frame.png" -vf 'alphaextract,crop=1:24:186:87' \
+        -f rawvideo - | od -An -tu1 | awk '{for(i=1;i<=NF;i++) if($i>170) hit=1} END {exit !hit}'
+done
+if [[ ${SORAE_LEAN_VIDEO:-0} == 1 ]]; then
+    capture lean-frames 1 lean
+    [[ -f $out/lean-frames/599.png ]]
+fi
 if [[ ${SORAE_NAOMI_VIDEO:-0} == 1 ]]; then
     capture frames 1
     ffmpeg -loglevel error -y -framerate 60 -i "$out/frames/%d.png" -frames:v 300 \
         -c:v libx264 -threads 4 -crf 13 -pix_fmt yuv420p -movflags +faststart "$out/Street.mp4"
     [[ $(ffprobe -v error -show_entries stream=nb_frames -of csv=p=0 "$out/Street.mp4") == 300 ]]
 fi
+call() { "$qs" ipc --pid "$player" call street "$@"; }
+expect() {
+    for i in {1..100}; do
+        if call status 2>/dev/null | jq -e "$1" >/dev/null 2>&1; then return; fi
+        sleep .05
+    done
+    call status
+    return 1
+}
+wait_scene() { expect ".ready==$1 and .loaded==$1"; }
+
+"$qs" -p "$tmp/app/lean.qml" >"$tmp/edge.log" 2>&1 & player=$!
+wait_scene true
+"$qs" -p "$tmp/app/shell.qml" >"$tmp/client.log" 2>&1 & client=$!
+for i in {1..100}; do
+    if niri msg -j windows | jq -e 'length == 1' >/dev/null; then break; fi
+    sleep .05
+done
+niri msg action move-floating-window -x 1480 -y 30
+expect '.dy < -0.6'
+niri msg action move-floating-window -x 50 -y 575
+expect '.dy > -0.12 and .dx < -0.9'
+niri msg action fullscreen-window
+wait_scene false
+niri msg action fullscreen-window
+wait_scene true
+"$qs" ipc --pid "$client" call street close
+wait "$client"
+unset client
+expect '.dy < -0.17 and .dy > -0.35'
 if [[ ${SORAE_STREET_PROFILE:-0} == 1 ]]; then
-    "$qs" -p "$tmp/app/shell.qml" >"$tmp/live.log" 2>&1 & player=$!
-    call() { "$qs" ipc --pid "$player" call street "$@"; }
-    wait_scene() {
-        for i in {1..100}; do
-            if call status 2>/dev/null | jq -e ".ready==$1 and .loaded==$1" >/dev/null 2>&1; then return; fi
-            sleep .05
-        done
-        return 1
-    }
     sample() {
         local start end ticks next
         sleep 1
@@ -81,19 +123,28 @@ if [[ ${SORAE_STREET_PROFILE:-0} == 1 ]]; then
         ' /proc/"$player"/smaps_rollup
         if [[ $1 == hidden ]]; then [[ $next == "$ticks" ]]; else (( next > ticks )); fi
     }
-    wait_scene true
-    sample visible
-    call hide
-    wait_scene false
-    sample hidden
-    call reveal
-    wait_scene true
-    sample resumed
+    for mode in lean comparison; do
+        if [[ $mode == comparison ]]; then
+            "$qs" -p "$tmp/app/shell.qml" >"$tmp/live.log" 2>&1 & player=$!
+            wait_scene true
+        fi
+        echo "$mode"
+        sample visible
+        call hide
+        wait_scene false
+        sample hidden
+        call reveal
+        wait_scene true
+        sample resumed
+        call close
+        wait "$player"
+    done
+else
     call close
     wait "$player"
-    unset player
 fi
-for file in "$tmp"/{stills,live,frames}.log; do
+unset player
+for file in "$tmp"/{stills,live,frames,lean,edge,client,lean-frames}.log; do
     if [[ -f $file ]] && grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$file"; then exit 1; fi
 done
 echo STREET_PASS
