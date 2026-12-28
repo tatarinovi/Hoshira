@@ -108,6 +108,16 @@ ShellRoot {
                 tryVerify(() => list.currentIndex === 0 && list.atYBeginning && list.itemAtIndex(0)?.modelData.id === 25);
                 console.log("CLIPBOARD_ORDER_PASS");
             }
+            function reopenDuringCopy() {
+                tick.copied = false;
+                panel.choose(1);
+                // Reopen in this same JS turn, before the worker can reply.
+                panel.shown = false;
+                panel.shown = true;
+                tryVerify(() => !service.copying && panel.matches[0]?.pinned);
+                verify(!tick.copied, "late reply dismissed the new panel");
+                console.log("CLIPBOARD_REOPEN_PASS");
+            }
             function smart() {
                 const actions = findChild(panel, "clipboardActions");
                 actions.present(panel.matches[0], 56);
@@ -170,7 +180,10 @@ ShellRoot {
                 else if (step === 5 && service.rows.length===2 && panel.matches[1]?.pinned &&
                         panel.matches[0]?.preview==="Пример №2" && Date.now() >= (panel.matches[1].time+1)*1000) {
                     pinnedTime = panel.matches[1].time;
-                    panel.choose(1);
+                    stop();
+                    hover.reopenDuringCopy();
+                    panel.choose(0);
+                    start();
                 }
                 else if (step === 6 && copied && Quickshell.clipboardText==="Пример №1" &&
                         panel.matches[0]?.pinned && panel.matches[0].time > pinnedTime) service.send({op:"pause",value:true});
@@ -208,6 +221,7 @@ QML
 quickshell -p "$HOME/shell.qml" >"$HOME/shell.log" 2>&1 || { cat "$HOME/shell.log"; exit 1; }
 if grep -E 'TypeError|ReferenceError|Unable to assign|Binding loop|ERROR|recursive rearrange|WARN scene' "$HOME/shell.log"; then exit 1; fi
 grep CLIPBOARD_ORDER_PASS "$HOME/shell.log"
+grep CLIPBOARD_REOPEN_PASS "$HOME/shell.log"
 grep CLIPBOARD_ACTION_PASS "$HOME/shell.log"
 grep CLIPBOARD_PREVIEW_PASS "$HOME/shell.log"
 grep CLIPBOARD_PASS "$HOME/shell.log"
@@ -222,6 +236,7 @@ trap 'kill "$core" "$compositor" 2>/dev/null || true' EXIT
 for _ in {1..50}; do [[ -S "$XDG_RUNTIME_DIR/sorae.sock" ]] && break; sleep .05; done
 "$SORAE_TEST_BIN" config set preferences '{"clipboard_history":true}' |jq -e .ok
 sed -i '/target:"desktop"/a\        function selectFirst():void{cardLoader.item.choose(0)}' "$HOME/ui/layout/DesktopTools.qml"
+sed -i '/target:"desktop"/a\        function reopen():bool{paste.restart();tools.requestClipboard();return !paste.running}' "$HOME/ui/layout/DesktopTools.qml"
 sed -i '/target:"desktop"/a\        function info():string{return JSON.stringify([tools.output,tools.origin.x,tools.origin.y,card.x,card.y,overlay.width,overlay.height])}' "$HOME/ui/layout/DesktopTools.qml"
 cat >"$HOME/ui/shell.qml" <<'QML'
 import QtQuick
@@ -291,7 +306,8 @@ if [[ $(quickshell ipc --pid "$shell" call test value) != Sorae-paste-123Sorae-p
     exit 1
 fi
 echo CLIPBOARD_RU_PASS
-quickshell ipc --pid "$shell" call desktop clipboard
+test "$(quickshell ipc --pid "$shell" call desktop reopen)" = true
+echo CLIPBOARD_TIMER_CANCEL_PASS
 sleep .35
 quickshell ipc --pid "$shell" call test switchTarget
 sleep .35

@@ -13,7 +13,14 @@ Scope {
     property var rows: []
     signal preview(int entryId, string source)
     signal inspected(int entryId, var action)
-    signal copied(real source)
+    // At most one copy can be in flight, even across Loader replacements.
+    property var copying: null
+    signal copied(real source, var owner)
+    function copyEntry(entryId: int, owner: var): void {
+        if (!ready || !active || copying) return;
+        copying = {id:entryId, owner};
+        send({op:"copy", id:entryId});
+    }
     signal pasteSkipped
 
     property var link: null
@@ -80,8 +87,13 @@ Scope {
                         service.paused = reply.paused;
                         service.ready = true;
                         service.issue = reply.message;
+                        const request = service.copying;
+                        // Copy fails only if the row disappeared. A transform
+                        // also reports copied, but has no paste source.
+                        if (request && (reply.paste_source || !reply.rows.some(r => r.id === request.id)))
+                            service.copying = null;
                         if (reply.copied)
-                            service.copied(reply.paste_source ?? 0);
+                            service.copied(reply.paste_source ?? 0, request?.owner ?? null);
                     }
                 } catch (e) {
                     service.issue = "Не удалось получить историю";
@@ -93,6 +105,7 @@ Scope {
                 if (service.ready) service.retryPaused = service.paused;
                 retry.restart();
             }
+            service.copying = null;
             service.rows = [];
             service.ready = false;
             service.paused = false;

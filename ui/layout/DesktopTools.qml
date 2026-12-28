@@ -48,10 +48,15 @@ Scope {
     readonly property bool hideClipboard: link.conceals("clipboard", output)
     onHideClipboardChanged: {
         if (!hideClipboard) return;
+        paste.stop();
         locate.stop();
         if (page === "clipboard") page = "";
     }
     property string clipboardTarget: ""
+    function beginClipboard(): void {
+        paste.stop();
+        clipboardTarget = link.windows.find(w => w.focused)?.id ?? "";
+    }
     property string page:""
     onPageChanged: {
         if (page) paste.stop();
@@ -91,7 +96,7 @@ Scope {
     // Listen for one enter, then unmap all probes before opening the card.
     function requestClipboard():void {
         if (editing) return;
-        clipboardTarget = link.windows.find(w => w.focused)?.id ?? "";
+        beginClipboard();
         // The last popup may have been on another display. Check after locating the pointer.
         page = "";
         locate.restart();
@@ -130,7 +135,7 @@ Scope {
         target: tools.link
         function onOpenTool(name:string,output:string){
             if (name === "clipboard" || name === "tools")
-                tools.clipboardTarget = tools.link.windows.find(w => w.focused)?.id ?? "";
+                tools.beginClipboard();
             tools.open(name,output);
         }
     }
@@ -147,7 +152,7 @@ Scope {
             if(!recorder.busy)tools.open("record","");
         }
         function open():void {
-            tools.clipboardTarget = tools.link.windows.find(w => w.focused)?.id ?? "";
+            tools.beginClipboard();
             tools.open("tools","");
         }
         function current():string {return tools.page;}
@@ -179,16 +184,18 @@ Scope {
         id: clips
         link: tools.link
         executable: tools.link.executable
-        onPasteSkipped: feedback.present("Скопировано. Для вставки нажмите Ctrl+V")
+        onReadyChanged: if (!ready) paste.stop()
+        onPasteSkipped: feedback.present("Автовставка отменена. Проверьте буфер обмена")
     }
     // Let the exclusive layer unmap before checking the actual compositor focus.
     Timer {
         id: paste
         property real source: 0
+        property string targetWindow: ""
         interval: 50
         onTriggered: {
-            if (!tools.page && !overlay.visible && !tools.hideClipboard && tools.link.ready)
-                clips.send({op:"paste", source:source, window:tools.clipboardTarget});
+            if (!tools.page && !locate.running && !overlay.visible && !tools.hideClipboard && tools.link.ready)
+                clips.send({op:"paste", source:source, window:targetWindow});
         }
     }
     CaptureService {
@@ -347,9 +354,13 @@ Scope {
     Component {
         id:clipView
         ClipboardPanel {
+            id: clipPanel
             clipboard: clips
+            readonly property string targetWindow: tools.clipboardTarget
+            onTargetWindowChanged: copyToken = ({})
             onSelected: source => {
-                if (source && tools.clipboardTarget && tools.page === "clipboard") {
+                if (source && clipPanel.targetWindow && tools.page === "clipboard") {
+                    paste.targetWindow = clipPanel.targetWindow;
                     paste.source = source;
                     paste.restart();
                 } else feedback.present("Скопировано в буфер обмена");

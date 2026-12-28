@@ -91,7 +91,7 @@ struct State {
 }
 impl State {
     fn own(&mut self, conn: &mut UnixStream, data: Data) -> Result<()> {
-        self.pending_paste = None;
+        self.cancel_paste()?;
         self.source += 1;
         let sid = self.source;
         conn.write_all(&packet(MANAGER, 0, &[sid], None, &[]))?;
@@ -142,10 +142,15 @@ impl State {
         Ok(())
     }
     fn event(&mut self, conn: &mut UnixStream, id: u32, op: u32, args: &[u8]) -> Result<()> {
+        if op == 0
+            && self
+                .pending_paste
+                .as_mut()
+                .is_some_and(|p| p.acknowledge(id))
+        {
+            return Ok(());
+        }
         match (id, op) {
-            (_, 0) if self.pending_paste.is_some_and(|p| p.sync == id) => {
-                self.finish_paste(conn)?
-            }
             (DISPLAY, 0) => return Err(invalid()),
             (REGISTRY, 0) if !self.ready => {
                 let name = string(args.get(4..).ok_or_else(invalid)?)?;
@@ -184,9 +189,17 @@ impl State {
             (DEVICE, 1 | 3) => {
                 let offer = word(args)?;
                 if offer == 0 {
+                    if op == 1 {
+                        self.cancel_paste()?;
+                    }
                     return Ok(());
                 }
                 let types = self.offers.remove(&offer).ok_or_else(invalid)?;
+                // Our own echo precedes sync. A later selection supersedes it
+                // even if it carries another Sorae instance's private marker.
+                if op == 1 && self.pending_paste.is_some_and(|p| !p.is_echo(&types)) {
+                    self.cancel_paste()?;
+                }
                 let kind = if self.paste_image {
                     // Explicit paste can also read a replayed image.
                     KINDS[..2]
@@ -251,6 +264,9 @@ impl State {
                 }
             }
             (_, 1) if self.sources.remove(&id).is_some() => {
+                if self.pending_paste.is_some_and(|p| p.source == id) {
+                    self.cancel_paste()?;
+                }
                 conn.write_all(&packet(id, 1, &[], None, &[]))?
             }
             _ => {}
@@ -325,12 +341,7 @@ impl State {
             Command::Copy { id } => {
                 if let Some(i) = self.history.items.iter().position(|v| v.id == id) {
                     self.own(conn, self.history.items[i].data.clone())?;
-                    self.pending_paste = Some(paste::Pending {
-                        source: self.source,
-                        deadline: Instant::now() + Duration::from_millis(450),
-                        sync: 0,
-                        window: 0,
-                    });
+                    self.pending_paste = Some(paste::Pending::new(self.source));
                     // Our private Wayland offer is ignored by the history listener.
                     let mut row = self.history.items.remove(i);
                     row.time = Entry::timestamp();
@@ -459,6 +470,7 @@ fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, V
             .map(|o| o.deadline)
             .chain(state.input.iter().map(|i| i.deadline))
             .chain(paste_deadline)
+            .chain(state.pending_paste.map(|p| p.deadline))
             .min()
             .map_or(-1, |deadline| {
                 deadline
@@ -469,6 +481,12 @@ fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, V
         socket::wait(&mut events, timeout)?;
         if paste_deadline.is_some_and(|deadline| Instant::now() >= deadline) {
             return Err(Error::new("clipboard_timeout", "Нет ответа от Wayland"));
+        }
+        if state
+            .pending_paste
+            .is_some_and(|p| Instant::now() >= p.deadline)
+        {
+            state.cancel_paste()?;
         }
         if !paste_image {
             state.transfers(&events)?;
@@ -549,6 +567,9 @@ fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, V
                     return Ok(None);
                 }
                 pending.drain(..size);
+            }
+            if pending.is_empty() && control.is_empty() {
+                state.finish_paste(&mut conn)?;
             }
         }
     }

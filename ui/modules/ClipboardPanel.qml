@@ -22,10 +22,11 @@ Item {
             (filter === 2 && row.mime.startsWith("text/plain")) || (filter === 3 && row.mime.startsWith("image/")) ||
             (filter === 4 && row.mime === "text/uri-list")) && (row.preview + " " + row.mime).toLowerCase().includes(query));
     }
+    property var copyToken: ({})
     function choose(index: int): void {
         const row = matches[index];
         if (row && !actions.visible)
-            clipboard.send({op:"copy", id:row.id});
+            clipboard.copyEntry(row.id, copyToken);
     }
     function showActions(): void {
         if (actions.visible) actions.close();
@@ -38,6 +39,7 @@ Item {
         list.positionViewAtBeginning();
     }
     function reset(): void {
+        copyToken = {};
         actions.close();
         search.clear();
         filter = 0;
@@ -62,8 +64,8 @@ Item {
             if (actions.row && !panel.clipboard.rows.some(r => r.id === actions.row.id)) actions.close();
         }
         function onReadyChanged(): void { panel.reset(); }
-        function onCopied(source: real): void {
-            if (!panel.shown) return;
+        function onCopied(source: real, owner: var): void {
+            if (!panel.shown || (source && owner !== panel.copyToken)) return;
             panel.selected(source);
             panel.dismiss();
         }
