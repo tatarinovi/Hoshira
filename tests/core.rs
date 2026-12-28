@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 15);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 15\n"));
+        assert_eq!(initial["ui_api"], 16);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 16\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -163,6 +163,73 @@ fn subscriptions() {
     s.stop();
     s.start();
     assert_eq!(s.call(&["config", "get"])["config"]["show_seconds"], true);
+}
+
+#[test]
+fn naomi_preferences() {
+    let mut s = Session::new();
+    s.start();
+    let mut old = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    let defaults = json!({
+        "naomi_enabled": false,
+        "naomi_output": "",
+        "naomi_scale": 100,
+        "naomi_tracking": true,
+        "naomi_glance_seconds": 15,
+        "naomi_hide_fullscreen": true
+    });
+    let prefs = old["preferences"].as_object_mut().unwrap();
+    for (key, value) in defaults.as_object().unwrap() {
+        assert_eq!(prefs.remove(key).as_ref(), Some(value));
+    }
+    old["preferences"]["primary_output"] = json!("DP-1");
+    fs::write(s.path(), old.to_string()).unwrap();
+    s.start();
+    let mut client = s.connect();
+    writeln!(client.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
+    let initial = recv(&mut client);
+    for (key, value) in defaults.as_object().unwrap() {
+        assert_eq!(&initial["config"]["preferences"][key], value);
+    }
+
+    let patch = |p: Value| s.call(&["config", "set", "preferences", &p.to_string()]);
+    for invalid in [
+        json!({"naomi_output":" "}),
+        json!({"naomi_output":"DP-3\n"}),
+        json!({"naomi_output":"a".repeat(321)}),
+        json!({"naomi_scale":59, "naomi_enabled":true}),
+        json!({"naomi_scale":151}),
+        json!({"naomi_scale":90.5}),
+        json!({"naomi_glance_seconds":7}),
+        json!({"naomi_glance_seconds":61}),
+        json!({"naomi_glance_seconds":10.5}),
+        json!({"naomi_enabled":1}),
+        json!({"naomi_tracking":"false"}),
+        json!({"naomi_hide_fullscreen":null}),
+    ] {
+        assert_eq!(patch(invalid)["error"]["code"], "invalid_value");
+    }
+    assert_eq!(fs::read_to_string(s.path()).unwrap(), old.to_string());
+    assert!(!s.path().with_extension("bak").exists());
+
+    let options = json!({
+        "naomi_enabled": true, "naomi_output": "DP-3", "naomi_scale": 60,
+        "naomi_tracking": false, "naomi_glance_seconds": 8, "naomi_hide_fullscreen": false
+    });
+    assert_eq!(patch(options.clone())["changed"], true);
+    let event = recv(&mut client);
+    assert_eq!(event["event"], "changed");
+    for (key, value) in options.as_object().unwrap() {
+        assert_eq!(&event["config"]["preferences"][key], value);
+    }
+    assert_eq!(event["config"]["preferences"]["primary_output"], "DP-1");
+    let next = patch(json!({"naomi_scale":150,"naomi_glance_seconds":60}));
+    assert_eq!(next["changed"], true);
+    assert_eq!(next["config"]["preferences"]["naomi_output"], "DP-3");
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"], next["config"]);
 }
 
 #[test]

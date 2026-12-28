@@ -94,6 +94,12 @@ fn label(key: &str) -> &str {
         "lyrics_lrclib" => "Тексты из LRCLIB",
         "weather_city" => "Город",
         "primary_output" => "Основной экран",
+        "naomi_enabled" => "Показывать Наоми",
+        "naomi_output" => "Монитор Наоми",
+        "naomi_scale" => "Масштаб Наоми",
+        "naomi_tracking" => "Следить за курсором",
+        "naomi_glance_seconds" => "Между взглядами",
+        "naomi_hide_fullscreen" => "Скрывать в полном экране",
         "wireguard_uuid" => "Профиль WireGuard",
         "cursor_motion_blur" => "Шлейф курсора",
         "clock_12h" => "12-часовой формат",
@@ -192,6 +198,7 @@ fn setting(key: &str, v: &Value) -> String {
             ("text", _) => "скрыт",
             ("url" | "user", _) => "задано",
             ("primary_output", "") => "по фокусу",
+            ("naomi_output", "") => "активный при запуске",
             ("date_format", "short") => "короткая",
             ("date_format", "numeric") => "числовая",
             ("date_format", "weekday") => "с днём недели",
@@ -205,9 +212,9 @@ fn setting(key: &str, v: &Value) -> String {
             "light_start" | "dark_start" | "quiet_start" | "quiet_end" => {
                 format!("{:02}:{:02}", n / 60, n % 60)
             }
-            "surface_opacity" | "opacity" | "motion" => format!("{n} %"),
+            "surface_opacity" | "opacity" | "motion" | "naomi_scale" => format!("{n} %"),
             "hover_ms" => format!("{n} мс"),
-            "banner_seconds" => format!("{n} с"),
+            "banner_seconds" | "naomi_glance_seconds" => format!("{n} с"),
             "attachment_limit_mb" => format!("{n} МБ"),
             "update_interval_hours" if n == 0 => "вручную".into(),
             "update_interval_hours" => format!("каждые {n} ч"),
@@ -270,6 +277,7 @@ fn category(key: &str) -> &'static str {
             "Снимки и буфер обмена"
         }
         k if k.starts_with("game_") => "Игры",
+        k if k.starts_with("naomi_") => "Наоми",
         k if k.starts_with("idle_")
             || k.starts_with("update_")
             || matches!(k, "integrations" | "wireguard_uuid") =>

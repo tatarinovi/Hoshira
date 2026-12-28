@@ -94,6 +94,12 @@ fn light_start() -> u16 {
 fn dark_start() -> u16 {
     1170
 }
+fn naomi_scale() -> u8 {
+    100
+}
+fn naomi_glance_seconds() -> u8 {
+    15
+}
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -153,6 +159,18 @@ pub struct Preferences {
     pub lyrics_lrclib: bool,
     pub weather_city: String,
     pub primary_output: String,
+    #[serde(default)]
+    pub naomi_enabled: bool,
+    #[serde(default)]
+    pub naomi_output: String,
+    #[serde(default = "naomi_scale")]
+    pub naomi_scale: u8,
+    #[serde(default = "default_enabled")]
+    pub naomi_tracking: bool,
+    #[serde(default = "naomi_glance_seconds")]
+    pub naomi_glance_seconds: u8,
+    #[serde(default = "default_enabled")]
+    pub naomi_hide_fullscreen: bool,
     #[serde(default)]
     pub wireguard_uuid: String,
     #[serde(default = "default_enabled")]
@@ -265,6 +283,12 @@ impl Default for Preferences {
             lyrics_lrclib: false,
             weather_city: String::new(),
             primary_output: String::new(),
+            naomi_enabled: false,
+            naomi_output: String::new(),
+            naomi_scale: naomi_scale(),
+            naomi_tracking: true,
+            naomi_glance_seconds: naomi_glance_seconds(),
+            naomi_hide_fullscreen: true,
             wireguard_uuid: String::new(),
             cursor_motion_blur: default_enabled(),
             clock_12h: false,
@@ -343,6 +367,21 @@ impl Preferences {
         };
         let valid_name =
             |s: &str| !s.trim().is_empty() && s.len() <= 320 && !s.chars().any(char::is_control);
+        if !self.naomi_output.is_empty() && !valid_name(&self.naomi_output) {
+            return Err(Error::new("invalid_value", "Проверьте имя монитора Наоми"));
+        }
+        if !(60..=150).contains(&self.naomi_scale) {
+            return Err(Error::new(
+                "invalid_value",
+                "Масштаб Наоми должен быть от 60 до 150 %",
+            ));
+        }
+        if !(8..=60).contains(&self.naomi_glance_seconds) {
+            return Err(Error::new(
+                "invalid_value",
+                "Интервал между взглядами Наоми должен быть от 8 до 60 секунд",
+            ));
+        }
         if !self.opencode_model.is_empty()
             && (!valid_name(&self.opencode_model)
                 || self.opencode_model.trim() != self.opencode_model)

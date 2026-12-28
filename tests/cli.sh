@@ -86,11 +86,13 @@ sorae --human assistant-context "" --json | grep 'Контекст проект�
 sorae core >"$root/core.log" 2>&1 </dev/null &
 pid=$!
 for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
-sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 15' >/dev/null
+sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 16' >/dev/null
 tty_run sorae doctor
 grep -q 'API ядра' "$root/tty"
 tty_run sorae config get
 grep -q 'Секунды' "$root/tty"
+grep -q 'Масштаб Наоми.*100 %' "$root/tty"
+grep -q 'Между взглядами.*15 с' "$root/tty"
 ! grep -Eq 'game_active|version =|revision' "$root/tty"
 tty_run sorae --json config get
 jq -e '.ok and .config.version' "$root/tty" >/dev/null
