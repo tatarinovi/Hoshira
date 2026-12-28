@@ -212,7 +212,11 @@ ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0
                         LabelText { Layout.fillWidth: true; text: "Игровой режим" }
-                        Caption { text: center.link.gameStatus }
+                        Caption {
+                            visible: center.link.gameActive || !center.link.ready || !center.link.desktop
+                                || center.link.preferences.game_mode !== "auto"
+                            text: center.link.gameStatus
+                        }
                     }
                     Repeater {
                         model: [["off", "Выкл."], ["auto", "Авто"], ["on", "Вкл."]]

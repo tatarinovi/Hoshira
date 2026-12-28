@@ -5,13 +5,21 @@ const vm = require("node:vm")
 const layout = {}
 vm.runInNewContext(fs.readFileSync("ui/layout/PanelLayout.js", "utf8"), layout)
 
-const natural = {workspaces:280, tasks:1500, keyboard:42, ai_usage:68, wifi:22, wired:22, offline:22, bluetooth:22, monitor:22, mic:22, sound:22, battery:56, bell:22, control:32, tray:288, notifications:89, island:448}
+const natural = {workspaces:280, tasks:1500, keyboard:42, ai_usage:68, wifi:22, wired:22, offline:22, bluetooth:22, monitor:22, mic:22, sound:22, battery:56, bell:22, game:22, control:32, tray:288, notifications:89, island:448}
 const legacy = {top_right:["tray","indicators","notifications"]}
 const prefs = {hidden_indicators:["keyboard","network","mic"], indicator_order:["sound","battery"]}
 const expanded = layout.expand(legacy,prefs)
 assert.deepEqual([...expanded.top_right],["tray","sound","battery","bluetooth","monitor","bell","control","notifications"])
 assert.equal(layout.expand(expanded,prefs),expanded)
 assert.deepEqual([...layout.expand({top_left:["keyboard","status_icons"]},prefs).top_left],["sound","battery","bluetooth","monitor","bell"])
+assert.equal(layout.withGame(expanded, false), expanded)
+assert.deepEqual([...layout.withGame(expanded, true).top_right].slice(-3), ["game", "control", "notifications"])
+assert.ok(!expanded.top_right.includes("game"))
+const moved = layout.withGame({top_right:["tray"],bottom_left:["control"]}, true)
+assert.deepEqual([...moved.bottom_left], ["game", "control"])
+assert.deepEqual([...moved.top_right], ["tray"])
+assert.deepEqual([...layout.withGame({bottom_center:["tasks"]}, true).bottom_right], ["game"])
+assert.equal(Object.keys(layout.withGame({}, true)).length, 0)
 const keys = Object.keys(natural)
 let seed = 51
 function pick(n) {

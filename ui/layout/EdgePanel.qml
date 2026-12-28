@@ -39,7 +39,8 @@ PanelWindow { // qmllint disable uncreatable-type
     required property string timeText
     required property date now
     readonly property string edge: top ? "top_" : "bottom_"
-    readonly property var modulesByZone: Layout.expand(layout, link.preferences)
+    readonly property var modulesByZone: Layout.withGame(Layout.expand(layout, link.preferences),
+        link.gameOn(displayName))
     readonly property var enabledModules: Object.values(modulesByZone).reduce((all, names) => all.concat(names), [])
     readonly property bool detachedNotices: indicators.notices.own && enabledModules.includes("notifications")
     readonly property var statusRows: {
@@ -75,7 +76,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property bool hasIsland: clockIndex >= 0
     readonly property var plan: Layout.plan(slots, bar.width, Object.assign({}, statusWidths, {
         workspaces: desktops.natural, tasks: windows.natural, tray: trayLoader.natural,
-        keyboard: language.natural, ai_usage: usageSlot.natural, control: Tokens.itemHeight, notifications: notices.natural, island: island?.naturalWidth ?? 352
+        keyboard: language.natural, ai_usage: usageSlot.natural, game: Tokens.glyph + 4, control: Tokens.itemHeight, notifications: notices.natural, island: island?.naturalWidth ?? 352
     }), Tokens.gap, capsules ? Tokens.gap : 0, Tokens.itemHeight, islandMedia.controlsVisible ? transport.implicitWidth : 0)
     readonly property var placement: Layout.place(plan, island?.closedWidth ?? 0)
     function covered(bounds: var): bool {
@@ -325,6 +326,17 @@ PanelWindow { // qmllint disable uncreatable-type
                     targetColor: badge.hovered || badge.visualFocus || limits.visible ? Tokens.hover : "transparent"
                 }
                 onClicked: limits.present(usageSlot)
+            }
+        }
+        ModuleSlot {
+            id: game
+            name: "game"
+            sourceComponent: Item {
+                Accessible.role: Accessible.StaticText
+                Accessible.name: "Игровой режим · " + panel.link.gameStatus
+                Glyph { anchors.centerIn: parent; kind: "game"; ink: Tokens.accent }
+                HoverHandler { id: gameHover }
+                Hint { showing: gameHover.hovered; text: parent.Accessible.name }
             }
         }
         ModuleSlot {

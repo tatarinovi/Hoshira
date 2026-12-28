@@ -3,10 +3,13 @@ notification_ready() { busctl --user call org.freedesktop.DBus /org/freedesktop/
 until_ok notification_ready
 # Game mode suppresses presentation only. Urgency and user DND still apply.
 game_banner() { [[ $(launcher_call panel-winit-top banner) == "$1" ]]; }
+game_icon() { [[ $(launcher_call panel-winit-top gameIcon) == "$1" ]]; }
+until_ok game_icon false
 notify-send -a GameTest -t 10000 "BeforeGame"
 until_ok game_banner BeforeGame
 "$bin" game on | jq -e '.active'
 until_ok game_banner ""
+until_ok game_icon true
 notify-send -a GameTest -t 10000 "NormalGame"
 game_history() { "$bin" notifications list | jq -e '.notifications[0].summary=="NormalGame"' >/dev/null; }
 until_ok game_history
@@ -24,6 +27,7 @@ notify-send -a GameTest -u critical -t 10000 "QuietGame"
 sleep .2
 game_banner ""
 "$bin" game off | jq -e '.active==false'
+until_ok game_icon false
 "$bin" config get | jq -e '.config.do_not_disturb'
 "$bin" config set do_not_disturb false | jq -e .ok
 "$bin" notifications clear
