@@ -71,7 +71,7 @@ ColumnLayout {
             onEdited: state => page.link.setOption("cursor_motion_blur", state)
         }
         Note {
-            text: "Применяется сразу. Biri может показывать индикатор захвата курсора."
+            text: "Применяется сразу. Захват только курсора не включает приватность."
             color: Tokens.muted
         }
     }

@@ -105,7 +105,8 @@ ColumnLayout {
                     id: choices
                     objectName: channel.input ? "inputs" : "outputs"
                     Layout.fillWidth: true
-                    implicitHeight: chooser.selected ? Math.min(count, 3) * (34 + Tokens.delta) : 0
+                    implicitHeight: chooser.selected ? count * (34 + Tokens.delta) : 0
+                    interactive: false
                     Behavior on implicitHeight { NumberAnimation { duration: Tokens.fade; easing.type: Easing.OutCubic } }
                     clip: true
                     visible: implicitHeight > 0

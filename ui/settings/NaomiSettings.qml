@@ -68,6 +68,20 @@ ColumnLayout {
             onEdited: value => page.link.setOption("naomi_scale", Math.round(value))
         }
         SettingToggle {
+            text: "Скрывать при демонстрации экрана"
+            enabled: page.prefs.privacy?.enabled ?? true
+            current: page.prefs.privacy?.naomi ?? true
+            resetValue: true
+            onEdited: value => page.link.setOption("privacy", {naomi:value})
+        }
+        PageText {
+            visible: page.prefs.privacy?.enabled === false
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: Tokens.muted
+            text: "В разделе «Инструменты» отключена приватность при демонстрации."
+        }
+        SettingToggle {
             text: "Скрывать в полноэкранном режиме"
             current: page.prefs.naomi_hide_fullscreen ?? true
             resetValue: true

@@ -5,46 +5,74 @@ import Quickshell.Wayland
 import "../design"
 import "../services"
 
+// One click-through surface for all OSDs. Keep the existing layer namespace.
 PanelWindow { // qmllint disable uncreatable-type
     id: overlay
     required property StatusService service
     required property string displayName
-    property string previous: ""
-    property string layout: ""
+    required property bool blocked
+    readonly property CoreLink link: service.notices.link
+    readonly property var options: link.preferences.osd ?? ({})
+    readonly property int slot: options.position ?? 4
     property string output: ""
+    property string kind: "keyboard"
+    property int level: 0
+    property bool muted: false
+    readonly property bool language: kind === "keyboard"
+    function present(type: string, value: int, silent: bool, target: string, preview: bool): void {
+        if (blocked || (!preview && options[type] === false)) return;
+        const names = Quickshell.screens.map(s => s.name);
+        finish.stop();
+        kind = type;
+        level = value;
+        muted = silent;
+        output = [options.output, target, displayName].find(n => n && names.includes(n)) ?? names[0] ?? "";
+        lifetime.restart();
+    }
+    onBlockedChanged: if (blocked) output = ""
     screen: Quickshell.screens.find(s => s.name === output) ?? Quickshell.screens[0] ?? null
-    visible: !!output
+    visible: !!output && !blocked
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "sorae-keyboard"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     mask: Region {}
     color: "transparent"
-    // Give antialiased corners room at fractional output scales. The OSD
-    // uses a single tint, avoiding a second hard-edged Wayland blur mask.
-    implicitWidth: Math.max(146, Math.min(300, name.implicitWidth + 46)) + 12
-    implicitHeight: 128
-    Component.onCompleted: previous = service.keyboard
+    anchors.left: slot % 3 === 0
+    anchors.right: slot % 3 === 2
+    anchors.top: slot < 3
+    anchors.bottom: slot >= 6
+    // qmllint disable missing-property
+    margins.left: anchors.left ? 18 : 0
+    margins.right: anchors.right ? 18 : 0
+    margins.top: anchors.top ? 60 : 0
+    margins.bottom: anchors.bottom ? 60 : 0
+    // qmllint enable missing-property
+    implicitWidth: language ? 112 : 156
+    implicitHeight: implicitWidth
+    OsdEvents {
+        media: overlay.service.media
+        keyboard: overlay.service.keyboard
+        onChanged: (kind, level, muted) => overlay.present(kind, level, muted, "", false)
+    }
     Connections {
-        target: overlay.service
-        function onKeyboardChanged() {
-            const next = overlay.service.keyboard;
-            if (next && overlay.previous && next !== overlay.previous) {
-                finish.stop();
-                overlay.layout = next;
-                overlay.output = overlay.displayName;
-                lifetime.restart();
-            }
-            overlay.previous = next;
+        target: overlay.service.backlight
+        function onLevelConfirmed(output: string, level: int): void {
+            overlay.present("brightness", level, false, output, false);
         }
     }
-    Timer { id: lifetime; interval: 950; onTriggered: finish.restart() }
-    Timer { id: finish; interval: Tokens.keyboardFade; onTriggered: overlay.output = "" }
+    Connections {
+        target: overlay.link
+        function onPreviewOsd(kind: string): void {
+            overlay.present(kind, 64, false, "", true);
+        }
+    }
+    Timer { id: lifetime; interval: overlay.options.duration_ms ?? 950; onTriggered: finish.restart() }
+    Timer { id: finish; interval: Math.max(1, Tokens.keyboardFade); onTriggered: overlay.output = "" }
     Rectangle {
-        id: bubble
         anchors.fill: parent
         anchors.margins: 6
-        radius: 26
+        radius: overlay.language ? 21 : 26
         antialiasing: true
         color: Qt.alpha(Tokens.tint, 0.90)
         scale: Tokens.reducedMotion ? 1 : 0.93 + 0.07 * opacity
@@ -56,27 +84,57 @@ PanelWindow { // qmllint disable uncreatable-type
             }
         }
         Text {
+            visible: overlay.language
             anchors.horizontalCenter: parent.horizontalCenter
             y: 13
             color: Tokens.text
-            text: overlay.service.layoutLabel(overlay.layout)
+            text: overlay.service.layoutLabel(overlay.service.keyboard || "English (US)")
             textFormat: Text.PlainText
             font.family: Tokens.headingFont
-            font.pixelSize: 46
+            font.pixelSize: 41
             font.weight: Font.DemiBold
         }
-        Text {
-            id: name
+        Glyph {
+            visible: !overlay.language
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 76
-            width: parent.width - 24
+            y: 18
+            size: 62
+            stroke: 1.55
+            kind: overlay.language ? "sound" : overlay.kind
+            muted: overlay.muted
+            ink: Tokens.text
+        }
+        Row {
+            visible: !overlay.language
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 93
+            spacing: 2
+            Repeater {
+                model: 18
+                Rectangle {
+                    required property int index
+                    width: 4
+                    height: 12
+                    radius: 2
+                    color: !overlay.muted && index < Math.round(overlay.level * 0.18)
+                         ? Tokens.accent : Qt.alpha(Tokens.text, 0.23)
+                }
+            }
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: overlay.language ? 65 : 112
+            width: parent.width - 14
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignHCenter
-            text: ({"Russian":"Русский", "English (US)":"English (US)", "German":"Deutsch", "French":"Français", "Ukrainian":"Українська"})[overlay.layout] ?? overlay.layout
+            text: overlay.language
+                ? (({"Russian":"Русский", "English (US)":"English (US)", "German":"Deutsch", "French":"Français", "Ukrainian":"Українська"})[overlay.service.keyboard] ?? (overlay.service.keyboard || "English (US)"))
+                : overlay.muted ? "Выкл." : overlay.level + "%"
             textFormat: Text.PlainText
-            color: Tokens.muted
-            font.family: Tokens.uiFont
-            font.pixelSize: Tokens.body
+            color: overlay.language ? Tokens.muted : Tokens.text
+            font.family: overlay.language ? Tokens.uiFont : Tokens.numberFont
+            font.pixelSize: overlay.language ? 13 : 16
+            font.weight: Font.Medium
         }
     }
 }

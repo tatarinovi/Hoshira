@@ -19,12 +19,19 @@ ShellRoot {
     readonly property string primaryOutput: Quickshell.screens.find(s => s.name === core.preferences.primary_output)?.name ?? activeOutput
     DevReload {}
     SessionLock { id: sessionLock; link: core }
+    WindowSwitcher {
+        id: switcher
+        link: core
+        activeOutput: shell.activeOutput
+        blocked: sessionLock.locking || polkit.pending
+    }
+    SwitcherOverlay { controller: switcher }
     IdleService { link: core; awake: statusService.awake; secured: sessionLock.secured }
     PolkitService { id: polkit; displayName: shell.activeOutput; locked: sessionLock.locking }
     NaomiOverlay {
         preferences: core.preferences
         musicPlaying: sharedMedia.playing
-        paused: !core.ready || sessionLock.locking || polkit.pending
+        paused: !core.ready || core.hideNaomi || sessionLock.locking || polkit.pending
         animate: !Tokens.userReducedMotion && !(core.gamePauseMotion && core.gameOn(pinned))
     }
     CursorMotion {
@@ -93,6 +100,7 @@ ShellRoot {
         primaryOutput: shell.primaryOutput
     }
     KeyboardOverlay {
+        blocked: sessionLock.locking || polkit.pending
         displayName: shell.activeOutput
         service: statusService
     }

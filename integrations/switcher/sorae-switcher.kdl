@@ -1,0 +1,4 @@
+binds {
+    Alt+Tab repeat=false { spawn "~/.local/lib/sorae/alt-tab" "next"; }
+    Alt+Shift+Tab repeat=false { spawn "~/.local/lib/sorae/alt-tab" "previous"; }
+}

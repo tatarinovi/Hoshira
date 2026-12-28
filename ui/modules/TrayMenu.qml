@@ -12,7 +12,7 @@ PanelPopup {
     width: 232
     readonly property var current: stack.currentItem
     readonly property int menuHeight: current?.rowsHeight ?? 0
-    height: Math.max(44, Math.min(360, menuHeight + 2 * padding))
+    height: Math.max(44, Math.min(parent.Screen.height - 112, menuHeight + 2 * padding))
     contentReady: menuHeight > 0
     // Never leave an invisible modal grab when an application returns no items.
     Timer {
@@ -32,6 +32,8 @@ PanelPopup {
         id: page
         ListView {
             id: list
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
             StackView.onActivated: if (popup.opened && !Tokens.reducedMotion) appear.restart()
             NumberAnimation { id: appear; target: list; property: "opacity"; from: 0.1; to: 1; duration: Tokens.fade; easing.type: Easing.OutCubic }
             required property var handle

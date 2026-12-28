@@ -98,7 +98,7 @@ FocusScope {
         selected=draft.length-1;
         if(kind==="note") editNote(selected);
     }
-    function editNote(index:int):void {writing=index;note.text=draft[index].text;note.forceActiveFocus();}
+    function editNote(index:int):void {if(link.hideNotes)return;writing=index;note.text=draft[index].text;note.forceActiveFocus();}
     function save():void {
         if(!dirty){dismiss();return;}
         if(conflict || waiting || !link.ready)return;
@@ -120,6 +120,7 @@ FocusScope {
     Rectangle {anchors.fill:parent;color:Tokens.scrim}
     MouseArea {anchors.fill:parent;onClicked:editor.selected=-1}
     WidgetBoard {
+        hideNotes: editor.link.hideNotes
         id: board
         outputName: editor.output
         luminanceGrid: editor.link.luminanceMaps[editor.output] ?? []
@@ -265,7 +266,7 @@ FocusScope {
                     Accessible.checked: selected
                     onClicked: editor.toggleLock(editor.selected)
                 }
-                ActionButton {text:"Текст";visible:editor.current?.kind==="note";onClicked:editor.editNote(editor.selected)}
+                ActionButton {text:"Текст";visible:editor.current?.kind==="note";enabled:!editor.link.hideNotes;onClicked:editor.editNote(editor.selected)}
                 ActionButton {
                     text:"Удалить";leadingGlyph:"trash"
                     onClicked:editor.removeSelected()
@@ -287,7 +288,14 @@ FocusScope {
     Rectangle {
         anchors.fill:parent;visible:editor.writing>=0;color:Tokens.scrim
         MouseArea {anchors.fill:parent}
+        Caption {
+            anchors.centerIn: parent
+            visible: editor.link.hideNotes
+            text: "Черновик скрыт до конца демонстрации. Esc — отменить."
+        }
         Card {
+            visible: !editor.link.hideNotes
+            enabled: visible
             anchors.verticalCenter:parent.verticalCenter
             width:Math.min(450,editor.width-32);height:282
             ColumnLayout {

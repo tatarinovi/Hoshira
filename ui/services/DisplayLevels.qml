@@ -10,10 +10,14 @@ Scope {
     readonly property string topology: Quickshell.screens.map(s => s.name).sort().join("\n")
     readonly property var outputs: topology.split("\n").filter(name => /^(?:eDP|DP|HDMI|DVI|LVDS|USB-C)-/.test(name))
     property var displays: []
+    signal levelConfirmed(string output, int level)
     property string errorText: ""
     property int revision: 0
     property bool detectPending: false
     property var pending: []
+    // A cold wheel gesture must start from the physical level, never the
+    // placeholder position. A later absolute drag supersedes that gesture.
+    property var offsets: ({})
     property var current: null
     readonly property bool busy: current !== null
     readonly property bool writing: !!current?.id || pending.length > 0
@@ -21,6 +25,7 @@ Scope {
     function invalidate(): void {
         ++revision;
         pending = [];
+        offsets = {};
         detectPending = false;
         displays = [];
         errorText = "";
@@ -34,13 +39,29 @@ Scope {
         path: (base.startsWith("/") ? base : Quickshell.env("HOME") + "/.cache") + "/sorae/brightness.json"
         preload: true
         printErrors: false
+        // CLI brightness shortcuts also update the cache, via atomic replacement.
+        watchChanges: true
+        property bool external: false
+        onFileChanged: {
+            if (!levels.busy) {
+                external = true;
+                reload();
+            }
+        }
         onLoaded: {
+            const notify = external;
+            external = false;
             if (levels.busy) return;
             try {
                 const screens = levels.topology.split("\n");
                 const rows = JSON.parse(text()).filter(d => typeof d?.id === "string"
                     && Number.isInteger(d.level) && d.level >= 0 && d.level <= 100
                     && (!/^card\d+-/.test(d.id) || screens.includes(d.id.replace(/^card\d+-/, ""))));
+                if (notify) {
+                    const changed = rows.filter(row => levels.displays.find(d => d.id === row.id)?.level !== row.level);
+                    if (changed.length === 1)
+                        levels.levelConfirmed(changed[0].id.replace(/^card\d+-/, ""), changed[0].level);
+                }
                 if (JSON.stringify(rows) !== JSON.stringify(levels.displays)) levels.displays = rows;
             } catch (_) {
                 // A missing or damaged cache must never trigger automatic discovery.
@@ -73,8 +94,20 @@ Scope {
     function adjust(id: string, level: int): void {
         const output = id.replace(/^card\d+-/, "");
         if (!executable || !outputs.includes(output) || level < 1 || level > 100) return;
+        delete offsets[output];
         if (preview(output) === level) return;
         pending = pending.filter(change => change.output !== output).concat([{output,level}]);
+        pump();
+    }
+    function step(output: string, delta: int): void {
+        if (!executable || !outputs.includes(output) || !delta) return;
+        const level = preview(output);
+        if (level !== null) {
+            adjust(output, Math.max(1, Math.min(100, level + delta)));
+            return;
+        }
+        offsets[output] = (offsets[output] ?? 0) + delta;
+        if (!current || current.id || current.revision !== revision) detectPending = true;
         pump();
     }
     function pump(): void {
@@ -101,15 +134,23 @@ Scope {
                             || typeof data.id !== "string") throw new Error();
                     displays = displays.some(d => d.id === data.id)
                         ? displays.map(d => d.id === data.id ? data : d) : displays.concat([data]);
+                    if (!pending.some(p => p.output === current.output))
+                        levelConfirmed(current.output, data.level);
                 } else {
                     if (!Array.isArray(data.devices)) throw new Error();
                     if (JSON.stringify(data.devices) !== JSON.stringify(displays)) displays = data.devices;
                     if (!displays.length) errorText = "Нет доступных дисплеев с регулировкой яркости";
+                    for (const [screen, delta] of Object.entries(offsets)) {
+                        if (!delta) continue;
+                        if (reading(screen)) step(screen, delta);
+                        else errorText = "Нет показаний яркости для " + screen;
+                    }
                 }
             } catch (_) {
                 errorText = current.id ? "Не удалось изменить яркость" : "Не удалось прочитать яркость";
             }
         }
+        if (!current.id && current.revision === revision) offsets = {};
         current = null;
         Qt.callLater(pump);
     }

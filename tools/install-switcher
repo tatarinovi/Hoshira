@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Install only the optional Sorae switcher. Niri configuration stays untouched.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+dest=$HOME/.local/lib/sorae
+tools/build-switcher
+niri validate -c "$PWD/integrations/switcher/sorae-switcher.kdl"
+mkdir -p "$dest"
+for src in target/switcher/sorae-{alt-gate,preview} integrations/switcher/{alt-tab,sorae-switcher.kdl}; do
+    tmp=$(mktemp "$dest/.switcher.XXXXXXXX")
+    mode=755
+    if [[ $src == *.kdl ]]; then mode=644; fi
+    install -m "$mode" "$src" "$tmp"
+    mv -fT "$tmp" "$dest/${src##*/}"
+done

@@ -8,6 +8,18 @@ import "settings/Navigation.js" as Nav
 
 ShellRoot {
     CoreLink { id: core }
+    QtObject { id: speaker; property real volume: 0.4; property bool muted: false }
+    QtObject {
+        id: mediaMock
+        property bool available: true
+        property bool inputAvailable: true
+        property var sink: ({audio: speaker})
+        property var microphone: ({audio: microphoneNode})
+        property QtObject microphoneNode: QtObject { property real volume: 0.7; property bool muted: false }
+    }
+    OsdEvents { id: osd; media: mediaMock; keyboard: "Russian" }
+    SignalSpy { id: changes; target: osd; signalName: "changed" }
+    SignalSpy { id: previews; target: core; signalName: "previewOsd" }
 
     Window {
         visible: true
@@ -17,6 +29,7 @@ ShellRoot {
         Wallpapers { id: wallpaper; width: parent.width; link: core; visible: false }
         ToolsSettings { id: toolsPage; width: parent.width; link: core; visible: false }
         GameSettings { id: gamesPage; width: parent.width; link: core; visible: false }
+        IslandSettings { id: island; width: parent.width; link: core; visible: false }
         Modules { id: modules; width: parent.width; link: core; visible: false }
         NaomiSettings { id: naomi; width: parent.width; link: core; visible: false }
         InputDevices {
@@ -64,6 +77,27 @@ ShellRoot {
             function exercise() {
                 tryCompare(core, "ready", true);
                 wait(100);
+                compare(changes.count, 0);
+                speaker.volume = 0.54;
+                speaker.muted = true;
+                tryCompare(changes, "count", 1);
+                compare(Array.from(changes.signalArguments[0]), ["sound", 54, true]);
+                mediaMock.microphoneNode.volume = 0.8;
+                tryCompare(changes, "count", 2);
+                compare(Array.from(changes.signalArguments[1]), ["mic", 80, false]);
+                mediaMock.available = false;
+                wait(25);
+                speaker.muted = false;
+                mediaMock.available = true;
+                wait(25);
+                compare(changes.count, 2);
+                osd.keyboard = "English (US)";
+                compare(Array.from(changes.signalArguments[2]), ["keyboard", 0, false]);
+                const settings = find(zones, o => o.heading === "Экранные индикаторы");
+                settings.set("position", 8);
+                tryVerify(() => core.preferences.osd.position === 8);
+                button(settings, "Предпросмотр").click();
+                compare(Array.from(previews.signalArguments[0]), ["sound"]);
                 const from = button(zones, "Рабочие столы");
                 const to = button(zones, "Слева внизу");
                 const start = from.mapToItem(zones, from.width / 2, from.height / 2);
@@ -193,17 +227,52 @@ ShellRoot {
                 reset(toolsPage,"Цвет разметки");
                 compare(core.preferences.shot_weight,3);
                 compare(core.preferences.shot_color,"");
+                const privacy = findChild(toolsPage, "sharingPrivacy");
+                core.desktop = {active_casts:2, casts_ready:true};
+                verify(core.hideCalendar && core.hideClipboard && core.hideNotes && core.hideNotifications && core.hideNaomi);
+                function togglePrivacy(label) {
+                    const row = find(privacy, o => o.text === label && o.current !== undefined);
+                    find(row, o => !!o.click).click();
+                }
+                togglePrivacy("Скрывать Наоми");
+                tryVerify(() => !core.hideNaomi && core.hideCalendar);
+                togglePrivacy("Включать автоматически");
+                tryVerify(() => !core.privacyActive && !core.hideCalendar);
+                reset(privacy, "Включать автоматически");
+                tryVerify(() => core.privacyActive && !core.hideNaomi);
+                core.desktop = null;
+                verify(core.hideNotifications);
+                core.desktop = {active_casts:0, casts_ready:false};
+                verify(core.hideClipboard);
+                core.desktop = {active_casts:1, casts_ready:true};
+                verify(core.hideNotifications);
+                core.desktop = {active_casts:0, casts_ready:true};
+                verify(!core.privacyActive && !core.hideNotifications && !core.hideClipboard);
                 toolsPage.visible = false;
-                modules.visible = true;
+                island.visible = true;
+                compare(Nav.find("Смена карточек", false)[0][0], 31);
+                findChild(island, "moveCard-date-1").click();
+                tryVerify(() => core.preferences.island.order[0] === "weather");
+                tryCompare(findChild(island, "islandExample"), "text", "5° · Ясно");
+                const hideWeather = find(island, obj => obj.text === "Погода" && !!obj.edited);
+                find(hideWeather, obj => !!obj.click).click();
+                tryVerify(() => core.preferences.island.hidden.includes("weather"));
+                tryCompare(findChild(island, "islandExample"), "text", "27 дек.");
+                reset(island, "Погода");
+                reset(island, "Порядок показа");
+                compare(core.preferences.island.hidden.length, 0);
+                compare(core.preferences.island.order[0], "date");
                 core.send({v:1, op:"set", key:"preferences", value:{fox_tracking:false,hover_ms:800}});
                 tryVerify(() => !core.preferences.fox_tracking);
-                reset(modules, "Задержка раскрытия");
+                reset(island, "Задержка раскрытия");
                 compare(core.preferences.hover_ms, 400);
                 compare(core.preferences.fox_tracking, false);
-                reset(modules, "Лиса следит за курсором");
+                reset(island, "Лиса следит за курсором");
                 compare(core.preferences.fox_tracking, true);
-                modules.visible = false;
+                island.visible = false;
                 naomi.visible = true;
+                reset(naomi, "Скрывать при демонстрации экрана");
+                tryVerify(() => core.preferences.privacy.naomi);
                 for (const [key, label, initial] of [
                     ["naomi_enabled", "Показывать Наоми", false],
                     ["naomi_tracking", "Следить за курсором", true],

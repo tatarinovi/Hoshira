@@ -136,10 +136,10 @@ sed -i '/import QtQuick$/a import Quickshell.Io
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: appearance$/r tests/appearance.inc' "$HOME/probe/modules/Appearance.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
-/id: page$/a IpcHandler {target:"perfTest";function tab(n:int):void {selectors.itemAt(n).click()} function state():string{return page.metric + ":" + thermal.visible}}' "$HOME/probe/modules/PerformancePage.qml"
+/id: page$/a IpcHandler {target:"perfTest";function tab(n:int):void {selectors.itemAt(n).click()} function state():string{return page.metric + ":" + thermal.visible} function toggle():void { details.click() } function rows():int {return top.item?.sampler?.rows.length ?? 0}}' "$HOME/probe/modules/PerformancePage.qml"
 sed -i '/id: button$/a function trigger():void { cell.click() }' "$HOME/probe/modules/StatusButton.qml"
 sed -i '/id: control$/a function trigger():void {item.children[0].click()}' "$HOME/probe/layout/EdgePanel.qml"
-sed -i '/id: center$/a function activateLoad():void{performanceButton.click()}\nfunction testOpenSettings(): void {settingsButton.click()}\nfunction testHistory(): void {history.click()}' "$HOME/probe/modules/ControlCenter.qml"
+sed -i '/id: center$/a function activateLoad():void{performanceButton.click()}\nfunction testOpenSettings(): void {settingsButton.click()}\nfunction testHistory(): void {history.click()}\nfunction testFits():bool {return scroll.height >= scroll.contentHeight && !scroll.interactive && scroll.contentY === 0}' "$HOME/probe/modules/ControlCenter.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: page$/a IpcHandler {target:"panelStyleTest";function solid():void {panelOptions.itemAt(1).click()}}
 /model: \["capsules", "solid"\]/a id: panelOptions' "$HOME/probe/settings/Zones.qml"
@@ -324,6 +324,8 @@ connected() { "$bin" desktop get | jq -e '.desktop.workspaces | length > 0' >/de
 until_ok connected
 "$bin" desktop get
 cp -r ui "$HOME/desktop-test"
+# Inject only the cast metadata in this private shell. No capture is started.
+sed -i '/id: root$/a IpcHandler { target: "castTest"; function count(n:int): void { root.desktop = Object.assign({}, root.desktop, {active_casts:n, casts_ready:true}) } }' "$HOME/desktop-test/services/CoreLink.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: page$/a IpcHandler {target:"indicatorTest";function move(key:string,zone:string,index:int):void {page.move(key,zone,index)}}' "$HOME/desktop-test/settings/Zones.qml"
 sed -i '/id: strip$/a function canChoose(){return !!list.itemAtIndex(0)?.enabled;} function pick(){list.itemAtIndex(0).click();}' "$HOME/desktop-test/modules/desktop/WallpaperStrip.qml"
@@ -400,6 +402,18 @@ naomi_visible() {
 until_ok naomi_visible 0
 "$bin" config set preferences '{"naomi_enabled":true,"naomi_tracking":false}' | jq -e .ok
 until_ok naomi_visible 1
+cast_count() { quickshell ipc --pid "$shell_pid" call castTest count "$1"; }
+cast_count 2
+until_ok naomi_visible 0
+"$bin" config set preferences '{"privacy":{"naomi":false}}' | jq -e .ok
+until_ok naomi_visible 1
+"$bin" config set preferences '{"privacy":{"naomi":true}}' | jq -e .ok
+until_ok naomi_visible 0
+cast_count 1
+until_ok naomi_visible 0
+cast_count 0
+until_ok naomi_visible 1
+echo 'Niri: Naomi layer follows sharing, opt-out and last stream stop OK'
 "$bin" config set preferences '{"naomi_output":"unplugged"}' | jq -e .ok
 until_ok naomi_visible 0
 "$bin" config set preferences '{"naomi_output":"","naomi_scale":85}' | jq -e .ok
@@ -596,13 +610,23 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     fi
     launcher_call panel-winit-top details
     until_ok check_page 0
+    panel_fits(){ [[ $(launcher_call panel-winit-top fitsPage) == true ]]; }
+    until_ok panel_fits
     capture indicators
     launcher_call panel-winit-top loadPage
     samples_ready(){ [[ $(launcher_call panel-winit-top loadReady) == true ]]; }
     until_ok samples_ready
     perf_state(){ [[ $(launcher_call perfTest state) == "$1" ]]; }
     until_ok perf_state cpu:true
+    until_ok panel_fits
     capture performance
+    launcher_call perfTest toggle
+    process_rows(){ [[ $(launcher_call perfTest rows) -gt 0 ]]; }
+    until_ok process_rows
+    until_ok panel_fits
+    launcher_call perfTest toggle
+    until_ok panel_fits
+    echo 'Control center: no scrolling on overview or expanded process list'
     launcher_call perfTest tab 1
     until_ok perf_state ram:false
     capture performance-ram

@@ -107,3 +107,54 @@ COLD_WRITE=1 timeout 6 quickshell -p "$tmp" 2>&1 |tee "$tmp/cold-log"
 grep -q BRIGHTNESS_COLD_WRITE_PASS "$tmp/cold-log"
 diff -u <(printf 'brightness DP-3 54\nbrightness DP-3 72\nbrightness DP-3 9\n') "$tmp/requests"
 awk -v first="$(head -1 "$tmp/start")" '/SLIDER_START/ {printf "Slider to helper: %.2f ms\n", first*1000-$NF}' "$tmp/cold-log"
+
+# Exercise the actual reusable slider, including a cold wheel burst, a
+# simultaneous absolute write on the other output and direct pointer input.
+mv "$tmp/requests" "$tmp/cold-requests"
+cp -r ui "$tmp/ui"
+cp "$tmp/DisplayLevels.qml" "$tmp/ui/services/"
+cat > "$tmp/ui/slider.qml" <<'QML'
+import QtQuick
+import QtTest
+import Quickshell
+import "services"
+import "modules"
+ShellRoot {
+    DisplayLevels { id: levels; executable: Quickshell.env("HOME") + "/fake" }
+    Window {
+        visible: true
+        width: 420; height: 100
+        BrightnessSlider { id: light; width: 320; backlight: levels; output: "DP-3" }
+        Timer { interval: 180; running: true; onTriggered: probe.runChecks() }
+        TestCase {
+            id: probe
+            when: false
+            function runChecks() {
+                compare(light.label, "—");
+                mouseWheel(light, 80, 14, 0, -120);
+                mouseWheel(light, 80, 14, 0, -120);
+                levels.step("DP-4", 5);
+                levels.adjust("DP-4", 81);
+                tryVerify(() => !levels.busy && !levels.writing);
+                compare(light.label, "41 %");
+                compare(levels.preview("DP-4"), 81);
+                mouseWheel(light, 80, 14, 0, 60);
+                mouseWheel(light, 80, 14, 0, 60);
+                compare(light.value, 46);
+                tryVerify(() => !levels.busy);
+                mouseClick(light, 190, 14);
+                tryVerify(() => !levels.busy && light.value > 55);
+                mousePress(light, 190, 14);
+                mouseMove(light, 260, 14);
+                mouseRelease(light, 260, 14);
+                tryVerify(() => !levels.writing && levels.reading("DP-3").level > 75);
+                console.log("BRIGHTNESS_SLIDER_PASS");
+                Qt.quit();
+            }
+        }
+    }
+}
+QML
+timeout 10 quickshell -p "$tmp/ui/slider.qml" 2>&1 |tee "$tmp/slider-log"
+grep -q BRIGHTNESS_SLIDER_PASS "$tmp/slider-log"
+[[ $(grep -cx brightness "$tmp/requests") == 1 ]]

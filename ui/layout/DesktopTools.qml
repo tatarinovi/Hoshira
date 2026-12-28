@@ -45,6 +45,12 @@ Scope {
     }
     readonly property bool selecting:page==="screenshot" || page==="record"
     onSelectingChanged:if(selecting)feedback.clear()
+    readonly property bool hideClipboard: link.hideClipboard
+    onHideClipboardChanged: {
+        if (!hideClipboard) return;
+        locate.stop();
+        if (page === "clipboard") page = "";
+    }
     property string page:""
     onPageChanged: {
         if (page === "screenshot") frozen.start();
@@ -70,6 +76,10 @@ Scope {
     function open(name:string,target:string):void {
         if(editing || !["tools","widgets","clipboard","screenshot","record"].includes(name))return;
         locate.stop();
+        if (name === "clipboard" && hideClipboard) {
+            feedback.present("Буфер обмена скрыт на время демонстрации");
+            return;
+        }
         widgetIndex=-1;
         origin=Qt.point(-1,-1);
         output=target || activeOutput;
@@ -79,6 +89,10 @@ Scope {
     // Listen for one enter, then unmap all probes before opening the card.
     function requestClipboard():void {
         if (editing) return;
+        if (hideClipboard) {
+            feedback.present("Буфер обмена скрыт на время демонстрации");
+            return;
+        }
         page = "";
         locate.restart();
     }
@@ -302,7 +316,7 @@ Scope {
             Loader {
                 id:cardLoader
                 anchors.fill:parent;anchors.margins:20;anchors.topMargin:60
-                active:card.visible
+                active:card.visible && !(card.nearCursor && tools.hideClipboard)
                 focus:true
                 sourceComponent:tools.widgetMenu?widgetActions:tools.page==="clipboard"?clipView:menu
             }
@@ -347,6 +361,7 @@ Scope {
                 ActionButton {
                     required property var modelData
                     Layout.fillWidth:true;Layout.fillHeight:true
+                    enabled:modelData[0]!=="clipboard" || !tools.hideClipboard
                     text:modelData[1];leadingGlyph:modelData[2];trailingGlyph:"next"
                     onClicked:{
                         if(modelData[0]==="settings"){tools.page="";tools.link.openSettings();}

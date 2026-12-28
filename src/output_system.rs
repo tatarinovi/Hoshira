@@ -84,6 +84,14 @@ fn label(key: &str) -> &str {
         "pinned_sessions" => "Закреплённые диалоги",
         "opencode_model" => "Модель по умолчанию",
         "opencode_activity" => "Показывать работу OpenCode в острове",
+        "island" => "Динамический остров",
+        "order" => "Порядок карточек",
+        "hidden" => "Скрытые карточки",
+        "cycle_seconds" => "Смена карточек",
+        "compact_player" => "Уменьшать плеер",
+        "pause_seconds" => "После паузы",
+        "meeting_minutes" => "До встречи",
+        "shelf_middle" => "Открывать полку средней кнопкой",
         "pinned_models" => "Закреплённые модели",
         "recent_models" => "Недавние модели",
         "hidden_indicators" => "Скрытые индикаторы",
@@ -91,6 +99,12 @@ fn label(key: &str) -> &str {
         "widgets" => "Виджеты",
         "calendar" => "Календарь",
         "clipboard_history" => "История буфера",
+        "privacy" => "Приватность при демонстрации",
+        "enabled" => "Включать автоматически",
+        "notifications" => "Уведомления",
+        "clipboard" => "Буфер обмена",
+        "notes" => "Заметки",
+        "naomi" => "Наоми",
         "lyrics_lrclib" => "Тексты из LRCLIB",
         "weather_city" => "Город",
         "primary_output" => "Основной экран",
@@ -103,6 +117,7 @@ fn label(key: &str) -> &str {
         "wireguard_uuid" => "Профиль WireGuard",
         "cursor_motion_blur" => "Шлейф курсора",
         "magnifier" => "Лупа",
+        "osd" => "Экранные индикаторы",
         "zoom" => "Увеличение",
         "size" => "Размер",
         "shape" => "Форма",
@@ -221,7 +236,9 @@ fn setting(key: &str, v: &Value) -> String {
             }
             "surface_opacity" | "opacity" | "motion" | "naomi_scale" | "zoom" => format!("{n} %"),
             "hover_ms" => format!("{n} мс"),
-            "banner_seconds" | "naomi_glance_seconds" => format!("{n} с"),
+            "banner_seconds" | "naomi_glance_seconds" | "cycle_seconds" | "pause_seconds" => {
+                format!("{n} с")
+            }
             "attachment_limit_mb" => format!("{n} МБ"),
             "update_interval_hours" if n == 0 => "вручную".into(),
             "update_interval_hours" => format!("каждые {n} ч"),
@@ -273,17 +290,17 @@ fn category(key: &str) -> &'static str {
     match key {
         "accent" | "auto_accent" | "auto_tint" | "tint" | "theme" | "theme_mode"
         | "light_start" | "dark_start" | "text_size" | "spacing" | "radius" | "motion"
-        | "motion_durations" | "hover_ms" | "cursor_motion_blur" | "magnifier" => {
+        | "motion_durations" | "hover_ms" | "cursor_motion_blur" | "magnifier" | "osd" => {
             "Оформление и движение"
         }
         "auto_width" | "primary_output" | "gallery_folder" | "rotation_folder"
         | "rotation_minutes" | "widgets" | "weather_city" | "calendar" | "clock_12h"
-        | "date_format" => "Рабочий стол",
+        | "date_format" | "island" => "Рабочий стол",
         "notice_rules" | "notice_sound" | "quiet_schedule" | "quiet_start" | "quiet_end"
         | "retention_minutes" | "banner_seconds" => "Уведомления",
         "opencode_model" | "opencode_activity" | "recent_models" | "pinned_models"
         | "pinned_sessions" => "OpenCode",
-        "shot_color" | "shot_weight" | "attachment_limit_mb" | "clipboard_history" => {
+        "shot_color" | "shot_weight" | "attachment_limit_mb" | "clipboard_history" | "privacy" => {
             "Снимки и буфер обмена"
         }
         k if k.starts_with("game_") => "Игры",

@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 17);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 17\n"));
+        assert_eq!(initial["ui_api"], 18);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 18\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -416,6 +416,115 @@ fn ai_usage_layout_and_percent_migrate_once() {
     assert_eq!(saved["config"]["layouts"], custom);
     assert_eq!(saved["config"]["ai_usage_percent"], false);
     assert_eq!(saved["config"]["ai_usage_minutes"], 0);
+}
+
+#[test]
+fn privacy_options_are_partial_and_persistent() {
+    let mut s = Session::new();
+    s.start();
+    let mut legacy = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    legacy["preferences"]
+        .as_object_mut()
+        .unwrap()
+        .remove("privacy");
+    fs::write(s.path(), legacy.to_string()).unwrap();
+    s.start();
+    let expected = json!({"enabled":true,"clipboard":true,"notes":true,"notifications":true,"calendar":true,"naomi":true});
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["privacy"],
+        expected
+    );
+    for value in [json!({"typo":true}), json!({"naomi":"yes"}), Value::Null] {
+        assert_eq!(
+            s.call(&[
+                "config",
+                "set",
+                "preferences",
+                &json!({"privacy":value}).to_string()
+            ])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    let mut changed = expected;
+    for name in [
+        "naomi",
+        "clipboard",
+        "calendar",
+        "notifications",
+        "notes",
+        "enabled",
+    ] {
+        changed[name] = json!(false);
+        assert_eq!(
+            s.call(&[
+                "config",
+                "set",
+                "preferences",
+                &json!({"privacy":{(name):false}}).to_string()
+            ])["config"]["preferences"]["privacy"],
+            changed
+        );
+    }
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["privacy"],
+        changed
+    );
+}
+
+#[test]
+fn island_card_settings() {
+    let mut s = Session::new();
+    s.start();
+    let defaults = s.call(&["config", "get"])["config"]["preferences"]["island"].clone();
+    assert_eq!(defaults["cycle_seconds"], 5);
+    let set = |options: Value| {
+        let patch = json!({"island":options});
+        s.call(&["config", "set", "preferences", &patch.to_string()])
+    };
+    for bad in [
+        json!({"order":["date"]}),
+        json!({"order":["date","date","record","update","assistant","tasks","track"]}),
+        json!({"hidden":["record","record"]}),
+        json!({"hidden":["assistant"]}),
+        json!({"hidden":["invalid"]}),
+        json!({"cycle_seconds":1}),
+        json!({"cycle_seconds":31}),
+        json!({"pause_seconds":121}),
+        json!({"meeting_minutes":61}),
+        json!({"shelf_middle":"yes"}),
+        json!({"unexpected":1}),
+    ] {
+        assert_eq!(set(bad)["error"]["code"], "invalid_value");
+    }
+    let order = json!([
+        "track",
+        "tasks",
+        "assistant",
+        "update",
+        "record",
+        "weather",
+        "date"
+    ]);
+    assert_eq!(
+        set(json!({"order":order,"hidden":["record"],"compact_player":false,"meeting_minutes":0}))
+            ["changed"],
+        true
+    );
+    assert_eq!(
+        set(json!({"cycle_seconds":2,"pause_seconds":5,"shelf_middle":false}))["changed"],
+        true
+    );
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["island"],
+        json!({
+            "order":order,"hidden":["record"],"cycle_seconds":2,"compact_player":false,"pause_seconds":5,"meeting_minutes":0,"shelf_middle":false
+        })
+    );
 }
 
 #[test]
@@ -1907,4 +2016,46 @@ fn update_checks_are_opt_in() {
             matches!(n, 0 | 6 | 12 | 24)
         );
     }
+}
+
+#[test]
+fn osd_settings_round_trip() {
+    let mut s = Session::new();
+    s.start();
+    let config = || s.call(&["config", "get"])["config"]["preferences"]["osd"].clone();
+    assert_eq!(
+        config(),
+        json!({"keyboard":true,"mic":true,"brightness":true,"sound":true,"position":4,"output":"","duration_ms":950})
+    );
+    let patch = |v: Value| {
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            &json!({"osd":v}).to_string(),
+        ])
+    };
+    assert_eq!(
+        patch(json!({"duration_ms":1250,"position":8,"output":"DP-3"}))["ok"],
+        true
+    );
+    assert_eq!(patch(json!({"mic":false}))["ok"], true);
+    let expected = config();
+    assert_eq!(expected["duration_ms"], 1250);
+    assert_eq!(expected["mic"], false);
+    for invalid in [
+        json!({"position":9}),
+        json!({"duration_ms":299}),
+        json!({"duration_ms":3001}),
+        json!({"output":"a\nb"}),
+        json!({"bad":true}),
+    ] {
+        assert_eq!(patch(invalid)["ok"], false);
+    }
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["osd"],
+        expected
+    );
 }

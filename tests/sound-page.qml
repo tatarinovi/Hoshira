@@ -16,7 +16,9 @@ ShellRoot {
                 property var audioDevices: [
                     {isSink:true, name:"Наушники", audio:{volume:0.3}},
                     {isSink:true, name:"Колонки", audio:{volume:0.5}},
-                    {isSink:false, name:"USB", audio:{volume:0.6}}
+                    {isSink:false, name:"USB", audio:{volume:0.6}},
+                    {isSink:true, name:"HDMI", audio:{volume:0.7}},
+                    {isSink:true, name:"Bluetooth", audio:{volume:0.8}}
                 ]
                 property var sink: audioDevices[0]
                 property var microphone: audioDevices[2]
@@ -79,7 +81,7 @@ ShellRoot {
                 const outputs = findChild(page, "outputs");
                 verify(!!outputs, "Output list exists");
                 console.log("SOUND_CHECK output list fully expanded");
-                tryVerify(() => outputs.visible && outputs.count === 2 && outputs.contentHeight > 0
+                tryVerify(() => outputs.visible && outputs.count === 4 && outputs.contentHeight > 0
                           && outputs.height >= outputs.contentHeight - 1);
                 tryVerify(() => outputs.itemAtIndex(1)?.text === "Колонки");
                 clickReady(() => outputs.itemAtIndex(1), "select speakers");

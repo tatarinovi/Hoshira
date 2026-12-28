@@ -12,6 +12,8 @@ ShellRoot {
         color: "#202835"
         NetworkQuickPage {
             id: page
+            availableHeight: 364
+            height: Math.min(availableHeight, implicitHeight)
             x: 16
             y: 16
             width: 382
@@ -133,6 +135,9 @@ ShellRoot {
                 verify(list.contentY > 0);
                 compare(control("tunToggle").mapToItem(page,0,0).y,before);
                 list.positionViewAtBeginning();
+                page.availableHeight = 950;
+                tryVerify(() => !list.interactive && list.height >= list.contentHeight);
+                verify(page.height > 364 && page.height < 950);
                 wait(80);
                 list.itemAtIndex(0).click();
                 compare(net.joined,0);
