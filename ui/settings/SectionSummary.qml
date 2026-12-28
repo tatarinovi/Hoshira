@@ -30,7 +30,7 @@ QtObject {
         case 0: return style(part);
         case 1: return link.panelStyle === "capsules" ? "Капсулы" : "Сплошной фон";
         case 2: return Object.keys(link.wallpapers).some(key => key !== "*") ? "По мониторам" : "На всех экранах";
-        case 3: return link.gameActive ? "Игровой режим" : "Остров и календарь";
+        case 3: return "Остров и погода";
         case 4: return Quickshell.screens.map(screen => screen.name).filter(Boolean).join(" · ") || "Разрешение и частота";
         case 5: return "Рамки и интервалы";
         case 6: return "Сочетания и действия";
@@ -48,6 +48,12 @@ QtObject {
         case 20: return ({0:"Без движения",65:"Быстро",100:"Обычно",145:"Плавно"})[prefs.motion] ?? (prefs.motion ?? 100) + " %";
         case 21: return "OCR и перевод";
         case 22: return prefs.idle_lock_minutes ? "Блокировка · " + prefs.idle_lock_minutes + " мин" : "Экран, блокировка и сон";
+        case 24: return link.calendar.url ? "CalDAV подключён" : "Подключить CalDAV";
+        case 25: return "Лаунчер, трей и задачи";
+        case 26: return "Захват и буфер обмена";
+        case 27: return link.gameActive ? "Игровой режим активен" : "Игровой режим";
+        case 28: return prefs.ai_usage_enabled === false ? "Выключены" : "ChatGPT и OpenRouter";
+        case 29: return prefs.opencode_model || "Модель по умолчанию";
         case 23: return prefs.update_interval_hours ? "Проверка · " + prefs.update_interval_hours + " ч" : "Проверка вручную";
         }
         return "";

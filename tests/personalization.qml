@@ -14,6 +14,8 @@ ShellRoot {
         height: 800
         Zones { id: zones; width: parent.width; link: core }
         Wallpapers { id: wallpaper; width: parent.width; link: core; visible: false }
+        ToolsSettings { id: toolsPage; width: parent.width; link: core; visible: false }
+        GameSettings { id: gamesPage; width: parent.width; link: core; visible: false }
         Modules { id: modules; width: parent.width; link: core; visible: false }
         StylePage { id: stylePage; width: parent.width; link: core; visible: false }
         Loader {
@@ -173,17 +175,17 @@ ShellRoot {
                 reset(wallpaper, "Папка галереи");
                 compare(core.preferences.gallery_folder, "");
                 wallpaper.visible = false;
-                modules.visible = true;
-                findChild(modules, "toolsTab").click();
-                button(modules, "8 px").click();
+                toolsPage.visible = true;
+                button(toolsPage, "8 px").click();
                 tryVerify(() => core.preferences.shot_weight === 8);
-                find(modules, obj => obj.modelData === "#ff565e" && !!obj.click).click();
+                find(toolsPage, obj => obj.modelData === "#ff565e" && !!obj.click).click();
                 tryVerify(() => core.preferences.shot_color === "#ff565e");
-                reset(modules,"Толщина разметки");
-                reset(modules,"Цвет разметки");
+                reset(toolsPage,"Толщина разметки");
+                reset(toolsPage,"Цвет разметки");
                 compare(core.preferences.shot_weight,3);
                 compare(core.preferences.shot_color,"");
-                findChild(modules, "islandTab").click();
+                toolsPage.visible = false;
+                modules.visible = true;
                 core.send({v:1, op:"set", key:"preferences", value:{fox_tracking:false,hover_ms:800}});
                 tryVerify(() => !core.preferences.fox_tracking);
                 reset(modules, "Задержка раскрытия");
@@ -191,40 +193,41 @@ ShellRoot {
                 compare(core.preferences.fox_tracking, false);
                 reset(modules, "Лиса следит за курсором");
                 compare(core.preferences.fox_tracking, true);
-                findChild(modules, "gamesTab").click();
-                const gameId = () => find(modules, obj => obj.placeholderText === "app_id игры");
+                modules.visible = false;
+                gamesPage.visible = true;
+                const gameId = () => find(gamesPage, obj => obj.placeholderText === "app_id игры");
                 tryVerify(() => !!gameId());
                 gameId().text = "Custom.Game";
-                button(modules, "Добавить").click();
+                button(gamesPage, "Добавить").click();
                 tryVerify(() => core.preferences.game_apps["custom.game"] === "always");
                 tryCompare(gameId(), "text", "");
                 gameId().text = "CUSTOM.GAME";
-                compare(button(modules, "Добавить").enabled, false);
-                button(modules, "Никогда").click();
+                compare(button(gamesPage, "Добавить").enabled, false);
+                button(gamesPage, "Никогда").click();
                 tryVerify(() => core.preferences.game_apps["custom.game"] === "never");
-                button(modules, "Всегда включён").click();
+                button(gamesPage, "Всегда включён").click();
                 tryCompare(core, "gameActive", true);
                 verify(core.gameQuiet && core.gamePauseMotion && core.gamePauseVisualizers);
                 core.setOption("game_pause_motion", false);
                 tryVerify(() => !core.gamePauseMotion && core.gamePauseVisualizers && core.gameQuiet);
                 core.setOption("game_pause_motion", true);
-                button(modules, "Забыть").click();
+                button(gamesPage, "Забыть").click();
                 tryVerify(() => !Object.keys(core.preferences.game_apps).length);
-                button(modules, "Выключен").click();
+                button(gamesPage, "Выключен").click();
                 tryCompare(core, "gameActive", false);
                 // The test core has no compositor. Feed a synthetic projection to the picker.
                 core.desktop = {windows: [{app_id:"Demo.App", title:"Private title"},
                                           {app_id:"demo.app"}, {app_id:null}]};
-                button(modules, "Из открытых окон").click();
-                const chooser = find(modules, obj => obj.choosing === true);
+                button(gamesPage, "Из открытых окон").click();
+                const chooser = find(gamesPage, obj => obj.choosing === true);
                 compare(chooser.candidates.length, 1);
-                button(modules, "demo.app").click();
+                button(gamesPage, "demo.app").click();
                 tryVerify(() => core.preferences.game_apps["demo.app"] === "always");
                 verify(!chooser.choosing);
-                button(modules, "Забыть").click();
+                button(gamesPage, "Забыть").click();
                 tryVerify(() => !Object.keys(core.preferences.game_apps).length);
                 core.desktop = null;
-                modules.visible = false;
+                gamesPage.visible = false;
                 stylePage.visible = true;
                 const accent = () => find(stylePage, obj => obj.modelData === "#8bd3ff" && !!obj.click);
                 tryVerify(() => !!accent());
