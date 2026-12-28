@@ -13,6 +13,14 @@ cat >"$tmp/fake" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$HOME/requests"
 echo "$EPOCHREALTIME" >> "$HOME/start"
+if [[ ${BURST:-0} == 1 ]]; then
+    echo "$EPOCHREALTIME $SORAE_BRIGHTNESS_DRAG $3" >>"$HOME/frames"
+    if [[ $SORAE_BRIGHTNESS_DRAG == 1 ]]; then
+        sleep .012
+        printf '{"ok":true,"id":"card2-DP-3","level":%s,"preview":true}\n' "$3"
+        exit 0
+    fi
+fi
 sleep .15
 if [[ $# == 1 ]]; then
     echo '{"ok":true,"devices":[{"id":"card2-DP-3","level":51},{"id":"card2-DP-4","level":72}]}'
@@ -158,3 +166,60 @@ QML
 timeout 10 quickshell -p "$tmp/ui/slider.qml" 2>&1 |tee "$tmp/slider-log"
 grep -q BRIGHTNESS_SLIDER_PASS "$tmp/slider-log"
 [[ $(grep -cx brightness "$tmp/requests") == 1 ]]
+
+# A 12ms write and 150ms readback must permit many frames but one final
+# confirmation. Measure pointer-to-helper dispatch separately from hardware.
+cat > "$tmp/ui/burst.qml" <<'QML'
+import QtQuick
+import QtTest
+import Quickshell
+import "services"
+import "modules"
+ShellRoot {
+    DisplayLevels {
+        id: levels
+        executable: Quickshell.env("HOME") + "/fake"
+        property int confirms: 0
+        onLevelConfirmed: confirms++
+    }
+    Window {
+        visible: true
+        width: 420; height: 100
+        BrightnessSlider { id: light; width: 320; backlight: levels; output: "DP-3" }
+        Timer { interval: 180; running: true; onTriggered: test.runChecks() }
+        TestCase {
+            id: test
+            when: false
+            function runChecks() {
+                console.log("PRESS_MS", Date.now());
+                mousePress(light, 70, 14);
+                for (let x=80; x<=270; x+=10) {
+                    mouseMove(light, x, 14, 1);
+                    wait(18);
+                }
+                mouseRelease(light, 270, 14);
+                const finalLevel = Math.round(light.value);
+                verify(finalLevel > 75);
+                compare(levels.confirms, 0);
+                compare(levels.reading("DP-3"), null);
+                tryVerify(() => !levels.busy && !levels.writing);
+                compare(levels.confirms, 1);
+                compare(levels.reading("DP-3").level, finalLevel);
+                console.log("BRIGHTNESS_BURST_PASS", finalLevel);
+                Qt.quit();
+            }
+        }
+    }
+}
+QML
+BURST=1 timeout 8 quickshell -p "$tmp/ui/burst.qml" 2>&1 |tee "$tmp/burst-log"
+grep -q BRIGHTNESS_BURST_PASS "$tmp/burst-log"
+awk -v start="$(awk '/PRESS_MS/{print $NF}' "$tmp/burst-log")" \
+    -v end="$(awk '/BRIGHTNESS_BURST_PASS/{print $NF}' "$tmp/burst-log")" '
+    NR==1 { first=$1 }
+    $2==1 { count++; last=$1; level=$3 }
+    $2==0 { confirmed++ }
+    END {
+        if (count < 4 || confirmed != 1 || $2!=0 || $3!=end || level!=end) exit 1
+        printf "Pointer to helper: %.2f ms, %d preview writes, %.2f ms mean interval, one verification\n",first*1000-start,count,(last-first)*1000/(count-1)
+    }' "$tmp/frames"

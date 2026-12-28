@@ -15,10 +15,12 @@ struct Reading {
     range: Option<(u64, u32)>,
 }
 
-fn cache_path() -> Option<PathBuf> {
+fn cache_dir() -> Option<PathBuf> {
     config::absolute("XDG_CACHE_HOME")
         .or_else(|| config::absolute("HOME").map(|home| home.join(".cache")))
-        .map(|base| base.join("sorae/brightness.json"))
+}
+fn cache_path() -> Option<PathBuf> {
+    Some(cache_dir()?.join("sorae/brightness.json"))
 }
 
 // Informational only. Never use a cached bus or level to address a monitor.
@@ -64,7 +66,7 @@ enum Device {
 
 enum Address {
     Bus(u32),
-    Edid(String),
+    Edid(String, Vec<u32>),
 }
 
 fn identity(root: &Path, id: &str) -> Option<u64> {
@@ -88,13 +90,66 @@ fn number(path: PathBuf) -> Result<u32> {
         .parse()
         .map_err(|e| Error::new("brightness", e))
 }
+// A ddcutil DSA hint is only useful for narrowing discovery. Never address a
+// bus by a cached number or a one-byte checksum. Keep full EDID matching, and
+// repeat normal discovery if the monitor moved or filtering is unsupported.
+fn display_hint(report: &str, check: u8) -> Option<u32> {
+    let mut lines = report.lines();
+    if lines.next()?.trim() != "FORMAT 2" {
+        return None;
+    }
+    let mut candidates = lines.filter_map(|row| {
+        let mut fields = row.split_whitespace();
+        let bus = fields.next()?.strip_prefix("i2c-")?.parse::<u32>().ok()?;
+        (u8::from_str_radix(fields.next()?, 16).ok()? == check).then_some(bus)
+    });
+    let candidate = candidates.next()?;
+    candidates.next().is_none().then_some(candidate)
+}
+
+fn excluded_buses(root: &Path, edid: &str) -> Option<Vec<u32>> {
+    let report = cache_dir()?.join("ddcutil/dsa");
+    let hint = display_hint(
+        &fs::read_to_string(report).ok()?,
+        u8::from_str_radix(edid.get(254..)?, 16).ok()?,
+    )?;
+    let mut buses: Vec<u32> = fs::read_dir(root.join("i2c-dev"))
+        .ok()?
+        .flatten()
+        .filter_map(|entry| {
+            entry
+                .file_name()
+                .to_str()?
+                .strip_prefix("i2c-")?
+                .parse()
+                .ok()
+        })
+        .collect();
+    if !buses.contains(&hint) || buses.len() > 64 {
+        return None;
+    }
+    buses.retain(|bus| *bus != hint);
+    Some(buses)
+}
 fn ddc(address: &Address, args: &[&str]) -> Result<String> {
+    if let Address::Edid(_, skip) = address
+        && !skip.is_empty()
+        && let Ok(response) = invoke_ddc(address, args, skip)
+    {
+        return Ok(response);
+    }
+    invoke_ddc(address, args, &[])
+}
+fn invoke_ddc(address: &Address, args: &[&str], skip: &[u32]) -> Result<String> {
     let mut cmd = Command::new("timeout");
-    cmd.args(["5", "ddcutil", "--terse"]);
+    cmd.args(["5", "ddcutil", "--terse", "--skip-ddc-checks"]);
     match address {
         Address::Bus(bus) => cmd.args(["--bus", &bus.to_string()]),
-        Address::Edid(edid) => cmd.args(["--edid", edid, "--skip-ddc-checks"]),
+        Address::Edid(edid, _) => cmd.args(["--edid", edid]),
     };
+    for bus in skip {
+        cmd.arg(format!("--ignore-bus={bus}"));
+    }
     let out = cmd.args(args).output()?;
     if !out.status.success() {
         return Err(Error::new(
@@ -138,7 +193,7 @@ impl Device {
     }
 
     fn set(&self, target: u32, max: u32) -> Result<u32> {
-        let value = ((u64::from(max) * u64::from(target) + 50) / 100).max(1) as u32;
+        let value = native_level(target, max);
         match self {
             Self::Panel(dir) => {
                 fs::write(dir.join("brightness"), value.to_string())?;
@@ -157,6 +212,9 @@ impl Device {
             }
         }
     }
+}
+fn native_level(target: u32, max: u32) -> u32 {
+    ((u64::from(max) * u64::from(target) + 50) / 100).max(1) as u32
 }
 fn percent(current: u32, max: u32) -> u32 {
     ((u64::from(current) * 100 + u64::from(max) / 2) / u64::from(max)) as u32
@@ -220,7 +278,8 @@ fn unique_edid(root: &Path, path: &Path) -> Option<Address> {
     for byte in block {
         write!(hex, "{byte:02x}").ok()?;
     }
-    Some(Address::Edid(hex))
+    let skip = excluded_buses(root, &hex).unwrap_or_default();
+    Some(Address::Edid(hex, skip))
 }
 
 fn devices(root: &Path, target: Option<&str>) -> Vec<(String, Device)> {
@@ -293,7 +352,7 @@ pub fn step(up: bool) -> Result<Value> {
     // Avoid overlapping slow DDC transactions on repeated key presses.
     let dir = crate::config::absolute("XDG_RUNTIME_DIR")
         .ok_or_else(|| Error::new("brightness", "Missing runtime directory"))?;
-    let lock = fs::File::create(dir.join("sorae-brightness.lock"))?;
+    let lock = open_lock(&dir)?;
     lock.try_lock().map_err(|e| Error::new("brightness", e))?;
     let root = Path::new("/sys/class");
     let all = devices(root, Some(output));
@@ -341,7 +400,22 @@ fn resolve<'a>(all: &'a [(String, Device)], target: &str) -> Result<&'a (String,
     Ok(selected)
 }
 
+fn open_lock(dir: &Path) -> Result<fs::File> {
+    Ok(fs::File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.join("sorae-brightness.lock"))?)
+}
+
 pub fn run(change: Option<(&str, &str)>) -> Result<Value> {
+    // Serialize cache updates with keyboard shortcuts and concurrent CLI calls.
+    let lock = config::absolute("XDG_RUNTIME_DIR")
+        .map(|dir| open_lock(&dir))
+        .transpose()?;
+    if let Some(file) = &lock {
+        file.lock()?;
+    }
     run_at(Path::new("/sys/class"), change)
 }
 
@@ -356,7 +430,32 @@ fn run_at(root: &Path, change: Option<(&str, &str)>) -> Result<Value> {
         let (name, device) = resolve(&devices, id)?;
         let key = identity(root, name);
         let max = match key.and_then(|k| cached_max(name, k)) {
-            Some(max) => max,
+            Some(max) => {
+                if let Device::Ddc(address) = device
+                    && std::env::var("SORAE_BRIGHTNESS_DRAG").as_deref() == Ok("1")
+                {
+                    let value = native_level(percent, max);
+                    // A preview never updates the cache. Reduce the post-write
+                    // sleep here only. The final set uses normal monitor timing.
+                    if ddc(
+                        address,
+                        &[
+                            "--sleep-multiplier=0.2",
+                            "setvcp",
+                            "10",
+                            &value.to_string(),
+                            "--noverify",
+                        ],
+                    )
+                    .is_ok()
+                    {
+                        return Ok(
+                            json!({"ok":true,"v":1,"id":name,"level":percent,"preview":true}),
+                        );
+                    }
+                }
+                max
+            }
             None => device.measure()?.1,
         };
         return Ok(confirmed(
@@ -404,6 +503,15 @@ mod tests {
     }
 
     #[test]
+    fn only_a_unique_dsa_hint_can_narrow_edid_discovery() {
+        let report = "FORMAT 2\n* DEV EC C I L Values\ni2c-14 2e 6 3 10\ni2c-15 95 0 3 5\n";
+        assert_eq!(display_hint(report, 0x2e), Some(14));
+        assert_eq!(display_hint(report, 0x95), Some(15));
+        assert_eq!(display_hint(report, 0xf1), None);
+        assert_eq!(display_hint(&format!("{report}i2c-17 2E 0 1"), 0x2e), None);
+        assert_eq!(display_hint("FORMAT 1\ni2c-15 95", 0x95), None);
+    }
+    #[test]
     fn detect_without_ddc_link() {
         let report = "Display 1\n   I2C bus: /dev/i2c-14\n   DRM connector: card2-DP-3\n\nDisplay 2\n   I2C bus: /dev/i2c-15\n   DRM connector: card2-DP-4\n";
         assert_eq!(
@@ -447,12 +555,89 @@ mod tests {
         assert_eq!(devices.len(), 1);
         assert_eq!(resolve(&devices, "DP-3").unwrap().0, "card2-DP-3");
         assert!(resolve(&devices, "DP-4").is_err());
-        assert!(matches!(devices[0].1, Device::Ddc(Address::Edid(_))));
+        assert!(matches!(devices[0].1, Device::Ddc(Address::Edid(..))));
         fs::write(b.join("edid"), [1_u8; 128]).unwrap();
         assert!(unique_edid(&dir, &a).is_none());
         fs::remove_dir_all(dir).unwrap();
     }
 
+    #[test]
+    fn drag_preserves_verified_cache_and_matches_edid() {
+        use std::os::unix::fs::PermissionsExt;
+        // Only the child has a synthetic cache and a PATH with no real ddcutil.
+        let root = std::env::temp_dir().join(format!("sorae-ddc-{}", std::process::id()));
+        if std::env::var("SORAE_TEST_DDC_CHILD").as_deref() != Ok("1") {
+            fs::create_dir(&root).unwrap();
+            let bin = root.join("bin");
+            fs::create_dir(&bin).unwrap();
+            std::os::unix::fs::symlink("/usr/bin/timeout", bin.join("timeout")).unwrap();
+            let status = Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "brightness::tests::drag_preserves_verified_cache_and_matches_edid",
+                ])
+                .env_clear()
+                .env("PATH", &bin)
+                .env("XDG_CACHE_HOME", &root)
+                .env("SORAE_TEST_DDC_CHILD", "1")
+                .env("SORAE_BRIGHTNESS_DRAG", "1")
+                .status()
+                .unwrap();
+            fs::remove_dir_all(root).unwrap();
+            assert!(status.success());
+            return;
+        }
+        let root = cache_dir().unwrap();
+        assert_eq!(
+            std::env::var_os("PATH").unwrap(),
+            root.join("bin").as_os_str()
+        );
+        let bin = root.join("bin");
+        let stub = bin.join("ddcutil");
+        fs::write(
+            &stub,
+            r#"#!/bin/sh
+echo "$*" >>"$XDG_CACHE_HOME/calls"
+case "$*" in
+    *--ignore-bus=14*) exit 1 ;;
+    *getvcp*) echo 'VCP 10 C 20 200' ;;
+esac
+"#,
+        )
+        .unwrap();
+        fs::set_permissions(stub, fs::Permissions::from_mode(0o700)).unwrap();
+        let id = "card2-DP-3";
+        let drm = root.join("drm").join(id);
+        for dir in [
+            &drm,
+            &root.join("i2c-dev/i2c-14"),
+            &root.join("i2c-dev/i2c-15"),
+            &root.join("ddcutil"),
+        ] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        fs::write(root.join("ddcutil/dsa"), "FORMAT 2\ni2c-14 2e\ni2c-15 95\n").unwrap();
+        fs::write(drm.join("edid"), [46u8; 128]).unwrap();
+        fs::write(drm.join("status"), "connected").unwrap();
+        let path = cache_path().unwrap();
+        remember(&path, id, 10, Some((identity(&root, id).unwrap(), 200))).unwrap();
+        let before = fs::read(&path).unwrap();
+        let result = run_at(&root, Some(("DP-3", "45"))).unwrap();
+        assert_eq!(result["preview"], true);
+        assert_eq!(fs::read(&path).unwrap(), before);
+        fs::write(drm.join("edid"), [149u8; 128]).unwrap();
+        let final_result = run_at(&root, Some(("DP-3", "60"))).unwrap();
+        assert_eq!(final_result["level"], 60);
+        assert!(final_result.get("preview").is_none());
+        let calls = fs::read_to_string(root.join("calls")).unwrap();
+        let lines: Vec<_> = calls.lines().collect();
+        assert!(lines[0].contains("--edid 2e2e") && lines[0].contains("setvcp 10 90 --noverify"));
+        assert!(lines[0].contains("--ignore-bus=15"));
+        assert!(lines[1].contains("--ignore-bus=14"));
+        assert!(!lines[2].contains("--ignore-bus"));
+        assert!(lines[1].contains("--edid 9595") && lines[1].contains("getvcp 10"));
+        assert!(lines.last().unwrap().contains("setvcp 10 120 --verify"));
+    }
     #[test]
     fn levels() {
         assert_eq!(parse_vcp("VCP 10 C 35 100\n").unwrap(), (35, 100));

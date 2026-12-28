@@ -112,15 +112,17 @@ Scope {
     }
     function pump(): void {
         if (busy || !executable || !(pending.length || detectPending)) return;
-        const change = pending[0];
-        if (change && cooldown.running) return;
+        // Delayed verification must never block a newer gesture on any display.
+        const change = pending.find(item => !item.verify) ?? pending[0];
+        if (change && (cooldown.running || (change.verify && settle.running))) return;
         const id = change?.output ?? "";
-        current = {revision, id, output:change?.output, level:change?.level};
+        current = {revision, id, output:change?.output, level:change?.level, verify:change?.verify};
         if (change) {
-            pending = pending.slice(1);
+            pending = pending.filter(item => item.output !== id);
             cooldown.restart();
         } else detectPending = false;
         errorText = "";
+        task.environment = {SORAE_BRIGHTNESS_DRAG: change && !change.verify ? "1" : "0"};
         task.command = change ? [executable,"brightness",id,String(change.level)] : [executable,"brightness"];
         task.running = true;
     }
@@ -132,10 +134,18 @@ Scope {
                 if (current.id) {
                     if (!Number.isInteger(data.level) || data.level < 0 || data.level > 100
                             || typeof data.id !== "string") throw new Error();
-                    displays = displays.some(d => d.id === data.id)
-                        ? displays.map(d => d.id === data.id ? data : d) : displays.concat([data]);
-                    if (!pending.some(p => p.output === current.output))
-                        levelConfirmed(current.output, data.level);
+                    const latest = !pending.some(p => p.output === current.output);
+                    if (data.preview && !current.verify) {
+                        // Only the final verified result may feed the cache and OSD.
+                        if (latest) {
+                            pending = pending.concat([{output:current.output, level:current.level, verify:true}]);
+                            settle.restart();
+                        }
+                    } else {
+                        displays = displays.some(d => d.id === data.id)
+                            ? displays.map(d => d.id === data.id ? data : d) : displays.concat([data]);
+                        if (latest) levelConfirmed(current.output, data.level);
+                    }
                 } else {
                     if (!Array.isArray(data.devices)) throw new Error();
                     if (JSON.stringify(data.devices) !== JSON.stringify(displays)) displays = data.devices;
@@ -154,6 +164,7 @@ Scope {
         current = null;
         Qt.callLater(pump);
     }
+    Timer { id: settle; interval: 110; onTriggered: levels.pump() }
     Timer { id: cooldown; interval: 36; onTriggered: levels.pump() }
     Process {
         id: task
