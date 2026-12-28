@@ -9,16 +9,28 @@ Rectangle {
     required property var clock
     required property var weather
     required property var media
+    property string outputName: ""
+    readonly property bool paused: kind === "visualizer" && !!media?.pauseVisualizers
+        && (!media.coreLink?.gameLocal || media.coreLink.gameOn(outputName))
     readonly property string kind: spec.kind
     readonly property real labelScale:Math.max(0.82,Math.min(2.6,height/136,Math.sqrt(Math.max(0,width*height)/(260*158))))
     readonly property date today: clock.date
     readonly property var player: media.player
     readonly property var locale: Qt.locale("ru_RU")
     radius: Math.min(24,Tokens.radius+6)
-    color: Qt.alpha(Tokens.tint,spec.opacity/100)
+    property real wallpaperLuma: -1
+    readonly property bool adaptive: kind === "clock" && !!spec.local_contrast && wallpaperLuma >= 0
+    // Keep the user's alpha. A matching light/dark backing reinforces the
+    // contrast of the underlying image without changing the shell palette.
+    readonly property color backing: !adaptive ? Tokens.tint
+        : Qt.tint(Tokens.tint, wallpaperLuma >= 0.47 ? Qt.rgba(1,1,1,0.86) : Qt.rgba(0,0,0,0.86))
+    readonly property real effectiveLuma: wallpaperLuma * (1 - color.a)
+        + (0.2126 * backing.r + 0.7152 * backing.g + 0.0722 * backing.b) * color.a
+    readonly property color clockInk: effectiveLuma >= 0.47 ? "#0d1117" : "#ffffff"
+    color: paused ? "transparent" : Qt.alpha(backing,spec.opacity/100)
     clip:kind!=="visualizer"
     component Line: Text {
-        color: Tokens.text
+        color: face.adaptive ? face.clockInk : Tokens.text
         font.family: Tokens.uiFont
         font.pixelSize: Tokens.body
         textFormat: Text.PlainText
@@ -28,7 +40,7 @@ Rectangle {
     }
     Loader {
         anchors.fill: parent
-        active: face.kind === "visualizer" && face.visible && !!face.Window.window?.visible
+        active: face.kind === "visualizer" && !face.paused && face.visible && !!face.Window.window?.visible
         sourceComponent: AudioVisualizer {
             objectName: "audioVisualizer"
             spec: face.spec
@@ -43,7 +55,7 @@ Rectangle {
         Line {
             objectName:"widgetWeekday"
             visible:face.kind!=="clock" || (face.spec.show_weekday ?? true)
-            color:Tokens.accent
+            color:face.adaptive ? face.clockInk : Tokens.accent
             font.pixelSize:face.kind==="clock"?Math.round(Tokens.body*face.labelScale):Tokens.body
             fontSizeMode:Text.HorizontalFit
             minimumPixelSize:10
@@ -59,6 +71,7 @@ Rectangle {
             }
         }
         Line {
+            objectName: "widgetMain"
             font.family: face.kind==="music" ? Tokens.headingFont : Tokens.numberFont
             font.weight:Font.Medium
             font.pixelSize: face.kind==="music" ? Tokens.title : Math.min(80,face.height*0.36)
@@ -77,7 +90,7 @@ Rectangle {
         Line {
             objectName:"widgetDate"
             visible:face.kind!=="music" && (face.kind!=="clock" || (face.spec.show_date ?? true))
-            color:Tokens.muted
+            color:face.adaptive ? face.clockInk : Tokens.muted
             font.pixelSize:face.kind==="clock"?Math.round(Tokens.caption*face.labelScale):Tokens.caption
             fontSizeMode:Text.HorizontalFit
             minimumPixelSize:10

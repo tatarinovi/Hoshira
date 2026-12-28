@@ -240,7 +240,8 @@ Scope {
     property var replay: []
     // Parse Markdown once per batch while streaming. Preserve event ordering.
     property string chunks: ""
-    Timer { id: batch; interval: 32; onTriggered: service.flushText() }
+    onOutputChanged: if (output && chunks) flushText()
+    Timer { id: batch; interval: service.output ? 32 : 160; onTriggered: service.flushText() }
     function flushText(): void {
         batch.stop();
         if (chunks) append("assistant",chunks);

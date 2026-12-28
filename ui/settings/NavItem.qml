@@ -15,12 +15,11 @@ T.AbstractButton {
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.name: text
-    background: Rectangle {
+    background: HoverFill {
         radius: 12
-        color: button.selected ? Tokens.panelSelection : button.hovered ? Tokens.hover : "transparent"
+        targetColor: button.selected ? Tokens.panelSelection : button.hovered ? Tokens.hover : "transparent"
         border.width: button.visualFocus ? 1 : 0
         border.color: Tokens.accent
-        Behavior on color { ColorAnimation { duration: Tokens.fade } }
     }
     contentItem: RowLayout {
         spacing: 12

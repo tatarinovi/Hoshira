@@ -12,7 +12,7 @@ Item {
     readonly property string style: spec.visualizer_style ?? "wave"
     readonly property bool aura: style === "aura"
     readonly property bool bars: style === "bars"
-    readonly property bool live: visible && !preview && !Tokens.reducedMotion
+    readonly property bool live: visible && !preview && !Tokens.userReducedMotion
     property bool subscribed: false
     function subscribe(wanted: bool): void {
         if (wanted === subscribed) return;
@@ -55,7 +55,7 @@ Item {
         sourceAudio: AudioHistory
         frameRate: 30
         adaptive: true
-        reduceMotion: Tokens.reducedMotion
+        reduceMotion: Tokens.userReducedMotion
         active: root.live && root.aura
     }
     Motion {
@@ -64,7 +64,7 @@ Item {
         sourceAudio: AudioHistory
         frameRate: 30
         adaptive: true
-        reduceMotion: Tokens.reducedMotion
+        reduceMotion: Tokens.userReducedMotion
         style: root.style
         active: root.live && !root.aura
     }

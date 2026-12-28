@@ -19,10 +19,8 @@ case "$*" in
         if test -f "$HOME/off"; then echo ActiveState=inactive; else echo ActiveState=active; fi
         echo
         done;;
-    "--user stop ngate-ui.service ngate-x11.service") touch "$HOME/cleaned";;
     "--system stop sakura.service ngatetun.service") touch "$HOME/off";;
     "--system start sakura.service ngatetun.service")
-        test -f "$HOME/cleaned" || exit 3
         if ! test -f "$HOME/denied"; then touch "$HOME/denied"; exit 1; fi
         rm "$HOME/off";;
     *) exit 2;;

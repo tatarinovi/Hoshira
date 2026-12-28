@@ -8,6 +8,11 @@ const COMMANDS: &[(&str, &str, &str)] = &[
         "performance",
         "CPU, RAM и VRAM за последнюю минуту",
     ),
+    (
+        "Общее",
+        "game [off|auto|on]",
+        "Проверить или изменить игровой режим",
+    ),
     ("Общее", "settings", "Открыть настройки"),
     (
         "Оформление",
@@ -21,8 +26,8 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ),
     (
         "Сеть",
-        "ngate status|save|connect|disconnect",
-        "Профиль NGate из JSON на stdin и управление VPN",
+        "ngate status|open|connect|disconnect",
+        "Управление графическим клиентом NGate через трей",
     ),
     ("Общее", "lock", "Запросить блокировку сеанса Sorae"),
     (
@@ -64,6 +69,16 @@ const COMMANDS: &[(&str, &str, &str)] = &[
         "Рабочий стол",
         "wallpaper list PATH",
         "Изображения в папке галереи и её подпапках",
+    ),
+    (
+        "Рабочий стол",
+        "wallpaper thumbnails PATH...",
+        "Миниатюры до восьми локальных изображений",
+    ),
+    (
+        "Рабочий стол",
+        "shelf preview PATH",
+        "Предпросмотр локального файла",
     ),
     ("Рабочий стол", "desktop widgets", "Редактор виджетов"),
     ("Рабочий стол", "desktop clipboard", "Панель буфера обмена"),
@@ -117,6 +132,11 @@ const COMMANDS: &[(&str, &str, &str)] = &[
         "preset SECTION [REVISION PATCH_JSON]",
         "Прочитать или изменить shortcuts, geometry, input, autostart, workspaces или rules",
     ),
+    (
+        "Niri и Biri",
+        "preset migrate-rules",
+        "Перенести правила окон в cfg/window-rules.kdl",
+    ),
     ("Niri и Biri", "effects detect", "Определить Biri"),
     ("Niri и Biri", "effects get", "Параметры эффектов"),
     (
@@ -133,6 +153,11 @@ const COMMANDS: &[(&str, &str, &str)] = &[
         "Захват и буфер",
         "clipboard image PATH",
         "Передать PNG в буфер обмена",
+    ),
+    (
+        "Захват и буфер",
+        "capture compress PATH LIMIT_MB",
+        "Создать копию записи в пределах лимита от 1 до 2000 МБ",
     ),
     (
         "Захват и буфер",

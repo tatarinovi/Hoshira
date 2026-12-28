@@ -28,10 +28,13 @@ FocusScope {
         draft=draft.filter((v,i)=>i!==selected);
         selected=-1;
     }
+    function clockOption(key:string):bool {
+        return current?.[key] ?? (key === "show_seconds" ? clock.showSeconds : key !== "local_contrast");
+    }
     function toggleClock(key:string):void {
         if(current?.kind!=="clock")return;
         const patch={};
-        patch[key]=!(current[key] ?? (key==="show_seconds"?clock.showSeconds:true));
+        patch[key]=!clockOption(key);
         remember();
         change(selected,patch);
     }
@@ -118,6 +121,8 @@ FocusScope {
     MouseArea {anchors.fill:parent;onClicked:editor.selected=-1}
     WidgetBoard {
         id: board
+        outputName: editor.output
+        luminanceGrid: editor.link.luminanceMaps[editor.output] ?? []
         anchors.fill:parent
         anchors.margins:16
         anchors.topMargin:72;anchors.bottomMargin:72
@@ -227,12 +232,12 @@ FocusScope {
                 Layout.fillWidth:true
                 spacing:6
                 Repeater {
-                    model:[["show_date","Дата"],["show_weekday","День недели"],["show_seconds","Секунды"]]
+                    model:[["show_date","Дата"],["show_weekday","День недели"],["show_seconds","Секунды"],["local_contrast","Контраст по месту"]]
                     ActionButton {
                         required property var modelData
                         objectName:modelData[0]
                         text:modelData[1]
-                        selected:editor.current?.[modelData[0]] ?? (modelData[0]==="show_seconds" ? editor.clock.showSeconds : true)
+                        selected:editor.clockOption(modelData[0])
                         leadingGlyph:selected?"check":""
                         Accessible.role:Accessible.CheckBox
                         Accessible.checked:selected

@@ -28,7 +28,10 @@ impl Session {
         Self { root, child: None }
     }
     fn cmd(&self) -> Command {
-        let mut cmd = Command::new(env!("CARGO_BIN_EXE_sorae"));
+        self.command_for(env!("CARGO_BIN_EXE_sorae"))
+    }
+    fn command_for(&self, program: impl AsRef<std::ffi::OsStr>) -> Command {
+        let mut cmd = Command::new(program);
         cmd.env("HOME", &self.root)
             .env_remove("XDG_STATE_HOME")
             .env_remove("NIRI_SOCKET")
@@ -51,7 +54,10 @@ impl Session {
         v
     }
     fn start(&mut self) {
-        self.child = Some(self.cmd().arg("core").spawn().unwrap());
+        self.start_with(self.cmd());
+    }
+    fn start_with(&mut self, mut cmd: Command) {
+        self.child = Some(cmd.arg("core").spawn().unwrap());
         for _ in 0..100 {
             assert!(self.child.as_mut().unwrap().try_wait().unwrap().is_none());
             if self.call(&["doctor"])["ok"] == true {
@@ -92,6 +98,28 @@ fn recv(client: &mut BufReader<UnixStream>) -> Value {
 }
 
 #[test]
+fn watch_after_cli_replacement() {
+    let mut s = Session::new();
+    let installed = s.root.join("sorae");
+    let update = s.root.join("update");
+    fs::copy(env!("CARGO_BIN_EXE_sorae"), &installed).unwrap();
+    s.start_with(s.command_for(&installed));
+    fs::copy(env!("CARGO_BIN_EXE_sorae"), &update).unwrap();
+    fs::rename(update, &installed).unwrap();
+
+    // A fresh UI subscribes while the original daemon still runs.
+    let mut client = s.connect();
+    writeln!(
+        client.get_mut(),
+        "{}",
+        json!({"v":1,"op":"watch","notifications":true})
+    )
+    .unwrap();
+    let snapshot = recv(&mut client);
+    assert_eq!(snapshot["executable"], json!(installed));
+}
+
+#[test]
 fn subscriptions() {
     let mut s = Session::new();
     assert_eq!(s.call(&["doctor"])["error"]["code"], "unavailable");
@@ -102,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 8);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 8\n"));
+        assert_eq!(initial["ui_api"], 10);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 10\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -1194,4 +1222,343 @@ fn integration_profiles_are_opt_in_and_reversible() {
     assert_eq!(sync(&s)["ok"], true);
     assert_eq!(fs::read_to_string(&conf).unwrap(), original);
     assert!(!palette.exists());
+}
+
+#[test]
+fn game_scope_and_sound_migrate_and_persist() {
+    let mut s = Session::new();
+    s.start();
+    let mut config = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    let prefs = config["preferences"].as_object_mut().unwrap();
+    assert_eq!(prefs.remove("game_scope"), Some(json!("all")));
+    assert_eq!(prefs.remove("game_pause_sound"), Some(json!(true)));
+    prefs.insert("game_pause_notifications".into(), json!(false));
+    fs::write(s.path(), config.to_string()).unwrap();
+    s.start();
+    let loaded = s.call(&["config", "get"]);
+    assert_eq!(loaded["config"]["preferences"]["game_pause_sound"], false);
+    assert_eq!(loaded["config"]["preferences"]["game_scope"], "all");
+    let updated = s.call(&[
+        "config",
+        "set",
+        "preferences",
+        r#"{"game_scope":"game","game_pause_notifications":true}"#,
+    ]);
+    assert_eq!(updated["ok"], true);
+    s.stop();
+    s.start();
+    let saved = s.call(&["config", "get"]);
+    let prefs = &saved["config"]["preferences"];
+    assert_eq!(prefs["game_pause_sound"], false);
+    assert_eq!(prefs["game_pause_notifications"], true);
+    assert_eq!(prefs["game_scope"], "game");
+}
+
+#[test]
+fn game_mode_settings() {
+    let mut s = Session::new();
+    s.start();
+    let off = s.call(&["game"]);
+    assert_eq!(
+        off,
+        json!({"v":1,"ok":true,"mode":"off","active":false,"sources":[],"returning":false})
+    );
+    for invalid in [
+        json!({"game_mode":"maybe"}),
+        json!({"game_scope":"unknown"}),
+        json!({"game_pause_sound":"false"}),
+        json!({"game_apps":["id"]}),
+        json!({"game_apps":{"":"auto"}}),
+        json!({"game_apps":{" bad":"never"}}),
+        json!({"game_apps":{"id":"sometimes"}}),
+        json!({"game_apps":{"UPPER":"always"}}),
+        json!({"game_apps":{"x".repeat(257):"auto"}}),
+        json!({"game_apps":(0..65).map(|x|(x.to_string(),"always")).collect::<std::collections::BTreeMap<_,_>>()}),
+        json!({"game_pause_motion":0}),
+    ] {
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &invalid.to_string()])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    assert_eq!(s.call(&["game"]), off);
+    let before = s.call(&["config", "get"])["config"].clone();
+    let mut clients = [s.connect(), s.connect()];
+    for c in &mut clients {
+        writeln!(
+            c.get_mut(),
+            "{}",
+            json!({"v":1,"op":"watch","desktop":true})
+        )
+        .unwrap();
+        assert_eq!(recv(c)["game_active"], false);
+    }
+    let on = s.call(&["game", "on"]);
+    assert_eq!(on["active"], true);
+    for c in &mut clients {
+        let event = recv(c);
+        assert_eq!(event["event"], "changed");
+        assert_eq!(event["game_active"], true);
+    }
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["game"]), on);
+    assert_eq!(s.call(&["game", "auto"])["active"], false);
+    assert_eq!(s.call(&["game", "off"]), off);
+    assert_eq!(s.call(&["config", "get"])["config"], before);
+}
+
+fn game_session() -> (Session, BufReader<UnixStream>, BufReader<UnixStream>) {
+    use std::os::unix::net::UnixListener;
+    let mut s = Session::new();
+    let socket = s.root.join("niri.sock");
+    let listener = UnixListener::bind(&socket).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut cmd = s.cmd();
+    cmd.env("NIRI_SOCKET", &socket);
+    s.start_with(cmd);
+    let mut stream = (0..100)
+        .find_map(|_| {
+            if let Ok((stream, _)) = listener.accept() {
+                return Some(BufReader::new(stream));
+            }
+            thread::sleep(Duration::from_millis(10));
+            None
+        })
+        .expect("Niri subscription");
+    stream
+        .get_ref()
+        .set_read_timeout(Some(Duration::from_secs(2)))
+        .unwrap();
+    assert_eq!(recv(&mut stream), "EventStream");
+    writeln!(stream.get_mut(), "{}", json!({"Ok":"Handled"})).unwrap();
+    let mut ui = s.connect();
+    writeln!(
+        ui.get_mut(),
+        "{}",
+        json!({"v":1,"op":"watch","desktop":true})
+    )
+    .unwrap();
+    assert_eq!(recv(&mut ui)["game_active"], false);
+    drop(listener);
+    (s, stream, ui)
+}
+
+#[test]
+fn game_mode_follows_active_windows() {
+    let (mut s, mut stream, mut ui) = game_session();
+    let mut event = |data: Value, expect: bool| {
+        writeln!(stream.get_mut(), "{data}").unwrap();
+        let reply = recv(&mut ui);
+        assert_eq!(reply["event"], "desktop");
+        assert_eq!(reply["game_active"], expect);
+    };
+    event(
+        json!({"WorkspacesChanged":{"workspaces":[
+            {"id":1,"idx":1,"output":"A","is_focused":true,"is_active":true,"active_window_id":1},
+            {"id":2,"idx":1,"output":"B","is_focused":false,"is_active":true,"active_window_id":2},
+            {"id":3,"idx":2,"output":"B","is_focused":false,"is_active":false}
+        ]}}),
+        false,
+    );
+    event(
+        json!({"WindowsChanged":{"windows":[
+            {"id":1,"workspace_id":1,"app_id":"steam","is_focused":true},
+            {"id":2,"workspace_id":2,"app_id":"steam_app_123","is_focused":false},
+            {"id":3,"workspace_id":2,"app_id":"steam_app_123_helper","is_focused":false}
+        ]}}),
+        false,
+    );
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["game_apps"],
+        json!({})
+    );
+    assert_eq!(s.call(&["game", "auto"])["active"], true);
+    let enabled = recv(&mut ui);
+    assert_eq!(enabled["game_sources"], json!(["steam_app_123"]));
+    assert_eq!(enabled["game_outputs"], json!(["B"]));
+    assert_eq!(
+        enabled["config"]["preferences"]["game_apps"],
+        json!({"steam_app_123":"auto"})
+    );
+    let mut event = |ui: &mut BufReader<UnixStream>, data: Value| {
+        writeln!(stream.get_mut(), "{data}").unwrap();
+        recv(ui)
+    };
+    let rule = |ui: &mut BufReader<UnixStream>, id: &str, rule: &str| {
+        let reply = s.call(&[
+            "config",
+            "set",
+            "game_rule",
+            &json!({"app_id":id,"rule":rule}).to_string(),
+        ]);
+        assert_eq!(reply["changed"], true);
+        let msg = recv(ui);
+        assert_eq!(msg["event"], "changed");
+        msg
+    };
+    let focus =
+        |id| json!({"WorkspaceActiveWindowChanged":{"workspace_id":2,"active_window_id":id}});
+    assert_eq!(
+        event(
+            &mut ui,
+            json!({"WorkspaceActivated":{"id":3,"focused":false}})
+        )["game_active"],
+        false
+    );
+    assert_eq!(
+        event(
+            &mut ui,
+            json!({"WorkspaceActivated":{"id":2,"focused":false}})
+        )["game_active"],
+        true
+    );
+    assert_eq!(event(&mut ui, focus(3))["game_returning"], true);
+    assert_eq!(
+        rule(&mut ui, "Steam_App_123", "never")["game_active"],
+        false
+    );
+    assert_eq!(event(&mut ui, focus(2))["game_active"], false);
+    assert_eq!(rule(&mut ui, "steam_app_123", "auto")["game_active"], true);
+    assert_eq!(event(&mut ui, focus(3))["game_returning"], true);
+    assert_eq!(
+        event(&mut ui, json!({"WindowClosed":{"id":2}}))["game_active"],
+        false
+    );
+    assert_eq!(
+        event(
+            &mut ui,
+            json!({"WindowOpenedOrChanged":{"window":{
+                "id":2,"workspace_id":2,"app_id":"Custom.Game","is_focused":false,"title":"private title"
+            }}})
+        )["game_active"],
+        false
+    );
+    assert_eq!(event(&mut ui, focus(2))["game_active"], false);
+    let added = rule(&mut ui, " Custom.GAME ", "always");
+    assert_eq!(added["game_active"], true);
+    assert_eq!(added["game_sources"], json!(["custom.game"]));
+    assert!(
+        !fs::read_to_string(s.path())
+            .unwrap()
+            .contains("private title")
+    );
+    assert_eq!(rule(&mut ui, "custom.game", "auto")["game_active"], false);
+    assert_eq!(rule(&mut ui, "custom.game", "forget")["game_active"], false);
+    let steam = |title: &str| {
+        json!({"WindowOpenedOrChanged":{"window":{
+            "id":2,"workspace_id":2,"app_id":"steam_app_456","is_focused":false,"title":title
+        }}})
+    };
+    let remembered = event(&mut ui, steam("A"));
+    assert_eq!(remembered["event"], "changed");
+    assert_eq!(
+        remembered["config"]["preferences"]["game_apps"]["steam_app_456"],
+        "auto"
+    );
+    assert_eq!(recv(&mut ui)["event"], "desktop");
+    rule(&mut ui, "steam_app_456", "forget");
+    assert_eq!(event(&mut ui, steam("B"))["event"], "desktop");
+    assert_eq!(event(&mut ui, focus(3))["game_returning"], true);
+    drop(stream);
+    let lost = recv(&mut ui);
+    assert_eq!(lost["desktop"], Value::Null);
+    assert_eq!(lost["game_active"], false);
+    assert_eq!(lost["game_outputs"], json!([]));
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["game_apps"],
+        json!({"steam_app_123":"auto"})
+    );
+    assert_eq!(s.call(&["game"])["active"], false);
+}
+
+#[test]
+#[ignore = "waits for the 10-second game grace period"]
+fn game_mode_live_deadline() {
+    let (s, mut stream, mut ui) = game_session();
+    let app = json!({"app_id":"test.game","rule":"always"});
+    assert_eq!(
+        s.call(&["config", "set", "game_rule", &app.to_string()])["ok"],
+        true
+    );
+    assert_eq!(recv(&mut ui)["event"], "changed");
+    assert_eq!(s.call(&["game", "auto"])["active"], false);
+    assert_eq!(recv(&mut ui)["event"], "changed");
+    for data in [
+        json!({"WorkspacesChanged":{"workspaces":[{"id":1,"idx":1,"output":"A","is_focused":true,"is_active":true,"active_window_id":1}]}}),
+        json!({"WindowsChanged":{"windows":[{"id":1,"workspace_id":1,"app_id":"test.game","is_focused":true}]}}),
+    ] {
+        writeln!(stream.get_mut(), "{data}").unwrap();
+        assert_eq!(recv(&mut ui)["event"], "desktop");
+    }
+    assert_eq!(s.call(&["game"])["active"], true);
+    let start = std::time::Instant::now();
+    writeln!(
+        stream.get_mut(),
+        "{}",
+        json!({"WorkspaceActiveWindowChanged":{"workspace_id":1,"active_window_id":2}})
+    )
+    .unwrap();
+    assert_eq!(recv(&mut ui)["game_returning"], true);
+    ui.get_ref()
+        .set_read_timeout(Some(Duration::from_secs(14)))
+        .unwrap();
+    let expired = recv(&mut ui);
+    assert_eq!(expired["event"], "game");
+    assert_eq!(expired["game_active"], false);
+    assert_eq!(expired["game_outputs"], json!([]));
+    assert!(start.elapsed() >= Duration::from_secs(10));
+    assert_eq!(s.call(&["game"])["active"], false);
+}
+
+#[test]
+fn appearance_policy_and_feature_preferences() {
+    let mut s = Session::new();
+    s.start();
+    let prefs =
+        |session: &Session| session.call(&["config", "get"])["config"]["preferences"].clone();
+    let before = prefs(&s);
+    assert_eq!(before["theme_mode"], "manual");
+    for patch in [
+        json!({"theme_mode":"random"}),
+        json!({"attachment_limit_mb":0}),
+        json!({"attachment_limit_mb":2001}),
+        json!({"light_start":1440}),
+        json!({"dark_start":480}),
+        json!({"game_scope":"all_except_current"}),
+    ] {
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &patch.to_string()])["ok"],
+            false
+        );
+        assert_eq!(prefs(&s), before);
+    }
+    let patch = json!({
+        "attachment_limit_mb":25,"theme_mode":"schedule","light_start":1230,"dark_start":390,
+        "game_scope":"game","game_pause_sound":false,
+        "notice_rules":{"Example":{"banner":true,"history":true,"sound":false,"progress":false}},
+        "widgets":{"DP-1":[{"kind":"clock","x":0,"y":0,"width":280,"height":128,"text":"","opacity":30,"local_contrast":true}]}
+    });
+    assert_eq!(
+        s.call(&["config", "set", "preferences", &patch.to_string()])["ok"],
+        true
+    );
+    s.stop();
+    s.start();
+    let after = prefs(&s);
+    for (key, value) in patch.as_object().unwrap() {
+        assert_eq!(&after[key], value, "{key}");
+    }
+    assert_eq!(
+        s.call(&["config", "set", "reset_appearance", "true"])["ok"],
+        true
+    );
+    let reset = prefs(&s);
+    for key in ["theme_mode", "light_start", "dark_start"] {
+        assert_eq!(reset[key], before[key]);
+    }
+    assert_eq!(reset["widgets"], after["widgets"]);
 }

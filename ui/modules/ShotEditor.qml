@@ -20,6 +20,7 @@ FocusScope {
     property var future: []
     property var draft: null
     property bool saving: false
+    property bool recognizing: false
     property bool copyImage: true
     property string error: ""
     readonly property real sx: frame.sourceSize.width / Math.max(1,width)
@@ -115,7 +116,11 @@ FocusScope {
         if (input.visible) return false;
         const ctrl = e.modifiers & Qt.ControlModifier;
         const key = e.key;
-        if (draw.pressed || saving) return true;
+        if (draw.pressed || saving || recognition.active) return true;
+        if (!ctrl && (key === Qt.Key_O || e.text.toLowerCase() === "щ")) {
+            save(false, true);
+            return true;
+        }
         if (ctrl && (key === Qt.Key_Z || key === Qt.Key_Y)) {
             if (key === Qt.Key_Y || (e.modifiers & Qt.ShiftModifier)) redo(); else undo();
         } else if (ctrl && (key === Qt.Key_S || key === Qt.Key_C)) save(key === Qt.Key_C);
@@ -131,13 +136,15 @@ FocusScope {
         }
         return true;
     }
-    function save(copy: bool): void {
-        if (saving || draw.pressed) return;
+    function save(copy: bool, ocr = false): void {
+        if (saving || draw.pressed || recognition.active) return;
         finishText();
         if (frame.status !== Image.Ready) {
             error="Кадр ещё не готов";
             return;
         }
+        error = "";
+        recognizing = ocr;
         copyImage = copy;
         saving = true;
         paint.requestPaint();
@@ -245,8 +252,13 @@ FocusScope {
             }
             function exportImage(): void {
                 if (!editor.saving) return;
-                if (save(editor.resultPath,canvasSize)) editor.commit(editor.copyImage);
-                else {editor.error="Не удалось сохранить PNG"; editor.saving=false;}
+                if (!save(editor.resultPath,canvasSize)) {
+                    editor.error = "Не удалось сохранить PNG";
+                    editor.saving = false;
+                } else if (editor.recognizing) {
+                    editor.saving = false;
+                    recognition.active = true;
+                } else editor.commit(editor.copyImage);
             }
         }
         // These guides are siblings of the export canvas and never enter the PNG.
@@ -376,6 +388,7 @@ FocusScope {
                     enabled: editor.tool!=="blur" && editor.current?.tool!=="blur"
                     onClicked: editor.style(editor.ink,editor.weight===3?5:editor.weight===5?8:3)
                 }
+                ActionButton { text:"Распознать · O"; onClicked:editor.save(false, true) }
                 ActionButton { text:"Заново"; onClicked:editor.reset() }
                 ActionButton { leadingGlyph:"close"; Accessible.name:"Закрыть"; onClicked:editor.dismiss() }
             }
@@ -409,6 +422,20 @@ FocusScope {
                     ? "Перетащите отметку или её узлы     ·     Двойной щелчок — править текст     ·     Del — удалить"
                     : "V — выбрать отметку     ·     Enter — сохранить и скопировать     ·     Esc — отменить     ·     Tab — монитор")
                 wrapMode: Text.Wrap
+            }
+        }
+    }
+    Loader {
+        id: recognition
+        anchors.fill: parent
+        active: false
+        focus: active
+        sourceComponent: ShotOcr {
+            path: editor.resultPath
+            onCopied: editor.dismiss()
+            onBack: {
+                recognition.active = false;
+                editor.forceActiveFocus();
             }
         }
     }

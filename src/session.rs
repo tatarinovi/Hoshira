@@ -160,7 +160,7 @@ pub fn manage(action: &str, target: Option<&str>) -> Result<Value> {
     Ok(reply)
 }
 
-pub fn open_ui(target: &str, method: &str) -> Result<Value> {
+fn call_ui(target: &str, method: &str) -> Result<String> {
     let dir = absolute("HOME")
         .ok_or_else(|| Error::new("environment", "Missing HOME"))?
         .join(".local/lib/sorae");
@@ -174,8 +174,30 @@ pub fn open_ui(target: &str, method: &str) -> Result<Value> {
     run(
         &utf8(&program)?,
         &["ipc", "-p", &utf8(&ui)?, "call", target, method],
-    )?;
+    )
+}
+
+pub fn open_ui(target: &str, method: &str) -> Result<Value> {
+    call_ui(target, method)?;
     Ok(json!({"ok":true,"v":1}))
+}
+
+pub fn ngate(action: &str) -> Result<Value> {
+    let method = match action {
+        "status" | "open" => action,
+        "connect" => "connectVpn",
+        "disconnect" => "disconnectVpn",
+        _ => return Err(Error::new("usage", "ngate status|open|connect|disconnect")),
+    };
+    let reply: Value = serde_json::from_str(&call_ui("ngate", method)?)
+        .map_err(|_| Error::new("session", "Обновите интерфейс Sorae"))?;
+    if reply["ok"] != true {
+        return Err(Error::new(
+            "ngate",
+            "Проверьте состояние графического клиента NGate",
+        ));
+    }
+    Ok(reply)
 }
 #[cfg(test)]
 mod tests {

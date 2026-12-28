@@ -10,7 +10,6 @@ Scope {
     readonly property string topology: Quickshell.screens.map(s => s.name).sort().join("\n")
     property var displays: []
     property string errorText: ""
-    property double checkedAt: 0
     property int revision: 0
     property bool detectPending: false
     property var pending: []
@@ -20,25 +19,38 @@ Scope {
 
     function invalidate(): void {
         ++revision;
-        checkedAt = 0;
         pending = [];
         detectPending = false;
         displays = [];
-        warmup.restart();
+        errorText = "";
+        Qt.callLater(readCache);
     }
     onTopologyChanged: invalidate()
-    onExecutableChanged: warmup.restart()
-    Component.onCompleted: warmup.restart()
-    Timer {
-        id: warmup
-        interval: 300
-        onTriggered: levels.refresh()
+    // DDC can stall the compositor even from another process. Never probe on menu open.
+    FileView {
+        id: cache
+        readonly property string base: Quickshell.env("XDG_CACHE_HOME") || ""
+        path: (base.startsWith("/") ? base : Quickshell.env("HOME") + "/.cache") + "/sorae/brightness.json"
+        preload: true
+        printErrors: false
+        onLoaded: {
+            if (levels.busy) return;
+            try {
+                const screens = levels.topology.split("\n");
+                const rows = JSON.parse(text()).filter(d => typeof d?.id === "string"
+                    && Number.isInteger(d.level) && d.level >= 0 && d.level <= 100
+                    && (!/^card\d+-/.test(d.id) || screens.includes(d.id.replace(/^card\d+-/, ""))));
+                if (JSON.stringify(rows) !== JSON.stringify(levels.displays)) levels.displays = rows;
+            } catch (_) {
+                // A missing or damaged cache must never trigger automatic discovery.
+            }
+        }
     }
-    function refresh(force = false): void {
-        if (!executable) return;
-        const age = Date.now() - checkedAt;
-        if (!force && age >= 0 && age < 15000) return;
-        if (current && !current.id && current.revision === revision) return;
+    function readCache(): void {
+        if (!busy) cache.reload();
+    }
+    function probe(): void {
+        if (!executable || busy) return;
         detectPending = true;
         pump();
     }
@@ -67,11 +79,9 @@ Scope {
                 } else {
                     if (!Array.isArray(data.devices)) throw new Error();
                     if (JSON.stringify(data.devices) !== JSON.stringify(displays)) displays = data.devices;
-                    checkedAt = Date.now();
                     if (!displays.length) errorText = "Нет доступных дисплеев с регулировкой яркости";
                 }
             } catch (_) {
-                checkedAt = 0;
                 errorText = current.id ? "Не удалось изменить яркость" : "Не удалось прочитать яркость";
             }
         }

@@ -158,7 +158,10 @@ Scope {
             if (reply.catalog && snapshot.catalog && Number.isInteger(reply.catalogRevision)
                     && reply.catalogRevision === snapshot.catalogRevision)
                 reply.catalog = snapshot.catalog;
-            snapshot = reply;
+            // Suppress identical paused snapshots, preserving action callbacks below.
+            if (Object.keys(reply).length !== Object.keys(snapshot).length
+                    || Object.keys(reply).some(key => reply[key] !== snapshot[key]))
+                snapshot = reply;
             // A manual selection can launch mpv after our first status reply.
             if (reply.loadingKind === "track" && reply.loading && transitionReads < 3) {
                 if (!transition.running) transition.start();
@@ -205,7 +208,7 @@ Scope {
             onRead: data => {
                 let event;
                 try { event = JSON.parse(data); } catch (_) { return; }
-                if (event?.event === "file-loaded") {
+                if (event?.event === "file-loaded" || event?.event === "seek") {
                     service.transitionReads = 0;
                     transition.restart();
                 }
@@ -214,7 +217,9 @@ Scope {
     }
     Timer {
         running: service.connected && (service.viewOpen || service.selected)
-        interval: service.viewOpen ? 1100 : service.snapshot.playing ? 2000 : 6000
+        // When mpv supplies track transitions, the timer only corrects drift.
+        interval: service.viewOpen ? 1100 : !service.snapshot.playing ? 6000
+            : playbackEvents.connected ? 4000 : 2000
         repeat: true
         onTriggered: service.refresh()
     }

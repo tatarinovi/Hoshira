@@ -98,6 +98,10 @@ Keywords=изолированный;
 Exec=/usr/bin/touch $HOME/launched
 EOF
 cp -r ui "$HOME/probe"
+if [[ ${SORAE_BENCHMARK:-0} == 1 ]]; then
+    source tests/performance.inc
+    exit
+fi
 cp tests/hold.qml "$HOME/probe/hold.qml"
 timeout 10 quickshell -p "$HOME/probe/hold.qml" >"$HOME/hold.log" 2>&1 || { cat "$HOME/hold.log"; exit 1; }
 grep HOLD_PASS "$HOME/hold.log"

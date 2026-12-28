@@ -44,6 +44,64 @@ ColumnLayout {
         readonly property bool autoGlass: !!page.prefs.auto_tint
         id: theme
         SettingChoices {
+            title: "Переключение темы"
+            options: [["manual","Фиксированная"],["schedule","По времени"],["wallpaper","По яркости обоев"]]
+            current: page.prefs.theme_mode ?? "manual"
+            onChosen: mode => page.link.setOption("theme_mode", mode)
+        }
+        RowLayout {
+            visible: page.prefs.theme_mode === "schedule"
+            Repeater {
+                model: [["Светлая","light_start",480],["Тёмная","dark_start",1170]]
+                RowLayout {
+                    id: timeRow
+                    required property var modelData
+                    readonly property int minutes: page.prefs[modelData[1]] ?? modelData[2]
+                    readonly property int other: modelData[1] === "light_start"
+                        ? page.prefs.dark_start ?? 1170 : page.prefs.light_start ?? 480
+                    readonly property string formatted: String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0")
+                    PageText {text:timeRow.modelData[0]}
+                    Field {
+                        id: time
+                        objectName: timeRow.modelData[1]
+                        Layout.preferredWidth: 96
+                        text: timeRow.formatted
+                        Accessible.name: timeRow.modelData[0] + " · часы и минуты"
+                        maximumLength:5
+                        validator: RegularExpressionValidator {regularExpression: /([01][0-9]|2[0-3]):[0-5][0-9]/}
+                        readonly property int candidate: acceptableInput ? Number(text.slice(0,2))*60 + Number(text.slice(3)) : -1
+                        readonly property bool valid: acceptableInput && candidate !== timeRow.other
+                        color: valid ? Tokens.text : Tokens.warning
+                        Hint {
+                            showing: time.activeFocus && time.acceptableInput && !time.valid
+                            text: "Выберите разное время для светлой и тёмной темы"
+                        }
+                        onActiveFocusChanged: if (!activeFocus && !valid) text = Qt.binding(() => timeRow.formatted)
+                        onEditingFinished: {
+                            if (valid && candidate !== timeRow.minutes)
+                                page.link.setOption(timeRow.modelData[1], candidate);
+                            text = Qt.binding(() => timeRow.formatted);
+                        }
+                    }
+                    ResetButton {
+                        field:time.Accessible.name
+                        enabled:timeRow.minutes!==timeRow.modelData[2]
+                        hint: timeRow.other === timeRow.modelData[2] ? "Сбросить оба времени" : "По умолчанию"
+                        onClicked: {
+                            if (timeRow.other === timeRow.modelData[2])
+                                page.link.send({v:1,op:"set",key:"preferences",value:{light_start:480,dark_start:1170}});
+                            else page.link.setOption(timeRow.modelData[1],timeRow.modelData[2]);
+                        }
+                    }
+                }
+            }
+        }
+        PageText {
+            visible: page.prefs.theme_mode === "wallpaper"
+            text: "Тема зависит от яркости обоев основного экрана."
+        }
+        SettingChoices {
+            visible: (page.prefs.theme_mode ?? "manual") === "manual"
             title: "Тема"
             options: [["dark","Тёмная"],["light","Светлая"]]
             current: page.prefs.theme ?? "dark"
@@ -109,7 +167,7 @@ ColumnLayout {
                 }
             }
             ActionButton {
-                visible: Tokens.light || appearance.fontsChanged || page.link.surfaceOpacity !== 62 || !!page.prefs.auto_accent || !!page.prefs.auto_tint
+                visible: Tokens.light || (page.prefs.theme_mode ?? "manual") !== "manual" || (page.prefs.light_start ?? 480)!==480 || (page.prefs.dark_start ?? 1170)!==1170 || appearance.fontsChanged || page.link.surfaceOpacity !== 62 || !!page.prefs.auto_accent || !!page.prefs.auto_tint
                     || page.prefs.accent !== "#a8e6d2" || page.prefs.tint !== "#242d3b" || page.prefs.text_size !== 14
                     || page.prefs.radius !== 12 || page.prefs.spacing !== 8 || page.prefs.motion !== 100
                 text: "Восстановить оформление по умолчанию"

@@ -175,8 +175,8 @@ ColumnLayout {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         text: modelData[1]
-                        selected: (page.link.preferences.theme ?? "dark") === modelData[0]
-                        onClicked: page.link.setOption("theme", modelData[0])
+                        selected: Tokens.light === (modelData[0] === "light")
+                        onClicked: page.link.send({v:1,op:"set",key:"preferences",value:{theme:modelData[0],theme_mode:"manual"}})
                     }
                 }
             }

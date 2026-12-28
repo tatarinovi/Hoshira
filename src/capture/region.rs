@@ -62,7 +62,7 @@ fn read(command: &str, args: &[&str]) -> Result<Value> {
 
 impl Region {
     pub(super) fn screen(target: &str) -> Result<Self> {
-        let outputs = read("niri", &["msg", "--json", "outputs"])?;
+        let outputs = crate::niri::query("Outputs")?;
         let output = &outputs[target];
         let logical = &output["logical"];
         let w = logical["width"].as_u64().ok_or_else(invalid)?;
@@ -84,7 +84,7 @@ impl Region {
         for (number, raw) in values.iter_mut().zip(args) {
             *number = raw.parse::<u64>().map_err(|_| invalid())?;
         }
-        let outputs = read("niri", &["msg", "--json", "outputs"])?;
+        let outputs = crate::niri::query("Outputs")?;
         Self::geometry(&outputs[target], values, video)
     }
 
@@ -139,7 +139,7 @@ impl Region {
         {
             return Err(failure("Размер потока не совпадает с разрешением монитора"));
         }
-        let casts = read("niri", &["msg", "--json", "casts"])?;
+        let casts = crate::niri::query("Casts")?;
         if !casts.as_array().is_some_and(|list| {
             list.iter().any(|c| {
                 c["session_id"] == session

@@ -15,9 +15,9 @@ ColumnLayout {
     spacing: 10
     function setRule(key: string, value: bool): void {
         const updated=Object.assign({},rules);
-        const row=Object.assign({banner:true,history:true,sound:true},rule);
+        const row=Object.assign({banner:true,history:true,sound:true,progress:true},rule);
         row[key]=value;
-        if (row.banner && row.sound && row.history) delete updated[selected];
+        if (row.banner && row.sound && row.history && row.progress) delete updated[selected];
         else updated[selected]=row;
         link.setOption("notice_rules",updated);
     }
@@ -129,7 +129,7 @@ ColumnLayout {
         }
         PageText {visible:!!page.selected; text:page.selected; color:Tokens.accent; Layout.fillWidth:true}
         Repeater {
-            model: [["banner","Показывать баннеры"],["sound","Разрешить звук"],["history","Сохранять в истории"]]
+            model: [["banner","Показывать баннеры"],["progress","Показывать ход операций в острове"],["sound","Разрешить звук"],["history","Сохранять в истории"]]
             SettingToggle {
                 required property var modelData
                 visible:!!page.selected

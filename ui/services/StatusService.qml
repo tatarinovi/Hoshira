@@ -13,7 +13,7 @@ Scope {
     required property Notices notices
     readonly property WireGuard wireguard: WireGuard { link: root.notices.link }
     readonly property Throne throne: Throne {}
-    readonly property NGate ngate: NGate { executable: root.notices.link.executable }
+    readonly property NGate ngate: NGate {}
     readonly property Sakura sakura: Sakura {}
     required property string keyboard
     readonly property DisplayLevels backlight: DisplayLevels { executable: root.notices.link.executable }

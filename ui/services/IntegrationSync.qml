@@ -13,8 +13,8 @@ Scope {
     property bool pending: false
     property bool inspectPending: false
     readonly property bool busy: worker.running || inspectPending
-    readonly property string colors: JSON.stringify([Tokens.accent, Tokens.secondaryAccent,
-        Tokens.panel, Tokens.text, Tokens.muted, Tokens.warning].map(c => c.toString()))
+    readonly property string colors: JSON.stringify({light: Tokens.light, colors: [Tokens.accent, Tokens.secondaryAccent,
+        Tokens.panel, Tokens.text, Tokens.muted, Tokens.warning].map(c => c.toString())})
     readonly property string signature: link.ready && !link.needsUpdate && link.executable
         ? JSON.stringify([colors, link.preferences.integrations, link.preferences.theme,
             link.preferences.text_size, link.fonts, link.executable]) : ""

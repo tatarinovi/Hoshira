@@ -1,9 +1,12 @@
 pragma Singleton
 import QtQuick
+import "Tone.js" as Tone
 
 QtObject {
     property var prefs: ({})
-    readonly property bool light: prefs.theme === "light"
+    property int minuteOfDay: 0
+    property real wallpaperLuma: -1
+    readonly property bool light: Tone.isLight(prefs, minuteOfDay, wallpaperLuma)
     // Test relative luminance, since even at equal HSL lightness yellow and blue
     // have very different contrast on a pale selection. Only recompute on changes.
     function readableAccent(pigment: color): color {
@@ -34,7 +37,8 @@ QtObject {
         Math.min(0.65, sourceTint.hslSaturation * 1.4), 0.935, 1) : sourceTint
     readonly property color sourceTint: prefs.auto_tint ? wallpaperTint : (prefs.tint ?? "#242d3b")
     readonly property int delta: (prefs.text_size ?? 14) - 14
-    readonly property real timing: (prefs.motion ?? 100) / 100
+    property bool gamePauseMotion: false
+    readonly property real timing: gamePauseMotion ? 0 : (prefs.motion ?? 100) / 100
     property var fonts: ({})
     readonly property FontLoader onest: FontLoader { source: Qt.resolvedUrl("../assets/fonts/Onest.ttf") }
     readonly property FontLoader inter: FontLoader { source: Qt.resolvedUrl("../assets/fonts/Inter.ttf") }
@@ -94,7 +98,8 @@ QtObject {
     readonly property color panelSelection: light ? Qt.tint(panel, Qt.alpha(accent, 0.18)) : Qt.alpha(Qt.darker(accent, 2), 0.76)
     readonly property color panel: light ? Qt.tint(tint, Qt.rgba(1,1,1,0.54)) : Qt.tint(Qt.darker(tint, 1.6), Qt.alpha(accent, 0.055))
     readonly property var style: Qt.styleHints
-    readonly property bool reducedMotion: timing === 0 || style.accessibility?.motionPreference === Qt.ReducedMotion
+    readonly property bool userReducedMotion: (prefs.motion ?? 100) === 0 || style.accessibility?.motionPreference === Qt.ReducedMotion
+    readonly property bool reducedMotion: gamePauseMotion || userReducedMotion
     readonly property int islandHeight: 42
     readonly property int islandMotion: reducedMotion ? 0 : Math.round(280 * timing)
     readonly property color islandBorder: Qt.alpha(text, 0.22)

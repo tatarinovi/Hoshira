@@ -7,6 +7,27 @@ Scope {
     signal openKeyboardSettings()
     signal openNetworkSettings()
     signal lockRequested()
+    property var luminanceMaps: ({})
+    signal openShortcutSettings(string key)
+    signal openSettingField(int page, string label, int tab)
+    readonly property bool biriDetected: compositor.biri
+    function detectBiri(refresh = false): void {
+        if (!executable || compositor.running || (!refresh && compositor.checked === executable)) return;
+        compositor.checked = executable;
+        compositor.command = [executable, "effects", "detect"];
+        compositor.running = true;
+    }
+    Process {
+        id: compositor
+        property string checked: ""
+        property bool biri: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try { compositor.biri = JSON.parse(text).biri === true; }
+                catch (_) { compositor.biri = false; }
+            }
+        }
+    }
     signal openSettings
     signal openTool(string name, string output)
     property var preferences: ({})
@@ -33,7 +54,29 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 8
+    readonly property int requiredApi: 10
+    property bool gameActive: false
+    property var gameSources: []
+    property var gameOutputs: []
+    readonly property bool gameLocal: gameActive && preferences.game_mode === "auto"
+        && preferences.game_scope === "game"
+    function gameOn(output: string): bool {
+        return gameActive && (!gameLocal || gameOutputs.includes(output));
+    }
+    readonly property bool gameMute: gameActive && (preferences.game_pause_sound ?? preferences.game_pause_notifications ?? true)
+    property bool gameReturning: false
+    readonly property bool gameQuiet: gameActive && (preferences.game_pause_notifications ?? true)
+    readonly property bool gamePauseMotion: gameActive && (preferences.game_pause_motion ?? true)
+    readonly property bool gamePauseVisualizers: gameActive && (preferences.game_pause_visualizers ?? true)
+    readonly property string gameStatus: {
+        if (!ready) return "Нет связи с ядром";
+        if (!gameActive) return preferences.game_mode === "auto" ? (desktop ? "Ожидание игры" : "Нет связи с Niri") : "Выключен";
+        if (!gameSources.length) return "Включён вручную";
+        return (gameReturning ? "Пауза · " : "") + gameSources.map(id => DesktopEntries.heuristicLookup(id)?.name || id).join(", ");
+    }
+    function gameRule(id: string, rule: string): void {
+        send({v: 1, op: "set", key: "game_rule", value: {app_id: id, rule}});
+    }
     property int coreApi: 0
     readonly property bool needsUpdate: ready && coreApi < requiredApi
     property bool showSeconds: false
@@ -41,6 +84,25 @@ Scope {
     property var wallpapers: ({})
     property int overviewBlur: 0
     property var desktop: null
+    property var spaces: []
+    property var windows: []
+    // Keep panel models stable on keyboard, overview and unrelated updates.
+    onDesktopChanged: {
+        const nextSpaces = desktop?.workspaces ?? [];
+        const nextWindows = desktop?.windows ?? [];
+        if (!sameRows(spaces, nextSpaces)) spaces = nextSpaces;
+        if (!sameRows(windows, nextWindows)) windows = nextWindows;
+    }
+    function sameRows(left: var, right: var): bool {
+        return left.length === right.length && left.every((row, i) => {
+            const next = right[i];
+            for (const key in row)
+                if (row[key] !== next[key]) return false;
+            for (const key in next)
+                if (!(key in row)) return false;
+            return true;
+        });
+    }
     property string errorMessage: ""
 
     function focus(kind: string, id: string): void {
@@ -53,9 +115,11 @@ Scope {
             });
     }
 
-    function send(message: var): void {
+    function send(message: var, buffered = false): void {
         socket.write(JSON.stringify(message) + "\n");
-        socket.flush();
+        // Catalogue batches are immediately followed by a search or final batch.
+        if (!buffered)
+            socket.flush();
     }
 
     Timer {
@@ -77,6 +141,10 @@ Scope {
         }
         onConnectionStateChanged: {
             root.ready = false;
+            root.gameActive = false;
+            root.gameSources = [];
+            root.gameOutputs = [];
+            root.gameReturning = false;
             root.performanceSupported = false;
             root.samples = [];
             root.desktop = null;
@@ -130,20 +198,38 @@ Scope {
                     root.errorMessage = message.error?.code ?? "protocol";
                     return;
                 }
+                // Deactivate before clearing the last output. Activate only after the
+                // new scope is known, so banners on other monitors survive both edges.
+                if (message.game_active === false)
+                    root.gameActive = false;
+                if (message.event === "snapshot" || message.event === "changed") {
+                    if (JSON.stringify(root.preferences) !== JSON.stringify(message.config.preferences ?? {}))
+                        root.preferences = message.config.preferences ?? {};
+                }
+                if (typeof message.game_active === "boolean") {
+                    if (JSON.stringify(root.gameSources) !== JSON.stringify(message.game_sources))
+                        root.gameSources = message.game_sources ?? [];
+                    if (JSON.stringify(root.gameOutputs) !== JSON.stringify(message.game_outputs))
+                        root.gameOutputs = message.game_outputs ?? [];
+                    root.gameReturning = !!message.game_returning;
+                    root.gameActive = message.game_active;
+                }
                 if (message.event === "desktop" || message.event === "snapshot")
                     root.desktop = message.desktop ?? null;
                 if (message.event === "desktop")
                     return;
                 root.errorMessage = "";
                 if (message.event === "snapshot" || message.event === "changed") {
-                    root.preferences = message.config.preferences ?? {};
-                    root.fonts = message.config.fonts ?? {};
+                    if (JSON.stringify(root.fonts) !== JSON.stringify(message.config.fonts ?? {}))
+                        root.fonts = message.config.fonts ?? {};
                     root.surfaceOpacity = message.config.surface_opacity ?? 62;
                     root.panelStyle = message.config.panel_style ?? "capsules";
                     root.quiet = message.config.do_not_disturb ?? false;
                     root.showSeconds = message.config.show_seconds;
-                    root.layouts = message.config.layouts;
-                    root.wallpapers = message.config.wallpapers ?? {};
+                    if (JSON.stringify(root.layouts) !== JSON.stringify(message.config.layouts ?? {}))
+                        root.layouts = message.config.layouts;
+                    if (JSON.stringify(root.wallpapers) !== JSON.stringify(message.config.wallpapers ?? {}))
+                        root.wallpapers = message.config.wallpapers ?? {};
                     root.overviewBlur = message.config.overview_blur ?? 0;
                     root.ready = true;
                     retry.interval = 250;

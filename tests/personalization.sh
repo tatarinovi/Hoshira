@@ -22,6 +22,7 @@ cp ui/assets/dusk.png "$HOME/Pictures/Природа #1 %/Ночь/Горы.PNG"
 for n in {1..9}; do
     ln "$HOME/Pictures/Вечер #1 %.png" "$HOME/Pictures/Природа #1 %/Ночь/Ясно $n.png"
 done
+if command -v ffmpeg >/dev/null; then export SORAE_TEST_THUMBS=1; fi
 cp tests/personalization.qml "$home/ui/test.qml"
 "${CARGO_TARGET_DIR:-target}/debug/sorae" core & core=$!
 timeout 20 quickshell -p "$home/ui/test.qml" 2>&1 | tee "$home/test.log"

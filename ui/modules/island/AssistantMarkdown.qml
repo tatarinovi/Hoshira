@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "MessageBlocks.js" as Parser
 import QtQuick.Layouts
 import Quickshell
 import "../../design"
@@ -12,43 +13,9 @@ ColumnLayout {
     required property bool shell
     readonly property bool user: role === "user"
     readonly property bool markdown: role === "assistant" || (user && !source.trim().startsWith("!"))
-    readonly property var blocks: markdown ? splitBlocks(source) : [{text:source,code:false}]
+    readonly property var parsed: ({})
+    readonly property var blocks: markdown ? Parser.splitBlocks(source, parsed) : [{text:source,code:false}]
     spacing: Tokens.gap
-
-    // Disable image syntax and inline HTML before passing prose to Qt's Markdown
-    // renderer. No remote or local resources are loaded from conversation text.
-    function prose(text: string): string {
-        return text.replace(/</g,"&lt;")
-            .replace(/!\[([^\[\]\n]*)\]\([^()\n]*\)/g,"$1")
-            .replace(/!(?=\[)/g,"&#33;");
-    }
-    function splitBlocks(value: string): var {
-        const result = [];
-        let lines = [];
-        let fence = "";
-        let language = "";
-        function flush() {
-            const text = lines.join("\n");
-            if (fence) result.push({code:true,text:text,language:language});
-            else if (text.trim()) result.push({code:false,text:prose(text)});
-            lines = [];
-        }
-        for (const line of value.split(/\r?\n/)) {
-            const match = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
-            if (!match) lines.push(line);
-            else if (!fence) {
-                flush();
-                fence = match[1];
-                language = match[2].trim().split(/\s/)[0];
-            } else if (match[1].startsWith(fence) && !match[2].trim()) {
-                flush();
-                fence = "";
-            } else lines.push(line);
-        }
-        // Open fences are common during streaming.
-        flush();
-        return result;
-    }
 
     Repeater {
         // Keep existing delegates while more tokens arrive for the last block.

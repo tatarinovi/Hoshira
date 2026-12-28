@@ -57,11 +57,10 @@ Item {
                 button.service.media.scrollVolume(event.angleDelta.y);
         }
         Hint { showing: cell.containsMouse && (button.currentPage < 0 || cell.page < 0); text: cell.description }
-        Rectangle {
+        HoverFill {
             anchors.fill: parent
             radius: height / 2
-            color: cell.acceptedButtons !== Qt.NoButton && (cell.containsMouse || (cell.page >= 0 && button.currentPage === cell.page)) ? Tokens.hover : "transparent"
-            Behavior on color { ColorAnimation { duration: Tokens.fade } }
+            targetColor: cell.acceptedButtons !== Qt.NoButton && (cell.containsMouse || (cell.page >= 0 && button.currentPage === cell.page)) ? Tokens.hover : "transparent"
         }
         Row {
             id: content

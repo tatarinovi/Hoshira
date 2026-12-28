@@ -16,7 +16,9 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}
     color: "transparent"
-    visible: motion.enabled && !!sprite && shown
+    property bool paused: false
+    onPausedChanged: if (paused) shown = false
+    visible: !paused && motion.enabled && !!sprite && shown
     property bool shown: false
     property string sprite: ""
     property int hotX: 0
@@ -31,7 +33,7 @@ PanelWindow { // qmllint disable uncreatable-type
             overlay.sprite = png;
         }
         function onPath(output: string, points: var) {
-            if (overlay.modelData.name !== output) return;
+            if (overlay.paused || overlay.modelData.name !== output) return;
             overlay.points = points;
             overlay.shown = true;
             fade.stop();

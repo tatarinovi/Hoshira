@@ -3,12 +3,14 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "services/audio"
+import "design"
 import "modules/desktop"
 
 ShellRoot {
     Binding { target: AudioHistory; property: "executable"; value: Quickshell.env("SORAE_TEST_BINARY") }
     Window {
         id: win
+        property bool suspended: false
         width: 440
         height: 306
         color: "#161d2e"
@@ -26,13 +28,17 @@ ShellRoot {
                     spec: ({kind:"visualizer",visualizer_style:modelData,opacity:80})
                     weather: ({})
                     clock: ({date:new Date()})
-                    media: ({player:null})
+                    media: ({player:null,pauseVisualizers:win.suspended})
                 }
             }
         }
     }
     IpcHandler {
         target: "levels"
+        function game(motion: bool, visualizers: bool): void {
+            Tokens.gamePauseMotion = motion;
+            win.suspended = visualizers;
+        }
         function hide(): void { samples.visible = false; }
         function shot(path:string): void {
             win.contentItem.grabToImage(result => result.saveToFile(path));

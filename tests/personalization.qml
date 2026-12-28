@@ -81,6 +81,8 @@ ShellRoot {
                 wallpaper.visible = true;
                 const picture = () => find(wallpaper, obj => !!obj.filePath && !obj.fileIsDir);
                 tryVerify(() => !!picture());
+                if (Quickshell.env("SORAE_TEST_THUMBS") === "1")
+                    tryVerify(() => !!find(wallpaper, obj => !!obj.thumbnail && obj.status === Image.Ready));
                 mouseClick(picture());
                 tryVerify(() => core.wallpapers["*"]?.endsWith("Вечер #1 %.png"));
                 const blur = find(wallpaper, obj => obj.to === 64);
@@ -179,6 +181,38 @@ ShellRoot {
                 compare(core.preferences.fox_tracking, false);
                 reset(modules, "Лиса следит за курсором");
                 compare(core.preferences.fox_tracking, true);
+                const gameId = () => find(modules, obj => obj.placeholderText === "app_id игры");
+                tryVerify(() => !!gameId());
+                gameId().text = "Custom.Game";
+                button(modules, "Добавить").click();
+                tryVerify(() => core.preferences.game_apps["custom.game"] === "always");
+                tryCompare(gameId(), "text", "");
+                gameId().text = "CUSTOM.GAME";
+                compare(button(modules, "Добавить").enabled, false);
+                button(modules, "Никогда").click();
+                tryVerify(() => core.preferences.game_apps["custom.game"] === "never");
+                button(modules, "Всегда включён").click();
+                tryCompare(core, "gameActive", true);
+                verify(core.gameQuiet && core.gamePauseMotion && core.gamePauseVisualizers);
+                core.setOption("game_pause_motion", false);
+                tryVerify(() => !core.gamePauseMotion && core.gamePauseVisualizers && core.gameQuiet);
+                core.setOption("game_pause_motion", true);
+                button(modules, "Забыть").click();
+                tryVerify(() => !Object.keys(core.preferences.game_apps).length);
+                button(modules, "Выключен").click();
+                tryCompare(core, "gameActive", false);
+                // The test core has no compositor. Feed a synthetic projection to the picker.
+                core.desktop = {windows: [{app_id:"Demo.App", title:"Private title"},
+                                          {app_id:"demo.app"}, {app_id:null}]};
+                button(modules, "Из открытых окон").click();
+                const chooser = find(modules, obj => obj.choosing === true);
+                compare(chooser.candidates.length, 1);
+                button(modules, "demo.app").click();
+                tryVerify(() => core.preferences.game_apps["demo.app"] === "always");
+                verify(!chooser.choosing);
+                button(modules, "Забыть").click();
+                tryVerify(() => !Object.keys(core.preferences.game_apps).length);
+                core.desktop = null;
                 modules.visible = false;
                 stylePage.visible = true;
                 const accent = () => find(stylePage, obj => obj.modelData === "#8bd3ff" && !!obj.click);

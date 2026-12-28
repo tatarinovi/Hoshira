@@ -8,7 +8,7 @@ ShellRoot {
     CoreLink { id: core }
     WireGuard { id: vpn; link: core }
     Throne { id: rawline }
-    NGate { id: ng; executable: core.executable }
+    NGate { id: ng }
     Window {
         visible: true
         width: 650

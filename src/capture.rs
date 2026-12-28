@@ -1,5 +1,6 @@
 //! One-shot Niri screenshot and screencast commands. No long-lived state in the core.
 mod audio;
+mod compress;
 mod freeze;
 mod region;
 use crate::config::{Error, Result, absolute};
@@ -73,9 +74,35 @@ fn object(reply: Value, kind: &str) -> Result<(String, u64)> {
     Ok((path.to_owned(), number))
 }
 
+struct StillFrame {
+    path: PathBuf,
+    _lock: File,
+}
+
+impl Drop for StillFrame {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+fn marker(socket: &Path, session: u64, stream: u64) -> PathBuf {
+    socket.with_extension(format!("sorae-shot-{session}-{stream}"))
+}
+
+// The lock also expires on SIGKILL. Missing or unreadable markers never hide a cast.
+pub(crate) fn is_still_frame(socket: &Path, session: u64, stream: u64) -> bool {
+    File::open(marker(socket, session, stream)).is_ok_and(|file| {
+        matches!(
+            file.try_lock_shared(),
+            Err(std::fs::TryLockError::WouldBlock)
+        )
+    })
+}
+
 // ScreenCast belongs to the compositor itself. Never connect to a different
 // session (for example the host's D-Bus when running inside a nested Niri).
 struct Cast {
+    still: Option<StillFrame>,
     owner: String,
     path: String,
     id: u64,
@@ -118,13 +145,14 @@ impl Cast {
             "Session",
         )?;
         Ok(Self {
+            still: None,
             owner: owner.into(),
             path,
             id,
         })
     }
 
-    fn start(&self, target: &str, pointer: &str) -> Result<u64> {
+    fn start(&mut self, target: &str, pointer: &str, still: Option<&Path>) -> Result<u64> {
         let cursor = if pointer == "true" { "1" } else { "0" };
         let mut args = vec![&*self.owner, &*self.path, SESSION];
         let id;
@@ -143,6 +171,19 @@ impl Cast {
         }
         args.extend(["cursor-mode", "u", cursor, "is-recording", "b", "true"]);
         let (_, stream) = object(bus(&args)?, "Stream")?;
+        // Register before Start so even the first active event has an exact match.
+        if let Some(socket) = still {
+            let path = marker(socket, self.id, stream);
+            if let Ok(file) = OpenOptions::new()
+                .create_new(true)
+                .write(true)
+                .mode(0o600)
+                .open(&path)
+                && file.try_lock().is_ok()
+            {
+                self.still = Some(StillFrame { path, _lock: file });
+            }
+        }
         bus(&[&self.owner, &self.path, SESSION, "Start"])?;
         Ok(stream)
     }
@@ -214,6 +255,12 @@ fn destination(picture: bool) -> Result<PathBuf> {
     Ok(dir.join(format!("Sorae-{timestamp}.{extension}")))
 }
 
+enum Encoding {
+    EditorFrame,
+    Png,
+    Video,
+}
+
 // Pass the file directly as stdout so that no user-controlled path can become
 // GStreamer pipeline syntax. The parent requests EOS with a line or an EOF.
 fn encode(
@@ -221,9 +268,10 @@ fn encode(
     file: File,
     path: &Path,
     crop: Option<&Region>,
-    picture: bool,
+    encoding: Encoding,
     audio: Audio,
 ) -> Result<()> {
+    let picture = !matches!(encoding, Encoding::Video);
     let mut command = Command::new("setpriv");
     command.arg("--pdeathsig=INT");
     if picture {
@@ -236,14 +284,24 @@ fn encode(
         "pipewiresrc",
         &source,
         "do-timestamp=true",
-        "keepalive-time=100",
+        if picture {
+            "num-buffers=1"
+        } else {
+            "keepalive-time=100"
+        },
     ]);
     if let Some(region) = crop {
         region.apply(&mut command);
     }
     if picture {
+        command.args(["!", "pngenc", "snapshot=true"]);
+        // The private editor frame lives in XDG_RUNTIME_DIR. Save CPU here,
+        // keep normal compression for exported PNGs.
+        if matches!(encoding, Encoding::EditorFrame) {
+            command.arg("compression-level=0");
+        }
         let status = command
-            .args(["!", "pngenc", "snapshot=true", "!", "fdsink", "fd=1"])
+            .args(["!", "fdsink", "fd=1", "sync=false"])
             .stdin(Stdio::null())
             .stdout(file)
             .status()?;
@@ -341,8 +399,8 @@ fn capture(
 ) -> Result<Value> {
     let socket = absolute("NIRI_SOCKET").ok_or_else(|| failure("Нет подключения к Niri"))?;
     let path = destination(picture)?;
-    let cast = Cast::create(&socket)?;
-    let stream = cast.start(target, pointer)?;
+    let mut cast = Cast::create(&socket)?;
+    let stream = cast.start(target, pointer, picture.then_some(&socket))?;
     let node = node(&socket, cast.id, stream)?;
     let source = if let Some(region) = crop.as_ref() {
         format!(
@@ -357,7 +415,12 @@ fn capture(
         .write(true)
         .mode(0o600)
         .open(&path)?;
-    let result = encode(source, file, &path, crop.as_ref(), picture, audio);
+    let encoding = if picture {
+        Encoding::Png
+    } else {
+        Encoding::Video
+    };
+    let result = encode(source, file, &path, crop.as_ref(), encoding, audio);
     drop(cast);
     if let Err(mut err) = result {
         if picture || path.metadata().is_ok_and(|meta| meta.len() < 1024) {
@@ -373,6 +436,7 @@ fn capture(
 
 pub fn run(args: &[&str]) -> Result<Value> {
     match args {
+        ["compress", path, limit] => compress::run(path, limit),
         ["freeze", target, pointer @ ("true" | "false")] => freeze::run(target, pointer),
         ["record", target, pointer @ ("true" | "false"), opts @ ..] => {
             capture(target, pointer, None, false, Audio::parse(opts)?)
@@ -395,7 +459,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         ["shot", target, pointer @ ("true" | "false")] => screenshot(target, pointer),
         _ => Err(Error::new(
             "usage",
-            "sorae capture shot screen|window|area true|false | sorae capture record OUTPUT|@window true|false [silent|mic|system|both] | sorae capture shot-region|record-region OUTPUT true|false X Y WIDTH HEIGHT CANVAS_WIDTH CANVAS_HEIGHT [silent|mic|system|both]",
+            "sorae capture compress PATH LIMIT_MB | sorae capture shot screen|window|area true|false | sorae capture record OUTPUT|@window true|false [silent|mic|system|both] | sorae capture shot-region|record-region OUTPUT true|false X Y WIDTH HEIGHT CANVAS_WIDTH CANVAS_HEIGHT [silent|mic|system|both]",
         )),
     }
 }

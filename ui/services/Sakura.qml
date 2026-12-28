@@ -15,7 +15,6 @@ Scope {
     property string operation: ""
     readonly property bool busy: operation !== ""
     property int retries: 0
-    property bool stopping: false
 
     function refresh(): void {
         if (busy) return;
@@ -32,16 +31,12 @@ Scope {
         if (busy || !available) return;
         error = "";
         retries = 0;
-        stopping = active || partial;
+        const stopping = active || partial;
         operation = stopping ? "stop" : "start";
         task.command = ["systemctl", "--system", operation].concat(units.map(u => u.Id));
         task.running = true;
     }
     function finish(code: int, output: string): void {
-        if (operation === "cleanup") {
-            operation = "";
-            return;
-        }
         if (operation !== "show") {
             if (code !== 0) error = "Проверьте подтверждение прав на управление службами.";
             Qt.callLater(readState);
@@ -67,14 +62,7 @@ Scope {
         }
         if (partial) error = "Работает только часть служб. Нажмите «Службы», чтобы остановить их.";
         else if (found.some(u => u.ActiveState === "failed")) error = "Не удалось запустить " + names;
-        const closeUi = stopping && !error && available && found.every(u => u.ActiveState === "inactive");
-        stopping = false;
-        if (closeUi) {
-            // These optional transient units exist only for the standalone graphical client.
-            operation = "cleanup";
-            task.command = ["systemctl", "--user", "stop", "ngate-ui.service", "ngate-x11.service"];
-            Qt.callLater(() => task.running = true);
-        } else operation = "";
+        operation = "";
     }
     Timer { id: settle; interval: 500; onTriggered: root.readState() }
     Process {

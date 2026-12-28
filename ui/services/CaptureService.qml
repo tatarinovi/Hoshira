@@ -9,6 +9,30 @@ Scope {
     required property string executable
     property string status: ""
     property string savedPath: ""
+    readonly property bool compressing: compressor.running
+    signal compressionResult(string message)
+
+    function compress(path: string, limit: int): void {
+        if (compressing || !path || !executable) return;
+        compressor.command = [executable, "capture", "compress", path, String(limit)];
+        compressor.running = true;
+    }
+    Process {
+        id: compressor
+        stdout: StdioCollector { id: report }
+        onExited: {
+            let message;
+            try {
+                const reply = JSON.parse(report.text);
+                message = !reply.ok ? reply.error.message : reply.event === "fits"
+                    ? "Оригинал уже укладывается в лимит"
+                    : "Копия · " + reply.path.split("/").pop();
+            } catch (_) {
+                message = "Не удалось создать копию. Оригинал сохранён.";
+            }
+            service.compressionResult(message);
+        }
+    }
     property bool warning: false
     property bool recording: false
     property bool stopping: false

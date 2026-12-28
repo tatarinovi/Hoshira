@@ -43,7 +43,8 @@ Scope {
             ?? outputs.find(s => s.name === link.preferences.primary_output)?.name
             ?? outputs[0].name);
     }
-    readonly property var apps: output ? DesktopEntries.applications.values.filter(a => !a.noDisplay && a.name).map(a => ({
+    property bool activated: false
+    readonly property var apps: activated ? DesktopEntries.applications.values.filter(a => !a.noDisplay && a.name).map(a => ({
                 entry: a,
                 name: a.name.toLowerCase(),
                 terms: [a.name, a.genericName, a.comment, a.id, ...a.keywords].join(" ").toLowerCase(),
@@ -51,7 +52,7 @@ Scope {
             })).sort((a, b) => a.name.localeCompare(b.name)) : []
     required property CoreLink link
     property bool recentOnly: false
-    onRecentOnlyChanged: refresh()
+    onRecentOnlyChanged: scheduleSearch()
     property string query: ""
     property int sequence: 0
     property var ranked: []
@@ -64,10 +65,27 @@ Scope {
         sync.restart();
     }
     onOutputChanged: {
+        if (output && !activated) {
+            activated = true;
+            sync.restart();
+        }
         query = "";
         recentOnly = !!output && !!link.preferences.recent_first;
+        scheduleSearch();
     }
-    onQueryChanged: refresh()
+    onQueryChanged: scheduleSearch()
+    function scheduleSearch(): void {
+        sequence++;
+        pending = link.ready && !!output;
+        if (!pending)
+            ranked = [];
+        else
+            Qt.callLater(search);
+    }
+    function search(): void {
+        if (output && !sync.running)
+            refresh();
+    }
     Connections {
         target: service.link
         function onReadyChanged() {
@@ -89,7 +107,7 @@ Scope {
         onTriggered: service.upload()
     }
     function upload(): void {
-        if (!link.ready)
+        if (!link.ready || !activated)
             return;
         let batch = [];
         let reset = true;
@@ -107,7 +125,7 @@ Scope {
                     op: "catalog",
                     reset,
                     apps: batch
-                });
+                }, true);
                 reset = false;
                 batch = [];
                 size = 0;
@@ -137,16 +155,30 @@ Scope {
                 seq: sequence
             });
     }
+    // Probe once in a managed session. Keep native launch for other sessions.
+    property bool scopes: false
+    property bool gtkLaunch: false
+    Process {
+        running: !!Quickshell.env("INVOCATION_ID")
+        command: ["sh", "-c", "command -v systemd-run >/dev/null && systemctl --user show --property=Version >/dev/null || exit 1; command -v gtk-launch >/dev/null || exit 2"]
+        onExited: code => {
+            service.scopes = code === 0 || code === 2;
+            service.gtkLaunch = code === 0;
+        }
+    }
     function launch(app: var): void {
         if (pending && link.ready || !app?.entry)
             return;
         const id = app.entry.id;
+        const scope = scopes ? ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--expand-environment=no", "--"] : [];
         if (app.entry.runInTerminal) {
             const terminal = Quickshell.env("TERMINAL") || "kitty";
             Quickshell.execDetached({
-                command: [terminal, "-e", ...app.entry.command],
+                command: [...scope, terminal, "-e", ...app.entry.command],
                 workingDirectory: app.entry.workingDirectory
             });
+        } else if (gtkLaunch && id && !id.startsWith("-")) {
+            Quickshell.execDetached([...scope, "gtk-launch", id]);
         } else {
             app.entry.execute();
         }

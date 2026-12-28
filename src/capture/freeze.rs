@@ -29,8 +29,8 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
     let path = temp.0.join("frame.png");
     let edited = temp.0.join("result.png");
     let frame = Region::screen(target)?;
-    let cast = Cast::create(&socket)?;
-    let stream = cast.start(target, pointer)?;
+    let mut cast = Cast::create(&socket)?;
+    let stream = cast.start(target, pointer, Some(&socket))?;
     let id = node(&socket, cast.id, stream)?;
     let serial = frame.serial(target, cast.id, stream, id)?;
     let file = OpenOptions::new()
@@ -43,7 +43,7 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
         file,
         &path,
         Some(&frame),
-        true,
+        super::Encoding::EditorFrame,
         Audio::default(),
     )?;
     drop(cast);

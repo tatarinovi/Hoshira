@@ -4,6 +4,7 @@ import Quickshell
 import "layout"
 import "settings"
 import "design"
+import "design/Tone.js" as Tone
 import "services"
 import "services/audio"
 import "services/island"
@@ -26,10 +27,25 @@ ShellRoot {
     }
     Variants {
         model: Quickshell.screens
-        CursorTrail { motion: cursorMotion }
+        CursorTrail {
+            motion: cursorMotion
+            paused: core.gamePauseMotion && core.gameOn(modelData.name)
+        }
     }
     LoginSync { link: core; output: shell.primaryOutput }
     SettingsWindow { link: core; indicators: statusService }
+    Binding {
+        target: Tokens
+        property: "gamePauseMotion"
+        value: core.gamePauseMotion && (!core.gameLocal || Quickshell.screens.every(s => core.gameOn(s.name)))
+    }
+    Binding {
+        target: Tokens
+        property: "wallpaperLuma"
+        value: core.preferences.theme_mode === "wallpaper"
+            ? Tone.average(core.luminanceMaps[shell.primaryOutput], 0, 0, 1, 1) : -1
+    }
+    Binding { target: Tokens; property: "minuteOfDay"; value: clock.date.getHours()*60 + clock.date.getMinutes() }
     Binding { target: Tokens; property: "prefs"; value: core.preferences }
     Binding {
         target: Tokens
@@ -53,6 +69,9 @@ ShellRoot {
     }
     Notices {
         id: inbox
+        bannerOutput: notificationOverlay.destination.output ?? ""
+        islandAvailable: !deskTools.captureService.recording
+            && appLauncher.outputs.some(s => !core.gameQuiet || !core.gameOn(s.name))
         link: core
     }
     StatusService {
@@ -62,6 +81,7 @@ ShellRoot {
         keyboard: core.desktop?.keyboard ?? ""
     }
     NotificationOverlay {
+        id: notificationOverlay
         notices: inbox
         activeOutput: shell.activeOutput
         primaryOutput: shell.primaryOutput
@@ -87,6 +107,7 @@ ShellRoot {
     IslandMedia {
         coreLink: core
         id: sharedMedia
+        motionActive: active && (!core.gamePauseMotion || appLauncher.outputs.some(s => !core.gameOn(s.name)))
         active: Quickshell.screens.some(s => Object.values(core.layouts[s.name] ?? core.layouts["*"] ?? {top_center: ["island"]}).some(items => items.includes("island")))
     }
     Variants {
@@ -98,8 +119,9 @@ ShellRoot {
             readonly property var layout: core.layouts[displayName] ?? core.layouts["*"] ?? ({
                     top_center: ["island"]
                 })
-            readonly property var spaces: (core.desktop?.workspaces ?? []).filter(w => w.output === displayName).sort((a, b) => a.index - b.index)
-            readonly property var tasks: (core.desktop?.windows ?? []).filter(w => spaces.some(s => s.id === w.workspace && (!core.preferences.current_workspace_only || s.active)))
+            readonly property var spaces: core.spaces.filter(w => w.output === displayName).sort((a, b) => a.index - b.index)
+            readonly property var tasks: core.windows.filter(w => localIds.has(w.workspace))
+            readonly property var localIds: new Set(spaces.filter(s => !core.preferences.current_workspace_only || s.active).map(s => s.id))
             DesktopWindow {
                 id: backdrop
                 link: core

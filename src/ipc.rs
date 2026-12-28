@@ -1,5 +1,6 @@
 use crate::config::{Error, Result, Store, absolute, config_path};
 use crate::{
+    game,
     launcher::{self, App, History},
     niri,
 };
@@ -23,7 +24,7 @@ use std::{
 mod handover;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
-pub const UI_API: u32 = 8;
+pub const UI_API: u32 = 10;
 
 const LIMIT: u64 = 65536;
 const MAX_CLIENTS: usize = 32;
@@ -149,11 +150,13 @@ struct Watcher {
     desktop: bool,
 }
 struct Core {
+    executable: PathBuf,
     performance: Arc<Mutex<crate::performance::History>>,
     notices: Vec<Value>,
     unread_count: usize,
     history: Option<Arc<History>>,
     desktop: Value,
+    game: game::Session,
     store: Store,
     timer: std::sync::mpsc::SyncSender<()>,
     watchers: HashMap<usize, Watcher>,
@@ -205,7 +208,23 @@ impl Core {
         ))
     }
 
-    fn broadcast(&mut self, event: Value, desktop: bool) {
+    fn refresh_game(&mut self) {
+        let before = self.game.deadline();
+        self.game.refresh(
+            &self.desktop,
+            &self.store.current.preferences,
+            std::time::Instant::now(),
+        );
+        if self.game.deadline() != before {
+            let _ = self.timer.try_send(());
+        }
+    }
+
+    fn broadcast(&mut self, mut event: Value, desktop: bool) {
+        if desktop || event["event"] == "changed" {
+            self.game
+                .describe(self.store.current.preferences.game_mode, &mut event);
+        }
         let frame = format!("{event}\n");
         self.watchers.retain(|_, peer| {
             if (event["event"] == "usage" && !peer.launcher)
@@ -350,7 +369,7 @@ impl Core {
                     reply["notifications"] = json!(self.notices);
                     reply["unread"] = json!(self.unread_count > 0);
                     reply["unread_count"] = json!(self.unread_count);
-                    reply["executable"] = json!(std::env::current_exe()?);
+                    reply["executable"] = json!(self.executable);
                 }
                 if desktop {
                     reply["desktop"] = self.desktop.clone();
@@ -360,8 +379,18 @@ impl Core {
                 reply["performance_supported"] = json!(true);
                 reply["event"] = json!("snapshot");
             }
-            Command::Set { key, value } => {
+            Command::Set { key, mut value } => {
                 let previous = self.store.current.preferences.clone();
+                // Enabling auto also discovers already running games in the same commit.
+                if key == "preferences"
+                    && previous.game_mode != game::Mode::Auto
+                    && value["game_mode"] == "auto"
+                    && value.get("game_apps").is_none()
+                    && let Some(rules) =
+                        game::discovered(&Value::Null, &self.desktop, &previous.game_apps)
+                {
+                    value["game_apps"] = json!(rules);
+                }
                 let changed = self.store.set(&key, value)?;
                 let prefs = &self.store.current.preferences;
                 if prefs.auto_width != previous.auto_width {
@@ -376,6 +405,11 @@ impl Core {
                 }
                 reply["changed"] = json!(changed);
                 if changed {
+                    if prefs.game_mode != previous.game_mode
+                        || prefs.game_apps != previous.game_apps
+                    {
+                        self.refresh_game();
+                    }
                     let event =
                         json!({"v":1,"ok":true,"event":"changed","config":self.store.current});
                     self.broadcast(event, false);
@@ -387,6 +421,8 @@ impl Core {
                     "watchers":self.watchers.len(),"niri":!self.desktop.is_null()});
             }
         }
+        self.game
+            .describe(self.store.current.preferences.game_mode, &mut reply);
         reply["config"] = json!(self.store.current);
         Ok(reply)
     }
@@ -475,6 +511,9 @@ fn serve(core: Arc<Mutex<Core>>, id: usize, stream: UnixStream) {
 }
 
 pub fn run() -> Result<()> {
+    // Linux appends " (deleted)" to /proc/self/exe after an atomic CLI upgrade.
+    // A reconnecting UI needs the installation path captured before that rename.
+    let executable = std::env::current_exe()?;
     let path = socket_path()?;
     let lock = File::options()
         .write(true)
@@ -492,6 +531,7 @@ pub fn run() -> Result<()> {
     fs::set_permissions(path, Permissions::from_mode(0o600))?;
     let (timer, wake) = std::sync::mpsc::sync_channel(1);
     let core = Arc::new(Mutex::new(Core {
+        executable,
         performance: crate::performance::History::start(saved.performance)?,
         store,
         timer,
@@ -499,6 +539,7 @@ pub fn run() -> Result<()> {
         unread_count: saved.unread_count,
         history: History::load().ok().map(Arc::new),
         desktop: Value::Null,
+        game: game::Session::default(),
         watchers: HashMap::new(),
     }));
     core.lock().unwrap().expire(
@@ -511,7 +552,25 @@ pub fn run() -> Result<()> {
     niri::subscribe(auto_width, move |desktop| {
         let mut state = shared.lock().unwrap();
         if state.desktop != desktop {
+            let prefs = &state.store.current.preferences;
+            let rules = if prefs.game_mode == game::Mode::Auto {
+                game::discovered(&state.desktop, &desktop, &prefs.game_apps)
+            } else {
+                None
+            };
             state.desktop = desktop;
+            state.refresh_game();
+            if let Some(rules) = rules {
+                match state.store.set("preferences", json!({"game_apps":rules})) {
+                    Ok(true) => {
+                        let changed =
+                            json!({"v":1,"ok":true,"event":"changed","config":state.store.current});
+                        state.broadcast(changed, false);
+                    }
+                    Err(error) => eprintln!("Sorae: game list not saved ({})", error.code),
+                    Ok(false) => {}
+                }
+            }
             let event = json!({"v":1,"ok":true,"event":"desktop","desktop":state.desktop});
             state.broadcast(event, true);
         }
@@ -538,13 +597,13 @@ pub fn run() -> Result<()> {
     Ok(())
 }
 
-// A single sleeping worker handles both deadlines. New notifications never postpone rotation.
+// One sleeping worker serves rotation, notification expiry and game grace periods.
 fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
     use std::time::{Instant, SystemTime, UNIX_EPOCH};
     let mut previous = None;
     let mut rotation = None;
     loop {
-        let (prefs, current, expiry) = {
+        let (prefs, current, expiry, game_wait) = {
             let mut state = core.lock().unwrap();
             let expiry = state.expire(
                 SystemTime::now()
@@ -552,11 +611,19 @@ fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
                     .unwrap_or_default()
                     .as_millis() as u64,
             );
+            let now = Instant::now();
+            if state.game.expire(now) {
+                state.broadcast(json!({"v":1,"ok":true,"event":"game"}), true);
+            }
             let config = &state.store.current;
             (
                 config.preferences.clone(),
                 config.wallpapers.get("*").cloned(),
                 expiry,
+                state
+                    .game
+                    .deadline()
+                    .map(|end| end.saturating_duration_since(now)),
             )
         };
         let key = (
@@ -574,6 +641,7 @@ fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
             .map(|d| d.saturating_duration_since(Instant::now()))
             .into_iter()
             .chain(expiry)
+            .chain(game_wait)
             .min();
         let Some(wait) = wait else {
             if wake.recv().is_err() {

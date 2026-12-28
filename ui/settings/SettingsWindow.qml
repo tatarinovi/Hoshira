@@ -50,11 +50,13 @@ Window {
         transition.start();
     }
     property int section: Nav.home
-    property bool biri: false
+    readonly property bool biri: link.biriDetected
+    onBiriChanged: if (!biri && section === 8) section = Nav.home
     property int pending: -1
     readonly property var pages: Nav.pages
     readonly property var results: Nav.find(search.text, biri)
     property int cursor: 0
+    property string shortcutTarget: ""
     property string targetLabel: ""
     property int targetTab: -1
     property string lastTarget: ""
@@ -62,11 +64,12 @@ Window {
         const result = results[position];
         if (result) openPage(result[0],result[1],result[3] ?? -1);
     }
-    function openPage(index: int, label = "", tab = -1): void {
+    function openPage(index: int, label = "", tab = -1, key = ""): void {
         if (discard.visible || leaving || index < 0 || index >= pages.length || (index === 8 && !biri)) return;
+        shortcutTarget=key;
         targetLabel=label;
         targetTab=tab;
-        if (index !== section && dirty()) {pending=index; discard.open(); return;}
+        if ((index !== section || key) && dirty()) {pending=index; discard.open(); return;}
         activatePage(index);
     }
     function activatePage(index: int): void {
@@ -74,7 +77,8 @@ Window {
         section=index;
         search.clear();
         scroll.forceActiveFocus();
-        if (same) pageLoader.reveal();
+        if (same && shortcutTarget && dirty()) pageLoader.load();
+        else if (same) pageLoader.reveal();
         Qt.callLater(ensureSelection);
     }
     function ensureSelection(): void {
@@ -108,8 +112,7 @@ Window {
     }
     onVisibleChanged: {
         if (visible && link.executable) {
-            detect.command=[link.executable,"effects","detect"];
-            detect.running=true;
+            link.detectBiri(true);
         }
         if (visible) {
             Qt.callLater(ensureSelection);
@@ -129,20 +132,19 @@ Window {
             window.present();
             window.openPage(Nav.pages.findIndex(p => p[3] === "NetworkPage"));
         }
+        function onOpenSettingField(page, label, tab) {
+            window.present();
+            window.openPage(page, label, tab);
+        }
+        function onOpenShortcutSettings(key) {
+            window.present();
+            window.openPage(Nav.pages.findIndex(p => p[3] === "Shortcuts"), "", -1, key);
+        }
         function onOpenKeyboardSettings() {
             window.present();
             window.openPage(Nav.pages.findIndex(p => p[3] === "InputDevices"), "Раскладки XKB", 0);
         }
         function onOpenSettings() {window.present();}
-    }
-    Process {
-        id: detect
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {window.biri=JSON.parse(text).biri === true;} catch(e) {window.biri=false;}
-                if (!window.biri && window.section === 8) window.section=Nav.home;
-            }
-        }
     }
     IpcHandler {
         target: "settings"
@@ -366,6 +368,10 @@ Window {
                     reveal();
                 }
                 function reveal(): void {
+                    if (window.shortcutTarget && loadedPage && window.pages[window.section][3] === "Shortcuts") {
+                        (item as Shortcuts).requestEdit(window.shortcutTarget);
+                        window.shortcutTarget = "";
+                    }
                     if (window.targetTab>=0 && window.section===11 && loadedPage) loadedPage.tab=window.targetTab;
                     window.lastTarget="";
                     locating.attempts=0;
@@ -453,7 +459,10 @@ Window {
         }
         onOpened: stay.forceActiveFocus()
         onClosed: {
-            if (window.pending >= 0) window.targetLabel = "";
+            if (window.pending >= 0) {
+                window.targetLabel = "";
+                window.shortcutTarget = "";
+            }
             window.pending = -1;
         }
         padding: 22

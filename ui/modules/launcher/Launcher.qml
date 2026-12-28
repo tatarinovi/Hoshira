@@ -1,14 +1,71 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import Quickshell
+import "../../settings/Navigation.js" as Nav
+import "../../services/LauncherTools.js" as Tools
 import "../../design"
+import "../../services"
+import "../../services/ShortcutInfo.js" as Info
 
 FocusScope {
     id: launcher
     implicitHeight: Tokens.islandHeight + 10 + 54 * Math.max(1, Math.min(6, results.length))
     required property var service
     required property bool atTop
-    readonly property var results: service.results
+    property bool shortcuts: false
+    readonly property var bindings: keys.item
+    property string previousQuery: ""
+    readonly property string prefix: !shortcuts && /^[/:=]/.test(query.text) ? query.text[0] : ""
+    readonly property string terms: query.text.slice(1)
+    readonly property var calculation: prefix === "=" ? Tools.calculate(terms) : null
+    readonly property var results: {
+        if (shortcuts) return Info.matches(bindings?.value ?? [], query.text, bindings?.modifier);
+        if (prefix === "=") return calculation?.copy ? [calculation] : [];
+        if (prefix === ":") return Tools.emoji(terms);
+        if (prefix === "/") {
+            return Nav.find(terms, service.link.biriDetected).map(target => {
+                const page = Nav.pages[target[0]];
+                return {target, title: target[1] || page[0], detail: target[1] ? page[0] : page[1] || "Настройки", glyph: page[2]};
+            });
+        }
+        return service.results;
+    }
+    onPrefixChanged: if (prefix === "/") service.link.detectBiri()
+    Loader {
+        id: keys
+        active: launcher.shortcuts
+        sourceComponent: PresetFile {
+            executable: launcher.service.link.executable
+            section: "shortcuts"
+        }
+    }
+    function toggleShortcuts(): void {
+        if (!shortcuts) {
+            previousQuery = query.text;
+            shortcuts = true;
+            query.text = "";
+        } else {
+            query.text = previousQuery;
+            shortcuts = false;
+        }
+        query.forceActiveFocus();
+    }
+    function choose(result: var): void {
+        if (!result) return;
+        if (result.copy) {
+            Quickshell.clipboardText = result.copy;
+        } else if (result.target) {
+            const target = result.target;
+            service.link.openSettingField(target[0], target[1], target[3] ?? -1);
+        } else if (result.key) {
+            service.link.openShortcutSettings(result.key);
+        } else {
+            service.launch(result);
+            return;
+        }
+        service.close();
+    }
     onResultsChanged: {
         list.currentIndex = results.length ? 0 : -1;
         list.positionViewAtBeginning();
@@ -18,7 +75,7 @@ FocusScope {
             list.currentIndex = (list.currentIndex + delta + results.length) % results.length;
     }
     function accept(): void {
-        service.launch(results[list.currentIndex]);
+        choose(results[list.currentIndex]);
     }
     Item {
         id: field
@@ -37,12 +94,20 @@ FocusScope {
             font.family: Tokens.uiFont
             id: query
             x: 48
-            width: parent.width - 102 - mode.width
+            width: Math.max(1, shortcutsButton.x - x - 6)
             height: parent.height
             focus: true
             maximumLength: 256
-            onTextChanged: launcher.service.query = text
-            placeholderText: "Найти приложение"
+            objectName: "launcherQuery"
+            onTextChanged: if (!launcher.shortcuts && !/^[/:=]/.test(text)) launcher.service.query = text
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_F1) {
+                    launcher.toggleShortcuts();
+                    event.accepted = true;
+                }
+            }
+            placeholderText: launcher.shortcuts ? "Найти сочетание или действие"
+                : width >= 400 ? "Приложения   / настройки   = расчёт   : эмодзи" : "Найти приложение"
             placeholderTextColor: Tokens.muted
             color: Tokens.text
             font.pixelSize: 16
@@ -52,9 +117,29 @@ FocusScope {
             onAccepted: launcher.accept()
         }
         AbstractButton {
+            id: shortcutsButton
+            objectName: "shortcutMode"
+            width: 32
+            height: 28
+            x: mode.x - width - 4
+            anchors.verticalCenter: parent.verticalCenter
+            focusPolicy: Qt.NoFocus
+            Accessible.name: launcher.shortcuts ? "Вернуться к приложениям" : "Показать сочетания"
+            Hint { showing: shortcutsButton.hovered; text: shortcutsButton.Accessible.name + " · F1" }
+            onClicked: launcher.toggleShortcuts()
+            HoverHandler { cursorShape: Qt.PointingHandCursor }
+            background: HoverFill {
+                radius: Tokens.radius
+                targetColor: shortcutsButton.hovered ? Tokens.hover : launcher.shortcuts ? Tokens.selected : "transparent"
+            }
+            contentItem: Item {
+                Glyph { anchors.centerIn: parent; kind: launcher.shortcuts ? "back" : "keyboard"; ink: Tokens.accent }
+            }
+        }
+        AbstractButton {
             id: mode
             HoverHandler { enabled: mode.enabled; cursorShape: Qt.PointingHandCursor }
-            visible: launcher.service.link.ready && parent.width > 320
+            visible: !launcher.shortcuts && !launcher.prefix && launcher.service.link.ready && parent.width > 350
             width: visible ? 92 : 0
             x: parent.width - width - 46
             anchors.verticalCenter: parent.verticalCenter
@@ -63,10 +148,9 @@ FocusScope {
             text: launcher.service.recentOnly ? "Все" : "Недавние"
             Accessible.name: text
             onClicked: launcher.service.recentOnly = !launcher.service.recentOnly
-            background: Rectangle {
+            background: HoverFill {
                 radius: 14
-                color: mode.hovered ? Tokens.hover : Tokens.selected
-                Behavior on color { ColorAnimation { duration: Tokens.fade } }
+                targetColor: mode.hovered ? Tokens.hover : Tokens.selected
             }
             contentItem: Text {
                 font.family: Tokens.uiFont
@@ -106,8 +190,18 @@ FocusScope {
             font.family: Tokens.uiFont
             anchors.centerIn: parent
             color: Tokens.muted
-            visible: !list.count && !launcher.service.pending
-            text: launcher.service.recentOnly ? "Нет недавних совпадений" : "Приложения не найдены"
+            width: parent.width - 12
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            visible: !list.count && (launcher.shortcuts || !!launcher.prefix || !launcher.service.pending)
+            text: launcher.shortcuts ? (launcher.bindings?.busy ? "Читаем сочетания…" : launcher.bindings?.issue || "Сочетания не найдены")
+                : launcher.prefix === "=" ? launcher.calculation?.error ?? ""
+                : launcher.prefix === "/" ? "Настройки не найдены"
+                : launcher.prefix === ":" ? "Эмодзи не найдены"
+                : launcher.service.recentOnly ? "Нет недавних совпадений" : "Приложения не найдены"
         }
         delegate: AbstractButton {
             id: row
@@ -118,12 +212,14 @@ FocusScope {
             height: 54
             hoverEnabled: true
             focusPolicy: Qt.NoFocus
-            Accessible.name: modelData.entry.name
-            onClicked: launcher.service.launch(modelData)
-            background: Rectangle {
+            objectName: "launcherResult" + index
+            readonly property bool bindingRow: !!modelData.key
+            readonly property string label: bindingRow ? Info.title(modelData.action) : modelData.title ?? modelData.entry.name
+            Accessible.name: bindingRow ? "Изменить " + modelData.key + " · " + label : label
+            onClicked: launcher.choose(modelData)
+            background: HoverFill {
                 radius: Tokens.radius
-                color: row.ListView.isCurrentItem ? Tokens.selected : row.hovered ? Tokens.hover : "transparent"
-                Behavior on color { ColorAnimation { duration: Tokens.fade } }
+                targetColor: row.ListView.isCurrentItem ? Tokens.selected : row.hovered ? Tokens.hover : "transparent"
                 Rectangle {
                     width: 2
                     height: 18
@@ -140,26 +236,46 @@ FocusScope {
                     sourceSize: Qt.size(28, 28)
                     width: 28
                     height: 28
-                    source: row.modelData.icon
+                    source: row.modelData.icon ?? ""
                 }
                 Text {
                     font.family: Tokens.uiFont
-                    visible: icon.status !== Image.Ready
+                    visible: !row.bindingRow && !row.modelData.glyph && icon.status !== Image.Ready
                     anchors.centerIn: icon
-                    text: row.modelData.entry.name.slice(0, 1)
+                    text: row.modelData.symbol ?? row.label.slice(0, 1)
                     font.pixelSize: 18
                     color: Tokens.accent
                 }
+                Glyph {
+                    anchors.centerIn: icon
+                    visible: row.bindingRow || !!row.modelData.glyph
+                    kind: row.modelData.glyph ?? "keyboard"
+                    ink: Tokens.accent
+                }
+                Text {
+                    id: chord
+                    anchors.right: parent.right
+                    anchors.rightMargin: 42
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: row.bindingRow ? Math.min(implicitWidth, parent.width * 0.42) : 0
+                    elide: Text.ElideMiddle
+                    font.family: Tokens.uiFont
+                    font.pixelSize: Tokens.body
+                    font.weight: Font.DemiBold
+                    textFormat: Text.PlainText
+                    color: Tokens.accent
+                    text: row.bindingRow ? Info.chord(row.modelData.key, launcher.bindings?.modifier) : ""
+                }
                 Column {
                     x: 52
-                    width: parent.width - 98
+                    width: parent.width - 98 - chord.width
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
                     Text {
                         font.family: Tokens.headingFont
                         font.weight: Font.Medium
                         width: parent.width
-                        text: row.modelData.entry.name
+                        text: row.label
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Tokens.text
@@ -168,7 +284,7 @@ FocusScope {
                     Text {
                         font.family: Tokens.uiFont
                         width: parent.width
-                        text: row.modelData.entry.genericName || row.modelData.entry.comment || row.modelData.entry.id
+                        text: row.bindingRow ? row.modelData.action : row.modelData.detail || row.modelData.entry.genericName || row.modelData.entry.comment || row.modelData.entry.id
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: Tokens.muted
@@ -176,9 +292,9 @@ FocusScope {
                     }
                 }
                 Glyph {
-                    kind: "enter"
+                    kind: row.bindingRow ? "edit" : row.modelData.copy ? "clipboard" : "enter"
                     ink: Tokens.accent
-                    visible: row.ListView.isCurrentItem
+                    visible: row.bindingRow || row.ListView.isCurrentItem
                     anchors.right: parent.right
                     anchors.rightMargin: 14
                     anchors.verticalCenter: parent.verticalCenter

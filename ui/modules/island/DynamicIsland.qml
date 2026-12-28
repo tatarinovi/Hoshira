@@ -16,11 +16,25 @@ Item {
     }
     property CaptureService recorder: null
     readonly property bool recording: !!recorder?.recording
+    property Notices notifications: null
+    readonly property bool allowTasks: !recording && online && !errorMessage && !!notifications
+        && !(notifications.link.gameQuiet && notifications.link.gameOn(outputName))
+    onAllowTasksChanged: if (!allowTasks && pane === "tasks") pane = "home"
+    readonly property var task: allowTasks && pane === "home" && !launcherView && !assistantView
+        ? notifications.tasks[0] ?? null : null
     required property WeatherService weather
     property var calendarService: null
     required property FileShelf shelf
     property string pane: "home"
+    readonly property ShelfPane shelfView: dashboard.item as ShelfPane
+    property bool shelfSelected: false
+    readonly property bool shelfKeyboard: pane === "shelf" && expanded && shelfSelected
+        && !shelf.sending && !incoming.containsDrag && shelf.entries.length > 0
+    onShelfKeyboardChanged: if (shelfKeyboard) shelfView?.forceActiveFocus()
+    onPaneChanged: shelfSelected = false
     required property string outputName
+    readonly property bool reducedMotion: Tokens.reducedMotion
+        || (!!media?.coreLink?.gamePauseMotion && media.coreLink.gameOn(outputName))
     required property var media
     required property real availableWidth
     required property real availableHeight
@@ -64,28 +78,28 @@ Item {
         : !!(dashboard.item as IslandDashboard)?.popupOpen
     readonly property bool typing: pane === "yandex" && !!(dashboard.item as YandexPane)?.editing
     readonly property bool held: hover.hovered || popupOpen || incoming.containsDrag || (expanded && (shelf.sending || typing))
-    readonly property bool showingLyrics: !busy && !recording && online
+    readonly property bool showingLyrics: !busy && !task && !recording && online
         && !errorMessage && media.playing && !!media.currentLine
     property real lyricReveal: showingLyrics ? 1 : 0
     Behavior on lyricReveal {
-        NumberAnimation { duration: Tokens.reducedMotion ? 0 : Tokens.overviewMotion; easing.type: Easing.InOutCubic }
+        NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.overviewMotion; easing.type: Easing.InOutCubic }
     }
     readonly property int captionSize: clockLabel.width < 82 ? 13 : 16
     readonly property string track: media.playing ? media.player.trackTitle : ""
     readonly property string heldTitle: media.controlsVisible ? media.player?.trackTitle ?? "" : ""
     property real naturalWidth: heldTitle ? Math.max(400, Math.min(448, metrics.advanceWidth * 2 + 140)) : 352
     Behavior on naturalWidth {
-        NumberAnimation { duration: Tokens.reducedMotion ? 0 : Tokens.overviewMotion; easing.type: Easing.InOutCubic }
+        NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.overviewMotion; easing.type: Easing.InOutCubic }
     }
     readonly property real closedWidth: Math.min(compactLimit, naturalWidth)
     property real openWidth: Math.min(assistantView ? Math.min(880, Math.max(704, Math.round(availableWidth * 0.52))) : pane === "yandex" ? 768 : 680, availableWidth)
     Behavior on openWidth {
-        enabled: island.progress === 1 && !Tokens.reducedMotion
+        enabled: island.progress === 1 && !island.reducedMotion
         NumberAnimation { duration: Tokens.motion; easing.type: Easing.OutCubic }
     }
     property real openHeight: Math.min(availableHeight, assistantView ? availableHeight : launcherView ? ((searchLoader.item as Launcher)?.implicitHeight ?? 382) : pane === "yandex" ? 476 : 422)
     Behavior on openHeight {
-        enabled: island.progress === 1 && !Tokens.reducedMotion
+        enabled: island.progress === 1 && !island.reducedMotion
         NumberAnimation {
             duration: Tokens.motion
             easing.type: Easing.OutCubic
@@ -94,7 +108,11 @@ Item {
     property real progress: expanded ? 1 : 0
     readonly property bool busy: expanded || progress > 0
     property bool dismissed: false
-    function navigateBack(): void { if (!(dashboard.item as IslandDashboard)?.back()) close(); }
+    function navigateBack(): void {
+        if (shelfView?.previewing) shelfView.previewing = false;
+        else if (pane === "tasks" || pane === "shelf") pane = "home";
+        else if (!(dashboard.item as IslandDashboard)?.back()) close();
+    }
     function close(): void {
         dismissed = hover.hovered;
         expanded = false;
@@ -144,6 +162,11 @@ Item {
                     island.recorder.stop();
                     return;
                 }
+                if (island.task && point.position.x > fox.x + fox.width) {
+                    island.pane = "tasks";
+                    island.expanded = true;
+                    return;
+                }
                 if (island.expanded)
                     island.close();
                 else
@@ -152,7 +175,7 @@ Item {
         }
         Text {
             id: clockLabel
-            x: Tokens.reducedMotion ? 0 : -18 * island.lyricReveal
+            x: island.reducedMotion ? 0 : -18 * island.lyricReveal
             width: Math.max(0, fox.x - header.gutter)
             height: parent.height
             opacity: 1 - island.lyricReveal
@@ -175,7 +198,7 @@ Item {
             id: fox
             opacity: 1 - island.lyricReveal
             visible: opacity > 0
-            active: visible
+            active: visible && !island.reducedMotion
             anchors.verticalCenter: parent.verticalCenter
             x: (parent.width - width) / 2
             media: island.media
@@ -195,9 +218,42 @@ Item {
                 visible: opacity > 0
             }
         }
+        Row {
+            id: taskLabel
+            objectName: "islandTask"
+            visible: !!island.task && opacity > 0
+            opacity: 1 - island.lyricReveal
+            width: Math.max(0, clockLabel.width - 18)
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            height: parent.height
+            spacing: 4
+            Text {
+                width: Math.max(0, taskLabel.width - percentLabel.implicitWidth - taskLabel.spacing)
+                height: parent.height
+                font.family: Tokens.uiFont
+                font.pixelSize: Tokens.label
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                horizontalAlignment: Text.AlignRight
+                verticalAlignment: Text.AlignVCenter
+                color: Tokens.text
+                text: island.task?.notice?.summary || island.task?.sender || ""
+            }
+            Text {
+                id: percentLabel
+                height: parent.height
+                font.family: Tokens.numberFont
+                font.pixelSize: Tokens.label
+                font.weight: Font.DemiBold
+                color: Tokens.accent
+                verticalAlignment: Text.AlignVCenter
+                text: island.task ? "· " + island.task.percent + " %" : ""
+            }
+        }
         MarqueeText {
             opacity: 1 - island.lyricReveal
-            visible: opacity > 0
+            visible: !island.task && opacity > 0
             font.pixelSize: !!island.errorMessage ? Tokens.body : island.captionSize
             centered: true
             anchors.right: parent.right
@@ -233,7 +289,11 @@ Item {
             island.expanded = true;
         }
         onDropped: event => {
-            if (island.shelf.add(event.urls)) event.accept(Qt.CopyAction);
+            if (island.shelf.add(event.urls)) {
+                event.accept(Qt.CopyAction);
+                island.shelfView?.choose(0);
+                island.shelfSelected = true;
+            }
             else event.accepted = false;
         }
     }
@@ -243,14 +303,14 @@ Item {
         visible: opacity > 0
         clip: true
         opacity: Math.max(0, (island.progress - 0.72) / 0.28)
-        scale: Tokens.reducedMotion ? 1 : Math.min(0.94 + 0.06 * opacity, island.width / island.openWidth)
+        scale: island.reducedMotion ? 1 : Math.min(0.94 + 0.06 * opacity, island.width / island.openWidth)
         transformOrigin: island.atTop ? Item.Top : Item.Bottom
         enabled: island.expanded && island.progress === 1
         width: island.openWidth - 36
         height: Math.max(0, island.height - Tokens.islandHeight - 24)
         x: (island.width - width) / 2
         y: island.atTop ? Tokens.islandHeight + 4 : 20
-        onLoaded: if (island.progress === 1 && !Tokens.reducedMotion) fadeIn.restart()
+        onLoaded: if (island.progress === 1 && !island.reducedMotion) fadeIn.restart()
         NumberAnimation {
             id: fadeIn
             target: dashboard.item
@@ -260,7 +320,14 @@ Item {
             duration: Tokens.fade
             easing.type: Easing.OutQuad
         }
-        sourceComponent: island.pane === "yandex" ? yandexPage : island.pane === "weather" ? weatherPage : island.pane === "shelf" ? shelfPage : homePage
+        sourceComponent: island.pane === "tasks" ? tasksPage : island.pane === "yandex" ? yandexPage : island.pane === "weather" ? weatherPage : island.pane === "shelf" ? shelfPage : homePage
+    }
+    Component {
+        id: tasksPage
+        TaskPane {
+            notifications: island.notifications
+            onBack: island.pane = "home"
+        }
     }
     Component {
         id: homePage
@@ -292,6 +359,15 @@ Item {
         ShelfPane {
             shelf: island.shelf
             receiving: incoming.containsDrag
+            executable: island.media?.coreLink?.executable || "sorae"
+            onRequestFocus: {
+                island.shelfSelected = true;
+                forceActiveFocus();
+            }
+            Keys.onPressed: event => {
+                if (event.modifiers === Qt.NoModifier && island.shelfKeyboard)
+                    event.accepted = handleKey(event.key);
+            }
             onBack: island.pane = "home"
         }
     }
@@ -302,7 +378,7 @@ Item {
         enabled: island.asking
         focus: island.asking
         opacity: Math.max(0, (island.progress - 0.55) / 0.45)
-        scale: Tokens.reducedMotion ? 1 : 0.96 + 0.04 * opacity
+        scale: island.reducedMotion ? 1 : 0.96 + 0.04 * opacity
         transformOrigin: island.atTop ? Item.Top : Item.Bottom
         clip: true
         onLoaded: (item as AssistantPane).focusInput()
@@ -318,7 +394,7 @@ Item {
         enabled: island.searching
         focus: island.searching
         opacity: Math.max(0, (island.progress - 0.55) / 0.45)
-        scale: Tokens.reducedMotion ? 1 : 0.96 + 0.04 * opacity
+        scale: island.reducedMotion ? 1 : 0.96 + 0.04 * opacity
         transformOrigin: island.atTop ? Item.Top : Item.Bottom
         clip: true
         onLoaded: (item as Launcher).forceActiveFocus()

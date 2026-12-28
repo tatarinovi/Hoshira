@@ -17,6 +17,7 @@ unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME K
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 cp -a ui "$home/"
 cp tests/theme.qml "$home/ui/test.qml"
+printf 'P3\n8 1\n255\n255 255 255  255 255 255  255 255 255  0 0 0  0 0 0  255 255 255  255 255 255  255 255 255\n' > "$home/ui/stripe.ppm"
 "${CARGO_TARGET_DIR:-target}/debug/sorae" core & core=$!
 timeout 20 quickshell -p "$home/ui/test.qml" 2>&1 | tee "$home/test.log"
 grep -q THEME_PASS "$home/test.log"
@@ -62,6 +63,13 @@ sync_colors '#ffabce'
 sync_colors '#ffabce'
 grep -q ffabce "$cfg/strata/themes/sorae.toml"
 grep -qi ffabce "$cfg"/zed/themes/*.json
+# Resolved and cached light/dark palettes must track the automatic theme.
+"$bin" config set preferences '{"theme_mode":"schedule"}' | jq -e .ok
+for light in true false; do
+    "$bin" integrations sync "{\"light\":$light,\"colors\":[\"#ffabce\",\"#125566\",\"#101010\",\"#eeeeee\",\"#bbbbbb\",\"#ddaaaa\"]}" | jq -e .ok
+    "$bin" integrations sync | jq -e .ok
+    jq -e --argjson light "$light" '.themes[0].appearance == (if $light then "light" else "dark" end)' "$cfg/zed/themes/sorae.json"
+done
 apps false
 sync_colors '#ffabce'
 cmp "$home/zed.original" "$cfg/zed/settings.json"
