@@ -20,11 +20,12 @@ const pages = [
     ["Учётная запись", "Фото профиля и пароль", "account", "Account"],
     ["Сеть", "Профили WireGuard и подключение к API Rawline", "wifi", "NetworkPage"],
     ["Главная", "", "home", "Home"],
-    ["Интеграции", "Тема системы, рамки окон, терминал и приложения", "code", "Integrations"]
+    ["Интеграции", "Тема системы, рамки окон, терминал и приложения", "code", "Integrations"],
+    ["Диагностика","Состояние пользовательских служб Sorae","info","Diagnostics"]
 ];
 
 const home = pages.findIndex(page => page[3] === "Home");
-const order = [home,0,1,2,3,16,9,10,18,15,4,11,6,5,12,13,14,7,8];
+const order = [home,0,1,2,3,16,9,10,18,15,19,4,11,6,5,12,13,14,7,8];
 // Target is a field name, visible label or section heading. Last number opens a subpage.
 const indicators = [
     ["wifi","Wi-Fi"], ["wired","Проводная сеть"],
@@ -34,6 +35,7 @@ const indicators = [
 ];
 
 const targets = [
+    [19,"Состояние служб","диагностика сервисы systemd ядро интерфейс Яндекс Музыка"],
     [3,"Игровой режим","Игры Steam авто app_id game gaming"],
     [18,"Рамки окон","Контур фокуса градиент палитра Biri Niri"],
     [18,"Системная тема","Интеграции GTK Qt XDG Desktop Portal оформление приложений"],
