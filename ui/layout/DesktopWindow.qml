@@ -56,7 +56,7 @@ PanelWindow { // qmllint disable uncreatable-type
         anchors.margins: 16
         anchors.topMargin: 72
         anchors.bottomMargin: 72
-        hideNotes: desktop.link.hideNotes
+        hideNotes: desktop.link.conceals("notes", desktop.outputName)
         items: desktop.link.preferences.widgets?.[desktop.outputName] ?? []
         weather: desktop.tools.weather
         clock: desktop.tools.timeSource

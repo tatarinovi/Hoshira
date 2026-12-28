@@ -98,7 +98,7 @@ ShellRoot {
                 tryVerify(() => !!agenda.itemAtIndex(1));
                 const originalEvents = core.calendar.events;
                 core.calendar.events = [dateEvent, soon];
-                pane.service = Qt.binding(() => core.visibleCalendar);
+                pane.service = Qt.binding(() => core.visibleCalendar("DP-Test"));
                 compare(agenda.count, 2);
                 core.desktop = {active_casts:1};
                 compare(agenda.count, 0);

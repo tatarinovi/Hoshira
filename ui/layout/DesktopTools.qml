@@ -45,7 +45,7 @@ Scope {
     }
     readonly property bool selecting:page==="screenshot" || page==="record"
     onSelectingChanged:if(selecting)feedback.clear()
-    readonly property bool hideClipboard: link.hideClipboard
+    readonly property bool hideClipboard: link.conceals("clipboard", output)
     onHideClipboardChanged: {
         if (!hideClipboard) return;
         locate.stop();
@@ -76,7 +76,7 @@ Scope {
     function open(name:string,target:string):void {
         if(editing || !["tools","widgets","clipboard","screenshot","record"].includes(name))return;
         locate.stop();
-        if (name === "clipboard" && hideClipboard) {
+        if (name === "clipboard" && link.conceals("clipboard", target || activeOutput)) {
             feedback.present("Буфер обмена скрыт на время демонстрации");
             return;
         }
@@ -89,10 +89,7 @@ Scope {
     // Listen for one enter, then unmap all probes before opening the card.
     function requestClipboard():void {
         if (editing) return;
-        if (hideClipboard) {
-            feedback.present("Буфер обмена скрыт на время демонстрации");
-            return;
-        }
+        // The last popup may have been on another display. Check after locating the pointer.
         page = "";
         locate.restart();
     }

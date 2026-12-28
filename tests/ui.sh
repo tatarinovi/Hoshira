@@ -158,6 +158,7 @@ sed -i '/import QtQuick$/a import Quickshell.Io' "$HOME/probe/modules/DesktopStr
 sed -i '/Repeater {/a id: testEntries' "$HOME/probe/modules/DesktopStrip.qml"
 sed -i '/id: strip/r tests/desktop.inc' "$HOME/probe/modules/DesktopStrip.qml"
 sed -i '/id: root$/r tests/calendar.inc' "$HOME/probe/modules/island/CalendarPane.qml"
+sed -i '/id: root$/r tests/privacy.inc' "$HOME/probe/services/CoreLink.qml"
 quickshell -p "$HOME/probe" >"$HOME/a.log" 2>&1 & first=$!
 until_ok grep -q "Configuration Loaded" "$HOME/a.log"
 quickshell -p "$HOME/probe" >"$HOME/b.log" 2>&1 & second=$!
@@ -172,6 +173,15 @@ check_views() {
     done
 }
 check_views 'true false 5'
+privacy_scope() { [[ $(quickshell ipc --pid "$first" call privacyTest scope "$1" "$2") == "$3" ]]; }
+privacy_scope Virtual-0 1 xo
+privacy_scope Virtual-1 1 ox
+privacy_scope missing 1 xx
+privacy_scope Virtual-0 2 xx
+privacy_scope Virtual-0 1 xo
+privacy_scope missing -1 xx
+privacy_scope missing 0 oo
+echo "Privacy: single output, retarget, unknown, multiple, reconnect and stop OK"
 for level in 38 100 62; do
     "$bin" config set surface_opacity "$level" | jq -e .changed
     alpha_matches() { [[ $(quickshell ipc --pid "$1" call "$2-top_1" glassAlpha) == "$level" ]]; }

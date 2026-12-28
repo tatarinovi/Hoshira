@@ -101,6 +101,11 @@ for source in winit @window area mic system both; do
     case "$source" in mic|system|both) args=(record-region "${area[@]}" "$source");; esac
     "$bin" capture "${args[@]}" <&3 3>&- >"$HOME/record.log" & recording=$!
     until_ok started
+    if [[ $source == @window ]]; then
+        niri msg --json casts | jq -e 'any(.[]; .is_active and .target.Window.id != null)'
+    else
+        niri msg --json casts | jq -e 'any(.[]; .is_active and .target.Output.name == "winit")'
+    fi
     sleep .5
     echo stop >&3
     wait "$recording"
