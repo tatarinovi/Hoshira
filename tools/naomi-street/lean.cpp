@@ -183,7 +183,6 @@ int main(int argc, char **argv) {
         }
     }
     body(art);
-    headphones(art);
     palm();
     sleeves(art);
     portrait(art);

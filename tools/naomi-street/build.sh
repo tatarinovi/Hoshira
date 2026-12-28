@@ -11,8 +11,10 @@ compile() {
 }
 compile bake bake
 compile lean lean-bake
+compile headset headset-bake
 "$out/bake" ui/assets/naomi/city/model.png "$out"
 "$out/lean-bake" ui/assets/naomi/street/lean.png "$out/assets/naomi/street"
+"$out/headset-bake" "$src/headset.png" "$out/assets/naomi/street"
 compile hair/bake hair-bake
 mkdir -p "$out/assets/naomi/street/hair"
 "$out/hair-bake" "$out/assets/naomi/street/bob.png" "$out/assets/naomi/street/hair"

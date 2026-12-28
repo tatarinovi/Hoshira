@@ -94,16 +94,6 @@ Item {
             }
             Item {
                 id: skull
-                Part {
-                    source: "../../assets/naomi/street/headband.png"
-                    visible: musicRig.raised > 0
-                    x: 535; y: -2
-                    transform: Rotation {
-                        origin.x: 130; origin.y: 180
-                        axis.x: 1; axis.y: 0; axis.z: 0
-                        angle: 90 * (1 - musicRig.raised)
-                    }
-                }
                 x: actor.jawX - 667 + 6 * actor.headDirection.x * actor.turn
                 y: actor.jawY - 249 - 2 * actor.breath + actor.headDirection.y * 7 * actor.turn
                 transform: Rotation {
@@ -119,10 +109,21 @@ Item {
                     follow: actor.follow
                     phase: actor.phase
                 }
+                Part {
+                    source: "../../assets/naomi/street/headband.png"
+                    visible: musicRig.raised > 0
+                    opacity: actor.ease(musicRig.raised - 0.56, 0.44)
+                    x: 537; y: -8
+                    transform: Rotation {
+                        origin.x: 130; origin.y: 180
+                        axis.x: 1; axis.y: 0; axis.z: 0
+                        angle: 90 * (1 - musicRig.raised)
+                    }
+                }
             }
             Part {
                 id: jacket
-                source: actor.folder + (actor.pose && actor.wearHeadphones ? "jacket-listening.png" : "jacket.png")
+                source: actor.folder + (actor.pose ? "jacket-listening.png" : "jacket.png")
                 transformOrigin: Item.TopLeft
                 scale: actor.bodyScale
                 x: actor.pose ? actor.bodyX : 400
@@ -140,12 +141,18 @@ Item {
                 x: 400; y: 391
                 visible: musicRig.active > 0
             }
-            // Far cushion behind the fringe and cheek. The violet back plate
+            Part {
+                source: "../../assets/naomi/street/collar-band.png"
+                x: actor.jawX - 68
+                y: actor.jawY - 2 - musicRig.raised * 40
+                opacity: 1 - actor.ease(musicRig.raised, 0.27)
+            }
+            // Far cushion behind the fringe and cheek. The crescent
             // points away from us once the cup has swivelled onto the ear.
             Part {
                 source: "../../assets/naomi/street/cup-far.png"
-                x: musicRig.cupL.x - 38; y: musicRig.cupL.y - 43
-                rotation: turnHead.angle - 6
+                x: musicRig.cupL.x - 38; y: musicRig.cupL.y - 72
+                transform: Rotation { origin.x: 38; origin.y: 72; angle: turnHead.angle - 5 }
                 opacity: musicRig.fitted
             }
             Item {
@@ -173,7 +180,6 @@ Item {
             // first so that the other hand can clear the fold of the sleeve.
             Item {
                 id: musicRig
-                visible: actor.pose === 0 || actor.wearHeadphones
                 readonly property real active: actor.ease(Math.min(progress, 1 - progress), .081)
                 property real progress: actor.wearHeadphones ? 1 : 0
                 Behavior on progress {
@@ -197,13 +203,21 @@ Item {
                     return Qt.point(668 + skull.x + Math.cos(a) * dx - Math.sin(a) * dy,
                         240 + skull.y + Math.sin(a) * dx + Math.cos(a) * dy);
                 }
-                readonly property point earL: ear(586, 185)
-                readonly property point earR: ear(755, 177)
-                readonly property point cupL: Qt.point(626 + (earL.x - 626) * stretch, 284 + (earL.y - 284) * raised)
-                readonly property point cupR: Qt.point(719 + (earR.x - 719) * stretch, 284 + (earR.y - 284) * raised)
+                readonly property point earL: ear(582, 184)
+                readonly property point earR: ear(756, 177)
+                // The folded earcups hang forward from the hinges at the neck.
+                // Use the neck pivot, not the head tilt, for their resting position.
+                readonly property real collar: actor.jawY + 79
+                readonly property real leftRest: actor.jawX - 37
+                readonly property real rightRest: actor.jawX + 45
+                readonly property point cupL: Qt.point(leftRest + (earL.x - leftRest) * stretch,
+                    collar + (earL.y - collar) * raised)
+                readonly property point cupR: Qt.point(rightRest + (earR.x - rightRest) * stretch,
+                    collar + (earR.y - collar) * raised)
                 Part {
                     source: "../../assets/naomi/street/cup-left.png"
                     x: musicRig.cupL.x - 38; y: musicRig.cupL.y - 43
+                    rotation: -14 + 9 * musicRig.raised
                     opacity: 1 - musicRig.fitted
                     transform: Rotation {
                         origin.x: 38; origin.y: 43
@@ -214,13 +228,13 @@ Item {
                 Part {
                     source: "../../assets/naomi/street/cup-right.png"
                     x: musicRig.cupR.x - 38; y: musicRig.cupR.y - 43
-                    rotation: -10 * musicRig.raised
+                    rotation: 14 - 9 * musicRig.raised
                     opacity: 1 - musicRig.fitted
                 }
                 Part {
                     source: "../../assets/naomi/street/cup-near.png"
-                    x: musicRig.cupR.x - 38; y: musicRig.cupR.y - 43
-                    rotation: turnHead.angle + 9
+                    x: musicRig.cupR.x - 38; y: musicRig.cupR.y - 72
+                    transform: Rotation { origin.x: 38; origin.y: 72; angle: turnHead.angle + 5 }
                     opacity: musicRig.fitted
                 }
 
