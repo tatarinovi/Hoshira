@@ -136,10 +136,10 @@ sed -i '/import QtQuick$/a import Quickshell.Io
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: appearance$/r tests/appearance.inc' "$HOME/probe/modules/Appearance.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
-/id: page$/a IpcHandler {target:"perfTest";function tab(n:int):void {selectors.itemAt(n).click()} function state():string{return page.metric + ":" + thermal.visible}}' "$HOME/probe/modules/PerformancePage.qml"
+/id: page$/a IpcHandler {target:"perfTest";function tab(n:int):void {selectors.itemAt(n).click()} function state():string{return page.metric + ":" + thermal.visible} function toggle():void { details.click() } function rows():int {return top.item?.sampler?.rows.length ?? 0}}' "$HOME/probe/modules/PerformancePage.qml"
 sed -i '/id: button$/a function trigger():void { cell.click() }' "$HOME/probe/modules/StatusButton.qml"
 sed -i '/id: control$/a function trigger():void {item.children[0].click()}' "$HOME/probe/layout/EdgePanel.qml"
-sed -i '/id: center$/a function activateLoad():void{performanceButton.click()}\nfunction testOpenSettings(): void {settingsButton.click()}\nfunction testHistory(): void {history.click()}' "$HOME/probe/modules/ControlCenter.qml"
+sed -i '/id: center$/a function activateLoad():void{performanceButton.click()}\nfunction testOpenSettings(): void {settingsButton.click()}\nfunction testHistory(): void {history.click()}\nfunction testFits():bool {return scroll.height >= scroll.contentHeight && !scroll.interactive && scroll.contentY === 0}' "$HOME/probe/modules/ControlCenter.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: page$/a IpcHandler {target:"panelStyleTest";function solid():void {panelOptions.itemAt(1).click()}}
 /model: \["capsules", "solid"\]/a id: panelOptions' "$HOME/probe/settings/Zones.qml"
@@ -610,13 +610,23 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     fi
     launcher_call panel-winit-top details
     until_ok check_page 0
+    panel_fits(){ [[ $(launcher_call panel-winit-top fitsPage) == true ]]; }
+    until_ok panel_fits
     capture indicators
     launcher_call panel-winit-top loadPage
     samples_ready(){ [[ $(launcher_call panel-winit-top loadReady) == true ]]; }
     until_ok samples_ready
     perf_state(){ [[ $(launcher_call perfTest state) == "$1" ]]; }
     until_ok perf_state cpu:true
+    until_ok panel_fits
     capture performance
+    launcher_call perfTest toggle
+    process_rows(){ [[ $(launcher_call perfTest rows) -gt 0 ]]; }
+    until_ok process_rows
+    until_ok panel_fits
+    launcher_call perfTest toggle
+    until_ok panel_fits
+    echo 'Control center: no scrolling on overview or expanded process list'
     launcher_call perfTest tab 1
     until_ok perf_state ram:false
     capture performance-ram

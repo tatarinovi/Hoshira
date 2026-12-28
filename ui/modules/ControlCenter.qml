@@ -10,6 +10,7 @@ ColumnLayout {
     required property StatusService service
     required property string outputName
     required property bool sessionActive
+    required property real maximumHeight
     readonly property KeepAwake awake: service.awake
     property bool suspendRequested: false
     Connections {
@@ -30,7 +31,6 @@ ColumnLayout {
     readonly property var bluetooth: service.devices?.values.find(d => d.connected)
     readonly property var profiles: ({"performance": "Мощность", "balanced": "Баланс", "power-saver": "Экономия"})
     readonly property var titles: ["Центр управления", "Сеть", "Питание и яркость", "Bluetooth", "Громкость", "Сеанс", "Нагрузка системы"]
-    readonly property real naturalHeight: body.implicitHeight + 44
     signal closePanel
     spacing: 10
     SystemActions {
@@ -118,6 +118,7 @@ ColumnLayout {
         }
     }
     RowLayout {
+        id: header
         Layout.fillWidth: true
         PanelIcon {
             visible: center.page !== 0
@@ -152,11 +153,14 @@ ColumnLayout {
         id: scroll
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.preferredHeight: Math.ceil(body.implicitHeight)
+        Layout.minimumHeight: 0
+        interactive: contentHeight > height
         clip: true
         contentWidth: width
         contentHeight: body.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar {}
+        ScrollBar.vertical: ScrollBar { policy: scroll.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
         ColumnLayout {
             id: body
             width: scroll.width - (scroll.contentHeight > scroll.height ? 8 : 0)
@@ -277,6 +281,11 @@ ColumnLayout {
                             glyph: "brightness"
                             text: "Яркость дисплеев"
                             onClicked: center.page = 2
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.NoButton
+                                onWheel: event => event.accepted = quickLight.scroll(event.angleDelta.y, event.pixelDelta.y)
+                            }
                         }
                         BrightnessSlider { id: quickLight; backlight: center.backlight; output: center.outputName }
                         ValueButton {
@@ -284,6 +293,13 @@ ColumnLayout {
                             onClicked: center.page = 2
                             Accessible.name: "Дисплеи и яркость"
                         }
+                    }
+                    Caption {
+                        Layout.fillWidth: true
+                        visible: !!center.backlight.errorText
+                        text: center.backlight.errorText
+                        wrapMode: Text.Wrap
+                        color: Tokens.warning
                     }
                 }
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Tokens.divider }
@@ -329,6 +345,7 @@ ColumnLayout {
                 }
             }
             NetworkQuickPage {
+                availableHeight: center.maximumHeight - header.implicitHeight - center.spacing
                 visible: center.page === 1
                 Layout.fillWidth: true
                 service: center.service

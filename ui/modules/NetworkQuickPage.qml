@@ -15,6 +15,9 @@ ColumnLayout {
     readonly property bool wifiReady: !!service.wifi && service.canWifi && service.wifiEnabled
     property bool expanded: false
     property var selected: null
+    // Let the layout shrink only the long lists when the monitor is full.
+    required property real availableHeight
+    Layout.maximumHeight: Math.max(Layout.minimumHeight, availableHeight)
     spacing: 8
 
     function forgetPassword(): void {
@@ -167,6 +170,8 @@ ColumnLayout {
         }
         Rectangle {
             Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.minimumHeight: networks.Layout.minimumHeight + 10
             visible: page.expanded
             implicitHeight: networks.implicitHeight + 10
             color: Qt.alpha(Tokens.text, 0.065)
@@ -176,6 +181,7 @@ ColumnLayout {
                 id: networks
                 x: 10
                 width: parent.width - 20
+                height: parent.height - 10
                 spacing: 4
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Tokens.divider }
                 LabelText {
@@ -191,7 +197,10 @@ ColumnLayout {
                     layer.enabled: GraphicsInfo.api === GraphicsInfo.Software && page.expanded
                     Layout.fillWidth: true
                     readonly property int rowSize: 35 + Tokens.delta
-                    Layout.preferredHeight: Math.min(count, (page.selected ? 2 : 4) - (page.ng.available ? (page.selected ? 1 : 2) : 0)) * rowSize
+                    Layout.fillHeight: true
+                    Layout.preferredHeight: count * rowSize
+                    Layout.minimumHeight: Math.min(count, 1) * rowSize
+                    interactive: contentHeight > height
                     model: page.expanded ? page.service.accessPoints : []
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
@@ -289,7 +298,11 @@ ColumnLayout {
         }
         ListView {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(contentHeight, 152)
+            Layout.preferredHeight: contentHeight
+            Layout.minimumHeight: Math.min(contentHeight, 38)
+            Layout.fillHeight: true
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
             clip: true
             spacing: 3
             model: page.rawline.choices.filter(p => p.name.toLowerCase().includes(profileFilter.text.trim().toLowerCase()))
