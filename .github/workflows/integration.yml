@@ -41,7 +41,13 @@ jobs:
     steps:
       - name: Установить зависимости тестового стенда
         run: |
-          pacman -Syu --noconfirm --needed git gcc rust nodejs python python-dbus python-gobject jq dbus niri kwin qt6-declarative qt6-wayland quickshell mesa pipewire pipewire-audio wireplumber libnotify ttf-dejavu
+          pacman -Syu --noconfirm --needed git gcc rust nodejs python python-dbus python-gobject jq dbus niri kwin qt6-declarative qt6-wayland quickshell mesa pipewire pipewire-audio wireplumber libnotify ttf-dejavu libcap
+          # KWin ships with CAP_SYS_NICE, outside Docker's default bounding set.
+          # Remove unnecessary privileges only in this disposable CI container.
+          kwin=$(readlink -f "$(command -v kwin_wayland)")
+          getcap "$kwin"
+          if [ -n "$(getcap "$kwin")" ]; then setcap -r "$kwin"; fi
+          test -z "$(getcap "$kwin")"
           useradd --create-home sorae-ci
 
       - uses: actions/checkout@v6
@@ -49,13 +55,16 @@ jobs:
           persist-credentials: false
 
       - name: Собрать ядро
+        id: build
         run: cargo build --locked
 
       - name: Проверить OpenCode UI
         run: runuser -u sorae-ci -- bash tests/assistant-ui.sh
 
       - name: Проверить блокировку с тестовым PAM
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: runuser -u sorae-ci -- bash tests/lock.sh
 
       - name: Проверить оболочку в виртуальной сессии
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: runuser -u sorae-ci -- bash tests/ui.sh
