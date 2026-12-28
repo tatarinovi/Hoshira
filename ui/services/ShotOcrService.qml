@@ -7,6 +7,59 @@ import Quickshell.Io
 Scope {
     id: service
     required property string path
+    required property string executable
+    property var directions: []
+    property string translated: ""
+    property string translationIssue: ""
+    readonly property bool translating: translator.running
+    readonly property bool listing: catalogue.running
+    function translate(direction: string, text: string): void {
+        if (!directions.includes(direction) || !text.trim() || busy || translating) return;
+        translated = "";
+        translationIssue = "";
+        if (Array.from(text).length > 8000) {
+            translationIssue = "Выделите до 8000 символов для перевода.";
+            return;
+        }
+        translator.command = [executable, "translate", direction];
+        translator.input = text;
+        translator.stdinEnabled = true;
+        translator.running = true;
+    }
+    Process {
+        id: catalogue
+        command: [service.executable, "models", "list"]
+        running: !!service.executable
+        stdout: StdioCollector { id: modelsReply }
+        onExited: {
+            try {
+                const reply = JSON.parse(modelsReply.text);
+                service.directions = reply.models.filter(m => m.installed && ["en_ru","ru_en"].includes(m.id)).map(m => m.id);
+            } catch (_) {
+                service.translationIssue = "Не удалось проверить языковые модели.";
+            }
+        }
+    }
+    Process {
+        id: translator
+        property string input: ""
+        stdout: StdioCollector { id: translatedReply }
+        onStarted: {
+            write(input);
+            input = "";
+            stdinEnabled = false;
+        }
+        onExited: {
+            input = "";
+            try {
+                const reply = JSON.parse(translatedReply.text);
+                if (reply.ok && reply.text) service.translated = reply.text;
+                else service.translationIssue = reply.error?.message || "Пустой ответ переводчика.";
+            } catch (_) {
+                service.translationIssue = "Локальный перевод недоступен.";
+            }
+        }
+    }
     readonly property string dataHome: Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share"
     readonly property string personal: dataHome + "/sorae/tessdata"
     property var models: []

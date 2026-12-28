@@ -6,12 +6,19 @@ import "../design"
 
 // Still images are frozen before mapping. Video starts after unmapping.
 FocusScope {
+    property string executable: ""
     id: picker
     required property bool video
     required property string output
     property string framePath
     property string resultPath
+    property bool canApplyAccent: false
+    signal applyAccent(string hex)
     signal commit(bool copy)
+    function startPicking(): void {
+        if (!video && !drag.pressed && frozenImage.status === Image.Ready)
+            colors.active = true;
+    }
     signal dismiss()
     Image {
         id: frozenImage
@@ -33,7 +40,7 @@ FocusScope {
     function inside(x:real,y:real):bool {
         return x>=selection.x && x<=selection.right && y>=selection.y && y<=selection.bottom;
     }
-    function reset():void {selection=Qt.rect(0,0,0,0);}
+    function reset():void {colors.active = false;selection=Qt.rect(0,0,0,0);}
     function full():void {selection=Qt.rect(0,0,width,height);}
     function confirm():void {
         if (!video) { if (editor.active) (editor.item as ShotEditor).save(copyImage); return; }
@@ -52,7 +59,8 @@ FocusScope {
     Keys.onEnterPressed:confirm()
     Keys.onPressed:e=>{
         if (editor.active && (editor.item as ShotEditor).shortcut(e)) { e.accepted=true; return; }
-        if(e.key===Qt.Key_F)full();
+        if (!video && (e.key === Qt.Key_I || e.text.toLowerCase() === "ш")) startPicking();
+        else if(e.key===Qt.Key_F)full();
         else if(e.key===Qt.Key_Tab)cycle();
         else if(e.key===Qt.Key_Backspace)reset();
         else if(ready && [Qt.Key_Left,Qt.Key_Right,Qt.Key_Up,Qt.Key_Down].includes(e.key)) {
@@ -63,13 +71,13 @@ FocusScope {
         } else return;
         e.accepted=true;
     }
-    component Shade:Rectangle {color:Tokens.scrim}
+    component Shade:Rectangle {visible:!colors.active;color:Tokens.scrim}
     Shade {width:parent.width;height:picker.selection.y}
     Shade {width:parent.width;y:picker.selection.bottom;height:parent.height-y}
     Shade {y:picker.selection.y;width:picker.selection.x;height:picker.selection.height}
     Shade {x:picker.selection.right;y:picker.selection.y;width:parent.width-x;height:picker.selection.height}
     Rectangle {
-        visible:picker.selection.width>0 && picker.selection.height>0
+        visible:!colors.active && picker.selection.width>0 && picker.selection.height>0
         x:picker.selection.x-1;y:picker.selection.y-1
         width:picker.selection.width+2;height:picker.selection.height+2
         color:"transparent";border.color:picker.stroke
@@ -123,7 +131,7 @@ FocusScope {
     }
     PopupSurface {
         id:panel
-        visible:!drag.pressed && (picker.video || !picker.ready)
+        visible:!colors.active && !drag.pressed && (picker.video || !picker.ready)
         width:Math.min(picker.width-20,620)
         height:body.implicitHeight+26
         x:Math.max(10,Math.min(picker.width-width-10,(picker.ready?picker.selection.x+picker.selection.width/2:picker.width/2)-width/2))
@@ -151,6 +159,7 @@ FocusScope {
             Flow {
                 Layout.fillWidth:true;spacing:6
                 ActionButton {text:picker.ready?"Заново":"Весь экран";onClicked:picker.ready?picker.reset():picker.full()}
+                ActionButton {visible:!picker.video;text:"Пипетка · I";onClicked:picker.startPicking()}
                 ActionButton {visible:picker.video;text:"Курсор";selected:picker.pointer;onClicked:picker.pointer=!picker.pointer}
                 ActionButton {visible:picker.video;text:picker.delay?"Старт через 3 с":"Без задержки";onClicked:picker.delay=picker.delay?0:3}
                 ActionButton {
@@ -167,14 +176,34 @@ FocusScope {
         id: editor
         anchors.fill: parent
         active: !picker.video && picker.ready && !drag.pressed
-        focus: active
+        visible: !colors.active
+        focus: active && visible
         sourceComponent: ShotEditor {
+            executable: picker.executable
             selection: picker.selection
             frame: frozenImage
             resultPath: picker.resultPath
+            onPickColor: picker.startPicking()
             onCommit: copy => picker.commit(copy)
             onReset: picker.reset()
             onDismiss: picker.dismiss()
+        }
+    }
+    Loader {
+        id: colors
+        anchors.fill: parent
+        active: false
+        focus: active
+        sourceComponent: ShotPicker {
+            frame: frozenImage
+            canApply: picker.canApplyAccent
+            onCopied: picker.dismiss()
+            onApplyAccent: hex => picker.applyAccent(hex)
+            onBack: {
+                colors.active = false;
+                if (editor.item) (editor.item as ShotEditor).forceActiveFocus();
+                else picker.forceActiveFocus();
+            }
         }
     }
 }

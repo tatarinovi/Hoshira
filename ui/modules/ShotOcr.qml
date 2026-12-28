@@ -7,6 +7,7 @@ import "../design"
 import "../services"
 
 FocusScope {
+    property string executable: ""
     id: pane
     objectName: "shotOcr"
     required property string path
@@ -30,6 +31,7 @@ FocusScope {
     ShotOcrService {
         id: ocr
         path: pane.path
+        executable: pane.executable
         onRecognized: text => {
             result.text = text;
             result.cursorPosition = 0;
@@ -40,7 +42,7 @@ FocusScope {
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
     PopupSurface {
         width: Math.min(640, pane.width-24)
-        height: Math.min(410, pane.height-24)
+        height: Math.min(ocr.translated ? 590 : 466, pane.height-24)
         anchors.centerIn: parent
         ColumnLayout {
             anchors.fill: parent
@@ -75,7 +77,7 @@ FocusScope {
                     objectName: "ocr-" + modelData.code
                     text: ocr.label(modelData.code)
                     selected: index === ocr.index
-                    enabled: !ocr.busy
+                    enabled: !ocr.busy && !ocr.translating
                     onClicked: ocr.index = index
                 }
             }
@@ -93,7 +95,11 @@ FocusScope {
                     selectByMouse: true
                     persistentSelection: true
                     wrapMode: TextEdit.Wrap
-                    readOnly: ocr.busy
+                    readOnly: ocr.busy || ocr.translating
+                    onTextChanged: {
+                        ocr.translated = "";
+                        ocr.translationIssue = "";
+                    }
                     padding: 12
                     font.family: Tokens.uiFont
                     font.pixelSize: Tokens.body
@@ -101,6 +107,65 @@ FocusScope {
                     selectionColor: Tokens.accent
                     selectedTextColor: Tokens.tint
                     background: Rectangle { radius: Tokens.radius; color: Tokens.surface }
+                }
+            }
+            RowLayout {
+                visible: !!pane.executable && !ocr.listing && !!result.text
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    font.family: Tokens.uiFont
+                    font.pixelSize: Tokens.caption
+                    color: ocr.translationIssue ? Tokens.warning : Tokens.muted
+                    textFormat: Text.PlainText
+                    text: ocr.translationIssue || (ocr.translating ? "Переводим локально…"
+                        : !ocr.directions.length ? "Перевод · Настройки → Языковые модели"
+                        : result.selectedText ? "Перевести выделение локально" : "Перевести текст локально")
+                }
+                Repeater {
+                    model: ocr.directions
+                    ActionButton {
+                        required property string modelData
+                        objectName: "translate-" + modelData
+                        text: modelData === "en_ru" ? "EN → RU" : "RU → EN"
+                        enabled: !ocr.busy && !ocr.translating && !!result.text.trim()
+                        onClicked: ocr.translate(modelData, result.selectedText || result.text)
+                    }
+                }
+            }
+            ScrollView {
+                visible: !!ocr.translated
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                TextArea {
+                    id: translation
+                    objectName: "translatedText"
+                    Accessible.name: "Локальный перевод"
+                    text: ocr.translated
+                    textFormat: TextEdit.PlainText
+                    readOnly: true
+                    selectByMouse: true
+                    persistentSelection: true
+                    wrapMode: TextEdit.Wrap
+                    padding: 12
+                    font.family: Tokens.uiFont
+                    font.pixelSize: Tokens.body
+                    color: Tokens.text
+                    selectionColor: Tokens.accent
+                    selectedTextColor: Tokens.tint
+                    background: Rectangle { radius: Tokens.radius; color: Tokens.surface }
+                }
+            }
+            ActionButton {
+                objectName: "copyTranslation"
+                Layout.alignment: Qt.AlignRight
+                visible: !!ocr.translated
+                leadingGlyph: "clipboard"
+                text: translation.selectedText ? "Скопировать фрагмент перевода" : "Скопировать перевод"
+                onClicked: {
+                    Quickshell.clipboardText = translation.selectedText || translation.text;
+                    pane.copied();
                 }
             }
             Text {
@@ -115,15 +180,15 @@ FocusScope {
                 ActionButton {
                     objectName: "ocrRetry"
                     text: "Распознать заново"
-                    enabled: !ocr.busy
+                    enabled: !ocr.busy && !ocr.translating
                     onClicked: ocr.models.length ? ocr.recognize() : ocr.discover()
                 }
                 Item { Layout.fillWidth: true }
                 ActionButton {
                     objectName: "ocrCopy"
-                    text: result.selectedText ? "Скопировать фрагмент" : "Скопировать всё"
+                    text: result.selectedText ? "Скопировать фрагмент" : ocr.translated ? "Скопировать оригинал" : "Скопировать всё"
                     leadingGlyph: "clipboard"
-                    enabled: !ocr.busy && !!result.text
+                    enabled: !ocr.busy && !ocr.translating && !!result.text
                     selected: true
                     onClicked: pane.copyResult()
                 }

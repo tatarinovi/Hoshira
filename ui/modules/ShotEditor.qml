@@ -5,11 +5,13 @@ import "../design"
 import "ShotGeometry.js" as Geo
 
 FocusScope {
+    property string executable: ""
     id: editor
     objectName: "shotEditor"
     required property rect selection
     required property Image frame
     required property string resultPath
+    signal pickColor()
     signal commit(bool copy)
     signal reset()
     signal dismiss()
@@ -388,6 +390,7 @@ FocusScope {
                     enabled: editor.tool!=="blur" && editor.current?.tool!=="blur"
                     onClicked: editor.style(editor.ink,editor.weight===3?5:editor.weight===5?8:3)
                 }
+                ActionButton { text:"Пипетка · I"; onClicked:{editor.finishText();editor.pickColor();} }
                 ActionButton { text:"Распознать · O"; onClicked:editor.save(false, true) }
                 ActionButton { text:"Заново"; onClicked:editor.reset() }
                 ActionButton { leadingGlyph:"close"; Accessible.name:"Закрыть"; onClicked:editor.dismiss() }
@@ -431,6 +434,7 @@ FocusScope {
         active: false
         focus: active
         sourceComponent: ShotOcr {
+            executable: editor.executable
             path: editor.resultPath
             onCopied: editor.dismiss()
             onBack: {

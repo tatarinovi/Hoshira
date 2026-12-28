@@ -19,10 +19,25 @@ image() {
     ffmpeg -y -v error -f lavfi -i color=white:size=1200x800 -vf "$1" -threads 1 -frames:v 1 "$tmp/frame.png"
 }
 sample="drawtext=text='OUTSIDE':x=160:y=10:fontsize=42,drawtext=text='HELLO SORAE':x=180:y=206:fontsize=55"
+cat >"$tmp/bin/local-test" <<'TEST'
+#!/bin/sh
+case "$1 $2" in
+    "models list") echo '{"ok":true,"models":[{"id":"en_ru","installed":true},{"id":"ru_en","installed":false}]}' ;;
+    "translate en_ru")
+        cat >"$HOME/received"
+        echo '{"ok":true,"text":"Привет"}'
+        ;;
+    *) exit 1 ;;
+esac
+TEST
+chmod +x "$tmp/bin/local-test"
 image "$sample"
 run fragment
 [[ $(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$tmp/result.png") == 750,375 ]]
 run full
+[[ ! -f $tmp/received ]]
+run translation
+[[ $(cat "$tmp/received") == HELLO ]]
 if [[ -n ${SORAE_TEST_RUS:-} ]]; then
     models="$XDG_DATA_HOME/sorae/tessdata"
     mkdir -p "$models"

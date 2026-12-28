@@ -15,6 +15,7 @@ ShellRoot {
             id: picker
             anchors.fill: parent
             video: false
+            executable: Quickshell.env("HOME") + "/bin/local-test"
             output: "test"
             framePath: Quickshell.env("HOME") + "/frame.png"
             resultPath: Quickshell.env("HOME") + "/result.png"
@@ -31,6 +32,7 @@ ShellRoot {
                     const editor = findChild(picker,"shotEditor");
                     tryCompare(editor.frame,"status",Image.Ready);
                     waitForRendering(editor)
+                    wait(100);
                     editor.forceActiveFocus();
                     keyClick(Qt.Key_O);
                     tryVerify(() => !!findChild(editor,"shotOcr"));
@@ -59,6 +61,19 @@ ShellRoot {
                             mouseClick(findChild(pane,"ocrRetry"));
                             tryCompare(pane,"busy",false,7000);
                             verify(!pane.issue);
+                        }
+                        if (mode === "translation") {
+                            tryVerify(() => !!findChild(pane, "translate-en_ru"));
+                            verify(!findChild(pane, "translate-ru_en"));
+                            field.select(0,5);
+                            mouseClick(findChild(pane,"translate-en_ru"));
+                            tryCompare(findChild(pane,"translatedText"),"text","Привет");
+                            compare(field.text, "HELLO SORAE");
+                            mouseClick(findChild(pane, "copyTranslation"));
+                            tryVerify(() => Quickshell.clipboardText === "Привет");
+                            console.log("SHOT_OCR_PASS", mode);
+                            Qt.quit();
+                            return;
                         }
                         field.forceActiveFocus();
                         keyClick(Qt.Key_End);

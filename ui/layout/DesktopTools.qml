@@ -216,6 +216,12 @@ Scope {
             sourceComponent:RegionPicker {
                 video:tools.page==="record"
                 output:tools.output
+                executable: tools.link.executable
+                canApplyAccent: tools.link.ready
+                onApplyAccent: hex => {
+                    tools.link.send({v:1, op:"set", key:"preferences", value:{accent:hex, auto_accent:false}});
+                    tools.page = "";
+                }
                 framePath: frozen.frame
                 resultPath: frozen.result
                 onCommit: copy => frozen.commit(copy)
