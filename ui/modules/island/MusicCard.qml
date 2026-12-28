@@ -17,10 +17,14 @@ Item {
     readonly property bool usingYandex: !!yandex?.selected
     readonly property bool playing: !!player?.isPlaying
     readonly property var track: usingYandex && yandex?.connected ? yandex.snapshot : null
-    readonly property bool shortCard: height < 240
     readonly property bool popupOpen: sourceMenu.visible
-    property bool compact: false
-    property real contentOpacity: 1
+    property real expansion: 1
+    readonly property bool compact: expansion === 0
+    readonly property real space: Math.min(1, Math.max(0, (height - 195) / 70))
+    readonly property real details: Math.min(1, Math.max(0, (expansion - 0.55) / 0.45))
+    function interpolate(small: real, large: real): real {
+        return small + (large - small) * expansion;
+    }
     readonly property bool interacting: !compact && (popupOpen || seek.pressed || playButton.down)
     onVisibleChanged: if (!visible)
         sourceMenu.close()
@@ -45,22 +49,27 @@ Item {
     }
     Item {
         anchors.fill: parent
-        opacity: root.contentOpacity
         RowLayout {
             id: header
             anchors {
                 top: parent.top
                 left: parent.left
                 right: parent.right
-                margins: root.shortCard ? 12 : 16
-                topMargin: root.shortCard ? 8 : 14
+                margins: 12 + 4 * root.space
+                topMargin: 8 + 6 * root.space
             }
-            height: root.shortCard ? 24 : 30
+            height: 24 + 6 * root.space
             spacing: 7
             Item {
-                implicitWidth: 18
+                property real reveal: root.playing ? 1 : 0
+                Behavior on reveal { NumberAnimation { duration: Tokens.musicMotion; easing.type: Easing.InOutSine } }
+                implicitWidth: 18 * reveal
                 implicitHeight: 18
-                visible: root.playing
+                Layout.rightMargin: (reveal - 1) * header.spacing
+                visible: reveal > 0
+                opacity: reveal
+                scale: reveal
+                transformOrigin: Item.Left
                 Repeater {
                     model: [7, 13, 5, 15, 9]
                     delegate: Rectangle {
@@ -261,24 +270,25 @@ Item {
             }
             anchors {
                 top: header.bottom
-                bottom: root.compact ? parent.bottom : timeline.top
+                bottom: parent.bottom
                 left: parent.left
                 right: parent.right
-                leftMargin: root.compact ? 12 : root.width < 320 ? 16 : 20
-                rightMargin: root.compact && controls.visible ? controls.width + 24 : content.anchors.leftMargin
+                leftMargin: root.interpolate(12, root.width < 320 ? 16 : 20)
+                rightMargin: root.interpolate(root.player?.canTogglePlaying ? 58 : 12, content.anchors.leftMargin)
                 topMargin: 8
-                bottomMargin: root.compact ? 12 : 8
+                bottomMargin: root.interpolate(12, controls.height + 40 + 10 * root.space)
             }
             clip: true
             RowLayout {
                 anchors.fill: parent
-                spacing: root.compact || root.width < 320 ? 12 : 16
+                spacing: root.interpolate(12, root.width < 320 ? 12 : 16)
                 CardBackdrop {
                     objectName: "musicCover"
-                    implicitWidth: root.compact ? Math.min(52, content.height)
-                        : Math.max(0, Math.min(120, content.height, Math.round(content.width * 0.38), content.width - 180))
+                    implicitWidth: Math.max(0, Math.min(content.height,
+                        root.interpolate(52, Math.min(120, content.width * 0.38, content.width - 180))))
                     implicitHeight: implicitWidth
-                    visible: implicitWidth >= 48
+                    visible: implicitWidth > 0
+                    opacity: Math.min(1, implicitWidth / 48)
                     fill: Tokens.hover
                     AlbumArt {
                         id: cover
@@ -306,7 +316,7 @@ Item {
                         ink: Tokens.text
                         font.family: Tokens.headingFont
                         font.weight: Font.DemiBold
-                        font.pixelSize: root.compact ? Tokens.subtitle : Tokens.title + 2
+                        font.pixelSize: Math.round(root.interpolate(Tokens.subtitle, Tokens.title + 2))
                         font.letterSpacing: -0.35
                         active: root.visible
                     }
@@ -315,7 +325,7 @@ Item {
                         text: root.usingYandex && !root.player?.trackTitle ? "Открыть медиатеку" : root.player ? root.player.trackArtist || "" : "Нет воспроизведения"
                         visible: !!text
                         color: Tokens.muted
-                        font.pixelSize: root.compact ? Tokens.label : Tokens.body
+                        font.pixelSize: Math.round(root.interpolate(Tokens.label, Tokens.body))
                         lineHeight: 1
                         wrapMode: Text.NoWrap
                         elide: Text.ElideRight
@@ -324,7 +334,9 @@ Item {
                         objectName: "musicAlbum"
                         Layout.fillWidth: true
                         text: root.player?.trackAlbum || ""
-                        visible: !root.compact && !!text && text !== root.player?.trackTitle && content.height > 76
+                        visible: !!text && text !== root.player?.trackTitle && opacity > 0
+                        opacity: root.details * Math.max(0, Math.min(1, (content.height - 76) / 14))
+                        Layout.preferredHeight: implicitHeight * opacity
                         color: Tokens.muted
                         font.pixelSize: Tokens.caption
                         lineHeight: 1
@@ -336,14 +348,16 @@ Item {
         }
         RowLayout {
             id: timeline
-            visible: !root.compact
+            opacity: root.details
+            visible: opacity > 0
+            enabled: opacity > 0.5
             anchors {
                 left: parent.left
                 right: parent.right
                 bottom: controls.top
                 leftMargin: 16
                 rightMargin: 16
-                bottomMargin: root.shortCard ? 0 : 4
+                bottomMargin: 4 * root.space
             }
             height: 24
             spacing: 6
@@ -423,29 +437,35 @@ Item {
         Item {
             id: controls
             objectName: "musicControls"
-            visible: !root.compact || !!root.player?.canTogglePlaying
+            opacity: root.player?.canTogglePlaying ? 1 : root.details
+            visible: opacity > 0
+            readonly property real rowOpacity: Math.max(0, (root.expansion - 0.7) / 0.3)
             anchors {
                 right: parent.right
                 bottom: parent.bottom
-                margins: root.compact ? 12 : root.shortCard ? 8 : 14
-                bottomMargin: root.compact ? Math.round((parent.height - header.y - header.height - height + 4) / 2) : controls.anchors.margins
+                margins: root.interpolate(12, 8 + 6 * root.space)
+                bottomMargin: root.interpolate(21 + 1.5 * Math.max(0, Tokens.delta), 8 + 6 * root.space)
             }
-            width: root.compact ? height : parent.width - 2 * anchors.margins
-            height: root.shortCard ? 34 : 42
+            width: parent.width - 2 * anchors.margins
+            height: 34 + 8 * root.space
             YandexShare {
                 objectName: "cardShare"
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 flat: true
-                track: controls.width >= 200 ? root.track : null
+                track: controls.width >= 200 && controls.rowOpacity > 0 ? root.track : null
+                enabled: controls.rowOpacity > 0.5
+                opacity: controls.rowOpacity
             }
             Row {
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: (controls.width - playButton.width) / 2 * (1 - root.expansion)
                 spacing: root.width < 280 ? 4 : 12
                 YandexButton {
                     anchors.verticalCenter: parent.verticalCenter
                     symbol: "previousTrack"
-                    visible: !root.compact
+                    visible: controls.rowOpacity > 0
+                    opacity: controls.rowOpacity * (enabled ? 1 : 0.4)
                     flat: true
                     text: "Предыдущий трек"
                     enabled: !!root.player?.canGoPrevious
@@ -471,7 +491,8 @@ Item {
                 YandexButton {
                     anchors.verticalCenter: parent.verticalCenter
                     symbol: "nextTrack"
-                    visible: !root.compact
+                    visible: controls.rowOpacity > 0
+                    opacity: controls.rowOpacity * (enabled ? 1 : 0.4)
                     flat: true
                     text: "Следующий трек"
                     enabled: !!root.player?.canGoNext
@@ -482,7 +503,9 @@ Item {
                 objectName: "cardLike"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                visible: controls.width >= 200 && !!root.track?.title && !root.track.streamActive && !root.track.loading
+                visible: controls.rowOpacity > 0 && controls.width >= 200 && !!root.track?.title && !root.track.streamActive && !root.track.loading
+                opacity: controls.rowOpacity
+                enabled: controls.rowOpacity > 0.5
                 flat: true
                 symbol: "heart"
                 text: root.track?.liked ? "Убрать из любимых" : "Мне нравится"
