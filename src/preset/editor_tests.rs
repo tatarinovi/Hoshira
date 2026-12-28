@@ -117,7 +117,7 @@ fn startup_toggle_and_argv_are_lossless() {
 }
 
 #[test]
-fn rules_preserve_unknown_options_and_reject_ambiguous_matchers() {
+fn rules_preserve_unknown_options_and_multiple_matchers() {
     let original = "window-rule { match app-id=\"^kitty$\"; opacity 0.9; draw-border-with-background false; }\nwindow-rule { match title=\"A\"; match title=\"B\"; open-floating true; }\n";
     let next = entries::update(
         original,
@@ -128,10 +128,10 @@ fn rules_preserve_unknown_options_and_reject_ambiguous_matchers() {
     let values = entries::read(&next, "rules").unwrap();
     assert_eq!(values[0]["app"], "^kitty$");
     assert_eq!(values[0]["floating"], true);
-    assert_eq!(values[1]["readonly"], true);
+    assert_eq!(values[1]["matches"][1]["title"], "B");
     assert!(next.contains("draw-border-with-background false"));
     assert!(!next.contains("opacity"));
-    assert!(entries::update(original, "rules", &json!({"index":1,"delete":true})).is_err());
+    assert!(entries::update(original, "rules", &json!({"index":1,"app":"x"})).is_err());
     assert!(entries::update(original, "rules", &json!({"index":0,"unknown":true})).is_err());
     assert!(entries::update(original, "rules", &json!({"index":-1,"app":"x"})).is_err());
 }
@@ -252,4 +252,47 @@ fn placement_does_not_orphan_desks_or_block_legacy_repairs() {
     assert!(check_placement(&files, CONFIG, rule).is_err());
     files.insert(CONFIG.into(), rule.into());
     assert!(check_placement(&files, CONFIG, "").is_ok());
+}
+
+#[test]
+fn compound_conditions_roundtrip_and_keep_exceptions() {
+    let source = r#"window-rule {
+    match app-id="^bitwarden$"
+    match app-id="^Bitwarden$" // keep
+    exclude title="^Unlock$"
+    open-floating true
+}"#;
+    let read = |s: &str| entries::read(s, "rules").unwrap()[0].clone();
+    let update = |s: &str, p: Value| entries::update(s, "rules", &p);
+    let initial = read(source);
+    assert_eq!(initial["matches"].as_array().unwrap().len(), 2);
+    let next = update(source, json!({"index":0,"floating":false})).unwrap();
+    assert_eq!(next, source.replace("true", "false"));
+    let patch = json!({
+        "index":0,
+        "matches":[{"app":"^bitwarden$"},{"app":"^Bitwarden$","title":"Vault"}],
+        "excludes":[{"title":"^Unlock$"},{"app":"popup"}]
+    });
+    let next = update(&next, patch).unwrap();
+    assert!(next.contains("// keep"));
+    assert_eq!(read(&next)["matches"][1]["title"], "Vault");
+    assert_eq!(read(&next)["excludes"][1]["app"], "popup");
+    let last = update(
+        &next,
+        json!({"index":0,"matches":[{"title":"Vault"}],"excludes":[]}),
+    )
+    .unwrap();
+    assert_eq!(read(&last)["matches"].as_array().unwrap().len(), 1);
+    assert!(!last.contains("exclude"));
+    for row in [
+        json!({}),
+        json!({"app":1}),
+        json!({"title":"a","unknown":true}),
+    ] {
+        assert!(update(source, json!({"index":0,"matches":[row]})).is_err());
+    }
+    assert_eq!(
+        read("window-rule { match is-floating=true; opacity 0.9; }")["readonly"],
+        true
+    );
 }

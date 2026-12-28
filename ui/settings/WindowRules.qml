@@ -11,7 +11,7 @@ RowLayout {
     id: page
     objectName: "rulesPage"
     required property CoreLink link
-    readonly property var defaults: ({app:"", title:"", workspace:"", output:"", radius:null, clip:null,
+    readonly property var defaults: ({matches:[], excludes:[], app:"", title:"", workspace:"", output:"", radius:null, clip:null,
         opacity:null, floating:null, maximized:null, fullscreen:null, x:null, y:null, width:null, height:null, anchor:"top-left"})
     property int indexEditing: -2
     property var draft: ({})
@@ -21,24 +21,33 @@ RowLayout {
     property bool preview: false
     property bool advanced: false
 
+    property string pickerField: "matches"
+    property int pickerIndex: 0
     property string caption: ""
     property bool global: false
     property int dropIndex: -1
     property int savedIndex: -2
     readonly property var rows: rules.value ?? []
     readonly property var original: rows[indexEditing] ?? defaults
-    readonly property var values: Object.assign({},defaults,original,draft)
+    readonly property var values: {
+        const row = Object.assign({},defaults,original,draft);
+        row.app = row.matches[0]?.app ?? "";
+        row.title = row.matches[0]?.title ?? "";
+        return row;
+    }
+    readonly property bool emptyCondition: values.matches.concat(values.excludes).some(c => !c.app && !c.title)
     readonly property bool dirty: Object.keys(draft).length > 0
     readonly property bool creating: indexEditing === -1
-    readonly property bool allWindows: !values.app && !values.title
+    readonly property bool allWindows: !values.matches.length
     readonly property var spaces: (desks.value ?? []).filter(s => s.name)
     readonly property var monitors: [...new Set([...Quickshell.screens.map(s => s.name),original.output].filter(Boolean))]
     readonly property var app: lookup(values.app)
     readonly property var listed: rows.map((row,i) => ({row:row,idx:i,name:label(row),detail:Info.summary(row),icon:lookup(row.app)?.icon ?? ""}))
-        .filter(item => [item.name,item.detail,item.row.app,item.row.title,item.row.description].join(" ").toLowerCase().includes(search.text.trim().toLowerCase()))
+        .filter(item => [item.name,item.detail,item.row.app,item.row.title,item.row.description,JSON.stringify(item.row.matches),JSON.stringify(item.row.excludes)].join(" ").toLowerCase().includes(search.text.trim().toLowerCase()))
     readonly property bool compact: width < 716
-    readonly property bool conflict: !!values.app && !!(values.workspace || values.output) && rows.some((r,i) =>
-        i !== indexEditing && r.app === values.app && (!r.title || !values.title || r.title === values.title)
+    readonly property bool conflict: !values.excludes.length && !!(values.workspace || values.output) && rows.some((r,i) =>
+        i !== indexEditing && !r.excludes?.length && values.matches.some(c => c.app && r.matches?.some(other =>
+            other.app === c.app && (!other.title || !c.title || c.title === other.title)))
         && ((r.workspace && r.workspace !== values.workspace) || (r.output && r.output !== values.output)))
     spacing: 12
     function lookup(pattern: string): var {
@@ -52,7 +61,7 @@ RowLayout {
     function openApp(id: string): void {
         if (!rules.value) { pendingApp = id; return; }
         search.clear();
-        const match = rows.findIndex(row => Info.literal(row.app) === id && !row.title);
+        const match = rows.findIndex(row => Info.matchesId(row,id));
         edit(match);
         if (match < 0 && id) choose(id,"");
     }
@@ -61,7 +70,9 @@ RowLayout {
         draft = {};
         savedIndex = -2;
         picking = index === -1;
-        advanced = !!original.title || (!!original.app && !Info.literal(original.app));
+        pickerField = "matches";
+        pickerIndex = 0;
+        advanced = original.matches?.length > 1 || !!original.excludes?.length || !!original.title || (!!original.app && !Info.literal(original.app));
         global = preview = removing = false;
         caption = "";
         rules.issue = "";
@@ -70,17 +81,23 @@ RowLayout {
     function apply(patch: var): void {
         const next = Object.assign({},draft);
         for (const key of Object.keys(patch)) {
-            if (patch[key] === (original[key] ?? defaults[key])) delete next[key];
+            if (key === "matches" || key === "excludes") {
+                global = false;
+                caption = "";
+                picking = false;
+            }
+            if (JSON.stringify(patch[key]) === JSON.stringify(original[key] ?? defaults[key])) delete next[key];
             else next[key] = patch[key];
         }
         draft = next;
         removing = false;
     }
     function choose(id: string, title: string): void {
+        const rows = values[pickerField].slice();
+        rows[pickerIndex] = {app:Info.exact(id),title:id ? "" : Info.exact(title)};
+        apply({[pickerField]:rows});
         caption = title;
-        apply({app:Info.exact(id),title:id ? "" : Info.exact(title)});
-        global = picking = false;
-        advanced = !id;
+        advanced = advanced || !id;
     }
     function save(extra: var): void {
         savedIndex = extra.delete ? -2 : extra.move_to ?? (creating ? rows.length : indexEditing);
@@ -260,7 +277,7 @@ RowLayout {
             visible: !!page.original.readonly
             heading: "Только чтение"
             icon: "lock"
-            description: "Правило содержит составное условие или нестандартные параметры. Его содержимое сохранено в файле без изменений."
+            description: "Редактор пока не поддерживает часть параметров правила. Его содержимое сохранено в файле без изменений."
             PageText { Layout.fillWidth: true; text: page.original.description ?? ""; wrapMode: Text.WrapAnywhere }
             ActionButton { text: "Назад"; onClicked: page.edit(-2) }
         }
@@ -287,9 +304,15 @@ RowLayout {
                     onClicked: page.save({move_to:page.indexEditing+1})
                 }
                 ActionButton {
+                    visible: page.picking || (!page.advanced && !page.values.excludes.length && page.values.matches.length <= 1)
                     text: page.picking ? "Закрыть выбор" : "Выбрать окно"
                     leadingGlyph: "shot_select"
-                    onClicked: page.picking = !page.picking
+                    onClicked: {
+                        page.pickerField = "matches";
+                        page.pickerIndex = 0;
+                        page.caption = "";
+                        page.picking = !page.picking;
+                    }
                 }
             }
             Loader {
@@ -317,14 +340,17 @@ RowLayout {
                 text: "Для этого приложения задано другое размещение. Проверьте порядок и условия правил."
             }
             PageText {
-                visible: page.allWindows
+                visible: page.allWindows || page.emptyCondition
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Tokens.warning
-                text: "Без условий правило затронет все окна."
+                text: page.emptyCondition ? "Заполните или удалите пустые условия."
+                    : page.values.excludes.length ? "Правило затронет все окна, кроме исключений."
+                    : "Без условий правило затронет все окна."
             }
             SettingToggle {
-                visible: page.allWindows && (page.creating || !!page.original.app || !!page.original.title)
+                id: confirmAll
+                visible: page.allWindows && (page.creating || page.draft.matches !== undefined || page.draft.excludes !== undefined)
                 text: "Применить ко всем окнам"
                 current: page.global
                 onEdited: state => page.global = state
@@ -343,7 +369,7 @@ RowLayout {
                 ActionButton {
                     text: "Сохранить"
                     selected: true
-                    enabled: page.dirty && (!page.allWindows || page.global || (!page.creating && !page.original.app && !page.original.title))
+                    enabled: page.dirty && !page.emptyCondition && (!confirmAll.visible || page.global)
                     onClicked: page.save(page.draft)
                 }
             }
@@ -370,6 +396,22 @@ RowLayout {
             spaces: page.spaces
             monitors: page.monitors
             caption: page.caption
+            pickerField: page.pickerField
+            pickerIndex: page.pickerIndex
+            onToggleTitle: checked => {
+                const title = page.caption;
+                const rows = page.values[page.pickerField].slice();
+                rows[page.pickerIndex] = Object.assign({},rows[page.pickerIndex],{title:checked ? Info.exact(title) : ""});
+                page.apply({[page.pickerField]:rows});
+                page.caption = title;
+            }
+            onToggleAdvanced: page.advanced = !page.advanced
+            onPick: (field,index) => {
+                page.caption = "";
+                page.pickerField = field;
+                page.pickerIndex = index;
+                page.picking = true;
+            }
             advanced: page.advanced
             onEdited: patch => page.apply(patch)
         }

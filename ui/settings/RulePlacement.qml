@@ -16,7 +16,7 @@ ColumnLayout {
     signal clearLegacy()
     // Conditional and regex matches cannot predict an app's next window.
     readonly property var matches: appId ? (rules.value ?? []).filter(rule =>
-        !rule.readonly && !rule.title && RuleInfo.literal(rule.app) === appId) : []
+        !rule.excludes?.length && RuleInfo.matchesId(rule,appId)) : []
     readonly property string desk: matches.reduce((value, rule) => rule.workspace || value, "")
     readonly property string output: matches.reduce((value, rule) => rule.output || value, "")
     readonly property bool conflict: !!legacy && !!desk && legacy !== desk

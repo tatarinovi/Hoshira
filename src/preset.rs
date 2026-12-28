@@ -1,4 +1,5 @@
 //! File-preserving edits for Sorae's split Niri preset.
+mod conditions;
 pub(crate) mod effects;
 mod entries;
 pub(crate) mod nodes;

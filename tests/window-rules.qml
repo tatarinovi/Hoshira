@@ -67,6 +67,25 @@ ShellRoot {
                 tryVerify(() => board.rows[0].workspace === "Код");
                 moveFirst();
                 tryVerify(() => board.rows[0].workspace === "Связь");
+                board.openApp("test.sorae");
+                button(board,"Уточнить").click();
+                button(board,"Добавить условие").click();
+                verify(!button(board,"Сохранить").enabled);
+                board.pickerIndex = 1;
+                board.choose("Test.Sorae","");
+                button(board,"Добавить исключение").click();
+                verify(!button(board,"Сохранить").enabled);
+                board.apply({excludes:[{app:"",title:"^Dialog$"}]});
+                button(board,"Сохранить").click();
+                tryVerify(() => !board.dirty && board.rows[0].matches.length === 2);
+                board.openApp("Test.Sorae");
+                compare(board.indexEditing,0);
+                compare(board.values.excludes[0].title,"^Dialog$");
+                findChild(board,"remove-matches1").click();
+                findChild(board,"remove-matches0").click();
+                verify(board.allWindows);
+                verify(!button(board,"Сохранить").enabled);
+                button(board,"Отмена").click();
                 console.log("RULES_PASS");
             }
         }
