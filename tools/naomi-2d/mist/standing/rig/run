@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Локальный просмотр и экспорт Standing. Запуск из любого каталога.
+set -euo pipefail
+
+src=$(cd "$(dirname "$0")" && pwd)
+pose=$(dirname "$src")
+root=$(cd "$src/../../../../.." && pwd)
+if [[ ! -d "$root/tools/naomi-2d/mist/standing/rig" ]]; then
+    root=$(dirname "$pose")
+fi
+work=${MIST_OUTPUT:-"$root/target/naomi-standing-rig"}
+mkdir -p "$work"
+app="$work/naomi-standing"
+mode=${1:-view}
+if (($#)); then shift; fi
+
+shared="$src/../../sitting/rig"
+if [[ -f "$src/mesh.h" ]]; then shared="$src"; fi
+for f in "$shared/mesh.h" "$src"/*.cpp "$src"/*.h "$src/run"; do
+    if [[ ! -x "$app" || "$f" -nt "$app" ]]; then
+        flags=$(pkg-config --cflags --libs Qt6Widgets)
+        # shellcheck disable=SC2086
+        g++ -std=c++20 -O3 -Wall -Wextra -Wpedantic -fPIC -I"$shared" \
+            "$src"/{main,rig,viewer}.cpp $flags -o "$app.$$"
+        mv "$app.$$" "$app"
+        break
+    fi
+done
+
+encode() {
+    local video="$work/export/Naomi-MIST-Standing"
+    mkdir -p "$work/export"
+    local common=(-nostdin -hide_banner -loglevel warning -y -framerate 30 -start_number 0
+                  -i "$work/frames/%03d.png" -frames:v 270 -an)
+    ffmpeg "${common[@]}" \
+        -vf 'split[frame][mask];[mask]alphaextract[a];[frame]format=yuv420p[yuv];[yuv][a]alphamerge,format=yuva420p' \
+        -c:v libvpx-vp9 -pix_fmt yuva420p -lossless 1 \
+        -auto-alt-ref 0 -threads 6 -row-mt 1 -cpu-used 4 -g 120 "$video-alpha.webm"
+    local bg color
+    for bg in dark light; do
+        color=0x10151d
+        if [[ $bg == light ]]; then color=0xf4f3ef; fi
+        ffmpeg "${common[@]}" \
+            -filter_complex "color=c=$color:s=1024x1920:r=30:d=9,format=rgb24[bg];[bg][0:v]overlay=format=rgb:shortest=1,format=yuv420p" \
+            -c:v libx264 -preset medium -threads 6 -crf 13 -movflags +faststart "$video-$bg.mp4"
+    done
+    ffmpeg -loglevel error -nostdin -y -i "$video-dark.mp4" -i "$video-light.mp4" \
+        -filter_complex "[0:v]scale=184:344:flags=lanczos,setsar=1,pad=320:368:(ow-iw)/2:(oh-ih)/2:color=0x10151d[l];[1:v]scale=184:344:flags=lanczos,setsar=1,pad=320:368:(ow-iw)/2:(oh-ih)/2:color=0xf4f3ef[r];[l][r]hstack=inputs=2" \
+        -c:v libx264 -preset medium -crf 12 -pix_fmt yuv420p -movflags +faststart "$video-desktop.mp4"
+    # В каждом окне записи используется тот же контроллер, что и в view.
+    for event in touch phones; do
+        color=0x10151d
+        if [[ $event == phones ]]; then color=0xf4f3ef; fi
+        ffmpeg -loglevel error -nostdin -y -framerate 30 -start_number 0 \
+            -i "$work/$event/%03d.png" -frames:v 270 -an \
+            -filter_complex "color=c=$color:s=1024x1920:r=30:d=9,format=rgb24[bg];[bg][0:v]overlay=format=rgb:shortest=1,format=yuv420p" \
+            -c:v libx264 -preset medium -threads 6 -crf 13 -movflags +faststart "$video-$event.mp4"
+    done
+    ffmpeg -loglevel error -nostdin -y -i "$video-touch.mp4" -i "$video-phones.mp4" \
+        -filter_complex "[0:v]crop=456:580:284:0,scale=512:652:flags=lanczos,setsar=1[l];[1:v]crop=900:1146:62:0,scale=512:652:flags=lanczos,setsar=1[r];[l][r]hstack=inputs=2" \
+        -c:v libx264 -preset medium -crf 12 -pix_fmt yuv420p -movflags +faststart "$video-actions.mp4"
+    # Сравниваем весь альфа-канал после декодирования WebM с исходными PNG.
+    local expected actual
+    expected=$(ffmpeg "${common[@]}" -vf alphaextract -f hash -hash sha256 -)
+    actual=$(ffmpeg -v error -nostdin -c:v libvpx-vp9 -i "$video-alpha.webm" \
+        -vf alphaextract -f hash -hash sha256 -)
+    if [[ -z "$actual" || "$actual" != "$expected" ]]; then
+        echo "Ошибка при проверке прозрачности WebM" >&2
+        exit 1
+    fi
+    echo "Альфа-канал совпадает по всем кадрам. $actual"
+}
+
+case "$mode" in
+    view)  exec "$app" "$pose" view ;;
+    check|bind) exec "$app" "$pose" "$mode" "$work" ;;
+    touch|phones) exec "$app" "$pose" "$mode" "$work/$mode" "$@" ;;
+    encode) encode ;;
+    render) exec "$app" "$pose" render "$work/frames" "$@" ;;
+    wire) exec "$app" "$pose" wire "$work/wire" "$@" ;;
+    export)
+        "$app" "$pose" render "$work/frames"
+        "$app" "$pose" touch "$work/touch"
+        "$app" "$pose" phones "$work/phones"
+        encode
+        ;;
+    *) echo "Доступны view, bind, check, render, wire, touch, phones, encode, export" >&2; exit 2 ;;
+esac

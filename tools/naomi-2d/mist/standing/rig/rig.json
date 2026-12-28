@@ -1,0 +1,25 @@
+{
+    "version": 1,
+    "anchors": {
+        "waist": [511,745], "neck": [511,380], "head": [515,307], "ribbon": [596,369],
+        "shoulderL": [369,447], "shoulderR": [654,447],
+        "elbowL": [354,680], "elbowR": [668,680],
+        "wristL": [286,909], "wristR": [733,909],
+        "kneeL": [440,1244], "kneeR": [578,1244],
+        "ankleL": [437,1660], "ankleR": [581,1660]
+    },
+    "surfaces": [
+        ["HairBack",6,"Hair_Back"],
+        ["Neck",6,"Neck"],
+        ["LegRight",14,"Leg_R"], ["SandalRight",12,"Sandal_R"],
+        ["LegLeft",14,"Leg_L"], ["SandalLeft",12,"Sandal_L"],
+        ["ArmLeft",10,"Arm_L"], ["HandLeft",7,"Hand_L"],
+        ["ArmRight",10,"Arm_R"], ["HandRight",7,"Hand_R"],
+        ["Torso",9,"Torso"],
+        ["Skirt",9,"Skirt"],
+        ["Portrait",5,"Ear_L","Ear_R","Face","Sclera_L","Iris_L","Lashes_L","Brow_L",
+            "Sclera_R","Iris_R","Lashes_R","Brow_R","Nose","Mouth"],
+        ["Fringe",6,"Fringe"], ["LockLeft",5,"Lock_L"], ["LockRight",5,"Lock_R"],
+        ["Bang",5,"Bang"], ["Braid",6,"Braid"], ["Bow",6,"Bow"]
+    ]
+}

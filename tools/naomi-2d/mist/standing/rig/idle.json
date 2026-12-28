@@ -1,0 +1,20 @@
+{
+    "version": 1,
+    "seconds": 9,
+    "breathLift": 5.8,
+    "weightShift": 15.5,
+    "armSwing": 3.5,
+    "headRollDegrees": 1.65,
+    "yawDegrees": 1.85,
+    "nodDegrees": 1.25,
+    "strandSwing": 1.9,
+    "braidSwingDegrees": 2.85,
+    "braidLagSeconds": 0.53,
+    "skirtLagSeconds": 0.23,
+    "hemLift": 1.55,
+    "blinks": [
+        {"center": 1.43, "close": 0.081, "hold": 0.046, "open": 0.134},
+        {"center": 5.37, "close": 0.107, "hold": 0.069, "open": 0.167},
+        {"center": 7.60, "close": 0.073, "hold": 0.042, "open": 0.119}
+    ]
+}
