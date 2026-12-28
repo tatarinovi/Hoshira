@@ -21,16 +21,25 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: 16
-            Image {
-                Layout.preferredHeight: 164
-                Layout.preferredWidth: 110
+            ColumnLayout {
                 visible: page.width >= 610
-                source: "../assets/naomi/street/lean.png"
-                sourceSize.height: 328
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                mipmap: true
-                Accessible.ignored: true
+                spacing: 4
+                Image {
+                    objectName: "naomiModelPreview"
+                    Layout.preferredHeight: 164
+                    Layout.preferredWidth: 110
+                    source: "../assets/naomi/street/lean.png"
+                    sourceSize.height: 328
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    mipmap: true
+                    Accessible.ignored: true
+                }
+                PageText {
+                    objectName: "naomiModelCaption"
+                    Layout.alignment: Qt.AlignHCenter
+                    text: "Pulse"
+                }
             }
             ColumnLayout {
                 Layout.fillWidth: true

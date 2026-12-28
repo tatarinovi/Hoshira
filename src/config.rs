@@ -302,6 +302,10 @@ fn read(path: &Path) -> Result<Option<Config>> {
                 raw["ai_usage_percent"] = true.into();
                 raw["ai_usage_minutes"] = 5.into();
             }
+            // Older builds stored a character selector. Accept it only on disk.
+            if let Some(prefs) = raw["preferences"].as_object_mut() {
+                prefs.remove("naomi_model");
+            }
             // Older profiles used a single switch for banners and sound.
             if raw["preferences"].get("game_pause_sound").is_none()
                 && let Some(old) = raw["preferences"]["game_pause_notifications"].as_bool()

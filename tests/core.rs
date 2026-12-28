@@ -166,6 +166,36 @@ fn subscriptions() {
 }
 
 #[test]
+fn naomi_legacy_model_does_not_reset_preferences() {
+    let mut s = Session::new();
+    s.start();
+    let mut expected = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    expected["preferences"]["naomi_enabled"] = json!(true);
+    expected["preferences"]["naomi_scale"] = json!(125);
+    expected["preferences"]["primary_output"] = json!("DP-2");
+    for model in ["pulse", "mist"] {
+        let mut old = expected.clone();
+        old["preferences"]["naomi_model"] = json!(model);
+        fs::write(s.path(), old.to_string()).unwrap();
+        s.start();
+        assert_eq!(s.call(&["config", "get"])["config"], expected);
+        let patch = json!({"naomi_model":model});
+        let reply = s.call(&["config", "set", "preferences", &patch.to_string()]);
+        assert_eq!(reply["error"]["code"], "invalid_value");
+        assert_eq!(fs::read_to_string(s.path()).unwrap(), old.to_string());
+        assert_eq!(
+            s.call(&["config", "set", "show_seconds", "true"])["ok"],
+            true
+        );
+        s.stop();
+        let saved: Value = serde_json::from_slice(&fs::read(s.path()).unwrap()).unwrap();
+        assert!(saved["preferences"].get("naomi_model").is_none());
+        assert_eq!(saved["preferences"], expected["preferences"]);
+    }
+}
+
+#[test]
 fn naomi_preferences() {
     let mut s = Session::new();
     s.start();

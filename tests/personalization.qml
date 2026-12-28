@@ -272,6 +272,10 @@ ShellRoot {
                 compare(core.preferences.fox_tracking, true);
                 island.visible = false;
                 naomi.visible = true;
+                compare(findChild(naomi, "naomiModelCaption").text, "Pulse");
+                const preview = findChild(naomi, "naomiModelPreview");
+                tryVerify(() => preview.status === Image.Ready && preview.source.toString().endsWith("/naomi/street/lean.png"));
+                verify(!findChild(naomi, "naomiModel"));
                 reset(naomi, "Скрывать при демонстрации экрана");
                 tryVerify(() => core.preferences.privacy.naomi);
                 for (const [key, label, initial] of [

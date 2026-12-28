@@ -96,9 +96,9 @@ for i in {1..100}; do [[ -S $NIRI_SOCKET ]] && break; sleep .05; done
 niri msg -j outputs | jq -e 'length == 1 and (.["HEADLESS-1"].logical |
     .width == 2560 and .height == 1440 and .scale == 1)'
 
-cp tests/naomi-click.qml "$tmp/app/click.qml"
-timeout 22 "$qs" -p "$tmp/app/click.qml" >"$tmp/click.log" 2>&1
-grep NAOMI_CLICK_PASS "$tmp/click.log"
+cp tests/naomi-stance.qml "$tmp/app/stance-test.qml"
+timeout 22 "$qs" -p "$tmp/app/stance-test.qml" >"$tmp/stance-test.log" 2>&1
+grep NAOMI_STANCE_PASS "$tmp/stance-test.log"
 
 capture() {
     mkdir -p "$out/$1"
@@ -262,7 +262,7 @@ else
     wait "$player"
 fi
 unset player
-for file in "$tmp"/{click,stills,live,frames,lean,edge,client,lean-frames,stances,stance-frames}.log; do
+for file in "$tmp"/{stance-test,stills,live,frames,lean,edge,client,lean-frames,stances,stance-frames}.log; do
     if [[ -f $file ]] && grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$file"; then exit 1; fi
 done
 echo STREET_PASS

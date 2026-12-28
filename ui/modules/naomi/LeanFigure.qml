@@ -16,8 +16,6 @@ Item {
     function blendPose(lean: real, pockets: real, back: real): real {
         return stance.blend(lean, pockets, back);
     }
-    function requestPose(target: int): void { stance.requestPose(target); }
-    function nextPose(): void { stance.nextPose(); }
     readonly property int restingPose: stance.restingPose
     readonly property real bodyScale: restingPose ? 1.625 : 1
     readonly property real bodyX: restingPose === 1 ? 135 : 228
@@ -29,7 +27,7 @@ Item {
     readonly property bool stepping: stance.moving && sheet.status === Image.Ready
     readonly property string folder: "../../assets/naomi/street/"
         + (restingPose === 1 ? "pose-a/" : restingPose === 2 ? "pose-b/" : "")
-    StreetStance {
+    readonly property StreetStance gait: StreetStance {
         id: stance
         enabled: actor.automaticPoses
         phase: actor.phase

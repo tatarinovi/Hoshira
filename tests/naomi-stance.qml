@@ -32,7 +32,7 @@ ShellRoot {
             function checkTiming(destination, lastFrame) {
                 const forward = pace.pose < destination;
                 const start = pace.phase + 3.2;
-                pace.requestPose(destination);
+                pace.startStep(destination, start);
                 pace.phase = start;
                 compare(pace.destination, destination);
                 compare(pace.sway, 1);
@@ -42,7 +42,7 @@ ShellRoot {
                     verify(pace.sway < 0.0001);
                     if (lastFrame === 79) {
                         compare(pace.sheet, "step-across");
-                        // A detour through the pockets would move both head and hit mask.
+                        // A detour through the pockets would move the head too far.
                         verify(pace.blend(667, 486, 502.625) >= 502.625);
                     }
                 }
@@ -63,27 +63,27 @@ ShellRoot {
                 pace.phase = 101;
                 verify(pace.changing && pace.destination !== pace.pose);
                 tryVerify(() => surface.actor?.ready === true);
+                const mask = surface.mask;
+                verify(mask && !mask.item && !mask.width && !mask.height && !mask.regions.length);
                 const figure = surface.actor;
                 mouseClick(figure, 136, 120, Qt.LeftButton);
                 wait(80);
                 verify(!figure.changingPose && figure.pose === 0);
                 mouseClick(figure, 136, 120, Qt.RightButton);
+                wait(80);
+                verify(!figure.changingPose && figure.pose === 0);
+                figure.phase = 65;
                 tryVerify(() => figure.changingPose && figure.ready);
                 tryVerify(() => !figure.changingPose && figure.pose !== 0);
-                if (figure.pose === 1) {
-                    figure.requestPose(2);
-                    tryVerify(() => !figure.changingPose && figure.pose === 2);
-                }
                 surface.musicPlaying = true;
                 tryVerify(() => figure.pose === 0 && figure.headphonesProgress > 0.1, 6000);
                 mouseClick(figure, 136, 120, Qt.RightButton);
-                wait(120);
-                verify(!figure.changingPose);
-                tryVerify(() => !figure.changingPose && figure.pose !== 0 && figure.headphonesProgress === 1, 5000);
+                tryVerify(() => figure.headphonesProgress === 1, 5000);
+                verify(!figure.changingPose && figure.pose === 0);
                 surface.animate = false;
                 mouseClick(figure, 136, 120, Qt.RightButton);
-                verify(!figure.changingPose && figure.pose !== 0);
-                console.log("NAOMI_CLICK_PASS");
+                verify(!figure.changingPose && figure.pose === 0);
+                console.log("NAOMI_STANCE_PASS");
                 Qt.quit();
             }
         }

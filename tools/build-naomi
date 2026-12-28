@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Сборка помощника для взгляда Наоми и шлейфа курсора.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out=${1:-target}
+helper=$out/motion/sorae-motion
+if [[ ! -x $helper ]] || [[ -n $(find integrations/motion tools/build-motion -type f -newer "$helper" -print -quit) ]]; then
+    if command -v rustc >/dev/null && command -v wayland-scanner >/dev/null &&
+            command -v cc >/dev/null &&
+            pkg-config --exists wayland-client libpng; then
+        tools/build-motion "$out/motion"
+    else
+        echo 'Для сборки помощника указателя нужны Wayland, libpng, wayland-scanner, rustc и cc' >&2
+    fi
+fi
