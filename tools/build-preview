@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+src=$PWD/integrations
+out=${1:-target/switcher}
+mkdir -p "$out"
+cd "$out"
+protocols=()
+for file in "$src"/motion/ext-image-{capture-source,copy-capture}.xml "$src"/switcher/ext-foreign-toplevel-list.xml; do
+    protocol=$(basename "$file" .xml)
+    wayland-scanner client-header "$file" "$protocol.h"
+    wayland-scanner private-code "$file" "$protocol.c"
+    protocols+=("$protocol.c")
+done
+cc -O2 -Wall -Wextra -Werror -Wno-unused-parameter -I. "$src/switcher/preview.c" "${protocols[@]}" -lwayland-client -lpng -o sorae-preview
