@@ -63,7 +63,19 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "sorae-street-lean"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    mask: Region {}
+    // Temporary pose review. Keep the transparent area outside the figure
+    // available to applications, including the gap between the feet.
+    mask: Region {
+        NaomiHit { figure: surface.actor; from: 0.76; a: 0.5; b: 0.53; top: 0.035; span: 0.34; tall: 0.16 }
+        NaomiHit { figure: surface.actor; from: 0.74; a: 0.49; b: 0.48; top: 0.19; span: 0.44; tall: 0.20 }
+        NaomiHit { figure: surface.actor; from: 0.61; a: 0.49; b: 0.47; top: 0.34; span: 0.43; tall: 0.16 }
+        NaomiHit { figure: surface.actor; from: 0.45; a: 0.39; b: 0.37; top: 0.46; span: 0.19; tall: 0.22 }
+        NaomiHit { figure: surface.actor; from: 0.56; a: 0.62; b: 0.55; top: 0.46; span: 0.19; tall: 0.22 }
+        NaomiHit { figure: surface.actor; from: 0.35; a: 0.36; b: 0.42; top: 0.65; span: 0.14; tall: 0.23 }
+        NaomiHit { figure: surface.actor; from: 0.31; a: 0.61; b: 0.54; top: 0.65; span: 0.14; tall: 0.23 }
+        NaomiHit { figure: surface.actor; from: 0.16; a: 0.35; b: 0.45; top: 0.86; span: 0.15; tall: 0.13 }
+        NaomiHit { figure: surface.actor; from: 0.32; a: 0.66; b: 0.55; top: 0.86; span: 0.14; tall: 0.12 }
+    }
     implicitHeight: Math.max(1, Math.round(Math.min(sh * 0.8, sw * 0.9,
         Math.max(246, Math.min(sh * 0.29, 440)) * (preferences.naomi_scale ?? 100) / 100)))
     implicitWidth: Math.ceil(implicitHeight * 700 / 1568)
@@ -109,5 +121,10 @@ PanelWindow { // qmllint disable uncreatable-type
                 onTriggered: figure.phase += Math.min(frameTime, 0.1)
             }
         }
+    }
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.RightButton
+        onClicked: surface.actor?.nextPose()
     }
 }

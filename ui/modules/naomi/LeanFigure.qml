@@ -12,7 +12,9 @@ Item {
     readonly property real headphonesProgress: musicRig.progress
     readonly property int pose: stance.pose
     readonly property bool changingPose: stance.changing
-    readonly property bool wearHeadphones: pose === 0 && !changingPose ? musicPlaying : stance.worn
+    readonly property bool wearHeadphones: !automaticPoses || (pose === 0 && !changingPose) ? musicPlaying : stance.worn
+    readonly property real stancePosition: stance.position
+    function nextPose(): void { stance.nextPose(); }
     readonly property real bodyScale: pose ? 1.625 : 1
     readonly property real bodyX: pose === 1 ? 135 : 228
     readonly property real bodyY: 1530 - 952 * bodyScale
