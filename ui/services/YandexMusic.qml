@@ -158,6 +158,10 @@ Scope {
             if (reply.catalog && snapshot.catalog && Number.isInteger(reply.catalogRevision)
                     && reply.catalogRevision === snapshot.catalogRevision)
                 reply.catalog = snapshot.catalog;
+            if (reply.features?.identity && Number.isInteger(reply.features.revision)
+                    && reply.features.identity === snapshot.features?.identity
+                    && reply.features.revision === snapshot.features.revision)
+                reply.features = snapshot.features;
             // Suppress identical paused snapshots, preserving action callbacks below.
             if (Object.keys(reply).length !== Object.keys(snapshot).length
                     || Object.keys(reply).some(key => reply[key] !== snapshot[key]))

@@ -9,12 +9,18 @@ ListView {
     property string emptyText: "Здесь пока пусто"
     property bool more: false
     property bool queue: false
+    property bool playing: false
     property int playingIndex: -1
+    property bool numbered: false
+    property bool liked: false
+    property bool highlights: false
+    property bool compact: false
+    property bool episodes: false
     signal choose(var row, int rowIndex)
     signal loadMore()
     boundsBehavior: Flickable.StopAtBounds
     clip: true
-    spacing: 3
+    spacing: highlights ? 8 : 0
     function revealCurrent(): void {
         if (queue && visible && playingIndex >= 0 && playingIndex < count)
             positionViewAtIndex(playingIndex, ListView.Contain);
@@ -22,6 +28,7 @@ ListView {
     onPlayingIndexChanged: Qt.callLater(revealCurrent)
     onCountChanged: Qt.callLater(revealCurrent)
     onVisibleChanged: if (visible) Qt.callLater(revealCurrent)
+
     IslandLabel {
         visible: !list.count
         anchors.centerIn: parent
@@ -32,69 +39,75 @@ ListView {
     }
     delegate: AbstractButton {
         id: entry
-        HoverHandler { enabled: entry.enabled; cursorShape: Qt.PointingHandCursor }
         required property int index
         required property var modelData
+        readonly property string category: modelData.category || modelData.entityType || ""
         readonly property string titleLabel: modelData.title || modelData.name || "Без названия"
-        readonly property string subtitle: modelData.subtitle || modelData.artist || (modelData.artists ?? []).map(a => a.name).join(", ") || modelData.album || ""
+        readonly property string subtitle: {
+            if (list.numbered) return "";
+            const label = modelData.subtitle || modelData.artist || modelData.ownerName ||
+                (modelData.artists ?? []).map(a => a.name).join(", ") || modelData.album || "";
+            if (!list.highlights) return label;
+            if (category === "artist") return ["Исполнитель", ...(modelData.genres ?? []).slice(0,2)].join(" · ");
+            return [category === "album" ? "Альбом" : "Плейлист", label || modelData.year,
+                modelData.trackCount ? "Треков: " + modelData.trackCount : ""].filter(Boolean).join(" · ");
+        }
         readonly property bool current: list.queue && list.playingIndex === Number(modelData.index ?? index)
+        readonly property int artSize: list.highlights ? 58 : list.queue ? 44 : list.compact ? 32 : 38
         objectName: "musicRow-" + index
         Accessible.name: titleLabel + " " + subtitle
         hoverEnabled: true
+        HoverHandler { enabled: entry.enabled; cursorShape: Qt.PointingHandCursor }
         width: list.width
-        height: 52 + Math.max(0, Tokens.delta * 2)
+        height: (list.highlights ? 82 : list.queue ? 58 : list.compact ? 44 : 52) + Math.max(0, Tokens.delta * 2)
+        horizontalPadding: list.highlights ? 12 : 9
         enabled: modelData.available !== false
         opacity: enabled ? 1 : 0.5
         onClicked: list.choose(modelData, index)
-        background: Rectangle {
+        background: HoverFill {
             radius: Tokens.radius
-            color: entry.current ? Tokens.panelSelection : entry.hovered || entry.visualFocus ? Tokens.hover : list.queue ? "transparent" : Tokens.surface
+            targetColor: entry.hovered || entry.visualFocus ? Tokens.hover
+                : entry.current ? Tokens.panelSelection : list.highlights ? Tokens.surface : "transparent"
+            Rectangle {
+                anchors.bottom: parent.bottom
+                x: entry.leftPadding + lineTitle.x
+                width: Math.max(0, parent.width - x - entry.horizontalPadding)
+                height: 1
+                color: Qt.alpha(Tokens.text, 0.12)
+                visible: !list.highlights && !entry.current && entry.index < list.count - 1
+            }
         }
         contentItem: RowLayout {
-            spacing: 9
-            Rectangle {
-                Layout.leftMargin: 7
-                Layout.preferredWidth: 38
-                Layout.preferredHeight: 38
-                radius: Tokens.gap
-                color: Tokens.hover
-                AlbumArt {
-                    id: cover
-                    anchors.fill: parent
-                    sourceSize: Qt.size(96, 96)
-                    requestedSource: entry.modelData.artUrl || ""
-                    visible: ready
-                    property int retries: 0
-                    onRequestedSourceChanged: {
-                        retries = 0;
-                    }
-                    Timer {
-                        id: retry
-                        interval: cover.retries === 0 ? 550 : 1500
-                        running: entry.visible && cover.status === Image.Error && cover.retries < 2
-                            && /^https?:\/\//i.test(String(cover.requestedSource))
-                        onTriggered: {
-                            cover.retries++;
-                            cover.source = "";
-                            cover.source = cover.requestedSource;
-                        }
-                    }
-                }
-                YandexIcon {
-                    anchors.centerIn: parent
-                    visible: !cover.ready
-                    kind: "music"
-                    ink: Tokens.accent
-                    size: 16
-                }
+            spacing: 10
+            IslandLabel {
+                Layout.preferredWidth: list.count > 999 ? 34 : list.count > 99 ? 25 : 19
+                horizontalAlignment: Text.AlignHCenter
+                visible: list.queue || list.numbered
+                text: entry.index + 1
+                color: entry.current ? Tokens.accent : Tokens.muted
+                font.family: Tokens.numberFont
+                lineHeight: 1
+                wrapMode: Text.NoWrap
+            }
+            YandexArtwork {
+                Layout.preferredWidth: entry.artSize
+                Layout.preferredHeight: entry.artSize
+                visible: !list.numbered && (entry.category !== "action" || !!entry.modelData.artUrl)
+                picture: visible ? entry.modelData.artUrl || "" : ""
+                round: entry.category === "artist"
             }
             ColumnLayout {
+                id: lineTitle
                 Layout.fillWidth: true
-                spacing: 1
+                Layout.minimumWidth: 0
+                spacing: 2
                 IslandLabel {
                     Layout.fillWidth: true
                     text: entry.titleLabel
+                    font.pixelSize: list.highlights ? Tokens.subtitle : Tokens.body
+                    font.weight: list.numbered ? Font.Medium : Font.DemiBold
                     color: entry.current ? Tokens.accent : Tokens.text
+                    lineHeight: 1
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
                 }
@@ -104,24 +117,53 @@ ListView {
                     visible: !!text
                     font.pixelSize: Tokens.caption
                     color: Tokens.muted
+                    lineHeight: 1
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
                 }
             }
-            IslandLabel {
-                Layout.rightMargin: 9
-                visible: entry.modelData.duration > 0
-                text: visible ? Math.floor(entry.modelData.duration / 60) + ":" + String(Math.floor(entry.modelData.duration % 60)).padStart(2, "0") : ""
-                font.family: Tokens.numberFont
-                font.pixelSize: Tokens.caption
-                color: Tokens.muted
-            }
             YandexIcon {
-                Layout.rightMargin: 9
-                visible: !(entry.modelData.duration > 0)
-                kind: "next"
-                size: 15
+                visible: list.liked
+                kind: "heart"
                 ink: Tokens.accent
+                size: 18
+            }
+            IslandLabel {
+                visible: entry.modelData.duration > 0
+                text: !visible ? "" : list.episodes ? Math.ceil(entry.modelData.duration / 60) + " мин"
+                    : Math.floor(entry.modelData.duration / 60) + ":" + String(Math.floor(entry.modelData.duration % 60)).padStart(2, "0")
+                font.family: Tokens.numberFont
+                font.pixelSize: Tokens.label
+                color: Tokens.muted
+                lineHeight: 1
+                wrapMode: Text.NoWrap
+            }
+            Loader {
+                visible: list.queue
+                active: entry.current
+                Layout.preferredWidth: 16
+                Layout.preferredHeight: 18
+                sourceComponent: Row {
+                    spacing: 2
+                    Repeater {
+                        model: [10,16,7,13]
+                        Rectangle {
+                            id: bar
+                            required property int modelData
+                            width: 2
+                            radius: 1
+                            height: modelData
+                            color: Tokens.accent
+                            anchors.bottom: parent.bottom
+                            SequentialAnimation on height {
+                                loops: Animation.Infinite
+                                running: bar.visible && list.playing && !Tokens.reducedMotion
+                                NumberAnimation { to: 4; duration: 150 + bar.modelData * 9; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: bar.modelData; duration: 240; easing.type: Easing.InOutSine }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

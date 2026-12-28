@@ -155,21 +155,25 @@ Item {
         NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.captionMotion; easing.type: Easing.InOutCubic }
     }
     readonly property real closedWidth: Math.min(compactLimit, naturalWidth)
+    readonly property real musicWidth: Math.min(availableWidth, 768)
+    readonly property real musicHeight: Math.min(availableHeight, 476)
+    readonly property bool resizingHome: !assistantView && !launcherView && !!homeView && !homeView.fullCalendar
+    readonly property int resizeTime: pane === "yandex" ? Tokens.islandMotion : Tokens.islandResize
     property real openWidth: Math.min(availableWidth,
         assistantView ? Math.min(880, Math.max(704, Math.round(availableWidth * 0.52)))
-        : pane === "yandex" ? 768 : homeView?.preferredWidth ?? 680)
+        : pane === "yandex" ? musicWidth : homeView?.preferredWidth ?? 680)
     Behavior on openWidth {
         enabled: island.progress === 1 && !island.reducedMotion
-        NumberAnimation { duration: Tokens.islandResize; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: island.resizeTime; easing.type: Easing.OutCubic }
     }
     property real openHeight: Math.min(availableHeight, assistantView ? availableHeight
         : launcherView ? ((searchLoader.item as Launcher)?.implicitHeight ?? 382)
-        : pane === "yandex" ? 476 : homeView?.preferredHeight ?? 422)
+        : pane === "yandex" ? musicHeight : homeView?.preferredHeight ?? 422)
     Behavior on openHeight {
         enabled: island.progress === 1 && !island.reducedMotion
         NumberAnimation {
-            duration: Tokens.islandResize
-            easing.type: Easing.OutCubic
+            duration: island.resizingHome ? island.homeView.resizeTime : island.resizeTime
+            easing.type: island.resizingHome ? Easing.InOutSine : Easing.OutCubic
         }
     }
     property real progress: expanded ? 1 : 0
@@ -177,6 +181,7 @@ Item {
     property bool dismissed: false
     function navigateBack(): void {
         if (shelfView?.previewing) shelfView.previewing = false;
+        else if (pane === "yandex") (dashboard.item as YandexPane)?.navigateBack();
         else if (pane === "tasks" || pane === "shelf") pane = "home";
         else if (!homeView?.back()) close();
     }
@@ -407,30 +412,39 @@ Item {
             else event.accepted = false;
         }
     }
-    Loader {
-        id: dashboard
-        active: island.busy && !island.launcherView && !island.assistantView
+    Item {
+        // Keep the player at its final size. The expanding island reveals it
+        // without briefly switching to the narrow layout and back.
+        id: viewport
         visible: opacity > 0
         clip: true
         opacity: Math.max(0, (island.progress - 0.72) / 0.28)
         scale: island.reducedMotion ? 1 : Math.min(0.94 + 0.06 * opacity, island.width / island.openWidth)
         transformOrigin: island.atTop ? Item.Top : Item.Bottom
         enabled: island.expanded && island.progress === 1
-        width: island.openWidth - 36
+        width: Math.max(0, island.openWidth - 36)
         height: Math.max(0, island.height - Tokens.islandHeight - 24)
         x: (island.width - width) / 2
         y: island.atTop ? Tokens.islandHeight + 4 : 20
-        onLoaded: if (island.progress === 1 && !island.reducedMotion) fadeIn.restart()
-        NumberAnimation {
-            id: fadeIn
-            target: dashboard.item
-            property: "opacity"
-            from: 0
-            to: 1
-            duration: Tokens.islandFade
-            easing.type: Easing.OutQuad
+        Loader {
+            id: dashboard
+            active: island.busy && !island.launcherView && !island.assistantView
+            readonly property bool music: island.pane === "yandex"
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: music ? Math.max(0, island.musicWidth - 36) : viewport.width
+            height: music ? Math.max(0, island.musicHeight - Tokens.islandHeight - 24) : viewport.height
+            sourceComponent: island.pane === "tasks" ? tasksPage : music ? yandexPage : island.pane === "weather" ? weatherPage : island.pane === "shelf" ? shelfPage : homePage
+            onLoaded: if (island.progress === 1 && !island.reducedMotion) fadeIn.restart()
+            NumberAnimation {
+                id: fadeIn
+                target: dashboard.item
+                property: "opacity"
+                from: 0
+                to: 1
+                duration: dashboard.music ? Tokens.islandMotion : Tokens.islandFade
+                easing.type: dashboard.music ? Easing.InOutQuad : Easing.OutQuad
+            }
         }
-        sourceComponent: island.pane === "tasks" ? tasksPage : island.pane === "yandex" ? yandexPage : island.pane === "weather" ? weatherPage : island.pane === "shelf" ? shelfPage : homePage
     }
     Component {
         id: tasksPage
