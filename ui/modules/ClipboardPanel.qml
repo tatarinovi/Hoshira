@@ -11,6 +11,7 @@ Item {
     property bool shown: false
     property real sideSpace: 0
     property bool previewLeft: false
+    signal selected(real source)
     signal dismiss
     property int filter: 0
     readonly property var categories: ["Все записи", "Закреплённые", "Текст", "Изображения", "Файлы"]
@@ -61,7 +62,11 @@ Item {
             if (actions.row && !panel.clipboard.rows.some(r => r.id === actions.row.id)) actions.close();
         }
         function onReadyChanged(): void { panel.reset(); }
-        function onCopied(): void { if (panel.shown) panel.dismiss(); }
+        function onCopied(source: real): void {
+            if (!panel.shown) return;
+            panel.selected(source);
+            panel.dismiss();
+        }
     }
     component Label: Text {
         font.family: Tokens.uiFont

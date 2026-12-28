@@ -1,6 +1,7 @@
 //! Shared v1 wire subset of ext_data_control and zwlr_data_control.
 //! IDs 1–7 are fixed, sources use monotonically increasing IDs from 8.
 //! Only the first seat's regular selection is recorded.
+mod paste;
 use super::{
     socket::{self, Poll},
     *,
@@ -82,12 +83,15 @@ struct State {
     paste_image: bool,
     image: Option<Data>,
     source: u32,
+    keyboard_manager: u32,
+    pending_paste: Option<paste::Pending>,
     ready: bool,
     input: Option<Input>,
     outputs: Vec<Output>,
 }
 impl State {
     fn own(&mut self, conn: &mut UnixStream, data: Data) -> Result<()> {
+        self.pending_paste = None;
         self.source += 1;
         let sid = self.source;
         conn.write_all(&packet(MANAGER, 0, &[sid], None, &[]))?;
@@ -139,6 +143,9 @@ impl State {
     }
     fn event(&mut self, conn: &mut UnixStream, id: u32, op: u32, args: &[u8]) -> Result<()> {
         match (id, op) {
+            (_, 0) if self.pending_paste.is_some_and(|p| p.sync == id) => {
+                self.finish_paste(conn)?
+            }
             (DISPLAY, 0) => return Err(invalid()),
             (REGISTRY, 0) if !self.ready => {
                 let name = string(args.get(4..).ok_or_else(invalid)?)?;
@@ -155,7 +162,7 @@ impl State {
                     conn.write_all(&packet(DISPLAY, 0, &[OWNER_ACK], None, &[]))?;
                 } else {
                     self.ready = true;
-                    self.history.publish("", false)?;
+                    self.history.publish("", false, None)?;
                 }
             }
             (OWNER_ACK, 0) if self.image.is_some() => {
@@ -311,9 +318,19 @@ impl State {
                 )?;
                 return Ok(true);
             }
+            Command::Paste { source, window } => {
+                self.paste(conn, source, &window)?;
+                return Ok(true);
+            }
             Command::Copy { id } => {
                 if let Some(i) = self.history.items.iter().position(|v| v.id == id) {
                     self.own(conn, self.history.items[i].data.clone())?;
+                    self.pending_paste = Some(paste::Pending {
+                        source: self.source,
+                        deadline: Instant::now() + Duration::from_millis(450),
+                        sync: 0,
+                        window: 0,
+                    });
                     // Our private Wayland offer is ignored by the history listener.
                     let mut row = self.history.items.remove(i);
                     row.time = Entry::timestamp();
@@ -324,7 +341,11 @@ impl State {
                 }
             }
         }
-        self.history.publish(message, copied)?;
+        self.history.publish(
+            message,
+            copied,
+            self.pending_paste.filter(|_| copied).map(|p| p.source),
+        )?;
         Ok(true)
     }
     fn transfers(&mut self, events: &[Poll]) -> Result<()> {
@@ -360,10 +381,13 @@ impl State {
             match input.socket.read(&mut chunk) {
                 Ok(0) => {
                     if self.history.add(input.kind, input.bytes) {
-                        self.history.publish("", false)?;
+                        self.history.publish("", false, None)?;
                     } else {
-                        self.history
-                            .publish("Неподдерживаемые данные или журнал заполнен", false)?;
+                        self.history.publish(
+                            "Неподдерживаемые данные или журнал заполнен",
+                            false,
+                            None,
+                        )?;
                     }
                 }
                 Ok(n) if input.bytes.len() + n <= limit(input.kind) => {
@@ -372,7 +396,7 @@ impl State {
                 }
                 Ok(_) => self
                     .history
-                    .publish("Слишком большой объект пропущен", false)?,
+                    .publish("Слишком большой объект пропущен", false, None)?,
                 Err(err) if err.kind() == io::ErrorKind::WouldBlock => self.input = Some(input),
                 Err(_) => {}
             }

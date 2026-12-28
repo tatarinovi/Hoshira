@@ -22,6 +22,7 @@ fi
 export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
 export SORAE_TEST_BIN=$(realpath "${CARGO_TARGET_DIR:-target}/debug/sorae")
 echo 'hotkey-overlay { skip-at-startup; }' >"$HOME/config.kdl"
+echo 'input { keyboard { xkb { layout "us,ru"; }; }; }' >>"$HOME/config.kdl"
 NIRI_BACKEND=headless niri -c "$HOME/config.kdl" >"$HOME/niri.log" 2>&1 & compositor=$!
 trap 'kill "$compositor" 2>/dev/null || true' EXIT
 export WAYLAND_DISPLAY=wayland-1
@@ -215,23 +216,87 @@ if "$SORAE_TEST_BIN" clipboard image "$HOME/config.kdl"; then exit 1; fi
 
 # No synthetic pointer movement. On map the compositor reports its centre.
 cp -r ui "$HOME"
+export NIRI_SOCKET="$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock"
+"$SORAE_TEST_BIN" core >"$HOME/core.log" 2>&1 & core=$!
+trap 'kill "$core" "$compositor" 2>/dev/null || true' EXIT
+for _ in {1..50}; do [[ -S "$XDG_RUNTIME_DIR/sorae.sock" ]] && break; sleep .05; done
+"$SORAE_TEST_BIN" config set preferences '{"clipboard_history":true}' |jq -e .ok
+sed -i '/target:"desktop"/a\        function selectFirst():void{cardLoader.item.choose(0)}' "$HOME/ui/layout/DesktopTools.qml"
 sed -i '/target:"desktop"/a\        function info():string{return JSON.stringify([tools.output,tools.origin.x,tools.origin.y,card.x,card.y,overlay.width,overlay.height])}' "$HOME/ui/layout/DesktopTools.qml"
 cat >"$HOME/ui/shell.qml" <<'QML'
 import QtQuick
 import Quickshell
 import "services"
 import "layout"
+import Quickshell.Io
 ShellRoot {
     CoreLink { id: core }
+    Window {
+        id: target
+        visible: true
+        width: 400; height: 150
+        title: "Test paste target"
+        TextInput {
+            id: field
+            anchors.fill: parent
+            focus: true
+        }
+    }
+    Window {
+        id: other
+        title: "Other window"
+        visible: false
+        width: 250; height: 100
+        TextInput {id: second; anchors.fill: parent; focus: true}
+    }
+    IpcHandler {
+        target: "test"
+        function switchTarget():void {other.visible=true}
+        function changed():bool {return second.text.length > 0}
+        function copy():void {Quickshell.clipboardText="Sorae-paste-123"}
+        function value():string {return field.text}
+    }
     ClockSource { id:clock; showSeconds:false }
     DesktopTools {id:tools;link:core;activeOutput:Quickshell.screens[0].name;timeSource:clock;weather:({});media:({})}
 }
 QML
 quickshell -p "$HOME/ui" >"$HOME/log" 2>&1 & shell=$!
-trap 'kill "$shell" "$compositor" 2>/dev/null || true' EXIT
+trap 'kill "$core" "$shell" "$compositor" 2>/dev/null || true' EXIT
 info(){ quickshell ipc --pid "$shell" call desktop info; }
 for _ in {1..50}; do if info >/dev/null 2>&1; then break; fi; sleep .1; done
+quickshell ipc --pid "$shell" call test copy
+sleep .25
+niri msg --json focused-window | jq -e '.title=="Test paste target"'
 quickshell ipc --pid "$shell" call desktop clipboard
 sleep .45
 info | jq -e '.[0]=="HEADLESS-1" and .[1]==.[5]/2 and .[2]==.[6]/2 and .[3]==.[1]+12 and .[4]==.[2]+12'
 echo CLIPBOARD_POSITION_PASS
+quickshell ipc --pid "$shell" call desktop selectFirst
+for _ in {1..20};do
+    if [[ $(quickshell ipc --pid "$shell" call test value) == Sorae-paste-123 ]];then
+        break
+    fi
+    sleep .05
+done
+test "$(quickshell ipc --pid "$shell" call test value)" = Sorae-paste-123
+echo CLIPBOARD_PASTE_PASS
+niri msg action switch-layout next
+quickshell ipc --pid "$shell" call desktop clipboard
+sleep .35
+quickshell ipc --pid "$shell" call desktop selectFirst
+sleep .3
+if [[ $(quickshell ipc --pid "$shell" call test value) != Sorae-paste-123Sorae-paste-123 ]];then
+    tail -16 "$HOME/log"
+    tail -10 "$HOME/niri.log"
+    exit 1
+fi
+echo CLIPBOARD_RU_PASS
+quickshell ipc --pid "$shell" call desktop clipboard
+sleep .35
+quickshell ipc --pid "$shell" call test switchTarget
+sleep .35
+quickshell ipc --pid "$shell" call desktop selectFirst
+sleep .3
+niri msg --json focused-window | jq -e '.title=="Other window"'
+test "$(quickshell ipc --pid "$shell" call test changed)" = false
+echo CLIPBOARD_FOCUS_GUARD_PASS
