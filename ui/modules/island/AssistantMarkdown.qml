@@ -106,7 +106,11 @@ ColumnLayout {
                 readonly property bool prose: message.markdown && !block.code
                 readonly property string raw: block.dataRow.text || ""
                 property string documentHtml: ""
-                function refresh(): void { documentHtml = prose && raw ? message.document(raw) : ""; }
+                function refresh(): void {
+                    // A Repeater delegate can outlive the parent message by one event turn.
+                    if (!message?.reader) return;
+                    documentHtml = prose && raw ? message.document(raw) : "";
+                }
                 Component.onCompleted: Qt.callLater(refresh)
                 onRawChanged: Qt.callLater(refresh)
                 onProseChanged: Qt.callLater(refresh)
