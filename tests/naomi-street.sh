@@ -21,7 +21,7 @@ export XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$tmp/none DBUS_SYSTEM_BUS_ADDRESS=unix:path=$tmp/none
 export LIBGL_ALWAYS_SOFTWARE=1 QSG_RHI_BACKEND=opengl QT_QPA_PLATFORM=wayland
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET NIRI_CONFIG SESSION_MANAGER QT_QUICK_BACKEND
-unset SORAE_STREET_CAPTURE SORAE_STREET_VIDEO
+unset SORAE_STREET_CAPTURE SORAE_STREET_VIDEO SORAE_STREET_OUTPUT
 mkdir -m700 "$tmp/run"
 bash tools/naomi-street/build.sh "$tmp/app"
 cat > "$tmp/niri.kdl" <<'KDL'
@@ -95,6 +95,13 @@ wait_scene() { expect ".ready==$1 and .loaded==$1"; }
 
 "$qs" -p "$tmp/app/lean.qml" >"$tmp/edge.log" 2>&1 & player=$!
 wait_scene true
+niri msg create-virtual-output --name HEADLESS-2 --width 1920 --height 1080
+niri msg action focus-monitor HEADLESS-2
+expect '.ready and .output == "HEADLESS-1" and (.focused|not)'
+niri msg -j layers | jq -e 'any(.[]; .namespace == "sorae-street-lean" and .output == "HEADLESS-1")'
+niri msg action focus-monitor HEADLESS-1
+expect '.ready and .output == "HEADLESS-1" and .focused'
+niri msg remove-virtual-output HEADLESS-2
 "$qs" -p "$tmp/app/shell.qml" >"$tmp/client.log" 2>&1 & client=$!
 for i in {1..100}; do
     if niri msg -j windows | jq -e 'length == 1' >/dev/null; then break; fi

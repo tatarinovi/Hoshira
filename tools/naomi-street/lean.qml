@@ -11,15 +11,27 @@ ShellRoot {
     readonly property string capture: Quickshell.env("SORAE_STREET_CAPTURE") ?? ""
     readonly property bool video: Quickshell.env("SORAE_STREET_VIDEO") === "1"
     property int ticks: 0
-    NaomiPerch { id: perch; enabled: true }
+    property string pinned: Quickshell.env("SORAE_STREET_OUTPUT") || ""
+    NaomiPerch {
+        id: perch
+        enabled: true
+        onOutputNameChanged: if (!root.pinned && outputName) root.pinned = outputName
+    }
+    Timer {
+        // Allow the initial Niri snapshot to choose the display when available.
+        running: !root.pinned && Quickshell.screens.length > 0
+        interval: 500
+        onTriggered: root.pinned = Quickshell.screens[0].name
+    }
 
     PanelWindow { // qmllint disable uncreatable-type
         id: surface
-        readonly property var output: perch.display ?? Quickshell.screens[0] ?? null
+        readonly property var output: Quickshell.screens.find(s => s.name === root.pinned) ?? null
+        readonly property bool localFocus: perch.outputName === root.pinned
         readonly property int sw: output?.width ?? 0
         readonly property int sh: output?.height ?? 0
         screen: output
-        visible: root.shown && !!output && !perch.fullscreen && !perch.overview
+        visible: root.shown && !!output && !(localFocus && perch.fullscreen) && !perch.overview
         color: "transparent"
         anchors { bottom: true; right: true }
         exclusionMode: ExclusionMode.Ignore
@@ -43,7 +55,7 @@ ShellRoot {
             anchors.fill: parent
             active: surface.visible
             sourceComponent: LeanFigure {
-                direction: surface.aim(perch.windowRect)
+                direction: surface.aim(surface.localFocus ? perch.windowRect : Qt.rect(0, 0, 0, 0))
                 Behavior on direction { PropertyAnimation { duration: 280; easing.type: Easing.InOutCubic } }
                 onPhaseChanged: ++root.ticks
                 NumberAnimation on phase {
@@ -62,6 +74,7 @@ ShellRoot {
         function close(): void { Qt.quit(); }
         function status(): string {
             return JSON.stringify({loaded: !!root.actor, ready: !!root.actor?.ready, ticks: root.ticks,
+                output: surface.output?.name, focused: surface.localFocus,
                 dx: root.actor?.direction.x, dy: root.actor?.direction.y});
         }
     }
