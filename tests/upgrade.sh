@@ -52,8 +52,8 @@ set -eu
 mkdir -p "${!#}/release"
 cp "$HOME/.local/bin/sorae" "${!#}/release/sorae"
 SH
-for tool in sudo paru yay; do
-    printf '#!/bin/sh\necho "%s $*" >>"$HOME/packages"\n' "$tool" >"$root/mock/$tool"
+for tool in pkexec pacman sudo paru yay; do
+    printf '#!/bin/sh\necho "%s $*" >>"$HOME/packages"\nexit "${FAKE_EXIT:-0}"\n' "$tool" >"$root/mock/$tool"
 done
 chmod +x "$root"/mock/*
 export PATH=$root/mock:$PATH
@@ -63,6 +63,23 @@ test ! -f "$root/packages"
 upgrade system
 upgrade all
 printf 'sudo pacman -Syu\nparu -Syu\n' | cmp - "$root/packages"
+if "$bin" upgrade all --gui </dev/null >"$root/out"; then exit 1; fi
+grep '"consent"' "$root/out"
+"$bin" upgrade system --gui </dev/null
+"$bin" upgrade all --gui --allow-aur-builds </dev/null
+cmp - "$root/packages" <<'LOG'
+sudo pacman -Syu
+paru -Syu
+pkexec --disable-internal-agent /usr/bin/pacman -Syu --noconfirm
+paru -Syu --combinedupgrade --batchinstall --nosudoloop --sudo /usr/bin/pkexec --sudoflags=--disable-internal-agent --pacman /usr/bin/pacman --noconfirm
+LOG
+if FAKE_EXIT=126 "$bin" upgrade system --gui >"$root/out"; then exit 1; fi
+grep '"cancelled"' "$root/out"
+if FAKE_EXIT=127 "$bin" upgrade system --gui >"$root/out"; then exit 1; fi
+grep '"authorization"' "$root/out"
+if FAKE_EXIT=1 "$bin" upgrade all --gui --allow-aur-builds >"$root/out"; then exit 1; fi
+grep '"packages"' "$root/out"
+! grep '^yay' "$root/packages"
 touch local
 if upgrade sorae >"$root/out"; then exit 1; fi
 grep '"dirty"' "$root/out"
@@ -72,7 +89,7 @@ if upgrade sorae >"$root/out"; then exit 1; fi
 grep '"build"' "$root/out"
 test "$(git rev-parse HEAD)" = "$base"
 rm "$root/fail-build"
-upgrade sorae
+"$bin" upgrade sorae --gui </dev/null
 test -e "$root/reloaded"
 test "$(git rev-parse HEAD)" = "$(git rev-parse upstream)"
 echo UPGRADE_PASS

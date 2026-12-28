@@ -1,4 +1,4 @@
-//! Explicit foreground actions. Only interactive terminals may run them.
+//! Interactive CLI by default. The GUI explicitly authorizes a separate noninteractive path.
 use crate::{
     config::{Error, Result},
     rebuild, session, updates,
@@ -8,7 +8,7 @@ use std::{
     fs::{self, File},
     io::{self, IsTerminal},
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
 };
 
 fn git(dir: &Path, args: &[&str]) -> Result<String> {
@@ -51,10 +51,12 @@ impl Drop for Stage {
         let _ = fs::remove_dir_all(&self.0);
     }
 }
-fn shell() -> Result<Value> {
+fn shell(gui: bool) -> Result<Value> {
     let repo = updates::project()?;
     let previous = clean_main(&repo)?;
-    eprintln!("Проверяю main…");
+    if !gui {
+        eprintln!("Проверяю main…");
+    }
     git(
         &repo,
         &[
@@ -81,7 +83,9 @@ fn shell() -> Result<Value> {
     fs::create_dir(&scratch)?;
     let stage = Stage(scratch);
     let src = stage.0.join("src");
-    eprintln!("Собираю {next} в отдельном каталоге…");
+    if !gui {
+        eprintln!("Собираю {next} в отдельном каталоге…");
+    }
     git(
         &stage.0,
         &[
@@ -96,7 +100,15 @@ fn shell() -> Result<Value> {
     )?;
     git(&src, &["checkout", "--detach", &next])?;
     let target = stage.0.join("build");
-    let status = Command::new("cargo")
+    let mut cargo = Command::new("cargo");
+    if gui {
+        // Reloading the UI can close both pipes while this user service still builds.
+        cargo
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+    }
+    let status = cargo
         .current_dir(&src)
         .args([
             "build",
@@ -144,7 +156,88 @@ fn shell() -> Result<Value> {
     Ok(json!({"v":1,"ok":true,"changed":true,"commit":next,"core":result}))
 }
 
-pub fn run(target: &str) -> Result<Value> {
+fn graphical(target: &str) -> Result<Value> {
+    let mut command = match target {
+        "sorae" => return shell(true),
+        "system" => {
+            let mut cmd = Command::new("pkexec");
+            cmd.args([
+                "--disable-internal-agent",
+                "/usr/bin/pacman",
+                "-Syu",
+                "--noconfirm",
+            ]);
+            cmd
+        }
+        "all" => {
+            // Only the package manager needs root. Never elevate paru or makepkg.
+            // --noconfirm suppresses PKGBUILD review, so require explicit opt-in.
+            let mut cmd = Command::new("paru");
+            cmd.args([
+                "-Syu",
+                "--combinedupgrade",
+                "--batchinstall",
+                "--nosudoloop",
+                "--sudo",
+                "/usr/bin/pkexec",
+                "--sudoflags=--disable-internal-agent",
+                "--pacman",
+                "/usr/bin/pacman",
+                "--noconfirm",
+            ]);
+            cmd
+        }
+        _ => return Err(Error::new("usage", "Неизвестная цель обновления")),
+    };
+    let status = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map_err(|_| {
+            Error::new(
+                "unavailable",
+                if target == "all" {
+                    "Для фоновой установки AUR требуется paru. Проверьте его установку."
+                } else {
+                    "Не удалось запустить pkexec. Проверьте установку polkit."
+                },
+            )
+        })?;
+    if !status.success() {
+        return Err(match (target, status.code()) {
+            ("system", Some(126)) => Error::new("cancelled", "Подтверждение прав отменено."),
+            ("system", Some(127)) => Error::new(
+                "authorization",
+                "Не удалось получить права. Проверьте агент polkit.",
+            ),
+            _ => Error::new(
+                "packages",
+                "Обновление не завершено. Повторите проверку и при необходимости обновите пакеты вручную.",
+            ),
+        });
+    }
+    Ok(json!({"v":1,"ok":true,"action":"upgrade","target":target}))
+}
+
+pub fn run(args: &[&str]) -> Result<Value> {
+    let target = match args {
+        [target @ ("sorae" | "system"), "--gui"] => return graphical(target),
+        ["all", "--gui", "--allow-aur-builds"] => return graphical("all"),
+        ["all", "--gui"] => {
+            return Err(Error::new(
+                "consent",
+                "Подтвердите сборку AUR без просмотра PKGBUILD.",
+            ));
+        }
+        [target] => *target,
+        _ => {
+            return Err(Error::new(
+                "usage",
+                "upgrade sorae|system|all [--gui [--allow-aur-builds]]",
+            ));
+        }
+    };
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         return Err(Error::new(
             "terminal",
@@ -152,7 +245,7 @@ pub fn run(target: &str) -> Result<Value> {
         ));
     }
     let status = match target {
-        "sorae" => return shell(),
+        "sorae" => return shell(false),
         "system" => Command::new("sudo").args(["pacman", "-Syu"]).status()?,
         "all" => match Command::new("paru").arg("-Syu").status() {
             Err(e) if e.kind() == io::ErrorKind::NotFound => Command::new("yay")

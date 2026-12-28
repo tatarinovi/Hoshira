@@ -26,20 +26,31 @@ aur=source([dict(name='aur-package-'+str(i),current='1',latest='2') for i in ran
 if sys.argv[2]=='due': pacman.update(state='error',error={'message':'Ошибка сети'})
 print(json.dumps(dict(ok=True,sources=dict(sorae=shell,pacman=pacman,aur=aur))))
 PY
-cat >"$tmp/bin/kitty" <<'SH'
+cat >"$tmp/bin/systemd-run" <<'SH'
 #!/bin/sh
-[ "$1" = --detach ] && [ "$2" = --hold ] && [ "$3" = "$HOME/backend" ] && [ "$4" = upgrade ] || exit 3
-echo "terminal $5" >>"$HOME/calls"
+set -eu
+case "$*" in
+    "--user --wait --pipe --quiet --collect --unit=sorae-upgrade --expand-environment=no -- $HOME/backend upgrade system --gui") target=system ;;
+    "--user --wait --pipe --quiet --collect --unit=sorae-upgrade --expand-environment=no -- $HOME/backend upgrade sorae --gui") target=sorae ;;
+    "--user --wait --pipe --quiet --collect --unit=sorae-upgrade --expand-environment=no -- $HOME/backend upgrade all --gui --allow-aur-builds") target=all ;;
+    *) exit 3 ;;
+esac
+echo "installer $target" >>"$HOME/calls"
+echo '{"ok":true}'
 SH
-chmod +x "$tmp/backend" "$tmp/bin/kitty"
+chmod +x "$tmp/backend" "$tmp/bin/systemd-run"
 timeout 14 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
 grep -q UPDATES_PAGE_PASS "$tmp/log"
 diff -u - "$tmp/calls" <<'CALLS'
 updates status 0
 updates check
-terminal system
+installer sorae
+updates check
+installer system
+updates check
 updates check all
-terminal all
+installer all
+updates check all
 updates due 6 all
 CALLS
 ! grep -Eq 'ERROR|TypeError|ReferenceError|Binding loop|Unable to assign|WARN scene' "$tmp/log"

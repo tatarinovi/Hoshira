@@ -44,7 +44,7 @@ fn execute() -> Result<Value> {
     let words: Vec<_> = args.iter().map(String::as_str).collect();
     let request = match words.as_slice() {
         ["help" | "--help" | "-h", "--json"] => return Ok(help::json()),
-        ["upgrade", target] => return upgrade::run(target),
+        ["upgrade", args @ ..] => return upgrade::run(args),
         ["rebuild"] => return rebuild::run(),
         ["integrations", rest @ ..] => return integrations::run(rest),
         ["rawline", "key"] => return throne::store_key(),

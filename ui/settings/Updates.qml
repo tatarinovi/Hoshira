@@ -73,10 +73,13 @@ ColumnLayout {
             implicitWidth: Math.min(540, parent.width - 32)
             padding: 18
             property string target: ""
+            property bool allowAur: false
+            onTargetChanged: allowAur = false
             readonly property bool isShell: target === "sorae"
             readonly property var rows: isShell ? [] : (page.service.sources.pacman?.items ?? [])
                 .concat(target === "all" ? page.service.sources.aur?.items ?? [] : [])
             function ask(kind: string): void {
+                allowAur = false;
                 target = kind;
                 open();
             }
@@ -89,10 +92,11 @@ ColumnLayout {
                     wrapMode: Text.Wrap
                     text: review.isShell
                         ? "Обновить чистую ветку main, пересобрать ядро и перезагрузить интерфейс. Сохраните работу перед запуском."
-                        : "Пакетов в списке — " + review.rows.length + ". Состав может измениться. Проверьте итоговый список и подтвердите операцию в терминале."
+                        : "Пакетов в списке — " + review.rows.length + ". Состав может измениться. Стандартные вопросы будут подтверждены автоматически. Polkit может запросить права несколько раз."
                 }
                 SettingToggle {
                     visible: !review.isShell && page.service.canUpgrade("all") && page.service.canUpgrade("system")
+                    objectName: "includeAur"
                     text: "Включить пакеты AUR"
                     current: review.target === "all"
                     onEdited: state => review.target = state ? "all" : "system"
@@ -102,7 +106,7 @@ ColumnLayout {
                     wrapMode: Text.Wrap
                     color: Tokens.accent
                     text: review.isShell ? "main  ·  " + (page.shell?.current || "").slice(0,9) + " → " + (page.shell?.latest || "").slice(0,9)
-                        : review.target === "all" ? "Репозитории и AUR · paru -Syu или yay -Syu" : "Репозитории · sudo pacman -Syu"
+                        : review.target === "all" ? "Репозитории и AUR · paru + polkit" : "Репозитории · pacman + polkit"
                 }
                 ListView {
                     id: reviewList
@@ -119,16 +123,23 @@ ColumnLayout {
                         height: 32 + Tokens.delta
                     }
                 }
+                SettingToggle {
+                    objectName: "allowAurBuilds"
+                    visible: review.target === "all"
+                    text: "Разрешаю сборку и установку пакетов AUR без просмотра PKGBUILD"
+                    current: review.allowAur
+                    onEdited: state => review.allowAur = state
+                }
                 RowLayout {
                     Layout.alignment: Qt.AlignRight
                     ActionButton { objectName: "cancelUpgrade"; text: "Отмена"; onClicked: review.close() }
                     Primary {
                         objectName: "confirmUpgrade"
-                        text: "Открыть терминал"
-                        enabled: page.service.canUpgrade(review.target)
+                        text: "Обновить"
+                        enabled: page.service.canUpgrade(review.target) && (review.target !== "all" || review.allowAur)
                         onClicked: {
                             review.close();
-                            page.service.upgrade(review.target);
+                            page.service.upgrade(review.target,review.allowAur);
                         }
                     }
                 }
@@ -308,7 +319,7 @@ ColumnLayout {
                 PageText {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: "При проверке имена сторонних пакетов отправляются в AUR. Включайте, только если согласны. Перед сборкой проверьте PKGBUILD."
+                    text: "При проверке имена сторонних пакетов отправляются в AUR. Включайте, только если согласны. Для ручного просмотра PKGBUILD используйте интерактивную команду sorae upgrade all."
                 }
             }
             ListView {
@@ -353,7 +364,7 @@ ColumnLayout {
                 objectName: "upgradeSystem"
                 text: "Обновить систему"
                 enabled: page.service.canUpgrade("system") || page.service.canUpgrade("all")
-                onClicked: review.ask(page.service.canUpgrade("system") ? "system" : "all")
+                onClicked: review.ask(page.service.canUpgrade("all") ? "all" : "system")
             }
         }
         Group { sourceKey: "pacman"; title: "Репозитории" }

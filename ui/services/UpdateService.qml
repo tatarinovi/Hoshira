@@ -15,8 +15,9 @@ Scope {
     property string issue: ""
     property string note: ""
     property string operation: ""
-    readonly property bool busy: !!operation || terminal.running
+    readonly property bool busy: !!operation || installer.running
     readonly property string subtitle: {
+        if (installer.running) return "Идёт обновление…";
         if (operation === "status") return "Читаем сохранённые данные…";
         if (operation) return "Проверяем обновления…";
         const times = [sources.sorae, sources.pacman, aur ? sources.aur : null].map(s => s?.attempted_at || 0);
@@ -57,14 +58,13 @@ Scope {
         wake.restart();
     }
     function inspect(): void { request("status"); }
-    function check(): void { request("check"); }
+    function check(): void { if (!busy) note = ""; request("check"); }
     function request(action: string): void {
         if (busy || !enabled || (action === "due" && !schedule)) return;
         const command = ["env",link.executable,"updates",action];
         if (action !== "check") command.push(String(hours));
         if (aur && action !== "status") command.push("all");
         issue = "";
-        if (action === "check") note = "";
         operation = action;
         task.command = command;
         task.running = true;
@@ -95,22 +95,36 @@ Scope {
         return target === "all" && available("aur") && (available("pacman") ||
             (sources.pacman?.state === "current" && !sources.pacman.stale));
     }
-    function upgrade(target: string): void {
-        if (!canUpgrade(target)) return;
+    function upgrade(target: string, allowAur = false): void {
+        if (!canUpgrade(target) || (target === "all" && !allowAur)) return;
         const keys = target === "sorae" ? ["sorae"] : target === "all" ? ["pacman","aur"] : ["pacman"];
         if (keys.some(key => !sources[key]?.checked_at || Date.now() - sources[key].checked_at*1000 >= (hours || 6)*3600000)) {
             issue = "Данные устарели. Повторите проверку перед установкой.";
             return;
         }
-        note = "";
-        terminal.command = ["env","kitty","--detach","--hold",link.executable,"upgrade",target];
-        terminal.running = true;
+        note = target === "sorae" ? "Сборка Sorae… При успехе интерфейс перезагрузится."
+            : "Идёт обновление. Подтвердите права в окне polkit.";
+        const args = ["env","systemd-run","--user","--wait","--pipe","--quiet","--collect",
+            "--unit=sorae-upgrade","--expand-environment=no","--",link.executable,"upgrade",target,"--gui"];
+        if (target === "all") args.push("--allow-aur-builds");
+        installer.command = args;
+        installer.running = true;
     }
     Process {
-        id: terminal
+        id: installer
+        stdout: StdioCollector { id: result }
+        stderr: SplitParser { onRead: data => {} }
         onExited: code => {
-            service.note = code ? "Не удалось открыть Kitty. Проверьте установку терминала."
-                                : "Проверьте результат в терминале. После обновления повторите проверку.";
+            try {
+                const info = JSON.parse(result.text);
+                service.note = code || !info.ok ? info.error?.message || "Обновление прервано."
+                    : info.changed === false ? "Sorae уже обновлена." : "Обновление завершено.";
+            } catch (_) {
+                service.note = "Не удалось получить результат. Проверьте состояние sorae-upgrade.service.";
+            }
+            // A cancelled transaction may already have applied some packages.
+            service.sources = {};
+            if (service.enabled) Qt.callLater(service.request, "check");
         }
     }
 }
