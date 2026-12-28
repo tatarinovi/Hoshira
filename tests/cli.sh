@@ -18,6 +18,34 @@ printf '#!/bin/sh\necho "b false"\n' >"$root/bin/busctl"
 printf '#!/bin/sh\necho "Quickshell: fixture"\necho "Qt: 6.12 (built against 6.12)"\n' >"$root/bin/quickshell"
 printf '#!/bin/sh\necho "child stdout"\n' >"$root/bin/sudo"
 chmod +x "$root"/bin/*
+export CODEX_HOME="$root/codex"
+mkdir "$CODEX_HOME"
+cat >"$root/bin/codex" <<'MOCK'
+#!/bin/sh
+read -r init
+echo '{"id":1,"result":{}}'
+read -r ready
+read -r method
+echo '{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":32,"windowDurationMins":300}}}}'
+MOCK
+cat >"$root/bin/secret-tool" <<'MOCK'
+#!/bin/sh
+touch "$HOME/wallet"
+echo test-only
+MOCK
+cat >"$root/bin/curl" <<'MOCK'
+#!/bin/sh
+read -r header
+test "$header" = "Authorization: Bearer test-only" || exit 1
+echo '{"data":{"usage_daily":1.24,"usage_weekly":7.83,"usage_monthly":18.60,"limit":50,"limit_remaining":31.4}}'
+printf 200
+MOCK
+chmod +x "$root/bin/"*
+unset OPENROUTER_API_KEY
+sorae --json ai-usage --codex-only | jq -e '.codex.primary.remaining == 68 and (has("openrouter")|not)' >/dev/null
+test ! -e "$HOME/wallet"
+sorae --human ai-usage | grep -F 'Осталось · $31.40' >/dev/null
+test -e "$HOME/wallet"
 tty_run() { script -qec "$*" /dev/null </dev/null >"$root/tty"; }
 failure() { local code=0; "$@" >"$root/failure" || code=$?; test "$code" = 1; }
 sorae help | jq -e '.ok and (.commands | length > 40)' >/dev/null
@@ -51,7 +79,7 @@ sorae --human assistant-context "" --json | grep 'Контекст проект�
 sorae core >"$root/core.log" 2>&1 </dev/null &
 pid=$!
 for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
-sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 12' >/dev/null
+sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 13' >/dev/null
 tty_run sorae doctor
 grep -q 'API ядра' "$root/tty"
 tty_run sorae config get

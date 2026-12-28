@@ -24,6 +24,7 @@ pub enum Module {
     Indicators,
     Keyboard,
     StatusIcons,
+    AiUsage,
     Control,
     Wifi,
     Wired,
@@ -48,11 +49,32 @@ pub fn defaults() -> Layouts {
         Layout::from([
             (TopLeft, vec![Workspaces]),
             (TopCenter, vec![Island]),
-            (TopRight, vec![Tray, Indicators]),
+            (
+                TopRight,
+                vec![Tray, Keyboard, StatusIcons, AiUsage, Control],
+            ),
             (BottomCenter, vec![Tasks]),
             (BottomRight, vec![Notifications]),
         ]),
     )])
+}
+
+// Only migrate saved profiles. A missing module in an edited layout means hidden.
+pub fn add_ai_usage(layouts: &mut Layouts) {
+    use Module::*;
+    for layout in layouts.values_mut() {
+        if layout.values().any(|modules| modules.contains(&AiUsage)) {
+            continue;
+        }
+        for modules in layout.values_mut() {
+            if let Some(index) = modules.iter().position(|m| *m == Indicators) {
+                // Keep legacy visibility and order handled by PanelLayout.expand.
+                modules.splice(index..=index, [Keyboard, StatusIcons, AiUsage, Control]);
+            } else if let Some(index) = modules.iter().position(|m| *m == Control) {
+                modules.insert(index, AiUsage);
+            }
+        }
+    }
 }
 
 pub fn validate(layouts: &Layouts) -> Result<()> {
@@ -188,6 +210,10 @@ mod tests {
             json!({"*":{"clock":"top_center","tasks":"bottom_center","workspaces":"top_left"}});
         upgrade(&mut layouts);
         upgrade(&mut layouts);
-        assert_eq!(layouts, json!(defaults()));
+        let mut layouts: Layouts = serde_json::from_value(layouts).unwrap();
+        validate(&layouts).unwrap();
+        add_ai_usage(&mut layouts);
+        add_ai_usage(&mut layouts);
+        assert_eq!(layouts, defaults());
     }
 }

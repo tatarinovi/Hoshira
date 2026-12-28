@@ -30,6 +30,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property bool searching: hasIsland && launcherOnOutput
     required property TrayService tray
     required property StatusService indicators
+    required property AiUsageService usage
     required property CoreLink link
     required property IslandMedia islandMedia
     required property WeatherService weather
@@ -73,7 +74,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property bool hasIsland: clockIndex >= 0
     readonly property var plan: Layout.plan(slots, bar.width, Object.assign({}, statusWidths, {
         workspaces: desktops.natural, tasks: windows.natural, tray: trayLoader.natural,
-        keyboard: language.natural, control: Tokens.itemHeight, notifications: notices.natural, island: island?.naturalWidth ?? 352
+        keyboard: language.natural, ai_usage: usageSlot.natural, control: Tokens.itemHeight, notifications: notices.natural, island: island?.naturalWidth ?? 352
     }), Tokens.gap, capsules ? Tokens.gap : 0, Tokens.itemHeight, islandMedia.controlsVisible ? transport.implicitWidth : 0)
     readonly property var placement: Layout.place(plan, island?.closedWidth ?? 0)
     function covered(bounds: var): bool {
@@ -85,7 +86,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int maxHeight: Math.min(island?.assistantView ? Math.max(416,Math.min(612,Math.round(displayHeight*0.48))) :
         island?.pane === "yandex" ? 476 : 422, displayHeight - 2 * Tokens.gap)
     readonly property var island: islandLoader.item
-    readonly property var trayMenu: languages.visible ? languages : inbox.visible ? inbox : center.visible ? center : (trayLoader.item as TrayStrip)?.currentMenu ?? null
+    readonly property var trayMenu: limits.visible ? limits : languages.visible ? languages : inbox.visible ? inbox : center.visible ? center : (trayLoader.item as TrayStrip)?.currentMenu ?? null
     readonly property bool modalOpen: searching || asking || !!trayMenu
     onLauncherOnOutputChanged: if (launcherOnOutput && trayMenu)
         trayMenu.close()
@@ -282,6 +283,50 @@ PanelWindow { // qmllint disable uncreatable-type
             }
         }
         ModuleSlot {
+            id: usageSlot
+            name: "ai_usage"
+            sourceComponent: ActionButton {
+                id: badge
+                text: "Лимиты ИИ"
+                readonly property string percent: panel.link.aiUsagePercent ? panel.usage.percent : ""
+                Accessible.name: text + (percent ? ". Codex, осталось " + percent : "")
+                implicitWidth: Math.max(Tokens.itemHeight, contentItem.implicitWidth + 14)
+                topInset: Math.max(0, (height - Tokens.itemHeight) / 2)
+                bottomInset: topInset
+                leftPadding: 0
+                rightPadding: 0
+                contentItem: Item {
+                    implicitWidth: symbol.width + (badge.percent ? 5 + value.implicitWidth : 0)
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 5
+                        Glyph {
+                            id: symbol
+                            kind: "ai_usage"
+                            ink: limits.visible ? Tokens.accent : Tokens.text
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 18
+                        }
+                        Text {
+                            id: value
+                            visible: text !== "" && badge.width >= badge.implicitWidth
+                            text: badge.percent
+                            anchors.verticalCenter: parent.verticalCenter
+                            font.family: Tokens.numberFont
+                            font.pixelSize: Tokens.label
+                            font.weight: Font.Medium
+                            color: symbol.ink
+                        }
+                    }
+                }
+                background: HoverFill {
+                    radius: height / 2
+                    targetColor: badge.hovered || badge.visualFocus || limits.visible ? Tokens.hover : "transparent"
+                }
+                onClicked: limits.present(usageSlot)
+            }
+        }
+        ModuleSlot {
             id: control
             name: "control"
             sourceComponent: Item {
@@ -329,6 +374,24 @@ PanelWindow { // qmllint disable uncreatable-type
         clip: true
         onActiveChanged: if (!active && panel.trayMenu?.parent === this)
             panel.trayMenu.close()
+    }
+    PanelPopup {
+        id: limits
+        parent: bar
+        atTop: panel.top
+        width: Math.min(440 + 14 * Math.max(0, Tokens.delta), parent.Screen.width - 16)
+        height: Math.min(418 + 10 * Math.max(0, Tokens.delta), panel.displayHeight - 112)
+        onOpened: panel.usage.refresh(false)
+        contentItem: Loader {
+            active: limits.visible
+            sourceComponent: AiUsageView {
+                service: panel.usage
+                onSettings: {
+                    limits.close();
+                    panel.link.openSettingField(1, "Лимиты ИИ", -1);
+                }
+            }
+        }
     }
     KeyboardMenu {
         id: languages

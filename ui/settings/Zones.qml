@@ -13,14 +13,14 @@ ColumnLayout {
     spacing: 12
     readonly property var labels: Nav.indicators.reduce((result, pair) => { result[pair[0]] = pair[1]; return result; }, {
         workspaces: "Рабочие столы", island: "Остров", tray: "Трей",
-        keyboard: "Раскладка", control: "Центр управления", tasks: "Приложения", notifications: "Уведомления"
+        ai_usage: "Лимиты ИИ", keyboard: "Раскладка", control: "Центр управления", tasks: "Приложения", notifications: "Уведомления"
     })
     readonly property var zones: ["top_left", "top_center", "top_right", "bottom_left", "bottom_center", "bottom_right"]
     readonly property var titles: ["Слева вверху", "По центру вверху", "Справа вверху", "Слева внизу", "По центру внизу", "Справа внизу"]
     readonly property var presets: [
-        {title: "Стандартная", layout: {top_left:["workspaces"], top_center:["island"], top_right:["tray","indicators"], bottom_center:["tasks"], bottom_right:["notifications"]}},
-        {title: "Верхняя панель", layout: {top_left:["workspaces","tasks"], top_center:["island"], top_right:["tray","notifications","indicators"]}},
-        {title: "Минимум", layout: {top_center:["island"], top_right:["indicators"]}}
+        {title: "Стандартная", layout: {top_left:["workspaces"], top_center:["island"], top_right:["tray","keyboard","status_icons","ai_usage","control"], bottom_center:["tasks"], bottom_right:["notifications"]}},
+        {title: "Верхняя панель", layout: {top_left:["workspaces","tasks"], top_center:["island"], top_right:["tray","notifications","keyboard","status_icons","ai_usage","control"]}},
+        {title: "Минимум", layout: {top_center:["island"], top_right:["keyboard","status_icons","ai_usage","control"]}}
     ]
     readonly property var placement: Panels.expand(link.layouts[outputs.output] ?? link.layouts["*"] ?? ({}), link.preferences)
     readonly property var hiddenModules: Object.keys(labels).filter(name => !location(name))
@@ -349,6 +349,7 @@ ColumnLayout {
             }
         }
     }
+    AiUsageSettings { link: page.link }
     SettingsGroup {
         heading: "Фон панелей"
         icon: "palette"

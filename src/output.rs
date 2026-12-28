@@ -5,8 +5,58 @@ use std::{
     io::{self, IsTerminal, Write},
 };
 
+fn ai_usage(report: &Value) -> String {
+    let mut view = String::from("Codex CLI");
+    let codex = &report["codex"];
+    if let Some(err) = codex["error"].as_str() {
+        view.push_str(&format!("\n  {err}"));
+    }
+    for (key, title) in [("primary", "Основной"), ("secondary", "Дополнительный")]
+    {
+        let window = &codex[key];
+        if let Some(left) = window["remaining"].as_f64() {
+            let period = match window["minutes"].as_u64() {
+                Some(10080) => "Неделя".into(),
+                Some(n) if n % 60 == 0 => format!("{} ч", n / 60),
+                Some(n) => format!("{n} мин"),
+                None => title.to_owned(),
+            };
+            view.push_str(&format!("\n  {period} · осталось {left}%"));
+            if let Some(reset) = window["reset"].as_u64()
+                && let Ok(now) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+            {
+                let minutes = reset.saturating_sub(now.as_secs()).div_ceil(60);
+                view.push_str(&format!(
+                    " · сброс через {} ч {} мин",
+                    minutes / 60,
+                    minutes % 60
+                ));
+            }
+        }
+    }
+    if let Some(router) = report.get("openrouter") {
+        view.push_str("\n\nOpenRouter · ключ");
+        if let Some(err) = router["error"].as_str() {
+            view.push_str(&format!("\n  {err}"));
+        }
+        for (key, title) in [
+            ("remaining", "Осталось"),
+            ("limit", "Лимит"),
+            ("daily", "Сегодня"),
+            ("weekly", "За неделю"),
+            ("monthly", "За месяц"),
+        ] {
+            if let Some(cost) = router[key].as_f64() {
+                view.push_str(&format!("\n  {title} · ${cost:.2}"));
+            }
+        }
+    }
+    view
+}
+
 fn local(args: &[&str], r: &Value) -> Option<String> {
     Some(match args {
+        ["ai-usage"] | ["ai-usage", "--codex-only"] => ai_usage(r),
         ["settings"] => "Запрошено окно настроек Sorae".into(),
         ["lock"] => "Запрошена блокировка сеанса".into(),
         ["assistant", "toggle"] => "Команда переключения передана Quake Console".into(),

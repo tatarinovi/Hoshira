@@ -100,6 +100,12 @@ ShellRoot {
         link: core
         layouts: core.layouts
     }
+    AiUsageService {
+        id: sharedUsage
+        executable: core.executable
+        badgeVisible: core.ready && core.aiUsagePercent && !sessionLock.locking && Quickshell.screens.some(s =>
+            Object.values(core.layouts[s.name] ?? core.layouts["*"] ?? {}).some(items => items.includes("ai_usage")))
+    }
     AssistantService {
         id: assistantService
         launcher: appLauncher
@@ -152,6 +158,7 @@ ShellRoot {
                 shelf: fileShelf
                 launcher: appLauncher
                 assistant: assistantService
+                usage: sharedUsage
                 tray: systemTray
                 indicators: statusService
             }
@@ -170,6 +177,7 @@ ShellRoot {
                 shelf: fileShelf
                 launcher: appLauncher
                 assistant: assistantService
+                usage: sharedUsage
                 tray: systemTray
                 indicators: statusService
             }

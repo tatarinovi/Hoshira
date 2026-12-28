@@ -5,7 +5,7 @@ const vm = require("node:vm")
 const layout = {}
 vm.runInNewContext(fs.readFileSync("ui/layout/PanelLayout.js", "utf8"), layout)
 
-const natural = {workspaces:280, tasks:1500, keyboard:42, wifi:22, wired:22, offline:22, bluetooth:22, monitor:22, mic:22, sound:22, battery:56, bell:22, control:32, tray:288, notifications:89, island:448}
+const natural = {workspaces:280, tasks:1500, keyboard:42, ai_usage:68, wifi:22, wired:22, offline:22, bluetooth:22, monitor:22, mic:22, sound:22, battery:56, bell:22, control:32, tray:288, notifications:89, island:448}
 const legacy = {top_right:["tray","indicators","notifications"]}
 const prefs = {hidden_indicators:["keyboard","network","mic"], indicator_order:["sound","battery"]}
 const expanded = layout.expand(legacy,prefs)

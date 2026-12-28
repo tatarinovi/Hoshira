@@ -80,3 +80,9 @@ fi
 ## Проверка
 
 После `cargo build --locked` запустите `bash tests/cli.sh`. Тест использует временный профиль, локальный сокет, псевдотерминал и подмены внешних программ. Требуются Python 3, jq и script из util-linux.
+
+## Лимиты ИИ
+
+`sorae ai-usage` параллельно запрашивает доступные лимиты Codex CLI через `account/rateLimits/read` и расходы ключа [OpenRouter](https://openrouter.ai/docs/api/reference/limits) через `curl`. Диалоги не создаются. Вариант `sorae --json ai-usage --codex-only` пропускает OpenRouter и хранилище ключей.
+
+В JSON поле `ok` обозначает успешную сборку отчёта. Проверяйте `codex.error` и `openrouter.error` отдельно. В `codex.primary` и `codex.secondary` доступны `remaining` в процентах, `minutes` и `reset` в секундах Unix. Отсутствующие окна и неизвестные сроки передаются как null. В `openrouter` поля `daily`, `weekly`, `monthly` содержат расходы ключа в долларах за календарные периоды UTC. Поля `limit` и `remaining` могут быть null. Общий баланс аккаунта не запрашивается.

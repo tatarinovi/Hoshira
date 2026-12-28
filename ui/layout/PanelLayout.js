@@ -36,7 +36,7 @@ function plan(slots, width, natural, gap, inset, button, mediaWidth) {
     const widths = Object.assign({}, natural)
     const minimum = {
         workspaces: button, tasks: 2 * button, tray: 2 * button,
-        keyboard: button, control: button, notifications: widths.notifications, island: 7 * button
+        keyboard: button, ai_usage: button, control: button, notifications: widths.notifications, island: 7 * button
     }
     const names = [].concat(...slots)
     const fixed = gap * (1 + names.length) + runs.filter(run => run[0] !== "island").length * inset * 2
@@ -46,7 +46,7 @@ function plan(slots, width, natural, gap, inset, button, mediaWidth) {
     const available = room - (transport ? mediaWidth + gap : 0)
     let excess = names.reduce((sum, key) => sum + widths[key], 0) - available
     // Flexible lists scroll. Keep a readable clock and the notification buttons.
-    for (const key of ["tasks", "tray", "workspaces", "keyboard", "island"]) {
+    for (const key of ["tasks", "tray", "workspaces", "keyboard", "ai_usage", "island"]) {
         if (excess <= 0 || !names.includes(key))
             continue
         const reduction = Math.min(excess, Math.max(0, widths[key] - minimum[key]))

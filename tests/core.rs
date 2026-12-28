@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 12);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 12\n"));
+        assert_eq!(initial["ui_api"], 13);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 13\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -186,7 +186,7 @@ fn recovery() {
         "broken"
     );
     s.stop();
-    let future = r#"{"version":13,"new":1}"#;
+    let future = r#"{"version":14,"new":1}"#;
     fs::write(s.path(), future).unwrap();
     assert_eq!(s.call(&["core"])["error"]["code"], "unsupported_version");
     assert_eq!(fs::read_to_string(s.path()).unwrap(), future);
@@ -239,7 +239,7 @@ fn layouts() {
     fs::write(s.path(), r#"{"version":1,"show_seconds":true}"#).unwrap();
     s.start();
     let initial = s.call(&["config", "get"]);
-    assert_eq!(initial["config"]["version"], 12);
+    assert_eq!(initial["config"]["version"], 13);
     assert_eq!(initial["config"]["show_seconds"], true);
     assert_eq!(
         initial["config"]["layouts"]["*"]["top_center"],
@@ -250,6 +250,7 @@ fn layouts() {
         r#"{"*":{"top_left":["indicators","control"]}}"#,
         r#"{"*":{"top_left":["island","island"]}}"#,
         r#"{"*":{"top_left":["tray"],"top_right":["tray"]}}"#,
+        r#"{"*":{"top_left":["ai_usage"],"bottom_right":["ai_usage"]}}"#,
         r#"{"*":{"hidden":["tasks"]}}"#,
         r#"{"*":{"top_left":["unknown"]}}"#,
         r#"{"*":{"clock":"top_left","tasks":"hidden","workspaces":"hidden","bottom_right":[]}}"#,
@@ -274,6 +275,67 @@ fn layouts() {
 }
 
 #[test]
+fn ai_usage_layout_and_percent_migrate_once() {
+    let mut s = Session::new();
+    s.start();
+    let mut old = s.call(&["config", "get"])["config"].clone();
+    assert_eq!(old["ai_usage_percent"], true);
+    assert_eq!(
+        old["layouts"]["*"]["top_right"],
+        json!(["tray", "keyboard", "status_icons", "ai_usage", "control"])
+    );
+    s.stop();
+    old["version"] = json!(12);
+    old.as_object_mut().unwrap().remove("ai_usage_percent");
+    old["layouts"] = json!({
+        "*":{"top_right":["tray","indicators"]},
+        "DP-1":{"bottom_left":["sound","control","notifications"]},
+        "DP-2":{"top_left":["workspaces"]}
+    });
+    fs::write(s.path(), old.to_string()).unwrap();
+    s.start();
+    let mut client = s.connect();
+    writeln!(client.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
+    let snapshot = recv(&mut client);
+    let config = &snapshot["config"];
+    assert_eq!(config["version"], 13);
+    assert_eq!(config["ai_usage_percent"], true);
+    assert_eq!(
+        config["layouts"],
+        json!({
+            "*":{"top_right":["tray","keyboard","status_icons","ai_usage","control"]},
+            "DP-1":{"bottom_left":["sound","ai_usage","control","notifications"]},
+            "DP-2":{"top_left":["workspaces"]}
+        })
+    );
+    assert_eq!(fs::read_to_string(s.path()).unwrap(), old.to_string());
+    assert_eq!(
+        s.call(&["config", "set", "ai_usage_percent", "1"])["error"]["code"],
+        "invalid_value"
+    );
+    assert_eq!(
+        s.call(&["config", "set", "ai_usage_percent", "false"])["changed"],
+        true
+    );
+    let event = recv(&mut client);
+    assert_eq!(event["event"], "changed");
+    assert_eq!(event["config"]["ai_usage_percent"], false);
+    let custom = json!({
+        "*":{"top_right":["tray","control"]},
+        "DP-1":{"top_left":["ai_usage"],"bottom_left":["sound","control","notifications"]}
+    });
+    assert_eq!(
+        s.call(&["config", "set", "layouts", &custom.to_string()])["changed"],
+        true
+    );
+    s.stop();
+    s.start();
+    let saved = s.call(&["config", "get"]);
+    assert_eq!(saved["config"]["layouts"], custom);
+    assert_eq!(saved["config"]["ai_usage_percent"], false);
+}
+
+#[test]
 fn wallpaper_settings() {
     let mut s = Session::new();
     let layouts = json!({"*":{"clock":"bottom_left","workspaces":"top_right","tasks":"hidden"}});
@@ -285,7 +347,7 @@ fn wallpaper_settings() {
     .unwrap();
     s.start();
     let config = &s.call(&["config", "get"])["config"];
-    assert_eq!(config["version"], 12);
+    assert_eq!(config["version"], 13);
     assert_eq!(config["show_seconds"], true);
     assert_eq!(config["layouts"]["*"]["top_right"], json!(["workspaces"]));
     assert_eq!(config["layouts"]["*"]["bottom_left"], json!(["island"]));
@@ -418,10 +480,10 @@ fn tray_layout() {
     fs::write(s.path(),json!({"version":3,"show_seconds":false,"layouts":layouts,"wallpapers":{},"overview_blur":40}).to_string()).unwrap();
     s.start();
     let config = &s.call(&["config", "get"])["config"];
-    assert_eq!(config["version"], 12);
+    assert_eq!(config["version"], 13);
     assert_eq!(
         config["layouts"]["*"]["top_right"],
-        json!(["tray", "indicators"])
+        json!(["tray", "keyboard", "status_icons", "ai_usage", "control"])
     );
     assert_eq!(config["layouts"]["DP-1"]["top_right"], json!(["island"]));
     layouts["*"]["tray"] = json!("top_center");
@@ -589,7 +651,7 @@ fn modular_layout_migration() {
     fs::write(s.path(), old.to_string()).unwrap();
     s.start();
     let current = &s.call(&["config", "get"])["config"];
-    assert_eq!(current["version"], 12);
+    assert_eq!(current["version"], 13);
     assert_eq!(current["surface_opacity"], 43);
     assert_eq!(
         current["fonts"],
@@ -598,7 +660,7 @@ fn modular_layout_migration() {
     assert_eq!(current["panel_style"], "solid");
     assert_eq!(
         current["layouts"],
-        json!({"*":{"top_center":["island"],"bottom_left":["tray","indicators"],"top_left":["notifications"]}})
+        json!({"*":{"top_center":["island"],"bottom_left":["tray","keyboard","status_icons","ai_usage","control"],"top_left":["notifications"]}})
     );
 }
 

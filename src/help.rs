@@ -17,6 +17,16 @@ const COMMANDS: &[(&str, &str, &str)] = &[
         "Полное обновление через paru с разрешением сборки AUR без просмотра PKGBUILD",
     ),
     ("Общее", "help [--json]", "Все команды. Также -h и --help"),
+    (
+        "Общее",
+        "ai-usage",
+        "Лимиты Codex CLI и расходы ключа OpenRouter",
+    ),
+    (
+        "Общее",
+        "ai-usage --codex-only",
+        "Проверить только лимиты Codex CLI",
+    ),
     ("Общее", "doctor", "Диагностика ядра и окружения"),
     (
         "Общее",
@@ -279,8 +289,8 @@ fn section(group: &'static str, command: &str) -> (u8, &'static str) {
         "preset" | "effects" => (6, "Niri и Biri"),
         "capture" | "clipboard" => (7, "Захват и буфер"),
         "ngate" | "rawline" => (8, "Сеть"),
-        "assistant" | "models" | "translate" if group != "Служебное" => {
-            (9, "OpenCode и языки")
+        "ai-usage" | "assistant" | "models" | "translate" if group != "Служебное" => {
+            (9, "ИИ и языки")
         }
         "updates" | "upgrade" => (10, "Обновления"),
         _ if group == "Службы" => (11, "Службы"),

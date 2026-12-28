@@ -57,7 +57,7 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 12
+    readonly property int requiredApi: 13
     property bool gameActive: false
     property var gameSources: []
     property var gameOutputs: []
@@ -82,6 +82,7 @@ Scope {
     }
     property int coreApi: 0
     readonly property bool needsUpdate: ready && coreApi < requiredApi
+    property bool aiUsagePercent: true
     property bool showSeconds: false
     property var layouts: ({})
     property var wallpapers: ({})
@@ -228,6 +229,7 @@ Scope {
                     root.surfaceOpacity = message.config.surface_opacity ?? 62;
                     root.panelStyle = message.config.panel_style ?? "capsules";
                     root.quiet = message.config.do_not_disturb ?? false;
+                    root.aiUsagePercent = message.config.ai_usage_percent ?? true;
                     root.showSeconds = message.config.show_seconds;
                     if (JSON.stringify(root.layouts) !== JSON.stringify(message.config.layouts ?? {}))
                         root.layouts = message.config.layouts;

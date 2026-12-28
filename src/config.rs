@@ -72,6 +72,7 @@ pub struct Config {
     pub preferences: crate::preferences::Preferences,
     pub version: u32,
     pub show_seconds: bool,
+    pub ai_usage_percent: bool,
     pub do_not_disturb: bool,
     #[serde(default)]
     pub panel_style: PanelStyle,
@@ -84,7 +85,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            version: 12,
+            version: 13,
             preferences: Default::default(),
             fonts: Fonts::default(),
             surface_opacity: 62,
@@ -94,6 +95,7 @@ impl Default for Config {
             overview_blur: 40,
             layouts: layout::defaults(),
             show_seconds: false,
+            ai_usage_percent: true,
         }
     }
 }
@@ -197,6 +199,11 @@ impl Config {
                     .as_bool()
                     .ok_or_else(|| Error::new("invalid_value", "Expected boolean"))?
             }
+            "ai_usage_percent" => {
+                next.ai_usage_percent = value.as_bool().ok_or_else(|| {
+                    Error::new("invalid_value", "ai_usage_percent requires a boolean")
+                })?
+            }
             "show_seconds" => {
                 next.show_seconds = value
                     .as_bool()
@@ -243,15 +250,16 @@ fn read(path: &Path) -> Result<Option<Config>> {
                 show_seconds: bool,
                 layouts: Layouts,
             }
-            let old: Legacy = serde_json::from_value(raw).map_err(invalid)?;
+            let mut old: Legacy = serde_json::from_value(raw).map_err(invalid)?;
             layout::validate(&old.layouts).map_err(|e| Error::new("invalid_config", e.message))?;
+            layout::add_ai_usage(&mut old.layouts);
             Ok(Some(Config {
                 show_seconds: old.show_seconds,
                 layouts: old.layouts,
                 ..Config::default()
             }))
         }
-        Some(3..=12) => {
+        Some(3..=13) => {
             if matches!(version, Some(3 | 4)) {
                 raw["do_not_disturb"] = false.into();
             }
@@ -261,7 +269,7 @@ fn read(path: &Path) -> Result<Option<Config>> {
             if matches!(version, Some(3..=6)) {
                 raw["fonts"] = serde_json::to_value(Fonts::default()).map_err(invalid)?;
             }
-            if version != Some(12) {
+            if matches!(version, Some(3..=11)) {
                 let mut defaults = serde_json::to_value(crate::preferences::Preferences::default())
                     .map_err(invalid)?;
                 if matches!(version, Some(8..=11)) {
@@ -273,7 +281,10 @@ fn read(path: &Path) -> Result<Option<Config>> {
                     }
                 }
                 raw["preferences"] = defaults;
-                raw["version"] = 12.into();
+            }
+            if version != Some(13) {
+                raw["version"] = 13.into();
+                raw["ai_usage_percent"] = true.into();
             }
             // Older profiles used a single switch for banners and sound.
             if raw["preferences"].get("game_pause_sound").is_none()
@@ -281,7 +292,7 @@ fn read(path: &Path) -> Result<Option<Config>> {
             {
                 raw["preferences"]["game_pause_sound"] = old.into();
             }
-            let config: Config = serde_json::from_value(raw).map_err(invalid)?;
+            let mut config: Config = serde_json::from_value(raw).map_err(invalid)?;
             config
                 .preferences
                 .validate()
@@ -295,6 +306,9 @@ fn read(path: &Path) -> Result<Option<Config>> {
             }
             layout::validate(&config.layouts)
                 .map_err(|e| Error::new("invalid_config", e.message))?;
+            if version != Some(13) {
+                layout::add_ai_usage(&mut config.layouts);
+            }
             wallpaper::validate(&config.wallpapers, false)
                 .and_then(|()| wallpaper::validate_blur(config.overview_blur))
                 .map_err(|e| Error::new("invalid_config", e.message))?;

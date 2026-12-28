@@ -8,6 +8,8 @@ const battery = "M5 6 H16 Q19 6 19 9 V15 Q19 18 16 18 H5 Q2 18 2 15 V9 Q2 6 5 6 
 const speaker = "M3 9 H6 L11 5 V19 L6 15 H3 Z";
 const slash = " M3 3 L21 21";
 const paths = {
+    ai_usage: "M10 4 C11.5 10 12 11 18 12 C12 13 11 14 10 21 C9 14 8 13 2 12 C8 11 9 10 10 4 Z M19 2 V8 M16 5 H22",
+    openrouter: "M2 12 H6 C11 12 11 6 17 6 H21 M17 2 L21 6 L17 10 M6 12 C11 12 11 18 17 18 H21 M17 14 L21 18 L17 22",
     shot_select: "M4 3 L20 12 L13 14 L10 21 Z",
     shot_arrow: "M4 20 L19 5 M7 5 H19 V17",
     shot_rect: frame,

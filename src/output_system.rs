@@ -49,6 +49,7 @@ fn mode(raw: &str) -> &str {
 fn label(key: &str) -> &str {
     match key {
         "surface_opacity" => "Непрозрачность",
+        "ai_usage_percent" => "Остаток Codex в панели",
         "show_seconds" => "Секунды",
         "do_not_disturb" => "Не беспокоить",
         "layouts" => "Панели по экранам",

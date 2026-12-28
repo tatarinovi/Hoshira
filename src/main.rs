@@ -1,3 +1,4 @@
+mod ai_usage;
 mod assistant;
 mod assistant_context;
 mod assistant_shell;
@@ -45,6 +46,8 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
             return Ok(help::json());
         }
         ["upgrade", args @ ..] => return upgrade::run(args, !human),
+        ["ai-usage"] => return Ok(ai_usage::read(false)),
+        ["ai-usage", "--codex-only"] => return Ok(ai_usage::read(true)),
         ["rebuild"] => return rebuild::run(),
         ["integrations", rest @ ..] => return integrations::run(rest),
         ["rawline", "key"] => return throne::store_key(),
