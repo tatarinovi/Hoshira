@@ -29,7 +29,7 @@ FocusScope {
         until: new Date(event.allDay ? event.end + "T00:00:00" : event.end).getTime()
     }))
     readonly property var selectedEvents: eventsOn(selectedDate)
-    readonly property var meeting: CalendarDays.meetingAt(periods, now.getTime())
+    readonly property var meeting: CalendarDays.meetingAt(periods, now.getTime(), Tokens.prefs.island?.meeting_minutes ?? 10)
     clip: true
     function eventsOn(date) {
         const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()

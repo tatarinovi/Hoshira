@@ -84,6 +84,14 @@ fn label(key: &str) -> &str {
         "pinned_sessions" => "Закреплённые диалоги",
         "opencode_model" => "Модель по умолчанию",
         "opencode_activity" => "Показывать работу OpenCode в острове",
+        "island" => "Динамический остров",
+        "order" => "Порядок карточек",
+        "hidden" => "Скрытые карточки",
+        "cycle_seconds" => "Смена карточек",
+        "compact_player" => "Уменьшать плеер",
+        "pause_seconds" => "После паузы",
+        "meeting_minutes" => "До встречи",
+        "shelf_middle" => "Открывать полку средней кнопкой",
         "pinned_models" => "Закреплённые модели",
         "recent_models" => "Недавние модели",
         "hidden_indicators" => "Скрытые индикаторы",
@@ -221,7 +229,9 @@ fn setting(key: &str, v: &Value) -> String {
             }
             "surface_opacity" | "opacity" | "motion" | "naomi_scale" | "zoom" => format!("{n} %"),
             "hover_ms" => format!("{n} мс"),
-            "banner_seconds" | "naomi_glance_seconds" => format!("{n} с"),
+            "banner_seconds" | "naomi_glance_seconds" | "cycle_seconds" | "pause_seconds" => {
+                format!("{n} с")
+            }
             "attachment_limit_mb" => format!("{n} МБ"),
             "update_interval_hours" if n == 0 => "вручную".into(),
             "update_interval_hours" => format!("каждые {n} ч"),
@@ -278,7 +288,7 @@ fn category(key: &str) -> &'static str {
         }
         "auto_width" | "primary_output" | "gallery_folder" | "rotation_folder"
         | "rotation_minutes" | "widgets" | "weather_city" | "calendar" | "clock_12h"
-        | "date_format" => "Рабочий стол",
+        | "date_format" | "island" => "Рабочий стол",
         "notice_rules" | "notice_sound" | "quiet_schedule" | "quiet_start" | "quiet_end"
         | "retention_minutes" | "banner_seconds" => "Уведомления",
         "opencode_model" | "opencode_activity" | "recent_models" | "pinned_models"

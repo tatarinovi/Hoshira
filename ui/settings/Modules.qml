@@ -30,23 +30,6 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: "Динамический остров"
-        icon: "modules"
-        SettingToggle {
-            text: "Лиса следит за курсором"
-            current: page.prefs.fox_tracking ?? true
-            resetValue: true
-            onEdited: state => page.link.setOption("fox_tracking",state)
-        }
-        SettingRange {
-            title: "Задержка раскрытия"
-            minimum: 100; maximum: 1500; step: 50; suffix: " мс"
-            current: page.prefs.hover_ms ?? 400
-            resetValue: 400
-            onEdited: number => page.link.setOption("hover_ms",Math.round(number))
-        }
-    }
-    SettingsGroup {
         heading: "Погода"
         icon: "cloud"
         description: "Город для острова и виджета. Название и координаты передаются Open-Meteo. Пустое поле отключает запросы."

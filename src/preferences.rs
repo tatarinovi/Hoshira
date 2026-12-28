@@ -146,6 +146,8 @@ pub struct Preferences {
     #[serde(default = "default_enabled")]
     pub opencode_activity: bool,
     #[serde(default)]
+    pub island: crate::island::Island,
+    #[serde(default)]
     pub recent_models: Vec<String>,
     #[serde(default)]
     pub hidden_indicators: Vec<Indicator>,
@@ -279,6 +281,7 @@ impl Default for Preferences {
             pinned_models: Vec::new(),
             opencode_model: String::new(),
             opencode_activity: true,
+            island: Default::default(),
             recent_models: Vec::new(),
             widgets: Default::default(),
             calendar: None,
@@ -345,6 +348,12 @@ impl Preferences {
     pub fn validate(&self) -> Result<()> {
         self.integrations.validate()?;
         crate::game::validate(&self.game_apps)?;
+        if !self.island.valid() {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверьте порядок карточек и интервалы острова",
+            ));
+        }
         if !self.magnifier.valid() {
             return Err(Error::new(
                 "invalid_value",
@@ -610,7 +619,7 @@ impl Preferences {
             .as_object()
             .ok_or_else(|| Error::new("invalid_value", "Expected preferences object"))?;
         for (k, v) in entries {
-            if matches!(k.as_str(), "integrations" | "magnifier")
+            if matches!(k.as_str(), "integrations" | "magnifier" | "island")
                 && let Some(options) = v.as_object()
             {
                 for (key, value) in options {

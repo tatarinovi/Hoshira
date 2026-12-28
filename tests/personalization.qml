@@ -17,6 +17,7 @@ ShellRoot {
         Wallpapers { id: wallpaper; width: parent.width; link: core; visible: false }
         ToolsSettings { id: toolsPage; width: parent.width; link: core; visible: false }
         GameSettings { id: gamesPage; width: parent.width; link: core; visible: false }
+        IslandSettings { id: island; width: parent.width; link: core; visible: false }
         Modules { id: modules; width: parent.width; link: core; visible: false }
         NaomiSettings { id: naomi; width: parent.width; link: core; visible: false }
         InputDevices {
@@ -194,15 +195,27 @@ ShellRoot {
                 compare(core.preferences.shot_weight,3);
                 compare(core.preferences.shot_color,"");
                 toolsPage.visible = false;
-                modules.visible = true;
+                island.visible = true;
+                compare(Nav.find("Смена карточек", false)[0][0], 31);
+                findChild(island, "moveCard-date-1").click();
+                tryVerify(() => core.preferences.island.order[0] === "weather");
+                tryCompare(findChild(island, "islandExample"), "text", "5° · Ясно");
+                const hideWeather = find(island, obj => obj.text === "Погода" && !!obj.edited);
+                find(hideWeather, obj => !!obj.click).click();
+                tryVerify(() => core.preferences.island.hidden.includes("weather"));
+                tryCompare(findChild(island, "islandExample"), "text", "27 дек.");
+                reset(island, "Погода");
+                reset(island, "Порядок показа");
+                compare(core.preferences.island.hidden.length, 0);
+                compare(core.preferences.island.order[0], "date");
                 core.send({v:1, op:"set", key:"preferences", value:{fox_tracking:false,hover_ms:800}});
                 tryVerify(() => !core.preferences.fox_tracking);
-                reset(modules, "Задержка раскрытия");
+                reset(island, "Задержка раскрытия");
                 compare(core.preferences.hover_ms, 400);
                 compare(core.preferences.fox_tracking, false);
-                reset(modules, "Лиса следит за курсором");
+                reset(island, "Лиса следит за курсором");
                 compare(core.preferences.fox_tracking, true);
-                modules.visible = false;
+                island.visible = false;
                 naomi.visible = true;
                 for (const [key, label, initial] of [
                     ["naomi_enabled", "Показывать Наоми", false],

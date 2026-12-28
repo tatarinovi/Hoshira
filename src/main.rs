@@ -13,6 +13,7 @@ mod game;
 mod help;
 mod integrations;
 mod ipc;
+mod island;
 mod launcher;
 mod layout;
 mod login;

@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import QtTest
 import "services"
+import "design"
 import "layout"
 import "modules/island"
 import "modules/island/CalendarDays.js" as CalendarDays
@@ -53,6 +54,7 @@ ShellRoot {
                 property bool muted: false
                 property var player: null
                 property bool playing: false
+                property bool controlsVisible: false
                 property string currentLine: ""
                 property real lineProgress: 0
                 property var players: []
@@ -158,6 +160,19 @@ ShellRoot {
                 forecast.city = "";
                 compare(forecast.temperature, null);
                 compare(forecast.days.length, 0);
+                mouseMove(win.contentItem, win.width - 2, win.height - 2);
+                island.close();
+                tryVerify(() => !island.busy);
+                Tokens.prefs = {island:{hidden:["date","track"]}};
+                island.media.player = {trackTitle:"Ночной город", identity:"Example"};
+                island.media.controlsVisible = true;
+                verify(!info.visible && !island.heldTitle);
+                verify(island.clockOnly);
+                Tokens.prefs = {island:{hidden:["date"]}};
+                tryCompare(info, "text", "Ночной город");
+                island.media.controlsVisible = false;
+                island.media.player = null;
+                Tokens.prefs = {};
                 verify(!files.add(["https://example.org/a", "file://evil/a", "file:///tmp/../a", "file:///tmp/%00"]));
                 verify(files.add(["file:///tmp/Тест%20%23", "file:///tmp/Тест%20%23"]));
                 compare(files.entries.length, 1);
@@ -173,11 +188,15 @@ ShellRoot {
                 island.expanded = true;
                 tryCompare(island, "progress", 1);
                 verify(!findButton(island, "Полка"));
-                island.pane = "shelf";
+                Tokens.prefs = {island:{shelf_middle:false}};
+                mouseClick(island, 28, 16, Qt.MiddleButton);
+                compare(island.pane, "home");
+                Tokens.prefs = {};
+                mouseClick(island, 28, 16, Qt.MiddleButton);
                 wait(160);
                 compare(island.pane, "shelf");
                 files.add(["file:///tmp/test","file:///tmp/test2"]);
-                island.shelfSelected = true;
+                verify(island.shelfSelected);
                 tryCompare(island.shelfView, "activeFocus", true);
                 keyClick(Qt.Key_Down);
                 compare(island.shelfView.selectedIndex, 0);
