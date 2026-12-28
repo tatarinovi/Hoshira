@@ -158,6 +158,10 @@ pub struct Preferences {
     pub idle_screen_minutes: u16,
     #[serde(default)]
     pub idle_sleep_minutes: u16,
+    #[serde(default)]
+    pub update_interval_hours: u8,
+    #[serde(default)]
+    pub update_aur: bool,
     pub quiet_start: u16,
     pub quiet_end: u16,
     #[serde(default)]
@@ -254,6 +258,8 @@ impl Default for Preferences {
             idle_lock_minutes: 0,
             idle_screen_minutes: 0,
             idle_sleep_minutes: 0,
+            update_interval_hours: 0,
+            update_aur: false,
             quiet_start: 1320,
             quiet_end: 480,
             theme: Theme::default(),
@@ -376,6 +382,12 @@ impl Preferences {
             return Err(Error::new(
                 "invalid_value",
                 "Интервал бездействия должен быть от 0 до 1440 минут",
+            ));
+        }
+        if !matches!(self.update_interval_hours, 0 | 6 | 12 | 24) {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверка обновлений доступна вручную или каждые 6, 12, 24 часа",
             ));
         }
         if !(1..=2000).contains(&self.attachment_limit_mb) {

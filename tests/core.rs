@@ -1588,3 +1588,19 @@ fn idle_intervals() {
         );
     }
 }
+
+#[test]
+fn update_checks_are_opt_in() {
+    let mut s = Session::new();
+    s.start();
+    let prefs = &s.call(&["config", "get"])["config"]["preferences"];
+    assert_eq!(prefs["update_interval_hours"], 0);
+    assert_eq!(prefs["update_aur"], false);
+    for n in [6, 12, 24, 0, 1, 255] {
+        let patch = json!({"update_interval_hours":n,"update_aur":true});
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &patch.to_string()])["ok"],
+            matches!(n, 0 | 6 | 12 | 24)
+        );
+    }
+}

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Local process fixtures only. Neither the real terminal nor any package manager is started.
+set -euo pipefail
+tmp=$(mktemp -d /tmp/sorae-updates.XXXXXXXX)
+trap 'rm -rf -- "$tmp"' EXIT
+export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
+export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
+mkdir -m700 "$XDG_RUNTIME_DIR" "$tmp/bin"
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$tmp/none DBUS_SESSION_BUS_ADDRESS=unix:path=$tmp/none
+export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software PATH="$tmp/bin:$PATH"
+cp -a ui "$tmp/"
+cp tests/updates-page.qml "$tmp/ui/test.qml"
+cat >"$tmp/backend" <<'PY'
+#!/usr/bin/env python3
+import sys,json,os,time
+if sys.argv[1]=='integrations': print('{"ok":true}'); sys.exit()
+assert sys.argv[1]=='updates'
+with open(os.environ['HOME']+'/calls','a') as f: print(*sys.argv[1:],file=f)
+def source(items):
+    return dict(state='available',items=items,stale=sys.argv[2]=='status',checked_at=int(time.time()), attempted_at=int(time.time()))
+shell=source([])
+shell.update(current='123456789',latest='987654321')
+pacman=source([dict(name=name,current=old,latest=new) for name,old,new in [('linux-cachyos','6.18.1','6.18.2'),('mesa','25.3.1','25.3.2'),('kitty','0.44.0','0.44.1')]]+[dict(name='local-'+str(i),current='1',latest='2') for i in range(9)])
+aur=source([dict(name='aur-package-'+str(i),current='1',latest='2') for i in range(4)])
+if sys.argv[2]=='due': pacman.update(state='error',error={'message':'Ошибка сети'})
+print(json.dumps(dict(ok=True,sources=dict(sorae=shell,pacman=pacman,aur=aur))))
+PY
+cat >"$tmp/bin/kitty" <<'SH'
+#!/bin/sh
+[ "$1" = --detach ] && [ "$2" = --hold ] && [ "$3" = "$HOME/backend" ] && [ "$4" = upgrade ] || exit 3
+echo "terminal $5" >>"$HOME/calls"
+SH
+chmod +x "$tmp/backend" "$tmp/bin/kitty"
+timeout 14 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
+grep -q UPDATES_PAGE_PASS "$tmp/log"
+diff -u - "$tmp/calls" <<'CALLS'
+updates status 0
+updates check
+terminal system
+updates check all
+terminal all
+updates due 6 all
+CALLS
+! grep -Eq 'ERROR|TypeError|ReferenceError|Binding loop|Unable to assign|WARN scene' "$tmp/log"

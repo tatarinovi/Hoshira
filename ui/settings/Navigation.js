@@ -24,11 +24,12 @@ const pages = [
     ["Диагностика","Состояние пользовательских служб Sorae","info","Diagnostics"],
     ["Анимации","Переходы оболочки и движение окон","play","MotionPage"],
     ["Языковые модели","Установка моделей OCR и локального перевода","file","LanguageModels"],
-    ["Питание и бездействие","Таймеры при отсутствии ввода","power","PowerIdle"]
+    ["Питание и бездействие","Таймеры при отсутствии ввода","power","PowerIdle"],
+    ["Обновления","Sorae Shell, пакеты Arch Linux и AUR","reset","Updates"]
 ];
 
 const home = pages.findIndex(page => page[3] === "Home");
-const order = [home,0,20,1,2,3,21,16,22,9,10,18,15,19,4,11,6,5,12,13,14,7,8];
+const order = [home,0,20,1,2,3,21,16,22,9,10,18,15,23,19,4,11,6,5,12,13,14,7,8];
 // Target is a field name, visible label or section heading. Last number opens a subpage.
 const indicators = [
     ["wifi","Wi-Fi"], ["wired","Проводная сеть"],

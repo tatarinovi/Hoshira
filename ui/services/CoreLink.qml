@@ -34,6 +34,7 @@ Scope {
     property var preferences: ({})
     readonly property IntegrationSync integrations: IntegrationSync { link: root }
     readonly property CalendarService calendar: CalendarService { link: root }
+    readonly property UpdateService updates: UpdateService { link: root }
     readonly property LanguageModelService languageModels: LanguageModelService { executable: root.executable }
     readonly property UserAccount account: UserAccount {}
     function setOption(key: string, value: var): void {

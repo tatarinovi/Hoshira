@@ -246,7 +246,7 @@ Window {
                             NavItem {
                                 id: navLink
                                 implicitHeight: window.compact ? 34 : 38
-                                text: group.modelData[1] || group.info[0]
+                                text: group.modelData[1] || (window.compact && group.info[3] === "PowerIdle" ? "Питание" : group.info[0])
                                 selected: search.activeFocus && !!search.text ? group.index===window.cursor : window.section === group.pageId
                                 iconPath: group.info[2]
                                 Hint { showing: navLink.hovered && !!group.modelData[1]; text: group.info[0] + " · " + navLink.text }
@@ -310,13 +310,21 @@ Window {
                 TapHandler { onDoubleTapped: window.visibility === Window.Maximized ? window.showNormal() : window.showMaximized() }
             }
             ActionButton {
+                objectName: "checkUpdates"
+                visible: window.pages[window.section][3] === "Updates"
+                enabled: window.link.updates.enabled && !window.link.updates.busy
+                text: "Проверить"
+                leadingGlyph: "reset"
+                onClicked: window.link.updates.check()
+            }
+            ActionButton {
                 text:"Закрыть настройки"
                 implicitWidth:36
                 contentItem: Item {Glyph {anchors.centerIn:parent; kind:"close"}}
                 onClicked:window.close()
             }
         }
-        PageText {visible: !!text; text: window.pages[window.section][1]; Layout.fillWidth:true; wrapMode:Text.Wrap}
+        PageText {visible: !!text; text: window.pages[window.section][3] === "Updates" ? window.link.updates.subtitle : window.pages[window.section][1]; Layout.fillWidth:true; wrapMode:Text.Wrap}
         PageText {
             visible: window.link.needsUpdate || !!window.link.errorMessage || !window.link.ready
             Layout.fillWidth:true
@@ -357,7 +365,7 @@ Window {
                     const idx=window.section;
                     const props = idx === Nav.home ? {link: window.link, indicators: window.indicators}
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
-                        : idx<4 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 ? {link:window.link} : {executable:window.link.executable};
+                        : idx<4 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 || idx===23 ? {link:window.link} : {executable:window.link.executable};
                     if (idx===7 || idx===8) {props.fork=idx===8;props.link=window.link;}
                     if (idx===4 || idx===5 || idx===19 || idx===20 || window.pages[idx][3] === "InputDevices") props.link=window.link;
                     setSource(Qt.resolvedUrl(window.pages[idx][3]+".qml"),props);
