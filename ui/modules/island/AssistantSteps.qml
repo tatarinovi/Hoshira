@@ -20,6 +20,13 @@ Column {
     function phaseLabel(status:string):string {
         return ({completed:"Готово",failed:"Ошибка",pending:"В очереди",cancelled:"Остановлено",unknown:"Без результата"})[status] || "В работе";
     }
+    // IslandLabel uses paragraph leading. A button needs a single centred line.
+    component StepLabel: IslandLabel {
+        Layout.fillHeight: true
+        verticalAlignment: Text.AlignVCenter
+        lineHeight: 1
+        wrapMode: Text.NoWrap
+    }
     component Line: T.AbstractButton {
         id: line
         required property bool opened
@@ -44,20 +51,20 @@ Column {
                 kind: line.phase==="failed" ? "close" : line.phase==="completed" ? "check" : "command"
                 ink: line.phase==="failed" ? Tokens.warning : Tokens.accent
             }
-            IslandLabel {
+            StepLabel {
                 Layout.fillWidth: true
                 text: line.text
                 maximumLineCount: 1
                 elide: Text.ElideMiddle
             }
-            IslandLabel {
+            StepLabel {
                 text: group.phaseLabel(line.phase)
                 font.pixelSize: Tokens.caption
                 color: line.phase==="failed" ? Tokens.warning : Tokens.muted
             }
             Glyph {
                 kind: "next"
-                size: 15
+                size: 16
                 ink: Tokens.muted
                 rotation: line.opened ? 90 : 0
                 Behavior on rotation { NumberAnimation { duration: Tokens.hintMotion } }

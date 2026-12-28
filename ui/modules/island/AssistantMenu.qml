@@ -204,6 +204,7 @@ Popup {
                 IslandLabel {
                     id: heading
                     x: 12
+                    lineHeight: 1
                     height: menu.headingHeight
                     verticalAlignment: Text.AlignVCenter
                     visible: (menu.models || menu.history) && menu.startsGroup(choice.index)

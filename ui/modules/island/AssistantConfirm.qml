@@ -29,6 +29,7 @@ Popup {
         RowLayout {
             Glyph { kind:"command"; ink:Tokens.warning }
             IslandLabel {
+                lineHeight: 1
                 text: "Выполнить в терминале?"
                 font.weight: Font.DemiBold
                 font.pixelSize: Tokens.subtitle

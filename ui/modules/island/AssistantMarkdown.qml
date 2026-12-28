@@ -79,6 +79,7 @@ ColumnLayout {
                 Glyph { kind:"code"; size:16; ink:Tokens.accent }
                 IslandLabel {
                     Layout.fillWidth: true
+                    lineHeight: 1
                     text: block.dataRow.language || "Код"
                     color: Tokens.muted
                     wrapMode: Text.NoWrap

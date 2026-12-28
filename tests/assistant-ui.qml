@@ -87,6 +87,18 @@ ShellRoot {
                 win.contentItem.grabToImage(result => {ok=result.saveToFile(dir+"/"+name+".png");});
                 tryVerify(() => ok);
             }
+            function checkAlignment(name) {
+                const button = get(name);
+                const items = button.contentItem.children;
+                compare(items.length, 4);
+                for (const item of items) {
+                    verify(Math.abs(item.y + item.height/2 - button.height/2) <= 0.5);
+                    if (item.lineHeight !== undefined) {
+                        compare(item.lineHeight, 1);
+                        compare(item.verticalAlignment, Text.AlignVCenter);
+                    }
+                }
+            }
             function checkSteps() {
                 const shown = name => !!findChild(win.contentItem, name)?.visible;
                 tryVerify(() => shown("assistantSteps"));
@@ -99,6 +111,7 @@ ShellRoot {
                     verify(!shown("assistantDetail-" + i));
                 }
 
+                checkAlignment("assistantSteps");
                 click("assistantSteps");
                 tryVerify(() => shown("assistantStep-0") && shown("assistantStep-1"));
                 verify(!shown("assistantStep-2"));
@@ -106,6 +119,7 @@ ShellRoot {
                 const details = ["Прочитано 42 строки", "Найдено 2 экрана"];
                 for (const i of [0, 1]) {
                     const detail = "assistantDetail-" + i;
+                    checkAlignment("assistantStep-" + i);
                     click("assistantStep-" + i);
                     tryVerify(() => shown(detail));
                     verify(get(detail).text.includes(details[i]));
