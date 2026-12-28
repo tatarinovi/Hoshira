@@ -13,7 +13,7 @@ bpy.ops.wm.open_mainfile(filepath=str(path),load_ui=False)
 scene=bpy.context.scene
 objects=scene.objects
 rig=objects['Naomi']
-reference=Path(__file__).resolve().parents[1]/'naomi-3d'/'Human-A2.png'
+reference=Path(__file__).resolve().parents[1]/'naomi-3d (Archive)'/'Human-A2.png'
 assert bpy.data.images[reference.name].packed_file.data==reference.read_bytes()
 assert bpy.data.collections['09 Reference • A2'].hide_render
 assert scene.camera.name=='A2 • gesture' and scene.frame_current==211

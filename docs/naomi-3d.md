@@ -1,18 +1,26 @@
-# Наоми в 3D
+# Наоми в 3D (Archive)
+
+Разработка 3D-версии остановлена. В Sorae остаётся Street. В [архиве базовых моделей](../tools/naomi-3d%20%28Archive%29/) лежат Haori и A2, в [архиве доработок](../tools/naomi-anime%20%28Archive%29/) — Ink и последний прототип Atelier.
+
+## Состояние Atelier на момент остановки
+
+Сцены `Naomi-Atelier.blend` и `Naomi-Tee.blend` различаются видимостью коллекции `10 • Bolero`. В последнем открытом варианте куртка скрыта. Сохранены изменения рук, футболки, куртки, обуви и внутренних слоёв юбки. На кадре 211 пальцы вытянуты, посадка куртки требует пересмотра. Динамика волос и подола осталась на ключах. Физическая симуляция и показ Atelier в Qt Quick 3D не завершены.
+
+Черновик настройки `preferences.naomi_model` и API 25 сохранён отдельно в локальной ветке `archive/naomi-atelier`. Выбора между Street и Atelier в рабочем интерфейсе пока нет. Сцены Blender и результаты рендера в Git не входят.
 
 ## Эскизы для моделирования
 
 На каждом листе слева показана поза персонажа, справа вверху — три ракурса для сравнения пропорций, внизу — выражения лица.
 
-- [A](../tools/naomi-3d/Human-A.png) — тёмное каре, наушники, светлая куртка и сиреневая юбка.
-- [A2](../tools/naomi-3d/Human-A2.png) — тот же образ с открытой курткой, футболкой с широким вырезом и низкими кедами.
-- [B](../tools/naomi-3d/Human-B.png) — высокий рыжий хвост, зелёная куртка с короткими рукавами и брюки карго.
-- [C](../tools/naomi-3d/Human-C.png) — серебристые волосы, круглые очки, платье и короткая накидка.
-- [Андроид](../tools/naomi-3d/Android.png) — экран вместо лица. Мимику можно реализовать светящимися кривыми на поверхности экрана.
+- [A](../tools/naomi-3d%20%28Archive%29/Human-A.png) — тёмное каре, наушники, светлая куртка и сиреневая юбка.
+- [A2](../tools/naomi-3d%20%28Archive%29/Human-A2.png) — тот же образ с открытой курткой, футболкой с широким вырезом и низкими кедами.
+- [B](../tools/naomi-3d%20%28Archive%29/Human-B.png) — высокий рыжий хвост, зелёная куртка с короткими рукавами и брюки карго.
+- [C](../tools/naomi-3d%20%28Archive%29/Human-C.png) — серебристые волосы, круглые очки, платье и короткая накидка.
+- [Андроид](../tools/naomi-3d%20%28Archive%29/Android.png) — экран вместо лица. Мимику можно реализовать светящимися кривыми на поверхности экрана.
 
 ## Naomi A2 Ink
 
-[Текущая сцена](../tools/naomi-anime/) собирается из отдельной копии объёмной A2 в Blender 5.3. В оболочке по-прежнему работает Street. В `Naomi-A2-Ink.blend` упакован неизменённый [лист A2](../tools/naomi-3d/Human-A2.png). Объёмные сетки используют UV-развёртки, маски и цвет вершин. Группа `A2 • Velvet cel` задаёт матовые ступени тона и контур, `A2 • Soft skin` смягчает тени на коже. Материалы используют Emission и не требуют ламп. Для сверки цвета используйте Cycles и Standard.
+[Сцена Ink](../tools/naomi-anime%20%28Archive%29/) собирается из отдельной копии объёмной A2 в Blender 5.3. В оболочке по-прежнему работает Street. В `Naomi-A2-Ink.blend` упакован неизменённый [лист A2](../tools/naomi-3d%20%28Archive%29/Human-A2.png). Объёмные сетки используют UV-развёртки, маски и цвет вершин. Группа `A2 • Velvet cel` задаёт матовые ступени тона и контур, `A2 • Soft skin` смягчает тени на коже. Материалы используют Emission и не требуют ламп. Для сверки цвета используйте Cycles и Standard.
 
 - Кадр 1 и камера `Portrait` соответствуют нижнему портрету. Кадр 211 показывает второе выражение у наушников. Для портрета задайте квадрат 720 × 720, для камеры `A2 • gesture` оставьте 600 × 1024.
 - В Blender пробел запускает восемь секунд при 30 кадрах/с. Первые 180 кадров образуют отдельный цикл покоя. На кадрах 39 и 116 закрываются веки, на 68 виден поворот головы. На 181–240 Наоми меняет опору, касается чашки и возвращается. Кадр 241 совпадает с началом и исключён из воспроизведения.
@@ -29,17 +37,19 @@ out="$PWD/target/naomi-anime/clean"
 run_blender() {
     "$BLENDER_BIN" --background --factory-startup --disable-autoexec --python-exit-code 1 --python "$@"
 }
-run_blender tools/naomi-3d/build.py -- "$base" model --a2
-run_blender tools/naomi-anime/build.py -- "$base/Naomi-A2.blend" "$out" body faces turn final save
-run_blender tools/naomi-anime/verify.py -- "$out"
-cp tools/naomi-anime/review.html "$out/"
+run_blender "tools/naomi-3d (Archive)/build.py" -- "$base" model --a2
+run_blender "tools/naomi-anime (Archive)/build.py" -- "$base/Naomi-A2.blend" "$out" body faces turn final save
+run_blender "tools/naomi-anime (Archive)/verify.py" -- "$out"
+cp "tools/naomi-anime (Archive)/review.html" "$out/"
+atelier="$PWD/target/naomi-anime/atelier-archive"
+run_blender "tools/naomi-anime (Archive)/atelier.py" -- "$out/Naomi-A2-Ink.blend" "$atelier" save
 ```
 
 Откройте в браузере `review.html` из выходного каталога. Адреса с `#portrait`, `#gesture`, `#figure` и `#desk` показывают сравнение в одном масштабе, `#turn` показывает четыре ракурса. Относительный путь к листу предполагает глубину каталога из примера. После сверки проверьте контрольные кадры в `proof` и шов цикла. Автотест проверяет упакованную текстуру, маски, веса вершин, движение пряди, веки, совпадение поз на границах и контакт подошвы с полом.
 
 ```bash
-run_blender tools/naomi-anime/preview.py -- "$out"
-run_blender tools/naomi-anime/preview.py -- "$out" movie
+run_blender "tools/naomi-anime (Archive)/preview.py" -- "$out"
+run_blender "tools/naomi-anime (Archive)/preview.py" -- "$out" movie
 ffmpeg -v error -framerate 30 -start_number 1 -i "$out/movie/%04d.png" -frames:v 240 \
     -c:v libx264 -crf 15 -pix_fmt yuv420p -movflags +faststart -an "$out/Naomi-A2.mp4"
 ```
@@ -50,7 +60,7 @@ ffmpeg -v error -framerate 30 -start_number 1 -i "$out/movie/%04d.png" -frames:v
 
 Исходный эксперимент A2 сохранён отдельно как версия 1. В его GLB сохраняются скелет и цвета вершин, но отсутствуют два материала с проекцией эскиза.
 
-[Haori A](../tools/naomi-3d/Haori.png) — отдельная модель для Blender. Рабочая Street в Sorae по-прежнему использует слои и готовые кадры. Для сборки модели достаточно Blender 5.3 со штатным экспортёром glTF. Системный Python и сеть не нужны.
+[Haori A](../tools/naomi-3d%20%28Archive%29/Haori.png) — отдельная модель для Blender. Рабочая Street в Sorae по-прежнему использует слои и готовые кадры. Для сборки модели достаточно Blender 5.3 со штатным экспортёром glTF. Системный Python и сеть не нужны.
 
 ## Сборка и просмотр
 
@@ -60,7 +70,7 @@ ffmpeg -v error -framerate 30 -start_number 1 -i "$out/movie/%04d.png" -frames:v
 export BLENDER_BIN="$HOME/.steam/steam/steamapps/common/Blender/blender"
 out="$PWD/target/naomi-3d"
 "$BLENDER_BIN" -b --factory-startup --disable-autoexec --python-exit-code 1 \
-    --python tools/naomi-3d/build.py -- "$out" model
+    --python "tools/naomi-3d (Archive)/build.py" -- "$out" model
 "$BLENDER_BIN" --disable-autoexec "$out/Naomi-Haori.blend"
 ```
 
@@ -68,7 +78,7 @@ out="$PWD/target/naomi-3d"
 
 В списке коллекций переключатели с монитором управляют видимостью в редакторе, с камерой — при рендере. Включите `08 Headphones` для примерки наушников на шее. Для сравнения с рисунком включите `09 Reference • A` и наложения через Shift+Alt+Z или кнопку Overlays, перейдите в вид спереди через Numpad 1. Рисунок встроен в сцену, служит подложкой и не участвует в рендере. В `Naomi-Haori.glb` входят скелет, видимая геометрия и один клип. Обе радужки, подводка и блики построены в геометрии век. Материалы используют цвета вершин.
 
-| Что менять | Файл внутри `tools/naomi-3d` |
+| Что менять | Файл внутри `tools/naomi-3d (Archive)` |
 |---|---|
 | Контур лица, уши, веки и радужки | `portrait.py` |
 | Стрижка, окраска прядей и заколки | `hair.py` |
@@ -84,7 +94,7 @@ out="$PWD/target/naomi-3d"
 
 `tests/naomi-3d.sh` собирает оба файла во временном каталоге. Второй процесс открывает сохранённую сцену, проверяет сетки, веса и упаковку подложки. Затем он импортирует GLB в пустую сцену. В обоих случаях проверяются стык цикла, неподвижность стоп, движение тела, волос и подола, синхронность век. Тест не оценивает визуальное сходство.
 
-Для просмотра замените последний аргумент `model` команды сборки на нужный режим. `face` даёт четыре быстрых ракурса лица, `details` показывает лицо, обувь и одежду, `test` — фигуру, `motion` — характерные фазы и наушники, `sheet` — ракурсы для сравнения. `spin` и `idle` пишут по 180 прозрачных PNG в одноимённые подкаталоги. Для продолжения прерванного рендера укажите после режима номер первого отсутствующего кадра от 0 до 179, например `idle 106`. Обе серии можно совместить при 30 кадрах/с через `tools/naomi-3d/preview.sh "$out"`. Для видео нужен FFmpeg с libx264.
+Для просмотра замените последний аргумент `model` команды сборки на нужный режим. `face` даёт четыре быстрых ракурса лица, `details` показывает лицо, обувь и одежду, `test` — фигуру, `motion` — характерные фазы и наушники, `sheet` — ракурсы для сравнения. `spin` и `idle` пишут по 180 прозрачных PNG в одноимённые подкаталоги. Для продолжения прерванного рендера укажите после режима номер первого отсутствующего кадра от 0 до 179, например `idle 106`. Обе серии можно совместить при 30 кадрах/с через `"tools/naomi-3d (Archive)/preview.sh" "$out"`. Для видео нужен FFmpeg с libx264.
 
 ## Перед подключением к оболочке
 

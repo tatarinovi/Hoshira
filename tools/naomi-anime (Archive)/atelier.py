@@ -5,7 +5,7 @@ import bpy
 
 sys.dont_write_bytecode = True
 here = Path(__file__).resolve().parent
-sys.path[:0] = [str(here), str(here.parent / "naomi-3d")]
+sys.path[:0] = [str(here), str(here.parent / "naomi-3d (Archive)")]
 args = sys.argv[sys.argv.index("--") + 1:]
 source, out = (Path(arg).resolve() for arg in args[:2])
 actions = set(args[2:])
