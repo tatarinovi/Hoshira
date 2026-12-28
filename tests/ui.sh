@@ -414,6 +414,8 @@ until_ok focused_space
 focused_window() { "$bin" desktop get | jq -e '.desktop.windows[0].focused' >/dev/null; }
 until_ok focused_window
 stop "$shell_pid"
+sed -i '/import QtQuick$/a import Quickshell.Io
+/id: overlay$/a IpcHandler {target:"osdTest"; function size():string {return overlay.width+"x"+overlay.height} function sound():void {overlay.present("sound", 64, false, "", true)}}' "$HOME/probe/layout/KeyboardOverlay.qml"
 quickshell -p "$HOME/probe" >"$HOME/buttons.log" 2>&1 & buttons=$!
 until_ok grep -q "Configuration Loaded" "$HOME/buttons.log"
 until_ok two_panels

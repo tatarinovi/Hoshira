@@ -48,7 +48,7 @@ PanelWindow { // qmllint disable uncreatable-type
     margins.top: anchors.top ? 60 : 0
     margins.bottom: anchors.bottom ? 60 : 0
     // qmllint enable missing-property
-    implicitWidth: language ? 112 : 156
+    implicitWidth: language ? 136 : 192
     implicitHeight: implicitWidth
     OsdEvents {
         media: overlay.service.media
@@ -72,7 +72,7 @@ PanelWindow { // qmllint disable uncreatable-type
     Rectangle {
         anchors.fill: parent
         anchors.margins: 6
-        radius: overlay.language ? 21 : 26
+        radius: overlay.language ? 26 : 32
         antialiasing: true
         color: Qt.alpha(Tokens.tint, 0.90)
         scale: Tokens.reducedMotion ? 1 : 0.93 + 0.07 * opacity
@@ -86,19 +86,19 @@ PanelWindow { // qmllint disable uncreatable-type
         Text {
             visible: overlay.language
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 13
+            y: 16
             color: Tokens.text
             text: overlay.service.layoutLabel(overlay.service.keyboard || "English (US)")
             textFormat: Text.PlainText
             font.family: Tokens.headingFont
-            font.pixelSize: 41
+            font.pixelSize: 50
             font.weight: Font.DemiBold
         }
         Glyph {
             visible: !overlay.language
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 18
-            size: 62
+            y: 22
+            size: 78
             stroke: 1.55
             kind: overlay.language ? "sound" : overlay.kind
             muted: overlay.muted
@@ -107,14 +107,14 @@ PanelWindow { // qmllint disable uncreatable-type
         Row {
             visible: !overlay.language
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 93
+            y: 116
             spacing: 2
             Repeater {
                 model: 18
                 Rectangle {
                     required property int index
-                    width: 4
-                    height: 12
+                    width: 6
+                    height: 14
                     radius: 2
                     color: !overlay.muted && index < Math.round(overlay.level * 0.18)
                          ? Tokens.accent : Qt.alpha(Tokens.text, 0.23)
@@ -123,7 +123,7 @@ PanelWindow { // qmllint disable uncreatable-type
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            y: overlay.language ? 65 : 112
+            y: overlay.language ? 81 : 139
             width: parent.width - 14
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignHCenter
@@ -133,7 +133,7 @@ PanelWindow { // qmllint disable uncreatable-type
             textFormat: Text.PlainText
             color: overlay.language ? Tokens.muted : Tokens.text
             font.family: overlay.language ? Tokens.uiFont : Tokens.numberFont
-            font.pixelSize: overlay.language ? 13 : 16
+            font.pixelSize: overlay.language ? 16 : 20
             font.weight: Font.Medium
         }
     }
