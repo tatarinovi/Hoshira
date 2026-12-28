@@ -20,7 +20,12 @@ Item {
     readonly property bool allowTasks: !recording && online && !errorMessage && !!notifications
         && !(notifications.link.gameQuiet && notifications.link.gameOn(outputName))
     onAllowTasksChanged: if (!allowTasks && pane === "tasks") pane = "home"
-    readonly property var task: allowTasks && pane === "home" && !launcherView && !assistantView
+    readonly property bool showAssistantStatus: online && !recording && !errorMessage
+        && !launcherView && !assistantView && pane === "home"
+        && !(notifications?.link?.gameQuiet && notifications.link.gameOn(outputName))
+    readonly property bool needsDecision: showAssistantStatus && !!assistant?.needsDecision
+    readonly property bool generating: showAssistantStatus && !task && !!assistant?.generating
+    readonly property var task: allowTasks && !needsDecision && pane === "home" && !launcherView && !assistantView
         ? notifications.tasks[0] ?? null : null
     required property WeatherService weather
     property var calendarService: null
@@ -78,7 +83,7 @@ Item {
         : !!(dashboard.item as IslandDashboard)?.popupOpen
     readonly property bool typing: pane === "yandex" && !!(dashboard.item as YandexPane)?.editing
     readonly property bool held: hover.hovered || popupOpen || incoming.containsDrag || (expanded && (shelf.sending || typing))
-    readonly property bool showingLyrics: !busy && !task && !recording && online
+    readonly property bool showingLyrics: !busy && !task && !needsDecision && !recording && online
         && !errorMessage && media.playing && !!media.currentLine
     property real lyricReveal: showingLyrics ? 1 : 0
     Behavior on lyricReveal {
@@ -160,6 +165,11 @@ Item {
             onTapped: point => {
                 if (island.recording && point.position.x <= clockLabel.width) {
                     island.recorder.stop();
+                    return;
+                }
+                if ((island.needsDecision && point.position.x > fox.x + fox.width)
+                        || (island.generating && point.position.x > header.width - 26)) {
+                    island.assistant.returnTo(island.outputName);
                     return;
                 }
                 if (island.task && point.position.x > fox.x + fox.width) {
@@ -251,15 +261,47 @@ Item {
                 text: island.task ? "· " + island.task.percent + " %" : ""
             }
         }
-        MarqueeText {
+        Text {
+            objectName: "assistantDecision"
+            visible: island.needsDecision && opacity > 0
             opacity: 1 - island.lyricReveal
-            visible: !island.task && opacity > 0
-            font.pixelSize: !!island.errorMessage ? Tokens.body : island.captionSize
-            centered: true
             anchors.right: parent.right
             anchors.rightMargin: 10
             height: parent.height
-            width: Math.max(0, clockLabel.width - 20)
+            width: Math.max(0, clockLabel.width - 16)
+            font.family: Tokens.uiFont
+            font.pixelSize: Tokens.label
+            font.weight: Font.Medium
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 11
+            elide: Text.ElideRight
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: Tokens.accent
+            text: width < 134 ? "Подтверждение" : "Нужно подтверждение"
+            Accessible.name: "Открыть запрос OpenCode"
+        }
+        Rectangle {
+            objectName: "assistantGenerating"
+            visible: island.generating
+            width: 7
+            height: width
+            radius: width / 2
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            color: Tokens.accent
+            Accessible.name: "OpenCode готовит ответ"
+        }
+        MarqueeText {
+            opacity: 1 - island.lyricReveal
+            visible: !island.task && !island.needsDecision && opacity > 0
+            font.pixelSize: !!island.errorMessage ? Tokens.body : island.captionSize
+            centered: true
+            anchors.right: parent.right
+            anchors.rightMargin: island.generating ? 23 : 10
+            height: parent.height
+            width: Math.max(0, clockLabel.width - (island.generating ? 33 : 20))
             ink: island.errorMessage ? Tokens.warning : Tokens.muted
             text: island.errorMessage || (!island.online ? "Нет связи" : island.heldTitle && !island.busy ? island.heldTitle : Qt.locale("ru_RU").toString(island.now, ({"short":"dd MMM","weekday":"ddd, d MMM","numeric":"dd.MM","iso":"yyyy-MM-dd"})[Tokens.prefs.date_format] ?? "dd MMM"))
         }

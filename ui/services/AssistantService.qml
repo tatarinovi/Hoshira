@@ -52,6 +52,14 @@ Scope {
     property string pending: ""
     property string error: ""
     readonly property bool connected: bridge.running && !!sessionId
+    // The compact island only needs these states, never the permission payload.
+    readonly property bool needsDecision: connected && !output && !stopping && permissions.length > 0
+    readonly property bool generating: connected && !output && !stopping && answering && !needsDecision
+    function returnTo(screen: string): void {
+        if ((!needsDecision && !generating) || !outputs.some(o => o.name === screen)) return;
+        launcher.close();
+        output = screen;
+    }
     readonly property bool running: bridge.running
     readonly property bool idle: connected && !pending && !answering && !terminal.pending && !terminal.running
     readonly property ListModel messages: ListModel {}
