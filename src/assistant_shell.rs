@@ -116,10 +116,10 @@ fn guard() -> io::Result<(bool, String)> {
     Ok((false, reason.to_string()))
 }
 
-pub fn run() -> ExitCode {
+pub fn run(args: &[&str]) -> ExitCode {
     // Quickshell may kill its direct child during a hot reload. The isolated
     // supervisor keeps the original stdin open and receives EOF on disconnect.
-    if env::args_os().skip(1).eq(["assistant-shell"]) {
+    if args.is_empty() {
         let status = env::current_exe().and_then(|exe| {
             Command::new(exe)
                 .args(["assistant-shell", "guard"])
@@ -132,7 +132,7 @@ pub fn run() -> ExitCode {
             ExitCode::FAILURE
         };
     }
-    if !env::args_os().skip(1).eq(["assistant-shell", "guard"]) {
+    if args != ["guard"] {
         return ExitCode::FAILURE;
     }
     let (success, text) =

@@ -57,7 +57,7 @@ for tool in pkexec pacman sudo paru yay; do
 done
 chmod +x "$root"/mock/*
 export PATH=$root/mock:$PATH
-upgrade(){ script -qec "$bin upgrade $1" /dev/null </dev/null; }
+upgrade(){ script -qec "$bin --json upgrade $1" /dev/null </dev/null; }
 if "$bin" upgrade system </dev/null >"$root/blocked"; then exit 1; fi
 test ! -f "$root/packages"
 upgrade system

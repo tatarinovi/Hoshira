@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# No live desktop, network, privileges or system services. 'script' supplies a PTY.
+set -euo pipefail
+root=$(mktemp -d /tmp/sorae-cli.XXXXXXXX)
+cleanup(){
+    if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
+    rm -rf -- "$root"
+}
+trap cleanup EXIT
+export HOME=$root XDG_RUNTIME_DIR=$root XDG_CONFIG_HOME=$root/config XDG_CACHE_HOME=$root/cache
+export XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data
+export DBUS_SESSION_BUS_ADDRESS=unix:path=$root/no-bus DBUS_SYSTEM_BUS_ADDRESS=unix:path=$root/no-bus
+unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET
+mkdir "$root/bin"
+cp "${CARGO_TARGET_DIR:-target}/debug/sorae" "$root/bin/sorae"
+export PATH=$root/bin:$PATH
+printf '#!/bin/sh\necho "b false"\n' >"$root/bin/busctl"
+printf '#!/bin/sh\necho "Quickshell: fixture"\necho "Qt: 6.12 (built against 6.12)"\n' >"$root/bin/quickshell"
+printf '#!/bin/sh\necho "child stdout"\n' >"$root/bin/sudo"
+chmod +x "$root"/bin/*
+tty_run() { script -qec "$*" /dev/null </dev/null >"$root/tty"; }
+failure() { local code=0; "$@" >"$root/failure" || code=$?; test "$code" = 1; }
+sorae help | jq -e '.ok and (.commands | length > 40)' >/dev/null
+sorae --json help | cmp - <(sorae help --json)
+sorae --human help 2>"$root/stderr" | head -14 >/dev/null
+test ! -s "$root/stderr"
+tty_run sorae help
+grep -q -- '--human' "$root/tty"
+tty_run sorae help --json
+jq -e '.ok' "$root/tty" >/dev/null
+tty_run sorae --json upgrade system "2>$root/child"
+grep -q 'child stdout' "$root/child"
+jq -e '.ok and .target=="system"' "$root/tty" >/dev/null
+failure sorae --human config set show_seconds bad-json
+grep -q 'Ошибка \[invalid_json\]' "$root/failure"
+failure sorae config set show_seconds bad-json
+jq -e '.error.code=="invalid_json"' "$root/failure" >/dev/null
+failure sorae --human doctor
+grep -q 'sorae status core' "$root/failure"
+grep -q 'Quickshell fixture' "$root/failure"
+sorae --human updates status | grep 'Система — нет данных' >/dev/null
+sorae --human models list | grep 'Языковые модели' >/dev/null
+sorae models list | jq -e '.models|length > 0' >/dev/null
+sorae --human spectrum </dev/null >"$root/stream"
+test ! -s "$root/stream"
+sorae --human capture record bad maybe >"$root/stream" && exit 1
+jq -e '.ok==false' "$root/stream" >/dev/null
+sorae --human assistant-context "" --json | grep 'results = ' >/dev/null
+sorae core >"$root/core.log" 2>&1 </dev/null &
+pid=$!
+for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
+sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 12' >/dev/null
+tty_run sorae doctor
+grep -q 'API ядра' "$root/tty"
+tty_run sorae config get
+grep -q 'show_seconds =' "$root/tty"
+! grep -Eq 'game_active|version =|revision' "$root/tty"
+tty_run sorae --json config get
+jq -e '.ok and .config.version' "$root/tty" >/dev/null
+sorae --human config set preferences '{"game_mode":"on"}' >"$root/patch"
+grep -q 'preferences.game_mode = "on"' "$root/patch"
+test "$(wc -l <"$root/patch")" = 2
+sorae --human game | grep 'активен — да' >/dev/null
+sorae game | jq -e '.mode=="on" and .active' >/dev/null
+sorae config set show_seconds true | jq -e '.config.show_seconds==true' >/dev/null
+sorae --human config set show_seconds true | grep 'Без изменений' >/dev/null
+echo CLI_PASS

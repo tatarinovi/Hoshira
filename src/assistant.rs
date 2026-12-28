@@ -16,8 +16,8 @@ fn error(command: &str, message: impl ToString) -> io::Result<()> {
     emit(json!({"event":"error","command":command,"message":message.to_string()}))
 }
 
-pub fn run() -> ExitCode {
-    match bridge() {
+pub fn run(resume: bool) -> ExitCode {
+    match bridge(resume) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             let _ = error("connection", format!("OpenCode ACP: {e}"));
@@ -55,8 +55,8 @@ fn reader(source: Input, pipe: impl Read + Send + 'static, tx: SyncSender<Frame>
 }
 
 // Keep paths and conversation IDs out of argv and launch diagnostics.
-fn initial_request() -> io::Result<V> {
-    if !env::args_os().skip(1).eq(["assistant", "resume"]) {
+fn initial_request(resume: bool) -> io::Result<V> {
+    if !resume {
         return Ok(json!({"command":"new"}));
     }
     let mut line = Vec::new();
@@ -123,8 +123,8 @@ fn provider_error(err: &V) -> &'static str {
     }
 }
 
-fn bridge() -> io::Result<()> {
-    let initial = initial_request()?;
+fn bridge(resume: bool) -> io::Result<()> {
+    let initial = initial_request(resume)?;
     let base = env::var_os("XDG_DATA_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
