@@ -16,14 +16,18 @@ Item {
     readonly property real bodyScale: pose ? 1.625 : 1
     readonly property real bodyX: pose === 1 ? 135 : 228
     readonly property real bodyY: 1530 - 952 * bodyScale
-    readonly property real jawX: pose ? bodyX + (pose === 1 ? 216 : 169) * bodyScale : 667
-    readonly property real jawY: pose ? bodyY + (pose === 1 ? 160 : 164) * bodyScale : 249
+    // Shared neck anchors in the three body drawings. The vertical arc
+    // follows the weight transfer in the leg and sleeve tracks.
+    readonly property real jawX: stance.blend(667, 486, 502.625)
+    readonly property real jawY: stance.blend(249, 243, 249.5) + 12 * stance.weight
+    readonly property bool stepping: changingPose && sheet.status === Image.Ready
     readonly property string folder: "../../assets/naomi/street/"
         + (pose === 1 ? "pose-a/" : pose === 2 ? "pose-b/" : "")
     StreetStance {
         id: stance
         enabled: actor.automaticPoses
         phase: actor.phase
+        interval: actor.interval
         glanceTime: actor.glanceTime
         listening: actor.musicPlaying
         busy: actor.headphonesProgress !== (actor.wearHeadphones ? 1 : 0)
@@ -42,7 +46,8 @@ Item {
     onCueChanged: glanceEnd = cue && followPointer && !pointerHere ? 0 : 3.96
     onPointerHereChanged: if (!pointerHere && cue && followPointer)
         glanceEnd = Math.min(glanceEnd, glanceTime)
-    readonly property bool ready: ground.status === Image.Ready && jacket.status === Image.Ready
+    readonly property bool ready: sheet.status !== Image.Loading
+        && ground.status === Image.Ready && jacket.status === Image.Ready
         && bob.ready && head.status === Image.Ready && whites.status === Image.Ready
         && irises.status === Image.Ready && lids.status === Image.Ready
     readonly property real breath: (1 - Math.cos(phase * 2 * Math.PI / 5)) / 2
@@ -73,12 +78,13 @@ Item {
     // All three drawings share the same baseline, face and hair.
     Item {
         scale: actor.height / 1568
-        x: actor.width - (832 - 720 * stance.shift) * scale
+        x: actor.width - 832 * scale
         // Both soles meet the baseline at source y=1530, above the transparent padding.
-        y: actor.height - (1530 + stance.lift) * scale
+        y: actor.height - 1530 * scale
         transformOrigin: Item.TopLeft
         Part {
             id: ground
+            visible: !actor.stepping
             source: actor.folder + "ground.png"
             transformOrigin: Item.TopLeft
             scale: actor.bodyScale
@@ -86,11 +92,11 @@ Item {
             y: actor.pose ? actor.bodyY : 550
         }
         Item {
-            y: actor.pose ? -4 * actor.breath : 0
+            y: actor.pose && !actor.stepping ? -4 * actor.breath : 0
             transform: Rotation {
                 origin.x: actor.pose ? actor.jawX : 832
                 origin.y: actor.pose ? 570 : 332
-                angle: (actor.pose ? 0.32 * actor.nod : 1.26 * actor.breath) + stance.sway
+                angle: actor.stepping ? 0 : actor.pose ? 0.32 * actor.nod : 1.26 * actor.breath
             }
             Item {
                 id: skull
@@ -99,13 +105,14 @@ Item {
                 transform: Rotation {
                     id: turnHead
                     origin.x: 668; origin.y: 240
-                    angle: (actor.pose === 2 ? -3 : 0) - actor.tilt * actor.turn + 0.6 * actor.nod - actor.breath
+                    angle: stance.blend(0, 0, -3) - actor.tilt * actor.turn + 0.6 * actor.nod - actor.breath
+                        + 1.5 * stance.weight * stance.direction
                 }
                 StreetHair {
                     id: bob
                     x: 500; y: 0
                     nod: actor.nod
-                    turn: actor.turn
+                    turn: actor.turn + 0.32 * stance.direction * stance.weight
                     follow: actor.follow
                     phase: actor.phase
                 }
@@ -121,8 +128,27 @@ Item {
                     }
                 }
             }
+            // The current pair alone is decoded. A frame covers the body
+            // from the collar to the soles. Hair stays behind the collar.
+            Item {
+                x: 132; y: 130
+                width: 700; height: 1400
+                clip: true
+                visible: actor.stepping
+                Image {
+                    id: sheet
+                    source: !actor.changingPose ? "" : stance.pair === 0
+                        ? "../../assets/naomi/street/step-out.png" : "../../assets/naomi/street/step-in.png"
+                    asynchronous: true
+                    cache: false
+                    width: 700 * 8; height: 1400 * 4
+                    x: -(stance.frame % 8) * 700
+                    y: -Math.floor(stance.frame / 8) * 1400
+                }
+            }
             Part {
                 id: jacket
+                visible: !actor.stepping
                 source: actor.folder + (actor.pose ? "jacket-listening.png" : "jacket.png")
                 transformOrigin: Item.TopLeft
                 scale: actor.bodyScale
@@ -132,7 +158,7 @@ Item {
             Part {
                 source: "../../assets/naomi/street/folded.png"
                 x: 400; y: 391
-                visible: actor.pose === 0 && musicRig.active < 1
+                visible: !actor.stepping && actor.pose === 0 && musicRig.active < 1
                 opacity: 1 - musicRig.active
                 z: 2
             }

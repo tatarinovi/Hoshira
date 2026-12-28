@@ -23,6 +23,8 @@ for pose in pose-a pose-b; do
     mkdir -p "$out/assets/naomi/street/$pose"
     "$out/$pose-bake" "$src/stances.png" "$out/assets/naomi/street/$pose"
 done
+compile walk walk-bake
+"$out/walk-bake" "$out/assets/naomi/street" "$out/assets/naomi/street"
 tools/build-motion "$out/motion"
 "$qt/qsb" --qt6 -o "$out/atlas.frag.qsb" "$src/atlas.frag"
 cp "$src"/*.qml ui/assets/fonts/Onest.ttf "$out/"

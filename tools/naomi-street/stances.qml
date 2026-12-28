@@ -16,29 +16,30 @@ ShellRoot {
     Timer {
         id: shot
         property int index: 0
-        readonly property var stills: [0, 62.6, 65, 65.30, 65.36, 65.57, 65.85, 66.2, 77.6,
-            137, 140, 140.35, 141, 142, 152.6, 215, 215.35, 216, 225,
-            230, 290, 290.35, 291, 365, 365.35, 366, 367, 367.35, 368,
-            440, 441, 442, 442.35, 443]
+        readonly property var stills: [0, 62.6, 65, 65.3, 65.6, 65.9, 66.2, 67.6, 77.6,
+            137, 140, 140.5, 141.15, 142, 152.6, 215, 215.5, 216.1, 290, 290.55, 291.25, 300,
+            305, 380, 380.55, 381.2, 455, 455.5, 456.1, 457, 457.5, 458.1, 458.2, 458.8, 459.5,
+            530, 531.3, 532, 532.6, 533.2]
         interval: index ? 5 : 350
-        running: !!root.capture && !!surface.actor?.ready && index === 0
+        running: !!root.capture && index === 0
         onTriggered: {
             const figure = surface.actor;
+            if (!figure?.ready) { shot.restart(); return; }
             if (!index) figure.automaticPoses = true;
             figure.grabToImage(result => {
                 if (!root.video) console.log("STANCE", index, figure.pose, figure.changingPose, figure.headphonesProgress);
                 if (!result.saveToFile(root.capture + "/" + index + ".png")) { Qt.exit(1); return; }
-                if (++index === (root.video ? 900 : stills.length)) {
+                if (++index === (root.video ? 1080 : stills.length)) {
                     console.log("STREET_CAPTURE_PASS"); Qt.quit(); return;
                 }
                 // Skip 60s (a whole number of breathing, blink and glance cycles).
                 if (root.video) {
-                    figure.phase = index / 60 + (index >= 780 ? 180 : index >= 540 ? 120 : index >= 300 ? 60 : 0);
+                    figure.phase = index / 60 + (index >= 876 ? 240 : index >= 684 ? 180 : index >= 492 ? 120 : index >= 300 ? 60 : 0);
                 } else {
                     // Start music while leaning, stop with hands behind back and
                     // start again from the pockets. No real player is involved.
-                    if (index === 19 || index === 31) surface.listening = true;
-                    if (index === 26) surface.listening = false;
+                    if (index === 22 || index === 37) surface.listening = true;
+                    if (index === 29) surface.listening = false;
                     figure.phase = stills[index];
                 }
                 shot.restart();

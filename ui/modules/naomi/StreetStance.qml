@@ -1,55 +1,55 @@
 import QtQuick
 
-// Share the figure's clock. Swap the two rigid body layers only off screen.
+// 0: leaning, 1: hands in pockets, 2: hands behind back.
+// Reuse the same step in reverse. A is the natural link between 0 and 2.
 QtObject {
     required property real phase
     required property bool enabled
     required property bool listening
     required property bool busy
     required property real glanceTime
+    required property real interval
 
-    // 0: leaning, 1: hands in pockets, 2: hands behind back.
     property int pose: 0
-    // Latch the earcups while the hands are in pockets or behind the back.
-    // Only the leaning drawing has a complete arm rig for the gesture.
+    property int destination: 0
+    property int direction: 1
     property bool worn: false
     property real nextChange: 38 + Math.random() * 24
-    property real started: -1
-    property bool swapped: false
-    readonly property bool changing: started >= 0
-    readonly property real elapsed: changing ? phase - started : 0
-    // Full clearance from 0.30 to 0.38. Slow down as the new pose settles.
-    readonly property real travel: !changing ? 0 : Math.min(1, elapsed / 0.30,
-        Math.max(0, (0.76 - elapsed) / 0.38))
-    readonly property real shift: travel * travel * (3 - 2 * travel)
-    readonly property real lift: 13 * Math.sin(Math.PI * shift)
-    readonly property real sway: (swapped ? 1 : -1) * lift / 8
+    property real started: 0
+    readonly property bool changing: pose !== destination
+    readonly property int pair: Math.min(pose, destination)
+    readonly property real duration: pair === 0 ? 1.15 : 1
+    readonly property real progress: changing ? Math.max(0, Math.min(1, (phase - started) / duration)) : 0
+    readonly property int frame: Math.round(31 * (pose < destination ? progress : 1 - progress))
+    readonly property real position: pose + (destination - pose) * progress * progress * (3 - 2 * progress)
+    readonly property real weight: Math.sin(Math.PI * progress)
 
+    function blend(lean: real, pockets: real, back: real): real {
+        return position < 1 ? lean + (pockets - lean) * position : pockets + (back - pockets) * (position - 1);
+    }
     onEnabledChanged: {
         if (!enabled) {
-            started = -1;
             pose = 0;
+            destination = 0;
         }
     }
     onPhaseChanged: {
         if (!enabled) return;
-        if (!changing) {
-            const needHands = pose !== 0 && listening !== worn;
-            if (busy || (!needHands && phase < nextChange)) return;
-            if (glanceTime > 0.18 && glanceTime < 4.8) return;
-            if (pose === 0) worn = listening;
-            swapped = false;
-            started = phase;
+        if (changing) {
+            if (phase - started >= duration) {
+                pose = destination;
+                nextChange = phase + 38 + Math.random() * 24;
+            }
             return;
         }
-        const dt = phase - started;
-        if (!swapped && dt >= 0.34) {
-            pose = listening !== worn ? 0 : (pose + 1) % 3;
-            swapped = true;
-        }
-        if (dt >= 0.76) {
-            started = -1;
-            nextChange = phase + 38 + Math.random() * 24;
-        }
+        // Only the leaning drawing has both hands free to put the headset on.
+        const needHands = pose !== 0 && listening !== worn;
+        if (busy || (!needHands && phase < nextChange)) return;
+        if (glanceTime < 4.8 || glanceTime > interval - 0.2) return;
+        if (pose === 0) worn = listening;
+        if (pose === 0) direction = 1;
+        if (pose === 2 || needHands) direction = -1;
+        started = phase;
+        destination = pose + direction;
     }
 }

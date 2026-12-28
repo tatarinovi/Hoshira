@@ -78,27 +78,31 @@ stance 1 0 false 0   # postpone until the glance ends
 stance 6 1 false 0
 stance 9 1 false 0
 stance 12 2 false 0
-stance 18 0 false 0
-stance 22 1 false 1  # music continues across both changes
-stance 25 2 false 1
-stance 26 2 true 1   # headphones stay on until the hands are free
-stance 28 0 false 0
-stance 30 1 false 0
-stance 31 1 true 0
-stance 33 0 false 1
-# The actual drawing changes completely outside the visible surface.
-for frame in 3 4 11 16; do
-    ffmpeg -v error -i "$out/stances/$frame.png" -vf alphaextract -f rawvideo - |
-        od -An -tu1 | awk '{for(i=1;i<=NF;i++) if ($i+0) hit=1} END {exit hit}'
+stance 17 1 false 0
+stance 21 0 false 0
+stance 25 1 false 1  # music continues across both changes
+stance 28 2 false 1
+stance 29 2 true 1   # headphones stay on until the hands are free
+stance 31 1 false 1
+stance 34 0 false 0
+stance 36 1 false 0
+stance 37 1 true 0
+stance 39 0 false 1
+# The feet and the body stay in the viewport throughout the step. Test
+# intermediate drawings as well as both endpoints, in both directions.
+for frame in 3 4 5 6 11 12 16 19 24 25 27 28; do
+    ffmpeg -v error -i "$out/stances/$frame.png" -vf 'alphaextract' -f rawvideo - |
+        od -An -v -tu1 -w187 | awk '{
+            for(i=1;i<=NF;i++) if($i>95) {area++; if (NR>=416) shoe=1}
+        } END {exit !(shoe && area>16000)}'
 done
-for frame in 6 12 22 25; do
-    ffmpeg -v error -i "$out/stances/$frame.png" -vf 'alphaextract,crop=187:1:0:417' \
-        -f rawvideo - | od -An -tu1 | awk '{for(i=1;i<=NF;i++) if($i>140) hit=1} END {exit !hit}'
-done
-cmp "$out/stances/0.png" "$out/stances/18.png"
+for frame in 3 4 5 11; do
+    ffmpeg -v error -i "$out/stances/$frame.png" -vf 'crop=187:215:0:203' -f md5 -
+done | sort -u | awk 'END {exit NR!=4}'
+cmp "$out/stances/0.png" "$out/stances/21.png"
 if [[ ${SORAE_STANCE_VIDEO:-0} == 1 ]]; then
     capture stance-frames 1 stances
-    [[ -f $out/stance-frames/899.png ]]
+    [[ -f $out/stance-frames/1079.png ]]
 fi
 if [[ ${SORAE_LEAN_VIDEO:-0} == 1 ]]; then
     capture lean-frames 1 lean
