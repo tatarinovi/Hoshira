@@ -14,6 +14,7 @@ Item {
     required property var media
     property int selected:-1
     property bool editing:false
+    property bool hideNotes: false
     readonly property var selection: items[selected] ?? null
     // Visualizers are always behind cards. Array order is the persistent Z order.
     function depth(index: int): int {
@@ -44,6 +45,7 @@ Item {
         model:board.items.length
         WidgetFace {
             id: card
+            hideNotes: board.hideNotes
             outputName: board.outputName
             required property int index
             objectName: "desktopCard-" + index

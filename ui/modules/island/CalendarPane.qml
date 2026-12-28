@@ -303,7 +303,7 @@ FocusScope {
                     }
                 }
             }
-            Caption { anchors.fill: parent; visible: !agenda.count; wrapMode: Text.Wrap; text: root.service && root.service.busy ? "Обновляем…" : root.service && root.service.error ? root.service.error : "На этот день событий нет" }
+            Caption { anchors.fill: parent; visible: !agenda.count; wrapMode: Text.Wrap; text: !root.service ? "События скрыты" : root.service.busy ? "Обновляем…" : root.service && root.service.error ? root.service.error : "На этот день событий нет" }
         }
         RowLayout {
             Layout.fillWidth: true

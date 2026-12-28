@@ -111,7 +111,8 @@ Flickable {
                 calendar: datePane
                 opacity: dashboard.meetingReveal
                 enabled: dashboard.hasMeeting
-                visible: opacity > 0
+                // Do not fade the last meeting title through screen sharing.
+                visible: !!dashboard.calendarService && opacity > 0
                 onOpenDate: day => dashboard.showDate(day)
             }
         }

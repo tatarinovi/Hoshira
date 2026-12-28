@@ -91,6 +91,12 @@ fn label(key: &str) -> &str {
         "widgets" => "Виджеты",
         "calendar" => "Календарь",
         "clipboard_history" => "История буфера",
+        "privacy" => "Приватность при демонстрации",
+        "enabled" => "Включать автоматически",
+        "notifications" => "Уведомления",
+        "clipboard" => "Буфер обмена",
+        "notes" => "Заметки",
+        "naomi" => "Наоми",
         "lyrics_lrclib" => "Тексты из LRCLIB",
         "weather_city" => "Город",
         "primary_output" => "Основной экран",
@@ -283,7 +289,7 @@ fn category(key: &str) -> &'static str {
         | "retention_minutes" | "banner_seconds" => "Уведомления",
         "opencode_model" | "opencode_activity" | "recent_models" | "pinned_models"
         | "pinned_sessions" => "OpenCode",
-        "shot_color" | "shot_weight" | "attachment_limit_mb" | "clipboard_history" => {
+        "shot_color" | "shot_weight" | "attachment_limit_mb" | "clipboard_history" | "privacy" => {
             "Снимки и буфер обмена"
         }
         k if k.starts_with("game_") => "Игры",

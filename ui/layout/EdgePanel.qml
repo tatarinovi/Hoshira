@@ -454,7 +454,23 @@ PanelWindow { // qmllint disable uncreatable-type
         onOpened: panel.indicators.notices.markRead()
         contentItem: Loader {
             active: inbox.visible
-            sourceComponent: NotificationCenter {
+            sourceComponent: panel.link.hideNotifications ? privateNotices : publicNotices
+        }
+        Component {
+            id: privateNotices
+            Text {
+                text: "Уведомления скрыты на время демонстрации"
+                color: Tokens.muted
+                font.family: Tokens.uiFont
+                font.pixelSize: Tokens.body
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+        }
+        Component {
+            id: publicNotices
+            NotificationCenter {
                 notices: panel.indicators.notices
                 onClosePanel: inbox.close()
             }
@@ -497,7 +513,7 @@ PanelWindow { // qmllint disable uncreatable-type
             backdrop.outputHeight: panel.displayHeight
             backdrop.offsetX: islandLoader.x
             backdrop.offsetY: panel.top ? islandLoader.y : panel.displayHeight - panel.height + islandLoader.y
-            calendarService: panel.link.calendar
+            calendarService: panel.link.visibleCalendar
             weather: panel.weather
             shelf: panel.shelf
             searching: panel.searching

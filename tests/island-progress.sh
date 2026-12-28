@@ -32,6 +32,10 @@ id=$(notify -p -h int:value:0 Copy)
 expect '.values==[0] and .banner=="" and .task==0'
 notify -r "$id" -h int:value:41 Copy
 expect '.values==[41] and .count==1'
+call share true
+expect '.values==[] and .banner=="" and .task==-1'
+call share false
+expect '.values==[41] and .task==41'
 [[ $("$bin" notifications list | jq '.notifications | length') == 1 ]]
 "$bin" config set do_not_disturb true >/dev/null
 expect '.task==-1'
@@ -44,6 +48,12 @@ call record false
 expect '.task==41'
 notify -r "$id" -h int:value:100 Done
 expect '.values==[] and .banner=="Done"'
+call share true
+expect '.values==[] and .banner==""'
+notify -r "$id" -u critical Hidden
+expect '.values==[] and .banner==""'
+call share false
+expect '.banner==""'
 notify -h int:value:80 Volume
 expect '.banner=="Volume" and .values==[]'
 notify -h int:value:32 -h string:x-dunst-stack-tag:job Archive

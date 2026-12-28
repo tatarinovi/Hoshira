@@ -419,6 +419,62 @@ fn ai_usage_layout_and_percent_migrate_once() {
 }
 
 #[test]
+fn privacy_options_are_partial_and_persistent() {
+    let mut s = Session::new();
+    s.start();
+    let mut legacy = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    legacy["preferences"]
+        .as_object_mut()
+        .unwrap()
+        .remove("privacy");
+    fs::write(s.path(), legacy.to_string()).unwrap();
+    s.start();
+    let expected = json!({"enabled":true,"clipboard":true,"notes":true,"notifications":true,"calendar":true,"naomi":true});
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["privacy"],
+        expected
+    );
+    for value in [json!({"typo":true}), json!({"naomi":"yes"}), Value::Null] {
+        assert_eq!(
+            s.call(&[
+                "config",
+                "set",
+                "preferences",
+                &json!({"privacy":value}).to_string()
+            ])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    let mut changed = expected;
+    for name in [
+        "naomi",
+        "clipboard",
+        "calendar",
+        "notifications",
+        "notes",
+        "enabled",
+    ] {
+        changed[name] = json!(false);
+        assert_eq!(
+            s.call(&[
+                "config",
+                "set",
+                "preferences",
+                &json!({"privacy":{(name):false}}).to_string()
+            ])["config"]["preferences"]["privacy"],
+            changed
+        );
+    }
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["privacy"],
+        changed
+    );
+}
+
+#[test]
 fn magnifier_settings_round_trip() {
     let mut s = Session::new();
     s.start();

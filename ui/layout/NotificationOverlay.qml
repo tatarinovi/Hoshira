@@ -28,9 +28,13 @@ PanelWindow { // qmllint disable uncreatable-type
     visible: false
     // A layer-surface map can synchronously initialize child bindings.
     function updateSurface(): void {
-        const shown = !!destination.output && stack.painted;
+        const shown = !notices.concealed && !!destination.output && stack.painted;
         pinned = shown ? destination.output : "";
         visible = shown;
+    }
+    Connections {
+        target: overlay.notices
+        function onConcealedChanged() { overlay.updateSurface(); }
     }
     onDestinationChanged: Qt.callLater(updateSurface)
     anchors {

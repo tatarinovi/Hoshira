@@ -89,10 +89,25 @@ Scope {
     property var wallpapers: ({})
     property int overviewBlur: 0
     property var desktop: null
+    // Do not unmask private content during an IPC reconnect. A fresh Niri
+    // event stream first sends unrelated desktop events before CastsChanged.
+    property bool sharing: false
+    readonly property bool privacyActive: sharing && (preferences.privacy?.enabled ?? true)
+    function conceals(field: string): bool {
+        return privacyActive && (preferences.privacy?.[field] ?? true);
+    }
+    readonly property bool hideNotifications: conceals("notifications")
+    readonly property bool hideClipboard: conceals("clipboard")
+    readonly property bool hideCalendar: conceals("calendar")
+    readonly property CalendarService visibleCalendar: hideCalendar ? null : calendar
+    readonly property bool hideNaomi: conceals("naomi")
+    readonly property bool hideNotes: conceals("notes")
     property var spaces: []
     property var windows: []
     // Keep panel models stable on keyboard, overview and unrelated updates.
     onDesktopChanged: {
+        if (desktop?.active_casts > 0) sharing = true;
+        else if (desktop?.active_casts === 0 && desktop.casts_ready !== false) sharing = false;
         const nextSpaces = desktop?.workspaces ?? [];
         const nextWindows = desktop?.windows ?? [];
         if (!sameRows(spaces, nextSpaces)) spaces = nextSpaces;

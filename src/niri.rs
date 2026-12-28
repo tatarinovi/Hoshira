@@ -54,7 +54,9 @@ struct Cast {
 
 impl Cast {
     fn visible(&self) -> bool {
-        if !self.is_active {
+        // Cursor-only streams are used by Sorae's pointer trail. An output
+        // captured alongside the cursor has its own stream ID.
+        if !self.is_active || self.kind.as_deref() == Some("ExtImageCopyCaptureCursor") {
             return false;
         }
         if self.kind.as_deref() == Some("PipeWire")
@@ -70,6 +72,7 @@ impl Cast {
 #[derive(Default)]
 struct Desktop {
     active_casts: HashSet<u64>,
+    casts_ready: bool,
     keyboard: Keyboard,
     overview: bool,
     workspaces: Vec<Workspace>,
@@ -131,6 +134,7 @@ impl Desktop {
     fn apply(&mut self, event: Event) {
         match event {
             Event::CastsChanged { casts } => {
+                self.casts_ready = true;
                 self.active_casts = casts
                     .into_iter()
                     .filter(|c| c.visible())
@@ -214,7 +218,7 @@ impl Desktop {
                 "title":w.title,"app_id":w.app_id,"focused":w.is_focused})
             })
             .collect();
-        json!({"active_casts":self.active_casts.len(),"keyboard":self.keyboard.names.get(self.keyboard.current_idx),"keyboard_layouts":self.keyboard.names,"keyboard_index":self.keyboard.current_idx,"workspaces":workspaces,"windows":windows,"overview":self.overview})
+        json!({"active_casts":self.active_casts.len(),"casts_ready":self.casts_ready,"keyboard":self.keyboard.names.get(self.keyboard.current_idx),"keyboard_layouts":self.keyboard.names,"keyboard_index":self.keyboard.current_idx,"workspaces":workspaces,"windows":windows,"overview":self.overview})
     }
 }
 
@@ -326,6 +330,23 @@ pub fn subscribe(enabled: bool, mut publish: impl FnMut(Value) + Send + 'static)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cursor_stream_does_not_hide_the_desktop() {
+        let mut d = Desktop::default();
+        assert_eq!(d.snapshot()["casts_ready"], false);
+        d.apply(
+            serde_json::from_value(json!({"CastsChanged":{"casts":[
+                {"stream_id":1,"session_id":1,"kind":"ExtImageCopyCaptureCursor","is_active":true},
+                {"stream_id":2,"session_id":1,"kind":"ExtImageCopyCapture","is_active":true}
+            ]}}))
+            .unwrap(),
+        );
+        assert_eq!(d.snapshot()["casts_ready"], true);
+        assert_eq!(d.snapshot()["active_casts"], 1);
+        d.apply(Event::CastStopped { stream_id: 2 });
+        assert_eq!(d.snapshot()["active_casts"], 0);
+    }
 
     #[test]
     fn active_casts() {
