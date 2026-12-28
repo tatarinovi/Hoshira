@@ -41,7 +41,7 @@ trap cleanup EXIT
 # CI needs a real ext-session-lock-v1 server, independent of nested EGL
 # presentation and KWin's private lock protocol. Use no user startup file.
 if [[ ${SORAE_TEST_LOCK_SWAY:-${CI:-false}} == true || ${SORAE_TEST_LOCK_SWAY:-0} == 1 ]]; then
-    printf 'xwayland disable\noutput * mode 1024x768\n' >"$HOME/sway.conf"
+    printf 'swaybg_command -\nxwayland disable\noutput * mode 1024x768\n' >"$HOME/sway.conf"
     WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=pixman \
         sway -c "$HOME/sway.conf" >"$HOME/sway.log" 2>&1 & compositor=$!
     export SWAYSOCK="$XDG_RUNTIME_DIR/sway-ipc.$UID.$compositor.sock"

@@ -287,7 +287,7 @@ niri validate -c "$HOME/config.kdl"
 # In the container, give nested Niri its own presenting output. KWin's
 # virtual outputs can stop sending frames after the preceding hotplug test.
 if [[ ${SORAE_UI_SWAY_PARENT:-0} == 1 ]]; then
-    printf 'xwayland disable\noutput * mode 1600x1000\n' >"$HOME/sway.conf"
+    printf 'swaybg_command -\nxwayland disable\noutput * mode 1600x1000\n' >"$HOME/sway.conf"
     WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=pixman \
         sway -c "$HOME/sway.conf" >"$HOME/sway.log" 2>&1 &
     sway_ready() {
