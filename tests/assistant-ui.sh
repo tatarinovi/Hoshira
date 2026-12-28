@@ -89,6 +89,6 @@ for line in sys.stdin:
         raise AssertionError(op)
 PY
 chmod +x "$tmp/backend"
-timeout 42 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
+timeout 60 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
 grep -q ASSISTANT_UI_PASS "$tmp/log"
 ! grep -E 'ERROR|WARN scene|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/log"

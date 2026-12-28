@@ -26,9 +26,12 @@ Item {
         tasks: island.notifications?.tasks ?? []
         quiet: !island.online || !!island.errorMessage
             || !!(island.notifications?.link?.gameQuiet && island.notifications.link.gameOn(island.outputName))
-        compact: !island.busy && island.visible
+        hasWeather: Number.isFinite(island.weather?.temperature)
+        hasTrack: !!island.heldTitle
+        compact: !island.busy && island.visible && !island.showingLyrics
+            && (island.online && !island.errorMessage || !!island.recorder?.recording)
     }
-    readonly property bool showingActivity: !!live.selected && pane === "home" && !launcherView && !assistantView
+    readonly property bool showingActivity: live.activity && pane === "home" && !launcherView && !assistantView
     readonly property bool needsDecision: showingActivity && live.selected === "assistant" && live.decision
     readonly property bool generating: showingActivity && live.selected === "assistant" && live.answering
     readonly property var task: showingActivity ? live.task : null
@@ -104,7 +107,7 @@ Item {
         : !!(dashboard.item as IslandDashboard)?.popupOpen
     readonly property bool typing: pane === "yandex" && !!(dashboard.item as YandexPane)?.editing
     readonly property bool held: hover.hovered || popupOpen || incoming.containsDrag || (expanded && (shelf.sending || typing))
-    readonly property bool showingLyrics: !busy && !showingActivity && online
+    readonly property bool showingLyrics: !busy && !live.keys.length && online
         && !errorMessage && media.playing && !!media.currentLine
     property real lyricReveal: showingLyrics ? 1 : 0
     Behavior on lyricReveal {
@@ -144,8 +147,8 @@ Item {
         }
         return Math.max(380, Math.min(448, fox.width + 2 * (32 + 36 + Math.ceil(content))));
     }
-    property real naturalWidth: showingActivity ? activityWidth
-        : heldTitle ? Math.max(400, Math.min(448, metrics.advanceWidth * 2 + 140)) : 352
+    property real naturalWidth: Math.max(live.keys.length ? activityWidth : 352,
+        heldTitle ? Math.max(400, Math.min(448, metrics.advanceWidth * 2 + 140)) : 352)
     Behavior on naturalWidth {
         NumberAnimation { duration: island.reducedMotion ? 0 : Tokens.captionMotion; easing.type: Easing.InOutCubic }
     }
@@ -218,6 +221,12 @@ Item {
             onTapped: point => {
                 if (island.showingActivity && island.progress < 0.5 && point.position.x > fox.x + fox.width) {
                     island.activateActivity(false);
+                    return;
+                }
+                if (!island.busy && live.current === "weather" && live.hasWeather
+                        && !island.showingLyrics && point.position.x > fox.x + fox.width) {
+                    island.pane = "weather";
+                    island.expanded = true;
                     return;
                 }
                 if (island.expanded)
@@ -357,16 +366,21 @@ Item {
             }
         }
         MarqueeText {
+            objectName: "compactInfo"
+            readonly property bool forecast: !island.busy && live.current === "weather" && live.hasWeather
             opacity: (1 - island.lyricReveal) * (island.showingActivity ? Math.max(0, 2 * island.progress - 1) : 1)
             visible: opacity > 0
-            font.pixelSize: !!island.errorMessage ? Tokens.body : island.captionSize
+            font.pixelSize: island.errorMessage || forecast ? Tokens.body : island.captionSize
             centered: true
             anchors.right: parent.right
             anchors.rightMargin: 10
             height: parent.height
             width: Math.max(0, clockLabel.width - 20)
             ink: island.errorMessage ? Tokens.warning : Tokens.muted
-            text: island.errorMessage || (!island.online ? "Нет связи" : island.heldTitle && !island.busy ? island.heldTitle : Qt.locale("ru_RU").toString(island.now, ({"short":"dd MMM","weekday":"ddd, d MMM","numeric":"dd.MM","iso":"yyyy-MM-dd"})[Tokens.prefs.date_format] ?? "dd MMM"))
+            text: island.errorMessage || (!island.online ? "Нет связи"
+                : forecast ? island.weather.temperature + "°" + (island.weather.summary ? " · " + island.weather.summary : "")
+                : live.current === "track" && !island.busy ? island.heldTitle
+                : Qt.locale("ru_RU").toString(island.now, ({"short":"dd MMM","weekday":"ddd, d MMM","numeric":"dd.MM","iso":"yyyy-MM-dd"})[Tokens.prefs.date_format] ?? "dd MMM"))
         }
         CompactLine {
             objectName: "compactMusicLyrics"

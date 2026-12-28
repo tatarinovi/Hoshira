@@ -9,6 +9,8 @@ Item {
     objectName: "activityDeck"
     required property LiveActivities live
     required property bool reducedMotion
+    property alias weatherCard: forecast.data
+    readonly property bool showWeather: live.count === 1 || live.selected === "weather"
     signal activate()
     implicitHeight: 104
     readonly property int layers: Math.min(2, Math.max(0, live.count - 1))
@@ -55,15 +57,16 @@ Item {
         width: parent.width
         height: parent.height - deck.layers * 5
         radius: Tokens.radius
-        color: Tokens.surface
+        color: deck.showWeather ? "transparent" : Tokens.surface
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            color: Qt.alpha(deck.tint, 0.08)
+            color: deck.showWeather ? "transparent" : Qt.alpha(deck.tint, 0.08)
             Behavior on color { ColorAnimation { duration: deck.reducedMotion ? 0 : Tokens.fade } }
         }
         RowLayout {
             id: content
+            visible: !deck.showWeather
             transform: Translate { id: shift }
             anchors.fill: parent
             anchors.leftMargin: 16
@@ -152,6 +155,11 @@ Item {
                 onClicked: if (pressedKey === deck.live.selected) deck.activate()
             }
         }
+        Item {
+            id: forecast
+            anchors.fill: parent
+            visible: deck.showWeather
+        }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
@@ -167,7 +175,7 @@ Item {
                     height: 16
                     Accessible.name: "Операция " + (positionIndex + 1)
                     HoverHandler { cursorShape: Qt.PointingHandCursor }
-                    onClicked: deck.live.selected = deck.live.keys[positionIndex]
+                    onClicked: deck.live.selected = deck.live.cards[positionIndex]
                     background: Item {
                         Rectangle {
                             anchors.centerIn: parent

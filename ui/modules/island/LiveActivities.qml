@@ -23,24 +23,47 @@ QtObject {
         }
         return list;
     }
-    readonly property int count: keys.length
+    required property bool hasWeather
+    required property bool hasTrack
+    readonly property var cards: keys.concat(["weather"])
+    readonly property int count: cards.length
     property string selected: ""
-    readonly property int index: keys.indexOf(selected)
+    readonly property int index: Math.max(0, cards.indexOf(selected))
     readonly property var task: selected.startsWith("task:")
         ? tasks.find(entry => "task:" + entry.key === selected) ?? null : null
+    readonly property var rotation: ["date"].concat(hasWeather ? ["weather"] : [], keys, hasTrack ? ["track"] : [])
+    property string current: "date"
+    readonly property bool activity: keys.includes(current)
     onKeysChanged: {
-        if (!keys.includes(selected)) selected = keys[0] ?? "";
+        if (!keys.length) selected = "";
+        else if (!cards.includes(selected)) selected = keys[0];
     }
-    onDecisionChanged: if (decision && compact) selected = "assistant"
-    onSelectedChanged: if (cycle?.running) cycle.restart()
+    onRotationChanged: if (!rotation.includes(current)) current = keys[0] ?? "date"
+    onDecisionChanged: if (decision && compact) {
+        selected = "assistant";
+        current = selected;
+    }
+    onHasTrackChanged: if (compact && !keys.length && hasTrack) current = "track"
+    onSelectedChanged: if (selected && (selected !== "weather" || hasWeather)) current = selected
+    onCurrentChanged: {
+        if (keys.includes(current)) selected = current;
+        if (cycle?.running) cycle.restart();
+    }
+    onCompactChanged: {
+        if (!compact && current === "weather" && keys.length) selected = "weather";
+        if (compact && selected) {
+            if (selected === "weather" && !hasWeather) selected = keys[0] ?? "";
+            current = selected || "date";
+        }
+    }
     readonly property Timer cycle: Timer {
         interval: 5000
-        running: live.compact && live.count > 1
+        running: live.compact && live.rotation.length > 1
         repeat: true
-        onTriggered: live.advance(1)
+        onTriggered: live.current = live.rotation[(live.rotation.indexOf(live.current) + 1) % live.rotation.length]
     }
     function advance(direction: int): void {
-        if (count > 1) selected = keys[(index + direction + count) % count];
+        if (count > 1) selected = cards[(index + direction + count) % count];
     }
 
     readonly property var step: selected === "update" ? update
