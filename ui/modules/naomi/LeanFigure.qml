@@ -50,6 +50,7 @@ Item {
     }
 
     // Keep the weight on the same foot and the shoulder against the right edge.
+    readonly property real headphonesProgress: musicRig.progress
     Item {
         scale: actor.height / 1568
         x: actor.width - 832 * scale
@@ -64,6 +65,16 @@ Item {
             }
             Item {
                 id: skull
+                Part {
+                    source: "../../assets/naomi/street/headband.png"
+                    visible: musicRig.raised > 0
+                    x: 535; y: -11
+                    transform: Rotation {
+                        origin.x: 130; origin.y: 180
+                        axis.x: 1; axis.y: 0; axis.z: 0
+                        angle: 90 * (1 - musicRig.raised)
+                    }
+                }
                 x: 6 * actor.headDirection.x * actor.turn
                 y: -2 * actor.breath + actor.headDirection.y * 7 * actor.turn
                 transform: Rotation {
@@ -82,6 +93,18 @@ Item {
                 }
             }
             Part { id: jacket; source: "../../assets/naomi/street/jacket.png"; x: 400; y: 200 }
+            Part {
+                source: "../../assets/naomi/street/folded.png"
+                x: 400; y: 391
+                visible: musicRig.active < 1
+                opacity: 1 - musicRig.active
+                z: 2
+            }
+            Part {
+                source: "../../assets/naomi/street/open.png"
+                x: 400; y: 391
+                visible: musicRig.active > 0
+            }
             Item {
                 x: skull.x; y: skull.y
                 transform: turnHead
@@ -102,6 +125,88 @@ Item {
                         opacity: actor.blink(actor.phase % 10 - 3.91) + actor.blink(actor.phase % 10 - 8.32)
                     }
                 }
+            }
+            // Shoulder, elbow and wrist are rigid links. The far forearm opens
+            // first so that the other hand can clear the fold of the sleeve.
+            Item {
+                id: musicRig
+                readonly property real active: actor.ease(Math.min(progress, 1 - progress), .081)
+                property real progress: actor.musicPlaying ? 1 : 0
+                Behavior on progress {
+                    SmoothedAnimation {
+                        velocity: 1000 / 1350
+                        maximumEasingTime: 24
+                        reversingMode: SmoothedAnimation.Immediate
+                    }
+                }
+                readonly property real raised: actor.ease(progress - 0.31, 0.38)
+                readonly property real spread: Math.sin(Math.PI * raised)
+                readonly property real stretch: raised + 0.17 * spread
+                // Rotate the target points about the same pivot as the face.
+                // mapToItem alone does not subscribe to changes of the transform.
+                function ear(px: real, py: real): point {
+                    const a = turnHead.angle * Math.PI / 180;
+                    const dx = px - 668 + 6 * actor.headDirection.x * actor.turn;
+                    const dy = py - 240;
+                    return Qt.point(668 + skull.x + Math.cos(a) * dx - Math.sin(a) * dy,
+                        240 + skull.y + Math.sin(a) * dx + Math.cos(a) * dy);
+                }
+                readonly property point earL: ear(561, 181)
+                readonly property point earR: ear(768, 171)
+                readonly property point cupL: Qt.point(626 + (earL.x - 626) * stretch, 284 + (earL.y - 284) * raised)
+                readonly property point cupR: Qt.point(719 + (earR.x - 719) * stretch, 284 + (earR.y - 284) * raised)
+                Part {
+                    source: "../../assets/naomi/street/cup-left.png"
+                    x: musicRig.cupL.x - 38; y: musicRig.cupL.y - 43
+                    rotation: 8 * musicRig.raised
+                }
+                Part {
+                    source: "../../assets/naomi/street/cup-right.png"
+                    x: musicRig.cupR.x - 38; y: musicRig.cupR.y - 43
+                    rotation: -10 * musicRig.raised
+                }
+
+                component Arm: Item {
+                    id: arm
+                    visible: musicRig.active > 0
+                    required property bool striped
+                    readonly property real side: striped ? 1 : -1
+                    readonly property real delay: striped ? .032 : 0
+                    readonly property real reach: actor.ease(musicRig.progress - delay, .26)
+                        * actor.ease(1 - musicRig.progress - delay, .26)
+                    readonly property point cup: striped ? musicRig.cupL : musicRig.cupR
+                    readonly property real turn: striped
+                        ? (-61 - 18 * musicRig.raised) * reach
+                        : (58 + 13 * musicRig.raised) * reach
+                    readonly property point wrist: striped ? Qt.point(673, 517) : Qt.point(578, 458)
+                    readonly property real tx: cup.x - side * (35 - 15 * musicRig.raised)
+                    readonly property real ty: cup.y + 40
+                    x: wrist.x + (tx - wrist.x) * reach - (striped ? 0 : 28 * Math.sin(Math.PI * reach))
+                    y: wrist.y + (ty - wrist.y) * reach
+                    Item {
+                        width: 70
+                        height: 77 + arm.reach * (25 + musicRig.raised * 47)
+                        clip: true
+                        Part { source: "../../assets/naomi/street/palm.png" }
+                        x: -27; y: -83 + (1 - arm.reach) * 14
+                        transform: [
+                            Scale { origin.x: 27; xScale: arm.side },
+                            Rotation { origin.x: 27; origin.y: 83; angle: arm.side * (43 - 24 * arm.reach - 11 * musicRig.raised) }
+                        ]
+                        opacity: actor.ease(arm.reach - .32, .17)
+                    }
+                    Item {
+                        y: 47 * musicRig.raised * arm.reach
+                        transform: Rotation { angle: arm.turn }
+                        Part {
+                            source: arm.striped ? "../../assets/naomi/street/forearm-left.png" : "../../assets/naomi/street/forearm-right.png"
+                            x: (arm.striped ? 425 : 555) - arm.wrist.x
+                            y: (arm.striped ? 440 : 420) - arm.wrist.y
+                        }
+                    }
+                }
+                Arm { striped: true }
+                Arm { striped: false }
             }
         }
     }

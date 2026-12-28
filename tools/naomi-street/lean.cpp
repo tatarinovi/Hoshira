@@ -31,6 +31,7 @@ QImage cut(const QImage &art, const QPainterPath &path) {
     return layer;
 }
 
+#include "headphones.h"
 void body(const QImage &art) {
     // Boots and belt stay grounded. Extend the waistband behind the jacket so
     // the pivot at the outer shoulder can lift the free sleeve on each breath.
@@ -58,8 +59,15 @@ void body(const QImage &art) {
     collar.drawPolygon(QPolygonF{{644, 214}, {684, 201}, {701, 226}, {667, 247}, {645, 237}});
     collar.setPen(Qt::NoPen);
     collar.drawPolygon(QPolygonF{{646, 227}, {700, 224}, {700, 235}, {667, 253}, {646, 241}});
+    neckline(collar, art);
     collar.end();
-    save(upper, "jacket", {400, 200, 450, 470});
+    save(upper, "jacket", {400, 200, 450, 195});
+    save(upper, "folded", {400, 391, 450, 279});
+    QPainter moving(&upper);
+    moving.setRenderHint(QPainter::Antialiasing);
+    jacket(moving);
+    moving.end();
+    save(upper, "open", {400, 391, 450, 279});
 }
 
 void eyes(QImage &head) {
@@ -175,5 +183,8 @@ int main(int argc, char **argv) {
         }
     }
     body(art);
+    headphones(art);
+    palm();
+    sleeves(art);
     portrait(art);
 }
