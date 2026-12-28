@@ -9,6 +9,7 @@ CardBackdrop {
     property int resolution: 120
     property string placeholder: "music"
     readonly property bool ready: cover.ready
+    readonly property alias image: cover
     radius: round ? Math.min(width, height) / 2 : Math.min(Tokens.radius, Math.round(height * 0.16))
     fill: Tokens.hover
     AlbumArt {

@@ -4,6 +4,7 @@ import QtTest
 import "services"
 import "modules/desktop"
 import "settings"
+import "settings/Navigation.js" as Nav
 
 ShellRoot {
     CoreLink { id: core }
@@ -18,6 +19,13 @@ ShellRoot {
         GameSettings { id: gamesPage; width: parent.width; link: core; visible: false }
         Modules { id: modules; width: parent.width; link: core; visible: false }
         NaomiSettings { id: naomi; width: parent.width; link: core; visible: false }
+        InputDevices {
+            id: inputs
+            visible: false
+            width: parent.width
+            link: core
+            executable: Quickshell.env("HOME") + "/mock-biri"
+        }
         StylePage { id: stylePage; width: parent.width; link: core; visible: false }
         Loader {
             id: strip
@@ -278,6 +286,41 @@ ShellRoot {
                 compare(core.fonts.heading, null);
                 compare(core.fonts.ui, "Inter");
                 compare(core.fonts.numbers, "Onest");
+                stylePage.visible = false;
+                inputs.visible = true;
+                tryVerify(() => inputs.values.mouse_accel === "flat");
+                button(inputs, "Мышь").click();
+                const lens = findChild(inputs, "magnifierSettings");
+                verify(!lens.visible);
+                compare(Nav.find("Лупа", false).length, 0);
+                compare(Nav.find("Лупа", true)[0][3], 1);
+                core.executable = inputs.executable;
+                core.detectBiri();
+                tryCompare(lens, "visible", true);
+                tryCompare(findChild(inputs, "magnifierInstall"), "visible", true);
+                verify(button(lens, "×2").selected && button(lens, "Круг").selected);
+                button(lens, "×1,5").click();
+                tryVerify(() => core.preferences.magnifier.zoom === 150);
+                button(lens, "×12").click();
+                tryVerify(() => core.preferences.magnifier.zoom === 1200);
+                button(lens, "Квадрат").click();
+                tryVerify(() => core.preferences.magnifier.shape === "square");
+                const size = find(lens, obj => obj.from === 120 && obj.to === 900);
+                compare(size.stepSize, 20);
+                mouseClick(size, size.width - 2, size.height / 2);
+                tryVerify(() => core.preferences.magnifier.size === 900);
+                const crisp = "Чёткие пиксели без сглаживания";
+                mouseClick(find(lens, obj => obj.text === crisp));
+                tryVerify(() => core.preferences.magnifier.crisp);
+                compare(core.preferences.magnifier.zoom, 1200);
+                compare(core.preferences.magnifier.shape, "square");
+                compare(core.preferences.magnifier.size, 900);
+                verify(!inputs.dirty);
+                reset(lens, "Увеличение");
+                reset(lens, "Форма");
+                reset(lens, "Размер лупы");
+                reset(lens, crisp);
+                compare(core.preferences.magnifier, {zoom:200, size:280, shape:"circle", crisp:false});
                 console.log("PERSONALIZATION_PASS");
                 Qt.quit();
             }

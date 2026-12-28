@@ -31,6 +31,7 @@ GridLayout {
     }
     YandexArtwork {
         id: art
+        objectName: view.compact ? "footerCover" : "mainCover"
         visible: !view.tiny
         Layout.row: 0
         Layout.column: 0
@@ -42,6 +43,7 @@ GridLayout {
         picture: view.track.artUrl || ""
         resolution: view.compact ? 96 : 512
         placeholder: ""
+        radius: view.compact ? Math.min(8, Tokens.radius) : Math.min(10, Tokens.radius)
         MusicWave {
             objectName: view.compact ? "footerArtFallback" : "musicArtFallback"
             anchors.fill: parent

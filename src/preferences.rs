@@ -1,4 +1,5 @@
 use crate::config::{Error, Result};
+use crate::magnifier_options::MagnifierOptions;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -175,6 +176,8 @@ pub struct Preferences {
     pub wireguard_uuid: String,
     #[serde(default = "default_enabled")]
     pub cursor_motion_blur: bool,
+    #[serde(default)]
+    pub magnifier: MagnifierOptions,
     pub clock_12h: bool,
     pub date_format: String,
     pub current_workspace_only: bool,
@@ -291,6 +294,7 @@ impl Default for Preferences {
             naomi_hide_fullscreen: true,
             wireguard_uuid: String::new(),
             cursor_motion_blur: default_enabled(),
+            magnifier: MagnifierOptions::default(),
             clock_12h: false,
             date_format: "short".into(),
             current_workspace_only: false,
@@ -341,6 +345,12 @@ impl Preferences {
     pub fn validate(&self) -> Result<()> {
         self.integrations.validate()?;
         crate::game::validate(&self.game_apps)?;
+        if !self.magnifier.valid() {
+            return Err(Error::new(
+                "invalid_value",
+                "Проверьте масштаб и размер лупы",
+            ));
+        }
         if self
             .hidden_indicators
             .iter()
@@ -600,7 +610,7 @@ impl Preferences {
             .as_object()
             .ok_or_else(|| Error::new("invalid_value", "Expected preferences object"))?;
         for (k, v) in entries {
-            if k == "integrations"
+            if matches!(k.as_str(), "integrations" | "magnifier")
                 && let Some(options) = v.as_object()
             {
                 for (key, value) in options {

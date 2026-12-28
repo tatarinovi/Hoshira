@@ -23,6 +23,15 @@ for n in {1..9}; do
     ln "$HOME/Pictures/Вечер #1 %.png" "$HOME/Pictures/Природа #1 %/Ночь/Ясно $n.png"
 done
 if command -v ffmpeg >/dev/null; then export SORAE_TEST_THUMBS=1; fi
+cat > "$home/mock-biri" <<'SH'
+#!/bin/sh
+case "$*" in
+    "effects detect") echo '{"biri":true}' ;;
+    "preset input") echo '{"ok":true,"file":"cfg/input.kdl","value":{"mouse_speed":0,"mouse_accel":"flat"},"revision":"1"}' ;;
+    *) exit 1 ;;
+esac
+SH
+chmod +x "$home/mock-biri"
 cp tests/personalization.qml "$home/ui/test.qml"
 "${CARGO_TARGET_DIR:-target}/debug/sorae" core & core=$!
 timeout 20 quickshell -p "$home/ui/test.qml" 2>&1 | tee "$home/test.log"

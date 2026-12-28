@@ -16,6 +16,7 @@ mod ipc;
 mod launcher;
 mod layout;
 mod login;
+mod magnifier_options;
 mod niri;
 mod output;
 mod output_desktop;

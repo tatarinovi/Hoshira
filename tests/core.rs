@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 16);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 16\n"));
+        assert_eq!(initial["ui_api"], 17);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 17\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -416,6 +416,68 @@ fn ai_usage_layout_and_percent_migrate_once() {
     assert_eq!(saved["config"]["layouts"], custom);
     assert_eq!(saved["config"]["ai_usage_percent"], false);
     assert_eq!(saved["config"]["ai_usage_minutes"], 0);
+}
+
+#[test]
+fn magnifier_settings_round_trip() {
+    let mut s = Session::new();
+    s.start();
+    let mut legacy = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    let defaults = json!({"zoom":200,"size":280,"shape":"circle","crisp":false});
+    assert_eq!(
+        legacy["preferences"]
+            .as_object_mut()
+            .unwrap()
+            .remove("magnifier"),
+        Some(defaults.clone())
+    );
+    fs::write(s.path(), legacy.to_string()).unwrap();
+    s.start();
+    let mut client = s.connect();
+    writeln!(client.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
+    assert_eq!(
+        recv(&mut client)["config"]["preferences"]["magnifier"],
+        defaults
+    );
+    let patch = |v: Value| {
+        let raw = json!({"magnifier":v});
+        s.call(&["config", "set", "preferences", &raw.to_string()])
+    };
+    let initial = fs::read(s.path()).unwrap();
+    for invalid in [
+        json!({"zoom":175}),
+        json!({"size":100}),
+        json!({"size":121}),
+        json!({"size":920}),
+        json!({"shape":"oval"}),
+        json!({"crisp":1}),
+        json!({"zoom":300,"unexpected":true}),
+        Value::Null,
+    ] {
+        assert_eq!(patch(invalid)["error"]["code"], "invalid_value");
+    }
+    assert_eq!(patch(json!({"zoom":200}))["changed"], false);
+    assert_eq!(fs::read(s.path()).unwrap(), initial);
+
+    let mut expected = json!({"zoom":200,"size":120,"shape":"square","crisp":true});
+    assert_eq!(patch(expected.clone())["changed"], true);
+    assert_eq!(
+        recv(&mut client)["config"]["preferences"]["magnifier"],
+        expected
+    );
+    for zoom in [150, 200, 300, 400, 600, 800, 1200] {
+        expected["zoom"] = json!(zoom);
+        expected["size"] = json!(900);
+        assert_eq!(patch(json!({"zoom":zoom,"size":900}))["changed"], true);
+        let changed = recv(&mut client);
+        assert_eq!(changed["event"], "changed");
+        assert_eq!(changed["config"]["preferences"]["magnifier"], expected);
+    }
+    s.stop();
+    s.start();
+    let saved = s.call(&["config", "get"]);
+    assert_eq!(saved["config"]["preferences"]["magnifier"], expected);
 }
 
 #[test]
