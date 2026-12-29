@@ -1,5 +1,5 @@
 //! Edit one repeated top-level declaration, preserving other declarations.
-use super::startup::{HELPER, Launch};
+use super::startup::{HELPER, Launch, is_startup};
 use super::{
     Error, Node, Result, Value, conflict, invalid, json, nodes::parse_root, options, parse,
     unsupported,
@@ -47,7 +47,7 @@ fn read_entry(s: &str, n: &Node) -> Result<Value> {
                 if args.is_empty() {
                     return Err(unsupported());
                 }
-                if matches!(args.as_slice(), [bin, op, ..] if bin == HELPER && op == "startup") {
+                if is_startup(&args) {
                     let [_, _, raw] = args.as_slice() else {
                         return Err(unsupported());
                     };
