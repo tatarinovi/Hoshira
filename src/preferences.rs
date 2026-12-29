@@ -238,6 +238,15 @@ pub struct Preferences {
     pub weather_city: String,
     pub primary_output: String,
     #[serde(default)]
+    pub ai: crate::ai_options::Integration,
+    #[serde(default)]
+    pub naomi_chat: crate::ai_options::Conversation,
+    #[serde(default)]
+    pub naomi_hidden_until: i64,
+    // Existing profiles keep the original screen-to-scale mapping.
+    #[serde(default)]
+    pub naomi_fit_area: bool,
+    #[serde(default)]
     pub naomi_enabled: bool,
     #[serde(default)]
     pub naomi_output: String,
@@ -374,6 +383,10 @@ impl Default for Preferences {
             lyrics_lrclib: false,
             weather_city: String::new(),
             primary_output: String::new(),
+            ai: Default::default(),
+            naomi_chat: Default::default(),
+            naomi_hidden_until: 0,
+            naomi_fit_area: true,
             naomi_enabled: false,
             naomi_output: String::new(),
             naomi_scale: naomi_scale(),
@@ -492,6 +505,14 @@ impl Preferences {
         };
         let valid_name =
             |s: &str| !s.trim().is_empty() && s.len() <= 320 && !s.chars().any(char::is_control);
+        self.ai.validate()?;
+        self.naomi_chat.validate()?;
+        if !(-1..=253402300799).contains(&self.naomi_hidden_until) {
+            return Err(Error::new(
+                "invalid_value",
+                "Некорректный срок скрытия Наоми",
+            ));
+        }
         if !self.naomi_output.is_empty() && !valid_name(&self.naomi_output) {
             return Err(Error::new("invalid_value", "Проверьте имя монитора Наоми"));
         }
@@ -733,7 +754,14 @@ impl Preferences {
         for (k, v) in entries {
             if matches!(
                 k.as_str(),
-                "integrations" | "magnifier" | "privacy" | "island" | "osd" | "switcher"
+                "integrations"
+                    | "magnifier"
+                    | "privacy"
+                    | "island"
+                    | "osd"
+                    | "switcher"
+                    | "ai"
+                    | "naomi_chat"
             ) && let Some(options) = v.as_object()
             {
                 for (key, value) in options {
@@ -742,6 +770,13 @@ impl Preferences {
             } else {
                 current[k] = v.clone();
             }
+        }
+        if let Some(ai) = entries.get("ai")
+            && ai.get("thinking").is_none()
+            && (current["ai"]["model"] != self.ai.model
+                || current["ai"]["base_url"] != self.ai.base_url)
+        {
+            current["ai"]["thinking"] = Value::String("auto".into());
         }
         // A manual colour selection takes effect in the same transaction.
         for (color, mode) in [("accent", "auto_accent"), ("tint", "auto_tint")] {

@@ -43,7 +43,7 @@ RowLayout {
         font.family: Tokens.numberFont
         font.pixelSize: Tokens.body
         color: Tokens.accent
-        text: Number(slider.value.toFixed(2)).toLocaleString(Qt.locale("ru_RU"), "f", row.step < 1 ? 1 : 0) + row.suffix
+        text: Number(slider.value.toFixed(2)).toLocaleString(Qt.locale("ru_RU"), "f", row.step < 0.1 ? 2 : row.step < 1 ? 1 : 0) + row.suffix
     }
     ResetButton {
         field: row.title

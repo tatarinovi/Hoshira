@@ -1,4 +1,5 @@
 mod activity;
+mod ai_options;
 mod ai_usage;
 mod assistant;
 mod assistant_context;

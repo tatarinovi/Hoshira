@@ -4,10 +4,32 @@ import Quickshell
 import Quickshell.Wayland
 import "../modules/naomi"
 import "../services"
+import "../design"
 
 PanelWindow { // qmllint disable uncreatable-type
     id: surface
     required property var preferences
+    property NaomiChat chat: null
+    readonly property rect figure: Qt.rect(carry.figureX, carry.figureY, figureWidth, implicitHeight)
+    readonly property real until: preferences.naomi_hidden_until ?? 0
+    property real now: Date.now() / 1000
+    readonly property bool hidden: until < 0 || until > now
+    function refreshDeadline(): void {
+        now = Date.now() / 1000;
+        if (until > 0 && until <= now && chat?.available) chat.restore();
+    }
+    onUntilChanged: refreshDeadline()
+    Timer {
+        // Absolute time, including sleep. The minute clock also catches resume.
+        running: surface.until > surface.now
+        interval: Math.min(2147483647, Math.max(1, Math.ceil(1000 * (surface.until - surface.now))))
+        onTriggered: surface.refreshDeadline()
+    }
+    SystemClock {
+        enabled: surface.until > surface.now
+        precision: SystemClock.Minutes
+        onDateChanged: surface.refreshDeadline()
+    }
     property bool musicPlaying: false
     property bool paused: false
     property bool animate: true
@@ -39,7 +61,7 @@ PanelWindow { // qmllint disable uncreatable-type
         onTriggered: surface.initialOutput = Quickshell.screens[0].name
     }
     screen: output
-    visible: requested && !!output && !paused && !perch.overview
+    visible: requested && !hidden && !!output && !paused && !perch.overview
         && !(perch.fullscreen && (preferences.naomi_hide_fullscreen ?? true))
     color: "transparent"
     anchors { top: true; left: true }
@@ -48,7 +70,8 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.namespace: "sorae-naomi"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     implicitHeight: Math.max(1, Math.round(Math.min(sh * 0.8, sw * 0.9,
-        Math.max(246, Math.min(sh * 0.29, 440)) * (preferences.naomi_scale ?? 100) / 100)))
+        (preferences.naomi_fit_area ? (sh - 2 * (Tokens.islandHeight + 2 * Tokens.gap)) / 2
+            : Math.max(246, Math.min(sh * 0.29, 440))) * (preferences.naomi_scale ?? 100) / 100)))
     // Room for the arms' arc without resizing a grabbed Wayland surface.
     readonly property int figureWidth: Math.ceil(implicitHeight * 420 / 1044)
     readonly property int padding: Math.ceil(implicitHeight * 130 / 1044)
@@ -118,9 +141,38 @@ PanelWindow { // qmllint disable uncreatable-type
             listening: music.listening
         }
     }
+    NaomiReactions {
+        enabled: surface.animate && !!surface.actor && !surface.actor.software && !carry.busy
+        stroke: surface.actor?.stroke ?? null
+        state: surface.chat?.reaction ?? "Idle"
+    }
+    Connections {
+        target: carry
+        property bool moved: false
+        property int button: Qt.NoButton
+        property point origin
+        function onPressed(event) {
+            if (button !== Qt.NoButton) { moved = true; return; }
+            button = event.button;
+            origin = Qt.point(event.x, event.y);
+            moved = false;
+        }
+        function onPositionChanged(event) {
+            if (button !== Qt.NoButton && Math.hypot(event.x - origin.x, event.y - origin.y) >= 5) moved = true;
+        }
+        function onDraggingChanged() { if (carry.dragging) moved = true; }
+        function onCanceled() { button = Qt.NoButton; }
+        function onReleased(event) {
+            if (button !== event.button) return;
+            button = Qt.NoButton;
+            if (!moved && surface.chat && Math.hypot(event.x - origin.x, event.y - origin.y) < 5)
+                surface.chat.toggle(event.button === Qt.RightButton ? "menu" : "quick");
+        }
+    }
     CarryGesture {
         id: carry
         objectName: "naomi-carry"
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         anchors.fill: parent
         enabled: surface.visible && !!surface.actor?.ready
         animated: surface.animate && !!surface.actor && !surface.actor.software

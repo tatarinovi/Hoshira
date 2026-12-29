@@ -37,6 +37,8 @@ Scope {
     signal previewOsd(string kind)
     readonly property IntegrationSync integrations: IntegrationSync { link: root }
     readonly property CalendarService calendar: CalendarService { link: root }
+    readonly property AiService ai: AiService { link: root }
+    readonly property NaomiChat naomiChat: NaomiChat { link: root }
     readonly property UpdateService updates: UpdateService { link: root }
     readonly property LanguageModelService languageModels: LanguageModelService { executable: root.executable }
     readonly property UserAccount account: UserAccount {}
@@ -60,7 +62,7 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 26
+    readonly property int requiredApi: 27
     property bool gameActive: false
     property var gameSources: []
     property var gameOutputs: []
