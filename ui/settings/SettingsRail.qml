@@ -92,11 +92,11 @@ Rectangle {
             Layout.bottomMargin: 10
             implicitHeight: 34
             clip: true
-            SettingsFox {
+            HoshiraMark {
+                objectName: "settingsLogo"
+                background: rail.color
                 x: Math.round((rail.compactWidth-width)/2)
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: -4
-                scale: 0.82
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter

@@ -56,6 +56,9 @@ ShellRoot {
             verify(!list.visible && search.visible && active.visible);
             verify(!settings.results.length);
             const rail = findChild(settings.contentItem,"settingsRail");
+            const logo = findChild(rail, "settingsLogo");
+            verify(logo.visible && logo.width <= rail.compactWidth);
+            compare(logo.animating, !Tokens.reducedMotion);
             tryCompare(rail, "width", rail.fullWidth);
             compare(active.height,44);
             const homeButton=findChild(settings.contentItem,"category-0");
@@ -79,6 +82,7 @@ ShellRoot {
             verify(!list.visible);
             settings.close();
             tryCompare(settings,"visible",false);
+            verify(!logo.animating);
             core.openSettings();
             tryCompare(settings,"section",Nav.home);
             tryVerify(() => !!button("Светлая"));
@@ -92,12 +96,14 @@ ShellRoot {
             const system=findChild(settings.contentItem,"category-" + Nav.category(23));
             core.setOption("motion",0);
             tryVerify(() => core.preferences.motion===0);
+            verify(!logo.animating);
             system.click();
             compare(active.y,system.mapToItem(active.parent,0,0).y);
             compare(list.opacity,1);
             compare(rail.width,rail.compactWidth);
             core.setOption("motion",100);
             tryVerify(() => core.preferences.motion===100);
+            compare(logo.animating, !Tokens.reducedMotion);
             tryVerify(() => list.visible && !!button("Обновления") && !!button("Диагностика"));
             settings.movePage(1);
             compare(settings.section, Nav.activity);
