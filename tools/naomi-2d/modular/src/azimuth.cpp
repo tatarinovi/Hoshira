@@ -53,8 +53,8 @@ void legs(QImage &body, QImage &left, QImage &right, int k, QString id) {
     int view = std::min(k, 8 - k);
     for (int y = 540; y < 1044; y++) {
         auto row = reinterpret_cast<QRgb *>(body.scanLine(y));
-        int join = base ? 561 : iris ? 591 : 610;
-        if (y < join - 5)
+        int join = base ? 580 : iris ? 591 : 610;
+        if (y < (base ? 548 : iris ? 552 : join - 5))
             continue;
         double split = 210;
         if (view == 1) {
@@ -94,6 +94,30 @@ void legs(QImage &body, QImage &left, QImage &right, int k, QString id) {
         for (int x = 0; x < 420; x++) {
             int u = mirror ? 419 - x : x;
             auto c = row[x];
+            if (iris && y < join) {
+                // Разрез юбки открывает бедро раньше, чем заканчивается
+                // боковая пола. Доводим ногу под обе кромки, а цвет кожи
+                // оставляем только на её собственной сетке.
+                auto skin = [](QRgb p) { return qAlpha(p) > 30 && qRed(p) > qBlue(p) + 19 && qRed(p) > 124; };
+                auto under = body.pixel(x, 607);
+                if (skin(c)) {
+                    row[x] = 0;
+                    // Отдельные кончики пальцев на дальнем краю плаща
+                    // не входят в силуэт ноги.
+                    if ((view == 1 && u > 303) || (view == 3 && u < 154))
+                        continue;
+                } else if (view == 0 && x >= 242 && x <= 282) {
+                    c = body.pixel(239, 607);
+                } else if (skin(under)) {
+                    c = interpolate(under, qRgb(213, 146, 130), qRound(125 * smooth(595, 558, y)));
+                } else
+                    continue;
+            }
+            if (base && y < join) {
+                // Внутренний контур ноги выходит из тени постепенно.
+                // Снаружи до границы всегда лежит непрозрачная кожа.
+                row[x] = interpolate(c, 0, qRound(256 * smooth(550, 580, y)));
+            }
             if (y >= join) {
                 // Материал ленты остаётся на поясе, а под ним продолжается нога.
                 bool strap = !base && y < (iris ? 638 : 625) && view < 3 && qBlue(c) > qRed(c) + 5 &&
@@ -103,14 +127,17 @@ void legs(QImage &body, QImage &left, QImage &right, int k, QString id) {
                                    : (k == 0   ? x > 139 && x < 167
                                       : k == 1 ? x > 180 && x < 207
                                                : k == 7 && x > 136 && x < 162));
+                // Тёмный кант конца ленты не всегда синее красного.
+                // На просвете рядом с бедром он остаётся частью ткани.
+                if (iris && y < 638 && ((k == 1 && x > 282) || (view == 2 && u > 277))) {
+                    if (qRed(c) > qBlue(c) + 19)
+                        row[x] = 0;
+                    continue;
+                }
                 if (!strap)
                     row[x] = 0;
-                else {
-                    if (iris && ((k == 1 && x > 282) || (view == 2 && u > 277)))
-                        continue;
-
+                else
                     c = qRgb(254, 211, 193);
-                }
             }
             if (!qAlpha(c))
                 continue;
@@ -193,11 +220,19 @@ Section portrait(int k, double y, double left, double right) {
                                 {140, 158, 182, 204, 225, 239, 249, 256, 262, 267, 271, 275, 281},
                                 {125, 139, 154, 168, 182, 196, 210, 224, 238, 252, 266, 280, 294}};
     int view = std::min(k, 8 - k);
-    double weight = view == 4 ? 0. : smooth(50, 117, y) * smooth(213, 185, y);
+    // На макушке и затылке узлы проходят по пробору и длинным
+    // прядям. За подбородком карта плавно переходит к оси шеи.
+    constexpr Section crown[5] = {{110, 138, 154, 169, 184, 199, 212, 223, 239, 253, 268, 281, 310},
+                                  {110, 142, 159, 178, 198, 219, 233, 245, 258, 270, 279, 286, 310},
+                                  {110, 139, 156, 179, 201, 222, 244, 256, 267, 274, 279, 285, 310},
+                                  {110, 138, 158, 180, 199, 218, 236, 250, 262, 272, 279, 285, 310},
+                                  {110, 130, 148, 170, 186, 198, 210, 222, 234, 250, 272, 290, 310}};
+    double weight = smooth(210, 173, y);
     Section s;
     for (int j = 0; j <= segments; j++) {
         int i = k > 4 ? segments - j : j;
         double x = std::lerp(eyes[view][i], jaw[view][i], smooth(143, 170, y));
+        x = std::lerp(crown[view][i], x, smooth(65, 115, y));
         if (view == 2) {
             double edge = k > 4 ? 420 - left : right;
             x = std::min(x, edge - 1.45 * (segments - i));
@@ -220,7 +255,7 @@ Section section(Part part, int k, double y, double l, double r, QString id) {
         int v = std::min(k, 8 - k);
         if (part == Part::Body) {
             double angle = v == 1 ? .16 : v == 2 ? .21 : v == 3 ? -.075 : 0.;
-            double arc = smooth(183, 252, y) * smooth(413, 330, y);
+            double arc = smooth(204, 274, y) * smooth(413, 330, y);
             double waist = smooth(340, 435, y) * smooth(608, 474, y);
             // Грудь, застёжка и бант огибают корпус по разным дугам.
             if (id == "iris")
@@ -254,14 +289,14 @@ Section section(Part part, int k, double y, double l, double r, QString id) {
         // внешнего контура бёдер и размера складки на боковом шве.
         const bool bow = id == "iris";
         const double center[8] = {153, 196, 253, 169, 219, 230, 152, 151};
-        const double ribbon[8] = {260, 292, 297, 302, 262, 127, 125, 210};
+        const double ribbon[8] = {260, 264, 288, 302, 262, 127, 130, 199};
         double belt = center[k] + (1. - smooth(462, 566, y)) * (k == 1 ? 7. : k == 0 ? 6. : 3.);
         double axis = bow ? ribbon[k] + smooth(389, 574, y) * (k == 7   ? 14.
                                                                : k == 1 ? 7.
                                                                : k == 0 ? 6.
                                                                         : 0.)
                           : belt;
-        double w = bow ? smooth(312, 366, y) : smooth(422, 464, y);
+        double w = bow ? smooth(305, 365, y) : smooth(422, 464, y);
         double extent = bow ? 14. : 10.;
         if (k > 1 && k < 7)
             w *= k == 2 && bow ? 1. : .37;
@@ -281,10 +316,90 @@ Section section(Part part, int k, double y, double l, double r, QString id) {
     return s;
 }
 
+// Узлы 13 и 14 указывают на оба края детали в соседних
+// развёртках. В синем канале хранится вес локальной привязки.
+QRgb seam(const QImage &atlas, int chart, int y, Limits patch, double weight) {
+    auto map = [&](double x) {
+        auto knot = [&](int i) {
+            auto c = atlas.pixel(pitch * chart + i, y - 156);
+            return (qRed(c) * 256. + qGreen(c)) / 128.;
+        };
+        int j = 0;
+        while (j < segments - 1 && knot(j + 1) < x)
+            ++j;
+        double u = (j + (x - knot(j)) / (knot(j + 1) - knot(j))) / segments;
+        return qRound(255. * std::clamp(u, .045, .955));
+    };
+    int l = map(patch.first), r = map(patch.second);
+    if (r <= l)
+        throw std::runtime_error("Швы за краем развёртки");
+    return qRgb(l, r, qRound(255. * weight));
+}
+
+// Карман огибает бедро. Координаты в середине кармана общие
+// для всей высоты бокового шва от пояса до отворота.
+void pocketTracks(QImage &atlas) {
+    constexpr Limits patches[] = {{97, 144},  {118, 173}, {175, 260}, {248, 294},
+                                  {275, 316}, {126, 172}, {160, 245}, {247, 302}};
+    for (int y = 396; y < 611; ++y) {
+        auto row = reinterpret_cast<QRgb *>(atlas.scanLine(y - 156));
+        const double f = smooth(396, 459, y) * smooth(611, 600, y);
+        for (int k = 0; k < slices; ++k) {
+            const int next = (k + 1) % slices;
+            auto a = k == 4 ? Limits{104, 145} : patches[k];
+            auto b = k == 7 ? Limits{271, 323} : patches[next];
+            row[pitch * k + 13] = seam(atlas, k, 518, a, f);
+            row[pitch * k + 14] = seam(atlas, next, 518, b, f);
+        }
+    }
+}
+
+// Ось асимметричной бретели по высоте. В профиль она уходит
+// под плечо. Спереди и сзади у неё разные точки крепления.
+void strapTracks(QImage &atlas) {
+    constexpr int axis[8][7] = {{169, 185, 224, 262, 260, 241, 230}, {189, 205, 240, 276, 282, 263, 250},
+                                {219, 232, 243, 248, 252, 260, 265}, {249, 250, 247, 240, 232, 220, 209},
+                                {265, 263, 257, 248, 238, 227, 215}, {260, 261, 259, 254, 248, 237, 226},
+                                {172, 170, 169, 172, 178, 185, 190}, {171, 172, 193, 222, 218, 196, 185}};
+    for (int y = 216; y < 325; ++y) {
+        auto row = reinterpret_cast<QRgb *>(atlas.scanLine(y - 156));
+        double index = std::clamp((y - 224.) / 16., 0., 6.);
+        int i = std::min(5, int(index));
+        for (int k = 0; k < slices; ++k) {
+            if (k == 2 || k == 5)
+                continue;
+            const bool back = k == 3 || k == 4;
+            double f = smooth(216, 239, y) * (back ? smooth(325, 306, y) : smooth(288, 265, y));
+            auto edge = [&](int chart) {
+                double x = std::lerp(axis[chart][i], axis[chart][i + 1], index - i);
+                return seam(atlas, chart, y, {x - 9, x + 9}, f);
+            };
+            row[pitch * k + 13] = edge(k);
+            row[pitch * k + 14] = edge((k + 1) % slices);
+        }
+    }
+}
+
 void project(QImage &atlas, const QImage &im, Strip strip, int k, QString id = {}) {
     std::vector<Limits> spans;
     for (int y = 0; y < strip.height; y++)
         spans.push_back(extent(im, qRound(latitude(strip.part, k, y + strip.y0, id))));
+    // Конец пряди или край воротника может за один ряд сместить
+    // границу на десятки пикселей. Не переносим этот скачок на лицо
+    // или вырез. Огибающая расширяет запас, не срезая материал.
+    if (strip.part == Part::Head)
+        std::fill(spans.begin(), spans.end(), Limits{114, 306});
+    if (strip.part == Part::Arm) {
+        auto extend = [&](int i, int j) {
+            constexpr double slope = 1.15;
+            spans[i].first = std::min(spans[i].first, spans[j].first + slope);
+            spans[i].second = std::max(spans[i].second, spans[j].second - slope);
+        };
+        for (int i = 1; i < strip.height; ++i)
+            extend(i, i - 1);
+        for (int i = strip.height - 2; i >= 0; --i)
+            extend(i, i + 1);
+    }
     for (int j = 0; j < strip.height; j++) {
         int y = strip.y0 + j;
         double sy = latitude(strip.part, k, y, id);
@@ -325,6 +440,12 @@ void project(QImage &atlas, const QImage &im, Strip strip, int k, QString id = {
             double center = (lo + hi) / 2.;
             lo = center - 11;
             hi = center + 11;
+        }
+        if (strip.part == Part::Body && y < 230) {
+            // В центре поворота шея остаётся над ключицами.
+            const double w = smooth(230, 204, y);
+            lo = std::lerp(lo, std::min(lo, 116.), w);
+            hi = std::lerp(hi, std::max(hi, 304.), w);
         }
         auto knots = section(strip.part, k, sy, std::max(1., lo - 4), std::min(418., hi + 4), id);
         auto row = reinterpret_cast<QRgb *>(atlas.scanLine(j + strip.offset)) + pitch * k;
@@ -375,34 +496,59 @@ void sideSeam(QImage &body, int k, bool top) {
     const int v = std::min(k, 8 - k);
     if (v != 2 && v != 3)
         return;
-    const auto src = body;
-    for (int y = 237; y < 463; y++) {
-        auto at = [&](int x) { return k > 4 ? 419 - x : x; };
-        const int anchor = v == 2 ? 235 : 253;
-        auto c = src.pixel(at(anchor), y);
-        if (qAlpha(c) < 230)
-            continue;
-        for (int x = v == 2 ? 164 : 248; x < (v == 2 ? 238 : 285); x++) {
-            int u = at(x);
-            auto color = src.pixel(u, y);
-            if (qAlpha(color) < 240)
-                continue;
-            double factor = smooth(241, 298, y) * smooth(461, 445, y);
-            if (v == 2) {
-                factor *= smooth(234, 215, x) * smooth(164, 182, x);
-                if (top && y >= 326 && y < 371) {
-                    // Нижний край выреза огибает рёбра.
-                    const double border = 338. + .007 * (x - 201) * (x - 201);
-                    c = interpolate(qRgb(75, 46, 87), qRgb(251, 198, 175),
-                                    qRound(256 * smooth(border - 1, border + 1, y)));
-                }
-            } else {
-                factor *= smooth(247, 264, x) * smooth(285, 277, x);
-                // Открываем спинку, сохраняя узкую бретель.
-                if (y < 319 && qBlue(color) > qRed(color))
+    // В профиль передняя застёжка оказывается под локтем.
+    // Продлеваем пояс по касательной к переднему шву.
+    if (v == 2) {
+        auto at = [=](int x) { return k > 4 ? 419 - x : x; };
+        auto src = body;
+        for (int x = 163; x <= 228; ++x)
+            for (int y = 426; y < 480; ++y) {
+                auto c = src.pixel(at(x), y);
+                if (qAlpha(c) < 244)
                     continue;
+                double w =
+                    smooth(163, 176, x) * smooth(228, 213, x) * smooth(426, 432, y) * smooth(480, 455, y);
+                double sy = y + std::clamp((218 - x) * .048, -1., 3.);
+                auto d = sample(src, at(232), sy);
+                body.setPixel(at(x), y, interpolate(c, d, qRound(256 * w)));
             }
-            body.setPixel(u, y, interpolate(color, c, qRound(256 * factor)));
+    }
+    // Вырез проймы задаёт границу кожи. В исходных проекциях
+    // эти места полностью скрыты рукой и дают широкую полосу
+    // усреднённого цвета при открытии бока между двумя ракурсами.
+    for (int y = 208; y < 441; ++y) {
+        for (int x = v == 2 ? 159 : 233; x < (v == 2 ? 241 : 294); ++x) {
+            int u = k > 4 ? 419 - x : x;
+            auto orig = body.pixel(u, y);
+            if (qAlpha(orig) < 245)
+                continue;
+            auto mix = [](QRgb a, QRgb b, double t) { return interpolate(a, b, qRound(256 * t)); };
+            double w = v == 2 ? smooth(159, 174, x) * smooth(241, 222, x)
+                              : smooth(233, 249, x) * smooth(294, 277, x);
+            w *= smooth(208, 232, y) * smooth(433, 426, y);
+            auto skin =
+                mix(qRgb(255, 213, 193), qRgb(238, 167, 147), smooth(254, 302, y) * smooth(350, 288, y));
+            auto fabric = mix(qRgb(91, 58, 99), qRgb(67, 40, 78), smooth(274, 352, y));
+            double cut =
+                v == 2 ? 303. - .023 * (x - 197.) * (x - 197.) : 315. - .012 * (x - 264.) * (x - 264.);
+            if (v == 3 && !top)
+                cut = 292. - .032 * (x - 264.) * (x - 264.);
+            if (v == 3 && top) {
+                cut = std::min(cut, 332. - .007 * (x - 253.) * (x - 253.));
+                w *= smooth(237., 246. + .15 * std::max(0, 300 - y), x);
+            }
+            if (v == 3 && y < 296 && qRed(orig) < 120)
+                w *= smooth(253., 277., x);
+            auto color = mix(skin, fabric, smooth(cut - 1., cut + 1., y));
+            if (top) {
+                double hem =
+                    v == 2 ? 338. + .007 * (x - 201) * (x - 201) : 359. - .0025 * (x - 210) * (x - 210);
+                color = mix(color, qRgb(255, 208, 185), smooth(hem - 1, hem + 1, y));
+                double band = 373. + .0008 * (x - 205) * (x - 205);
+                color = mix(color, qRgb(74, 44, 80),
+                            smooth(band - 1, band + 1, y) * smooth(band + 16, band + 14, y));
+            }
+            body.setPixel(u, y, mix(orig, color, w));
         }
     }
 }
@@ -421,6 +567,10 @@ void garment(QDir root, QDir out, QString id) {
         project(atlas, left, {Part::Leg, 1376, 524, 528}, k, id);
         project(atlas, right, {Part::Leg, 1904, 524, 528}, k, id);
     }
+    if (id == "top" || id == "tank")
+        pocketTracks(atlas);
+    if (id == "top")
+        strapTracks(atlas);
     store(atlas, out, id);
 }
 // Веки открывают исходную радужку, не сжимая её. Три проекции

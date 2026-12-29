@@ -42,9 +42,16 @@ void main(){
         // boundary of a fold narrower than its shading gradient.
         center+=.15*(u-.5)*2.;
         radius=mix(.34,.095,detail);
+        if(sector.x==0. && rest.y>=410.){
+            // A single seam travels along the mapped pocket, with a
+            // softer transition across the adjacent plain fabric.
+            float along=.5*(u+fract(nextUV.x*8.));
+            center=.5+.21*(along-.5);
+            radius=mix(.22,.065,smoothstep(.05,.24,length(a.rgb-b.rgb)));
+        }
         if(sector.x==0. && rest.y<410.){
-            center+=.08*sin(.018*rest.y);
-            radius=mix(.30,.062,detail);
+            center=.50+.14*(u-.5)+.042*sin(.018*rest.y);
+            radius=mix(.25,.065,smoothstep(.06,.28,length(a.rgb-b.rgb)));
         }
     }
     float t=smoothstep(center-radius,center+radius,f);
@@ -75,6 +82,16 @@ void main(){
         fade=smoothstep(-.73,-.36,distance);
     }
     vec4 ink=mix(a,b,t);
+    // Keep the fine locks legible midway between projections. Only
+    // enhance horizontal contrast within opaque violet hair, never
+    // the eyelids, cheek or translucent outer edge.
+    if(sector.y==1400. && sector.x==0. && ink.a>.97 && ink.r<.69 && ink.b>ink.g){
+        vec2 offset=vec2(2.1/2048.,0.);
+        vec4 lo=mix(textureLod(source,uv-offset,lod),textureLod(source,nextUV-offset,lod),t);
+        vec4 hi=mix(textureLod(source,uv+offset,lod),textureLod(source,nextUV+offset,lod),t);
+        float gain=2.6*t*(1.-t)*smoothstep(.8,1.,min(lo.a,hi.a));
+        ink.rgb+=gain*clamp(ink.rgb-.5*(lo.rgb+hi.rgb),vec3(-.09),vec3(.07));
+    }
     float coverage=smoothstep(.29,.71,ink.a);
     float alpha=mix(ink.a,coverage,smoothstep(0.,.26,min(t,1.-t)));
     fragColor=ink*(qt_Opacity*fade*alpha/max(ink.a,.001));

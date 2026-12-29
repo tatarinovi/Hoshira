@@ -28,7 +28,7 @@ bool positive(const Curve &gap) {
     return true;
 }
 
-bool verify(const QImage &im) {
+bool verify(const QImage &im, bool cargo) {
     if (im.width() != 2048 || (im.height() != 1400 && im.height() != 2432)) return false;
     for (int y = 0; y < im.height(); ++y) {
         if (!qAlpha(im.pixel(0, y))) {
@@ -43,6 +43,27 @@ bool verify(const QImage &im) {
                 return qRed(p) * 256 + qGreen(p);
             };
             for (int i = 1; i <= 12; ++i) gaps[i][k] = knot(i) - knot(i - 1);
+            // Подбородок и концы прядей не должны вытягивать соседние
+            // широты. В карте координат один пиксель равен 128 единицам.
+            if (im.height() == 1400 && y >= 40 && y <= 210)
+                for (int i = 0; i <= 12; ++i) {
+                    auto prev = im.pixel(x + i, y - 1);
+                    if (std::abs(knot(i) - qRed(prev) * 256 - qGreen(prev)) > 4 * 128) {
+                        std::cerr << "Сдвиг пряди, строка " << y << ", сектор " << k << '\n';
+                        return false;
+                    }
+                }
+            // У обоих карманов область между швами и каждый внешний
+            // отступ имеют положительную ширину даже на границе секторов.
+            if (cargo && y >= 447 - 156 && y < 598 - 156)
+                for (int i : {13, 14}) {
+                    auto uv = im.pixel(x + i, y);
+                    if (qRed(uv) == 0 || qGreen(uv) >= 255 || qRed(uv) >= qGreen(uv) ||
+                        (y >= 500 - 156 && y <= 555 - 156 && qBlue(uv) != 255)) {
+                        std::cerr << "Швы кармана, строка " << y << ", сектор " << k << '\n';
+                        return false;
+                    }
+                }
             // Фазы век — независимые текстурные полосы, без рёбер между ними.
             const bool lid = im.height() == 1400 && y >= 1040 && y <= 1280;
             gaps[0][k] = lid ? 4 : 4 + qBlue(im.pixel(x, y)) - qBlue(im.pixel(x, std::max(y - 1, 0)));
@@ -60,7 +81,7 @@ bool verify(const QImage &im) {
 int main(int argc, char **argv) {
     if (argc != 6) return 2;
     for (int i = 1; i < argc; ++i)
-        if (!verify(QImage(argv[i]))) {
+        if (!verify(QImage(argv[i]), i == 3 || i == 4)) {
             std::cerr << argv[i] << '\n';
             return 1;
         }

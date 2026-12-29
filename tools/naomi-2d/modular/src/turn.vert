@@ -23,6 +23,12 @@ vec2 pointAt(float slice, float column, float row) {
     vec3 data=textureLod(source,coord/vec2(2048.,sector.y),0.).rgb*255.;
     return vec2(dot(data.rg,vec2(256.,1.))/128., (data.b-128.)*.25);
 }
+// Register a material interval independently of its silhouette.
+float sectionUV(float u, vec2 span, vec2 target) {
+    if (u<span.x) return target.x*u/span.x;
+    if (u<span.y) return mix(target.x,target.y,(u-span.x)/(span.y-span.x));
+    return 1.-(1.-target.y)*(1.-u)/(1.-span.y);
+}
 void main() {
     float k=floor(motion.x), t=fract(motion.x);
     float row=sector.x+min(floor(qt_Vertex.y+.5)+.5,sector.z-.5);
@@ -72,7 +78,18 @@ void main() {
     if(sector.y>2000. && (sector.x==512. || sector.x==944.))
         move=mix(move,chest,smoothstep(243.,325.,y));
     gl_Position=qt_Matrix*vec4(p+move-vec2(0.,sector.w),qt_Vertex.zw);
-    vec2 texel=vec2(24.+qt_MultiTexCoord0.x*224.,sector.x+clamp(qt_Vertex.y,4.,sector.z-4.));
+    vec2 chart=vec2(qt_MultiTexCoord0.x);
+    if(sector.y>2000. && sector.x==0. && row>=60. && row<455.){
+        vec2 at=vec2(256.*k+13.5,row)/vec2(2048.,sector.y);
+        vec3 left=textureLod(source,at,0.).rgb;
+        vec2 right=textureLod(source,at+vec2(1./2048.,0.),0.).rg;
+        if(left.b>0.){
+            vec2 edges=mix(left.rg,right,smoothstep(0.,1.,t));
+            chart=mix(chart,vec2(sectionUV(chart.x,edges,left.rg),
+                                 sectionUV(chart.y,edges,right)),left.b);
+        }
+    }
+    vec2 texel=vec2(24.+chart.x*224.,sector.x+clamp(qt_Vertex.y,4.,sector.z-4.));
     uv=(texel+vec2(k*256.,0.))/vec2(2048.,sector.y);
-    nextUV=(texel+vec2(mod(k+1.,8.)*256.,0.))/vec2(2048.,sector.y);
+    nextUV=(texel+vec2(mod(k+1.,8.)*256.+(chart.y-chart.x)*224.,0.))/vec2(2048.,sector.y);
 }
