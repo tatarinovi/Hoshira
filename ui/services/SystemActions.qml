@@ -31,7 +31,18 @@ Scope {
     function session(kind: string): void {
         if (kind === "lock")
             lockRequested();
-        else if (["suspend", "reboot", "poweroff"].includes(kind))
+        else if (kind === "logout") {
+            const desktops = [Quickshell.env("XDG_CURRENT_DESKTOP"), Quickshell.env("XDG_SESSION_DESKTOP")]
+                .join(":").toLowerCase().split(":");
+            if (Quickshell.env("UMBRIEL_SOCKET") || desktops.includes("umbriel"))
+                start(kind, ["umbriel", "msg", "session-quit", "skip-confirmation"]);
+            else if (Quickshell.env("NIRI_SOCKET"))
+                start(kind, ["niri", "msg", "action", "quit", "--skip-confirmation"]);
+            else {
+                operation = kind;
+                errorText = "Не удалось определить текущий сеанс для выхода.";
+            }
+        } else if (["suspend", "reboot", "poweroff"].includes(kind))
             start(kind, ["systemctl", kind]);
     }
     function finish(): void {

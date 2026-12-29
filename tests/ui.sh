@@ -696,6 +696,7 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     launcher_call panel-winit-top page 4
     capture devices
     launcher_call panel-winit-top page 5
+    until_ok panel_fits
     capture session
     launcher_call panel-winit-top page 0
     launcher_call panel-winit-top openSettings

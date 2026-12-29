@@ -22,18 +22,43 @@ QtObject {
     property bool isIdle: false
 }
 QML
-for name in systemctl niri; do
+for name in systemctl niri umbriel; do
     printf '%s\n' '#!/bin/sh' 'echo "$*" >> "$HOME/${0##*/}.log"' > "$tmp/bin/$name"
     chmod +x "$tmp/bin/$name"
 done
 export PATH="$tmp/bin:$PATH"
 timeout 9 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
 grep -q POWER_IDLE_PASS "$tmp/log"
+# Only run logout in this disposable profile with both compositor commands mocked.
+cat >"$tmp/ui/logout.qml" <<'QML'
+import QtQuick
+import Quickshell
+import "services"
+ShellRoot {
+    SystemActions {
+        executable: ""
+        Component.onCompleted: Qt.callLater(session, "logout")
+        onBusyChanged: if (!busy) Qt.callLater(Qt.quit)
+        onErrorTextChanged: if (errorText) { console.log("NO_SESSION"); Qt.quit(); }
+    }
+}
+QML
+logout_test() { timeout 5 quickshell -p "$tmp/ui/logout.qml" 2>&1 | tee -a "$tmp/log"; }
+logout_test
+grep -q NO_SESSION "$tmp/log"
+NIRI_SOCKET="$tmp/niri.sock" logout_test
+NIRI_SOCKET="$tmp/stale.sock" XDG_CURRENT_DESKTOP=Umbriel logout_test
+UMBRIEL_SOCKET="$tmp/umbriel.sock" logout_test
+diff -u - "$tmp/umbriel.log" <<'EXPECTED'
+msg session-quit skip-confirmation
+msg session-quit skip-confirmation
+EXPECTED
 diff -u - "$tmp/niri.log" <<'EXPECTED'
 msg action power-off-monitors
 msg action power-on-monitors
 msg action power-off-monitors
 msg action power-on-monitors
+msg action quit --skip-confirmation
 EXPECTED
 diff -u - "$tmp/systemctl.log" <<'EXPECTED'
 --no-ask-password suspend

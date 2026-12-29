@@ -476,9 +476,14 @@ ColumnLayout {
                     columnSpacing: 10
                     Layout.fillWidth: true
                     Repeater {
-                        model: [["Блокировка", "lock", "lock"], ["Сон", "suspend", "quiet"], ["Перезагрузка", "reboot", "reboot"], ["Выключение", "poweroff", "power"]]
+                        model: [
+                            ["Блокировка", "lock", "lock"], ["Сон", "suspend", "quiet"],
+                            ["Перезагрузка", "reboot", "reboot"], ["Выключение", "poweroff", "power"],
+                            ["Выйти из сеанса", "logout", "logout"]
+                        ]
                         HoldAction {
                             required property var modelData
+                            Layout.columnSpan: modelData[1] === "logout" ? 2 : 1
                             enabled: center.sessionActive && !system.busy
                             glyph: modelData[2]
                             text: modelData[0]
