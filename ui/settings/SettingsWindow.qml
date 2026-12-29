@@ -52,8 +52,14 @@ Window {
     }
     property int section: Nav.home
     readonly property bool biri: link.biriDetected
-    onBiriChanged: if (!biri && section === 8) section = Nav.home
-    property int pending: -1
+    onBiriChanged: if (!biri) {
+        if (pending?.index === 8) discard.close();
+        const returnHome = section === 8;
+        history = history.filter(page => page.index !== 8 && !(returnHome && page.index === Nav.home));
+        if (returnHome) section = Nav.home;
+    }
+    property var history: []
+    property var pending: null
     readonly property var pages: Nav.pages
     readonly property int category: Nav.category(section)
     readonly property bool standalone: section === Nav.account || Nav.categories[category]?.[2].length === 1
@@ -66,8 +72,7 @@ Window {
     property int cursor: 0
     property string ruleTarget: ""
     function showRule(appId: string): void {
-        ruleTarget = appId;
-        openPage(12);
+        requestPage({index: 12, appId});
     }
     property string shortcutTarget: ""
     property string targetLabel: ""
@@ -78,25 +83,50 @@ Window {
         if (result) openPage(result[0],result[1],result[3] ?? -1);
     }
     function openPage(index: int, label = "", tab = -1, key = ""): void {
-        if (discard.visible || leaving || index < 0 || index >= pages.length || (index === 8 && !biri)) return;
-        shortcutTarget=key;
-        targetLabel=label;
-        targetTab=tab;
-        if ((index !== section || key) && dirty()) {pending=index; discard.open(); return;}
-        activatePage(index);
+        if (index === 0 && (tab < 0 || tab >= Nav.styleViews.length)) tab = Nav.stylePart(label);
+        requestPage({index, label, tab, key});
     }
-    function activatePage(index: int): void {
-        const same = section===index;
+    function requestPage(page: var): void {
+        const index = page.index;
+        if (discard.visible || leaving || index < 0 || index >= pages.length || (index === 8 && !biri)) return;
+        if ((index !== section || page.key) && dirty()) {
+            pending = page;
+            discard.open();
+            return;
+        }
+        activatePage(page);
+    }
+    function updateHistory(page: var): void {
+        const index = page.index;
+        if (!visible) {
+            history = index === Nav.home ? [] : [{index: Nav.home, back: true, y: 0}];
+        } else if (page.back) {
+            history = history.slice(0, -1);
+        } else if (index !== section || (index === 0 && stylePart !== page.tab)) {
+            // Style views are separate navigation entries. Input tabs belong to one page.
+            const tab = section === 0 ? stylePart : section === 11 ? pageLoader.loadedPage?.tab ?? 0 : -1;
+            history = history.filter(p => p.index !== index || (index === 0 && p.tab !== page.tab))
+                .concat({index: section, tab, back: true, y: scroll.contentY});
+        }
+    }
+    function activatePage(page: var): void {
+        const index = page.index;
+        const same = section === index;
+        updateHistory(page);
+        shortcutTarget = page.key ?? "";
+        ruleTarget = page.appId ?? "";
+        targetLabel = page.label ?? "";
+        targetTab = page.tab ?? -1;
         if (index === 0) {
-            const nextPart = targetTab >= 0 && targetTab < Nav.styleViews.length ? targetTab : Nav.stylePart(targetLabel);
-            if (stylePart !== nextPart) scroll.contentY = 0;
-            stylePart = nextPart;
+            if (stylePart !== targetTab) scroll.contentY = 0;
+            stylePart = targetTab;
         }
         section=index;
         search.clear();
         scroll.forceActiveFocus();
         if (same && shortcutTarget && dirty()) pageLoader.load();
         else if (same) pageLoader.reveal();
+        if (page.back) scroll.contentY = page.y;
         Qt.callLater(ensureSelection);
     }
     function ensureSelection(): void {
@@ -126,7 +156,7 @@ Window {
         event.accepted = false;
         if (leaving || discard.visible) return;
         if (dirty()) {
-            pending = -1;
+            pending = null;
             discard.open();
         } else animateWindow(true);
     }
@@ -143,6 +173,7 @@ Window {
         } else {
             transition.stop();
             leaving = false;
+            history = [];
             lastTarget = "";
             search.clear();
         }
@@ -183,6 +214,7 @@ Window {
     }
     Shortcut {sequence: "Ctrl+PgDown"; onActivated:window.movePage(1)}
     Shortcut {sequence: "Ctrl+PgUp"; onActivated:window.movePage(-1)}
+    Shortcut {sequence: "Alt+Left"; enabled: backButton.enabled; onActivated: backButton.click()}
     Shortcut {sequence: "Ctrl+F"; enabled: !discard.visible && !window.leaving; onActivated: {search.forceActiveFocus();search.selectAll();}}
     Shortcut {sequence: "Ctrl+W"; onActivated: window.close()}
     Shortcut {sequence: "Escape"; enabled: !discard.visible && search.text.length>0; onActivated: search.clear()}
@@ -211,6 +243,7 @@ Window {
     MouseArea {
         parent: surface
         anchors.fill: parent
+        anchors.topMargin: window.gutter + header.height
         visible: window.standalone && window.searching
         z: 1
         onPressed: search.clear()
@@ -365,6 +398,19 @@ Window {
         anchors {left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom; margins: window.gutter; leftMargin: window.gutter + rail.width + side.occupied}
         spacing: 10
         RowLayout {
+            id: header
+            ActionButton {
+                id: backButton
+                objectName: "settingsBack"
+                text: "Назад"
+                visible: window.history.length > 0
+                enabled: visible && !discard.visible
+                implicitWidth: implicitHeight
+                Layout.rightMargin: 5
+                contentItem: Item { Glyph { anchors.centerIn: parent; kind: "back" } }
+                Hint { showing: backButton.hovered || backButton.visualFocus; text: "Назад (Alt+←)" }
+                onClicked: window.requestPage(window.history[window.history.length - 1])
+            }
             PageText {
                 text: window.section===0 ? Nav.styleViews[window.stylePart][0] : window.pages[window.section][0]; heading:true; font.pixelSize: (window.narrow ? 22 : 26) + Tokens.delta; Layout.fillWidth:true
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
@@ -536,14 +582,7 @@ Window {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Tokens.settingsFade; easing.type: Easing.OutCubic }
         }
         onOpened: stay.forceActiveFocus()
-        onClosed: {
-            if (window.pending >= 0) {
-                window.targetLabel = "";
-                window.ruleTarget = "";
-                window.shortcutTarget = "";
-            }
-            window.pending = -1;
-        }
+        onClosed: window.pending = null
         padding: 22
         background: PopupSurface {}
         Overlay.modal: Rectangle {color:Tokens.scrim}
@@ -556,9 +595,8 @@ Window {
                     text:"Отменить изменения"
                     onClicked:{
                         const next = window.pending;
-                        window.pending = -1;
                         discard.close();
-                        if (next < 0) window.animateWindow(true);
+                        if (!next) window.animateWindow(true);
                         else window.activatePage(next);
                     }
                 }
