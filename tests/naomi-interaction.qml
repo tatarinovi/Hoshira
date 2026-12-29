@@ -103,9 +103,21 @@ ShellRoot {
             verify(quick.x >= 0 && quick.x + quick.width < surface.figure.x);
             verify(quick.y >= 0 && quick.y + quick.height <= dialogue.height);
             shot("quick");
-            dialogue.figure = Qt.rect(0,surface.figure.y,surface.figure.width,surface.figure.height);
-            verify(quick.x > surface.figure.width && quick.x + quick.width <= dialogue.width);
-            dialogue.figure = Qt.binding(() => surface.figure);
+            // Move the actual layer and wait for the return flight. Neither
+            // button should be mistaken for a click during a gesture.
+            for (const left of [true, false]) {
+                mousePress(actor, x, y);
+                const localX = (left ? x : surface.sw - x) - grip.grabOrigin.x;
+                mouseMove(grip, localX, y - 48, 20, Qt.LeftButton);
+                tryVerify(() => grip.dragging && grip.elapsed > .36);
+                mouseRelease(grip, localX, y - 48, Qt.LeftButton);
+                tryVerify(() => grip.dockLeft === left && !grip.busy);
+                compare(chat.view, "quick");
+                verify(quick.x >= 0 && quick.x + quick.width <= dialogue.width);
+                verify(left ? quick.x > surface.figure.x + surface.figure.width
+                            : quick.x + quick.width < surface.figure.x);
+                if (left) shot("quick-left");
+            }
             keyClick(Qt.Key_Escape);
             tryVerify(() => !dialogue.visible);
             chat.show("quick");
