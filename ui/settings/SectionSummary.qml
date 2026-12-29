@@ -47,7 +47,7 @@ QtObject {
         case 14: return "При входе в сеанс";
         case 16: return indicators.rows?.find(r => ["wifi", "wired", "offline"].includes(r.icon))?.title || "VPN и профили";
         case 18: return "Темы приложений";
-        case 19: return "Службы Sorae";
+        case 19: return "Службы Hoshira";
         case 20: return ({0:"Без движения",65:"Быстро",100:"Обычно",145:"Плавно"})[prefs.motion] ?? (prefs.motion ?? 100) + " %";
         case 21: return "OCR и перевод";
         case 22: return prefs.idle_lock_minutes ? "Блокировка · " + prefs.idle_lock_minutes + " мин" : "Экран, блокировка и сон";

@@ -14,6 +14,11 @@ use std::{
 
 pub(super) const HELPER: &str = "~/.local/bin/sorae";
 
+pub(super) fn is_startup(args: &[String]) -> bool {
+    matches!(args, [bin, op, ..]
+        if matches!(bin.as_str(), HELPER | "~/.local/bin/hoshira") && op == "startup")
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Launch {
@@ -50,7 +55,7 @@ impl Launch {
         })?;
         if args.first().is_none_or(|s| s.trim().is_empty())
             || args.iter().any(|arg| arg.chars().any(char::is_control))
-            || matches!(args.as_slice(), [bin, op, ..] if bin == HELPER && op == "startup")
+            || is_startup(&args)
         {
             return Err(invalid());
         }
@@ -199,7 +204,7 @@ pub(crate) fn open_app(args: &[&str]) -> Result<Value> {
     let usage = || {
         Error::new(
             "usage",
-            "sorae open-app DESKTOP_ID [--focus] [--workspace NAME]",
+            "hoshira open-app DESKTOP_ID [--focus] [--workspace NAME]",
         )
     };
     let (&app, mut rest) = args.split_first().ok_or_else(usage)?;

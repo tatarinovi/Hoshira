@@ -136,7 +136,7 @@ ColumnLayout {
         PanelIcon {
             id: settingsButton
             glyph: "settings"
-            text: "Открыть настройки Sorae"
+            text: "Открыть настройки Hoshira"
             onClicked: {
                 center.closePanel();
                 if (center.page === 1) center.link.openNetworkSettings();

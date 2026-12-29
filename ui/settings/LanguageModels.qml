@@ -64,7 +64,7 @@ ColumnLayout {
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
                             font.pixelSize: Tokens.caption
-                            text: row.external ? "Установлена вне Sorae" : row.modelData.installed ? "Установлена в Sorae"
+                            text: row.external ? "Установлена вне Hoshira" : row.modelData.installed ? "Установлена в Hoshira"
                                 : "Загрузка · " + page.sizeLabel(row.modelData.bytes)
                         }
                     }

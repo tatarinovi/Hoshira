@@ -175,7 +175,7 @@ def benchmark(binary, seconds, count, writes):
 
 
 def summary(result):
-    print("## Sorae Core — performance")
+    print("## Hoshira Core — performance")
     print()
     print("| Метрика | Значение |")
     print("|---|---:|")

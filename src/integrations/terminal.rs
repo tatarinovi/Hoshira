@@ -318,7 +318,7 @@ fn fox_logo(accent: &str) -> String {
     }
     write!(
         logo,
-        "\n            \x1b[38;2;{}mS  O  R  A  E\x1b[0m",
+        "\n         \x1b[38;2;{}mH  O  S  H  I  R  A\x1b[0m",
         rgb(&accent[1..])
     )
     .unwrap();
@@ -585,7 +585,7 @@ mod tests {
                 generated["logo"]["source"]
                     .as_str()
                     .unwrap()
-                    .contains("S  O  R  A  E"),
+                    .contains("H  O  S  H  I  R  A"),
                 option == "sorae"
             );
         }

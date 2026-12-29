@@ -166,7 +166,7 @@ ColumnLayout {
             visible: page.syncFrame
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Цветами управляет палитра Sorae. Для ручного выбора отключите «Рамки окон» в интеграциях."
+            text: "Цветами управляет палитра Hoshira. Для ручного выбора отключите «Рамки окон» в интеграциях."
         }
         SettingsGroup {
             heading: "Отступы и контур фокуса"

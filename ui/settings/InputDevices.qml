@@ -64,7 +64,7 @@ ColumnLayout {
         heading: "Переключатель окон Alt+Tab"
         icon: "keyboard"
         enabled: page.writable
-        description: "Для переключателя Sorae. Изменения применяются сразу."
+        description: "Для переключателя Hoshira. Изменения применяются сразу."
         SettingChoices {
             title: "Размер миниатюр"
             options: [[75, "Маленькие"], [100, "Обычные"], [125, "Крупные"]]
@@ -81,7 +81,7 @@ ColumnLayout {
     }
     SettingsGroup {
         visible: page.tab === 1
-        heading: "Курсор Sorae"
+        heading: "Курсор Hoshira"
         icon: "mouse"
         SettingToggle {
             objectName: "cursorMotionBlur"
@@ -113,7 +113,7 @@ ColumnLayout {
         Note {
             objectName: "magnifierInstall"
             visible: lensCheck.missing
-            text: "Чтобы подключить лупу, выполните tools/install-magnifier из каталога Sorae."
+            text: "Чтобы подключить лупу, выполните tools/install-magnifier из каталога Hoshira."
             color: Tokens.warning
         }
         GridLayout {

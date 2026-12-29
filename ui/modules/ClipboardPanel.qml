@@ -85,7 +85,7 @@ Item {
         spacing: 12
         Glyph { Layout.alignment: Qt.AlignHCenter; kind: "clipboard"; size: 36; ink: Tokens.accent }
         Label {
-            text: panel.clipboard.wanted ? "Подключение к буферу…" : "Sorae запомнит до 50 записей в памяти. После перезапуска запись возобновится с пустой историей."
+            text: panel.clipboard.wanted ? "Подключение к буферу…" : "Hoshira запомнит до 50 записей в памяти. После перезапуска запись возобновится с пустой историей."
             horizontalAlignment: Text.AlignHCenter
         }
         Label {

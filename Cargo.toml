@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
 publish = false
+description = "Hoshira Shell"
+repository = "https://github.com/tatarinovi/Hoshira"
 default-run = "sorae"
 
 [[bin]]

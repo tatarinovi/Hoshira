@@ -78,7 +78,7 @@ pub(super) fn run(args: &[&str]) -> Result<Value> {
         }
         _ => {
             return Err(reject(
-                "sorae displays profiles [save NAME JSON | delete NAME]",
+                "hoshira displays profiles [save NAME JSON | delete NAME]",
             ));
         }
     }

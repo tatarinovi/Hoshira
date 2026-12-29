@@ -11,7 +11,7 @@ SettingsGroup {
     required property CoreLink link
     heading: "Rawline"
     icon: "shield"
-    description: "Локальный API · 127.0.0.1:9095. При подключении Sorae включает TUN и запускает последний профиль или предлагает выбрать его."
+    description: "Локальный API · 127.0.0.1:9095. При подключении Hoshira включает TUN и запускает последний профиль или предлагает выбрать его."
     Component.onCompleted: throne.inspect()
     RowLayout {
         visible: group.throne.installed

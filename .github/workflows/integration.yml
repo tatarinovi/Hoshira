@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Install dependencies
-        run: pacman -Syu --noconfirm --needed git gcc rust niri
+        run: pacman -Syu --noconfirm --needed git gcc rust niri jq socat diffutils pkgconf
 
       - name: Check out repository
         uses: actions/checkout@v6
@@ -36,6 +36,11 @@ jobs:
           cargo test --locked --test core --test assistant --test assistant_shell
           cargo test --locked --bin sorae preset
           cargo test --locked --test core -- --ignored --exact notification_retention
+          cargo build --locked --release --bin sorae
+          bash tests/hoshira.sh
+          bash tests/updates.sh
+          bash tests/upgrade.sh
+          bash tests/rebuild.sh
 
   wayland:
     name: Wayland integration tests
@@ -84,7 +89,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/opt/sorae-ci/quickshell \
             -DINSTALL_QML_PREFIX=lib/qt6/qml \
-            -DDISTRIBUTOR=Sorae-CI
+            -DDISTRIBUTOR=Hoshira-CI
           cmake --build "$src/build" --parallel 2
           cmake --install "$src/build"
           test -x /opt/sorae-ci/quickshell/bin/quickshell

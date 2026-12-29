@@ -73,7 +73,7 @@ QtObject {
     }
     function load(): void {
         if (!link.ready || !link.executable || link.needsUpdate) {
-            failed(link.needsUpdate ? "Обновите ядро Sorae" : "Нет связи с ядром");
+            failed(link.needsUpdate ? "Обновите ядро Hoshira" : "Нет связи с ядром");
             return;
         }
         scan.command = [link.executable, "wallpaper", "list", folder];

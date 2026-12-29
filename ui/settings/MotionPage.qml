@@ -26,7 +26,7 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: "Движение Sorae"
+        heading: "Движение Hoshira"
         icon: "effects"
         description: "Наведите курсор для предпросмотра. Пресет меняет общую длительность и сохраняет индивидуальные значения."
         MotionPresets {
@@ -53,7 +53,7 @@ ColumnLayout {
             objectName: "reset-shell-motion"
             Layout.alignment: Qt.AlignRight
             visible: page.percent !== 100 || Object.keys(page.durations).length > 0
-            text: "Сбросить все анимации Sorae"
+            text: "Сбросить все анимации Hoshira"
             onClicked: page.link.send({v:1, op:"set", key:"preferences", value:{motion:100, motion_durations:{}}})
         }
     }

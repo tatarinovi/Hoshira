@@ -21,6 +21,7 @@ if command -v node >/dev/null; then
     node tests/audio-streams.cjs
     node tests/layout.cjs
     node tests/task-names.cjs
+    node tests/shortcut-names.cjs
     node tests/banner-placement.cjs
 else
     echo "Пропущены проверки анимации лисы и раскладки (нет Node.js)" >&2

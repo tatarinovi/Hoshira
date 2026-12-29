@@ -459,7 +459,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         ["shot", target, pointer @ ("true" | "false")] => screenshot(target, pointer),
         _ => Err(Error::new(
             "usage",
-            "sorae capture compress PATH LIMIT_MB | sorae capture shot screen|window|area true|false | sorae capture record OUTPUT|@window true|false [silent|mic|system|both] | sorae capture shot-region|record-region OUTPUT true|false X Y WIDTH HEIGHT CANVAS_WIDTH CANVAS_HEIGHT [silent|mic|system|both]",
+            "hoshira capture compress PATH LIMIT_MB | hoshira capture shot screen|window|area true|false | hoshira capture record OUTPUT|@window true|false [silent|mic|system|both] | hoshira capture shot-region|record-region OUTPUT true|false X Y WIDTH HEIGHT CANVAS_WIDTH CANVAS_HEIGHT [silent|mic|system|both]",
         )),
     }
 }

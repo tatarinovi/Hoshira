@@ -86,7 +86,7 @@ ColumnLayout {
             background: PopupSurface {}
             contentItem: ColumnLayout {
                 spacing: 11
-                PageText { heading: true; text: review.isShell ? "Обновление Sorae" : "Полное обновление системы" }
+                PageText { heading: true; text: review.isShell ? "Обновление Hoshira" : "Полное обновление системы" }
                 PageText {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
@@ -197,7 +197,7 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 19
             spacing: 8
-            PageText { heading: true; font.pixelSize: 26 + Tokens.delta; text: "Sorae Shell" }
+            PageText { heading: true; font.pixelSize: 26 + Tokens.delta; text: "Hoshira Shell" }
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
@@ -216,13 +216,13 @@ ColumnLayout {
                 spacing: 12
                 Primary {
                     objectName: "upgradeSorae"
-                    text: "Обновить Sorae"
+                    text: "Обновить Hoshira"
                     enabled: page.service.canUpgrade("sorae")
                     onClicked: review.ask("sorae")
                 }
                 ActionButton {
                     text: "Что нового ↗"
-                    onClicked: Qt.openUrlExternally("https://github.com/tatarinovi/Sorae/commits/main/")
+                    onClicked: Qt.openUrlExternally("https://github.com/tatarinovi/Hoshira/commits/main/")
                 }
             }
         }
@@ -319,7 +319,7 @@ ColumnLayout {
                 PageText {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: "При проверке имена сторонних пакетов отправляются в AUR. Включайте, только если согласны. Для ручного просмотра PKGBUILD используйте интерактивную команду sorae upgrade all."
+                    text: "При проверке имена сторонних пакетов отправляются в AUR. Включайте, только если согласны. Для ручного просмотра PKGBUILD используйте интерактивную команду hoshira upgrade all."
                 }
             }
             ListView {

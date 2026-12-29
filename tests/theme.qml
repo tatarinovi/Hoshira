@@ -137,7 +137,7 @@ ShellRoot {
                     tryVerify(() => Tokens.monoFont === family && second.fonts.mono === family);
                     compare(findChild(page, "fontSample-mono").font.family, family);
                 } else list.itemAtIndex(0).click();
-                find(page,"Sorae").click();
+                find(page,"Hoshira").click();
                 tryVerify(() => second.fonts.ui === "Onest" && second.fonts.mono === null && Tokens.monoFont === "monospace");
                 const dark = [Tokens.accent, Tokens.tint, Tokens.panel, Tokens.text].map(c => c.toString());
                 page.part = 0;

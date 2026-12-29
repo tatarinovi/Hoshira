@@ -6,7 +6,7 @@ use std::{
     process::{Command, Output, Stdio},
 };
 
-const API: &str = "https://api.github.com/repos/tatarinovi/Sorae/commits?sha=main&per_page=40";
+const API: &str = "https://api.github.com/repos/tatarinovi/Hoshira/commits?sha=main&per_page=40";
 const AUR: &str = "https://aur.archlinux.org/rpc/v5/info";
 
 fn malformed() -> Error {
@@ -35,7 +35,7 @@ fn http<T: serde::de::DeserializeOwned>(url: &str, query: Option<&str>) -> Resul
         "--max-filesize",
         "2097152",
         "--user-agent",
-        "Sorae/0.1",
+        "Hoshira/0.1",
         "--write-out",
         "\n%{response_code}",
     ]);
@@ -104,7 +104,7 @@ pub(super) fn sorae() -> Result<Source> {
     if !head.status.success() || !hash(&current) {
         return Err(Error::new(
             "checkout",
-            "Не удалось прочитать HEAD локальной копии Sorae",
+            "Не удалось прочитать HEAD локальной копии Hoshira",
         ));
     }
     #[derive(Deserialize)]
@@ -142,7 +142,7 @@ pub(super) fn sorae() -> Result<Source> {
     };
     let items = if matches!(state, State::Available) {
         vec![Item {
-            name: "Sorae".into(),
+            name: "Hoshira".into(),
             current: current.clone(),
             latest: latest.clone(),
         }]

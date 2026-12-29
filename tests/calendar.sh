@@ -40,7 +40,7 @@ cat > "$home/bin/secret-tool" <<'STUB'
 set -eu
 [[ -e $HOME/kde-activated ]]
 if [[ $1 == store ]]; then
-    [[ $2 == "--label=Sorae CalDAV" && $3 == application && $4 == sorae-calendar && $5 == account ]]
+    [[ $2 == "--label=Hoshira CalDAV" && $3 == application && $4 == sorae-calendar && $5 == account ]]
     [[ $(cat) == fixture-password ]]
     printf %s "$6" > "$HOME/key"
 elif [[ $1 == lookup ]]; then

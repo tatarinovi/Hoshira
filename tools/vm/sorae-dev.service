@@ -1,10 +1,10 @@
 [Unit]
-Description=Sorae Shell development session
+Description=Hoshira Shell development session
 PartOf=niri.service
 After=niri.service
 
 [Service]
-ExecStart=%h/Projects/Sorae/dev run
+ExecStart=%h/Projects/Hoshira/dev run
 
 [Install]
 WantedBy=niri.service

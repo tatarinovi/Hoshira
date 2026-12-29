@@ -109,10 +109,10 @@ fn local(args: &[&str], r: &Value) -> Option<String> {
             view
         }
         ["ai-usage"] | ["ai-usage", "--codex-only" | "--openrouter-only"] => ai_usage(r),
-        ["settings"] => "Запрошено окно настроек Sorae".into(),
+        ["settings"] => "Запрошено окно настроек Hoshira".into(),
         ["lock"] => "Запрошена блокировка сеанса".into(),
         ["assistant", "toggle"] => "Команда переключения передана Quake Console".into(),
-        ["core"] => "Ядро Sorae остановлено".into(),
+        ["core"] => "Ядро Hoshira остановлено".into(),
         ["assistant-context", "--paste"] => r["image"]["name"].as_str().map_or_else(
             || "В буфере нет изображения".into(),
             |name| format!("Изображение из буфера · {name}"),
@@ -144,14 +144,14 @@ fn error(e: &Value) -> String {
     let message = e["message"].as_str().unwrap_or_default();
     let hint = match code {
         "invalid_json" => {
-            "Введите корректное значение JSON. Например, sorae config set show_seconds true"
+            "Введите корректное значение JSON. Например, hoshira config set show_seconds true"
         }
         "unknown_key" => {
-            "Неизвестный ключ настройки. Проверьте список через sorae --json config get"
+            "Неизвестный ключ настройки. Проверьте список через hoshira --json config get"
         }
         "invalid_value" => "Проверьте тип и допустимый диапазон значения.",
-        "disconnected" => "Соединение с ядром закрыто. Проверьте sorae doctor",
-        "unavailable" => "Проверьте доступность службы через sorae diagnostics",
+        "disconnected" => "Соединение с ядром закрыто. Проверьте hoshira doctor",
+        "unavailable" => "Проверьте доступность службы через hoshira diagnostics",
         _ => "",
     };
     let mut view = format!("Ошибка [{code}]");
@@ -188,7 +188,7 @@ pub fn write(out: &mut dyn Write, args: &[&str], r: &Value) -> io::Result<()> {
             view.push_str("\n\n");
         }
         view.push_str(
-            &render(args, r).unwrap_or_else(|| "Ответ доступен через sorae --json".to_owned()),
+            &render(args, r).unwrap_or_else(|| "Ответ доступен через hoshira --json".to_owned()),
         );
     }
     let color = io::stdout().is_terminal()

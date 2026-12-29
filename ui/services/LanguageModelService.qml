@@ -25,7 +25,7 @@ Scope {
     }
     function run(action: string, id: string): void {
         if (!executable) {
-            issue = "Нет связи с ядром Sorae.";
+            issue = "Нет связи с ядром Hoshira.";
             return;
         }
         issue = "";
@@ -50,7 +50,7 @@ Scope {
             runtimeBytes = data.runtime_bytes || 0;
             runtimeError = data.runtime_error || "";
         } catch (_) {
-            issue = "Не удалось проверить языковые модели. Обновите Sorae и повторите попытку.";
+            issue = "Не удалось проверить языковые модели. Обновите Hoshira и повторите попытку.";
         } finally {
             if (issue && operation === "list") models = [];
             operation = "";
