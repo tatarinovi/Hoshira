@@ -47,6 +47,8 @@ Item {
         property vector4d idle: rig.pose
         property real blink: rig.blink
         property real depth: 1
+        property real overlap: row >= 1376 && (rig.garment === "top" || rig.garment === "tank")
+            ? 10 * Math.min(1, rig.edge * 2) : 0
         property vector4d sector: Qt.vector4d(row, head ? 1400 : 2432, height, y)
         width: 420
         visible: rig.ready && opacity > 0 && depth > 0

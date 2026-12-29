@@ -12,6 +12,7 @@ layout(std140,binding=0) uniform buf {
     vec4 idle;
     float blink;
     float depth;
+    float overlap;
 };
 layout(binding=1) uniform sampler2D source;
 
@@ -31,6 +32,27 @@ void main() {
     // Cyclic Catmull-Rom. The derivatives at 0 and 360 are identical.
     vec2 p=mix(b,c,t)+.5*t*(1.-t)*((2.*b-a-c)*(1.-t)-(d-2.*c+b)*t);
     p.y+=qt_Vertex.y+sector.w;
+    if(sector.y>2000.){
+        // At a profile the two thighs trade sides. Remove the extra
+        // half-stride in their tangents at the hip, where the pelvis
+        // has just one outline. This translation keeps cell widths.
+        float side=motion.x<4.?1.:-1.;
+        float profile=2.-mod(motion.x,4.);
+        if(sector.x>=1376.){
+            float h=max(0.,1.-abs(profile));
+            float leg=sector.x==1376.?1.:-1.;
+            p.x+=leg*side*39.*profile*h*h*(1.-smoothstep(610.,703.,p.y));
+        }
+        // Keep the joint under the hem while the two edges slide
+        // independently. Leave the knee and the ground plane fixed.
+        p.y-=overlap*(1.-smoothstep(604.,680.,p.y));
+        // The far elbow follows the ribcage behind the shoulder.
+        if(sector.x==(side>0.?944.:512.)){
+            float rear=2.-side*profile;
+            float cover=smoothstep(1.72,2.23,rear)*(1.-smoothstep(2.57,3.02,rear));
+            p.x+=side*19.*cover*smoothstep(202.,249.,p.y);
+        }
+    }
     rest=p;
     float y=p.y, dx=p.x-210.;
     float rib=1.-smoothstep(261.,424.,y);

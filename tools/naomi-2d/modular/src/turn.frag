@@ -11,6 +11,7 @@ layout(std140,binding=0) uniform buf {
     vec4 idle;
     float blink;
     float depth;
+    float overlap;
 };
 layout(binding=1) uniform sampler2D source;
 vec4 lid(vec2 pos,float phase,float lod){

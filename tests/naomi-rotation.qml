@@ -71,6 +71,14 @@ ShellRoot {
                         total += Math.abs(a.red(x,y) - b.red(x,y));
                 return total * 4 / (w * h);
             }
+            // Вблизи профиля бедро продолжает контур корпуса.
+            // При разъезде сеток за один ряд появлялась ступенька 6–8 px.
+            function hipWidth(shot, view, y) {
+                let l = view.x, r = view.x + view.width - 1;
+                while (l < r && shot.red(l, y) < 120) ++l;
+                while (l < r && shot.red(r, y) < 120) --r;
+                return r - l;
+            }
             function runAll() {
                 tryVerify(() => views.every(v => v.ready && !v.software && !v.projected));
                 const idle = capture("idle");
@@ -82,7 +90,7 @@ ShellRoot {
                     mousePress(input, x, y, Qt.RightButton);
                     mouseMove(input, x, y + 45, 5, Qt.RightButton);
                     verify(input.turning && !input.held && input.turn === 0);
-                    for (const [name, dx] of [["quarter", 130], ["before", 521], ["lap", 522], ["after", 523], ["beyond", 587]]) {
+                    for (const [name, dx] of [["quarter", 130], ["hip", 148], ["before", 521], ["lap", 522], ["after", 523], ["beyond", 587]]) {
                         mouseMove(input, x + direction * dx, y + 45, 5, Qt.RightButton);
                         tryVerify(() => Math.abs(input.turn - direction * 12 * dx / 522) < .00001);
                         verify(!input.dragging && input.figureX === 420 && input.figureY === 0);
@@ -91,6 +99,12 @@ ShellRoot {
                         for (const v of views) {
                             const diff = difference(idle, shot, v.x, 0, 210, 522);
                             if (dx === 130) verify(diff > 10, "Не повернулась " + v.garment);
+                            if (dx === 148 && v !== irisView) {
+                                const y = v === baseView ? 278 : 302;
+                                const width = hipWidth(shot, v, y + 1);
+                                verify(width > 40 && width - hipWidth(shot, v, y - 1) <= 3,
+                                       "Стык бедра " + v.garment + " " + direction);
+                            }
                             if (Math.abs(dx - 522) <= 1) verify(diff < 4, "Шов " + v.garment + " " + diff);
                         }
                         if (dx === 587) {
