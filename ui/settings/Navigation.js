@@ -34,9 +34,11 @@ const pages = [
     ["OpenCode", "Модель новых диалогов и активность в острове", "code", "OpenCodeSettings"],
     ["Наоми", "Персонаж в правом нижнем углу экрана", "ai_usage", "NaomiSettings"],
     ["Остров", "Карточки, смена информации и файловая полка", "modules", "IslandSettings"],
-    ["Активность", "Время использования приложений", "performance", "ActivityPage"]
+    ["Активность", "Время использования приложений", "performance", "ActivityPage"],
+    ["Звук", "Аудиовыходы и входы для всех приложений", "sound", "AudioSettings"]
 ];
 
+const audio = pages.findIndex(page => page[3] === "AudioSettings");
 const home = pages.findIndex(page => page[3] === "Home");
 const activity = pages.findIndex(page => page[3] === "ActivityPage");
 const account = pages.findIndex(page => page[3] === "Account");
@@ -46,7 +48,7 @@ const categories = [
     ["Внешний вид", "palette", [0, 2, 1, 20]],
     ["Рабочий стол", "modules", [3, 31, 24, 25, 26, 27, 9, 10, 18, 28, 29]],
     ["Наоми", "ai_usage", [30]],
-    ["Устройства", "monitor", [4, 11, 16, 22]],
+    ["Устройства", "monitor", [4, audio, 11, 16, 22]],
     ["Окна и ввод", "window", [5, 6, 12, 13, 14, 7, 8]],
     ["Система", "settings", [23, activity, 19, 21]]
 ];
@@ -79,6 +81,7 @@ const indicators = [
 ];
 
 const targets = [
+    [audio,"Выходы","звук аудио HDMI наушники колонки динамики"], [audio,"Входы","микрофон запись звук аудио"],
     [activity,"Учитывать время в приложениях","статистика фокус активность экранное время"],
     [22,"Автоблокировка","блокировка пароль защита"],[22,"Гашение экранов","выключить мониторы DPMS"],[22,"Сон","бездействие спящий режим"],
     [19,"Состояние служб","диагностика сервисы systemd ядро интерфейс Яндекс Музыка"],

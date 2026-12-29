@@ -184,6 +184,12 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("История", "launcher clear", "Очистить историю запусков"),
     ("История", "notifications list", "Список уведомлений"),
     ("История", "notifications clear", "Очистить уведомления"),
+    ("Звук", "audio list", "Физические аудиовходы и выходы"),
+    (
+        "Звук",
+        "audio apply JSON",
+        "Включить или отключить устройства по имени узла, перезапустив WirePlumber",
+    ),
     ("Мониторы", "brightness", "Список устройств и яркость"),
     ("Мониторы", "brightness up|down", "Изменить на один шаг"),
     (
@@ -307,7 +313,9 @@ const COMMANDS: &[(&str, &str, &str)] = &[
 fn section(group: &'static str, command: &str) -> (u8, &'static str) {
     match command {
         "help" | "doctor" | "diagnostics" | "performance" | "game" => (1, "Диагностика и нагрузка"),
-        "settings" | "config" | "integrations" | "login-sync" => (2, "Настройки и оформление"),
+        "settings" | "config" | "audio" | "integrations" | "login-sync" => {
+            (2, "Настройки и оформление")
+        }
         "activity" | "desktop" | "open-app" | "focus" | "wallpaper" | "shelf" | "lock" => {
             (3, "Рабочий стол")
         }

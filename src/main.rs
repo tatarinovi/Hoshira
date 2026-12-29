@@ -3,6 +3,7 @@ mod ai_usage;
 mod assistant;
 mod assistant_context;
 mod assistant_shell;
+mod audio;
 mod brightness;
 mod capture;
 mod clipboard;
@@ -55,6 +56,7 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
             return Ok(ai_usage::read(ai_usage::Providers::OpenRouter));
         }
         ["rebuild"] => return rebuild::run(),
+        ["audio", rest @ ..] => return audio::run(rest),
         ["integrations", rest @ ..] => return integrations::run(rest),
         ["rawline", "key"] => return throne::store_key(),
         ["ngate", action] => return session::ngate(action),

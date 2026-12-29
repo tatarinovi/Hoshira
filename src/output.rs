@@ -67,6 +67,27 @@ fn ai_usage(report: &Value) -> String {
 
 fn local(args: &[&str], r: &Value) -> Option<String> {
     Some(match args {
+        ["audio", ..] => {
+            let mut view = String::from("Звуковые устройства");
+            for row in r["devices"].as_array().into_iter().flatten() {
+                let kind = if row["direction"] == "input" {
+                    "Вход"
+                } else {
+                    "Выход"
+                };
+                let state = if row["enabled"] == true {
+                    "включён"
+                } else {
+                    "отключён"
+                };
+                view.push_str(&format!(
+                    "\n  {kind} · {} · {state}\n    {}",
+                    row["label"].as_str().unwrap_or_default(),
+                    row["id"].as_str().unwrap_or_default()
+                ));
+            }
+            view
+        }
         ["activity", "clear"] => "Статистика активности очищена".into(),
         ["activity", "get"] => {
             let mut view = "Активность приложений за 30 дней".to_string();
