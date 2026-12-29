@@ -43,11 +43,26 @@ vec2 reachArm(vec2 p, vec2 q, int part, float lift) {
         float local=dot(p-e,forearm);
         vec2 up=along(elbow,upper,p,e,normalize(e-s));
         vec2 low=along(wrist,lower,p,w,forearm);
+        // Tuck the bare shoulder into the socket as it rises past the ear.
+        // Keep the same elbow and wrist anchors on every adjoining layer.
+        if (region.w==1.)
+            up-=vec2(side*15.-1.5,6.)*smoothstep(.57,.94,lift)*(1.-smoothstep(0.,85.,length(p-s)));
+        if (region.w==4.) {
+            // Shorten the projected fingers towards the thumb without
+            // moving the wrist seam. The grip takes over at full curl.
+            float curl=carry.w;
+            float u=max(0.,dot(p-w,forearm));
+            low-=lower*(.43*u*curl);
+            low+=side*vec2(-lower.y,lower.x)*(8.*smoothstep(0.,36.,u)*curl);
+        }
         r=mix(up,low,smoothstep(-26.,26.,local));
     }
-    // The hands sweep slightly towards the viewer in mid flight.
-    r.x-=side*max(0.,abs(r.x-320.)-156.)*.47*sin(lift*3.14159);
-    r.y+=smoothstep(0.,.65,lift)*(1.-smoothstep(.74,1.,lift))*45.*(1.-smoothstep(20.,120.,r.y));
+    // Foreshorten the reach at the wrist, preserving the width of the palm.
+    vec2 sweep=r;
+    if (region.w==4. || part==17 || part==18)
+        sweep=mix(sweep,wrist,.70*smoothstep(10.,36.,length(r-wrist)));
+    r.x-=side*max(0.,abs(sweep.x-320.)-156.)*.47*sin(lift*3.14159);
+    r.y+=smoothstep(0.,.65,lift)*(1.-smoothstep(.74,1.,lift))*45.*(1.-smoothstep(20.,120.,sweep.y));
     return mix(q,r,smoothstep(0.,.17,lift));
 }
 
@@ -166,7 +181,10 @@ vec2 transport(vec2 p,vec2 q) {
         else {
             float cap=smoothstep(180.,235.,q.y)*(1.-smoothstep(239.,350.,q.y));
             q.y-=lift*cap*(7.+12.*smoothstep(24.,80.,abs(q.x-320.)));
-            if(part==28) q.x-=clamp((q.x-320.)/48.,-1.,1.)*lift*smoothstep(242.,282.,p.y)*10.;
+            if(part==28) {
+                float inset=10.*lift*smoothstep(242.,282.,p.y)+7.*smoothstep(.57,.94,lift);
+                q.x-=clamp((q.x-320.)/48.,-1.,1.)*inset;
+            }
             float leg=smoothstep(535.,944.,q.y);
             float side=clamp((q.x-320.)/38.,-1.,1.);
             q.x+=leg*lift*(side*7.+motion*15.);

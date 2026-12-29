@@ -106,13 +106,26 @@ ShellRoot {
                     v.held = true;
                     for (let i = 0; i < 6; ++i) v.advance(1 / 30);
                 }
-                capture("rising");
-                for (const v of views)
+                const rising = capture("rising");
+                for (const v of views) {
+                    // На шестом кадре раньше проступали сразу два силуэта.
+                    // В области каждой кисти должна быть непрозрачная ладонь.
+                    for (const x of [-30, 382])
+                        verify(skin(rising, v, [x, 69, x + 69, 112]) > 40, v.garment + " rising " + x);
                     for (let i = 0; i < 6; ++i) v.advance(1 / 30);
+                }
                 const grip = capture("grip");
                 for (const v of views) {
                     for (const x of [171, 213])
                         verify(skin(grip, v, [x, 6, x + 36, 45]) > 45, v.garment + " grip " + x);
+                    // Край поднятого плеча плавно уходит к корпусу. Проверяем
+                    // покрытие внутри плеча и отсутствие выступа снаружи.
+                    if (v.garment !== "iris") {
+                        for (const x of [135, 270])
+                            verify(skin(grip, v, [x, 245, x + 15, 260]) > 18, v.garment + " shoulder " + x);
+                        for (const x of [105, 288])
+                            verify(skin(grip, v, [x, 277, x + 27, 291]) < 4, v.garment + " edge " + x);
+                    }
                     v.held = false;
                     for (let i = 0; i < 7; ++i) v.advance(1 / 30);
                 }
