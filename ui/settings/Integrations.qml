@@ -144,7 +144,7 @@ ColumnLayout {
                 }
             }
             RowLayout {
-                PageText { text: "~/sorae"; font.family: Tokens.monoFont; color: Tokens.secondaryAccent }
+                PageText { text: "~/Hoshira"; font.family: Tokens.monoFont; color: Tokens.secondaryAccent }
                 PageText { text: "❯"; font.family: Tokens.monoFont; color: Tokens.accent }
                 Note { text: "fastfetch"; font.family: Tokens.monoFont; color: Tokens.text }
             }

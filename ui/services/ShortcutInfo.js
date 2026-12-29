@@ -38,10 +38,10 @@ function title(action) {
     };
     if (name === "spawn" || name === "spawn-sh") {
         const command = action.replace(/["']/g, "").replace(/\s+/g, " ").trim();
-        if (/(^|[ /])sorae desktop record$/.test(command)) return "Запись области экрана";
-        if (/(^|[ /])sorae desktop (capture|screenshot)$/.test(command)) return "Снимок области экрана";
-        if (/(^|[ /])sorae desktop clipboard$/.test(command)) return "Буфер обмена";
-        if (/(^|[ /])sorae assistant toggle$/.test(command)) return "Консоль OpenCode";
+        if (/(^|[ /])(?:hoshira|sorae) desktop record$/.test(command)) return "Запись области экрана";
+        if (/(^|[ /])(?:hoshira|sorae) desktop (capture|screenshot)$/.test(command)) return "Снимок области экрана";
+        if (/(^|[ /])(?:hoshira|sorae) desktop clipboard$/.test(command)) return "Буфер обмена";
+        if (/(^|[ /])(?:hoshira|sorae) assistant toggle$/.test(command)) return "Консоль OpenCode";
         if (action.includes('"launcher" "toggle"'))
             return "Открыть лаунчер";
         if (action.includes('"media"'))
@@ -72,7 +72,7 @@ function app(action) {
     if (!/^spawn\s+("[^"]+"\s*)+$/.test(action)) return null;
     const args = action.match(/"[^"]+"/g).map(s => s.slice(1,-1));
     if (args.some(arg => arg.includes("\\"))) return null;
-    if (args[0].split("/").pop() === "sorae" && args[1] === "open-app" && args[2]) {
+    if (["hoshira", "sorae"].includes(args[0].split("/").pop()) && args[1] === "open-app" && args[2]) {
         let focus = false, workspace = "";
         for (let i=3;i<args.length;i++) {
             if (args[i] === "--focus") focus = true;

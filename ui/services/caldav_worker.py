@@ -63,7 +63,7 @@ def secret(key, password=None):
     activate_secret_service()
     args = ['secret-tool', 'lookup' if password is None else 'store', 'application', 'sorae-calendar', 'account', key]
     if password is not None:
-        args[2:2] = ['--label=Sorae CalDAV']
+        args[2:2] = ['--label=Hoshira CalDAV']
     try:
         result = subprocess.run(args, input=password, text=True, capture_output=True, timeout=30, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
