@@ -12,6 +12,7 @@ ShellRoot {
     id: root
     CoreLink { id: core }
     readonly property NaomiChat chat: core.naomiChat
+    Binding { target: root.chat; property: "canReact"; value: !!surface.actor?.ready && !surface.actor.software }
     Binding { target: root.chat; property: "onDesktop"; value: surface.visible }
     Binding { target: Tokens; property: "prefs"; value: core.preferences }
     NaomiOverlay {
@@ -48,19 +49,22 @@ ShellRoot {
             tryVerify(() => core.ready && surface.visible && surface.actor?.ready);
             verify(surface.implicitHeight > surface.sh * 0.4);
             const actor = surface.actor, x = actor.width / 2, y = actor.height * 0.12;
+            const grip = findChild(surface.contentItem,"naomi-carry");
             mousePress(actor,x,y);
             mouseMove(actor,x-20,y+20,20,Qt.LeftButton);
             mouseRelease(actor,x-20,y+20);
+            tryVerify(() => !grip.busy);
             compare(chat.view,"");
             mousePress(actor,x,y,Qt.RightButton);
             mouseMove(actor,x-22,y,20,Qt.RightButton);
             mouseRelease(actor,x-22,y,Qt.RightButton);
             compare(chat.view,"");
-            wait(450);
+            tryVerify(() => !grip.busy);
             mouseClick(actor,x,y,Qt.RightButton);
             tryVerify(() => chat.view === "menu" && dialogue.visible && chat.loaded);
             shot("menu");
-            chat.close();
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => !dialogue.visible);
             mouseClick(actor,x,y);
             tryVerify(() => chat.view === "quick" && dialogue.visible);
             const input = findChild(dialogue.contentItem,"naomi-input");
@@ -99,6 +103,32 @@ ShellRoot {
             verify(quick.x >= 0 && quick.x + quick.width < surface.figure.x);
             verify(quick.y >= 0 && quick.y + quick.height <= dialogue.height);
             shot("quick");
+            dialogue.figure = Qt.rect(0,surface.figure.y,surface.figure.width,surface.figure.height);
+            verify(quick.x > surface.figure.width && quick.x + quick.width <= dialogue.width);
+            dialogue.figure = Qt.binding(() => surface.figure);
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => !dialogue.visible);
+            chat.show("quick");
+            tryVerify(() => dialogue.visible && input.activeFocus);
+            core.setOption("ai", {model:"long"});
+            tryVerify(() => core.ai.options.model === "long");
+            chat.edit("Расскажи подробнее");
+            chat.send();
+            tryVerify(() => !chat.busy && chat.tail.text.length > 2000);
+            compare(quick.rows.length,5);
+            verify(quick.y >= 0 && quick.y + quick.height <= dialogue.height);
+            chat.show("history");
+            const feed = findChild(history.contentItem, "naomi-feed");
+            tryVerify(() => chat.messages.count === 6 && feed.contentHeight > feed.height);
+            feed.follow = false;
+            feed.positionViewAtBeginning();
+            wait(120);
+            const offset = feed.contentY;
+            chat.edit("И ещё немного");
+            chat.send();
+            tryVerify(() => !chat.busy && chat.messages.count === 8);
+            verify(Math.abs(offset - feed.contentY) < 2);
+            chat.show("quick");
             core.sharing = true;
             tryVerify(() => !dialogue.visible && !surface.visible);
             chat.show("history");
@@ -108,7 +138,7 @@ ShellRoot {
             tryVerify(() => history.visible);
             chat.query = "ПРИВЕТ";
             chat.page(false);
-            tryVerify(() => !chat.paging && chat.messages.count === 3);
+            tryVerify(() => !chat.paging && chat.messages.count === 2);
             chat.secured = true;
             tryVerify(() => !history.visible && !dialogue.visible);
             chat.secured = false;
@@ -120,6 +150,19 @@ ShellRoot {
             tryVerify(() => surface.hidden);
             chat.restore();
             tryVerify(() => !surface.hidden);
+            chat.show("quick");
+            tryVerify(() => chat.loaded && dialogue.visible);
+            chat.edit("Сохрани меня 🌙");
+            chat.close();
+            tryVerify(() => !chat.loaded);
+            chat.show("quick");
+            tryVerify(() => chat.loaded && chat.draft === "Сохрани меня 🌙");
+            core.setOption("naomi_output", "unplugged");
+            tryVerify(() => !dialogue.visible && !surface.visible);
+            core.setOption("naomi_output", "HEADLESS-1");
+            tryVerify(() => surface.visible && !dialogue.visible);
+            chat.show("history");
+            tryVerify(() => history.visible && chat.loaded);
             chat.clear();
             tryVerify(() => !chat.latest.length);
         }

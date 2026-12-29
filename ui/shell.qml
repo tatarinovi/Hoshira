@@ -29,6 +29,11 @@ ShellRoot {
     IdleService { link: core; awake: statusService.awake; secured: sessionLock.secured }
     PolkitService { id: polkit; displayName: shell.activeOutput; locked: sessionLock.locking }
     Binding { target: core.naomiChat; property: "secured"; value: sessionLock.locking || polkit.pending }
+    Binding {
+        target: core.naomiChat
+        property: "canReact"
+        value: naomi.animate && !!naomi.actor?.ready && !naomi.actor.software
+    }
     Binding { target: core.naomiChat; property: "onDesktop"; value: naomi.visible }
     NaomiDialogue { chat: core.naomiChat; display: naomi.output; figure: naomi.figure }
     NaomiHistory { chat: core.naomiChat }

@@ -8,7 +8,8 @@ import "../../design"
 PopupSurface {
     id: box
     required property NaomiChat chat
-    readonly property bool setup: !chat.busy && !!chat.problem
+    readonly property bool failed: !!chat.error && !chat.loaded
+    readonly property bool setup: !chat.busy && (!!chat.problem || failed)
     implicitHeight: Math.max(50, content.implicitHeight + 12)
     function focusEditor(): void {
         if (setup) setupButton.forceActiveFocus();
@@ -27,13 +28,13 @@ PopupSurface {
             color: Tokens.text
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            text: box.chat.problem
+            text: box.failed ? box.chat.error : box.chat.problem
         }
         ActionButton {
             id: setupButton
             visible: box.setup
-            text: "Настроить"
-            onClicked: box.chat.configure()
+            text: box.failed ? "Повторить" : "Настроить"
+            onClicked: box.failed ? box.chat.ensure() : box.chat.configure()
         }
         Flickable {
             id: scroll

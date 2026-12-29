@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -52,7 +53,12 @@ class Mock(BaseHTTPRequestHandler):
             return
         try:
             self.wfile.write(b": keepalive\r\n\r\n")
-            for text in ["Привет, ", "🌙! ", "Как прошёл твой день?"]:
+            parts = ["Привет, ", "🌙! ", "Как прошёл твой день?"]
+            if body["model"] == "long":
+                parts = ["<b>Ночное небо</b>\n", "Посмотри на звёзды. " * 160]
+            elif body["messages"][-1]["content"] == "Расскажи про звёзды":
+                parts = ["Присмотрись к небу. ", "Свет некоторых звёзд шёл до нас сотни лет!"]
+            for text in parts:
                 chunk = dict(choices=[dict(delta=dict(content=text))])
                 self.wfile.write(("data: " + json.dumps(chunk, ensure_ascii=False) + "\r\n\r\n").encode())
                 self.wfile.flush()
@@ -152,6 +158,21 @@ class Chat(unittest.TestCase):
         self.send(op="retry", stream=False)
         self.assertEqual(self.result()["text"], "Без потока")
         self.assertEqual(len(self.server.requests[-1]["messages"]), 2)
+
+    def test_abort_and_resume(self):
+        self.send("local")
+        self.assertEqual(self.result()["status"], "ok")
+        self.close(self.proc)
+        # Simulate the state left on disk after a power loss.
+        db = sqlite3.connect(next(Path(self.tmp.name).rglob("*.sqlite3")))
+        with db:
+            db.execute("UPDATE messages SET status='pending' WHERE role='assistant'")
+        db.close()
+        restored = self.open()
+        self.assertEqual(restored["rows"][-1]["status"], "error")
+        self.send(op="retry", thinking="low")
+        self.assertEqual(self.result()["status"], "ok")
+        self.assertEqual(self.server.requests[-1]["reasoning_effort"], "low")
 
     def test_restart_and_context(self):
         self.send(enabled=False)

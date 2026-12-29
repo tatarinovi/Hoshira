@@ -18,6 +18,7 @@ SettingsGroup {
     function change(patch: var): void { link.setOption("naomi_chat", patch); }
     Binding { target: group.chat; property: "inSettings"; value: group.visible }
     Component.onCompleted: chat.ensure()
+    onVisibleChanged: if (visible) chat.ensure()
     Connections {
         target: group.chat
         function onCleared() { group.confirming = false; }

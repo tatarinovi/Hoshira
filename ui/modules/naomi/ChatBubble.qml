@@ -68,7 +68,8 @@ Rectangle {
             id: message
             width: stack.width
             visible: !!text
-            text: bubble.body || (bubble.pending ? "Думаю…" : "")
+            text: bubble.compact && bubble.body.length > 1200 ? bubble.body.slice(0, 1200).replace(/[\uD800-\uDBFF]$/, "") + "…"
+                : bubble.body || (bubble.pending ? "Думаю…" : "")
             textFormat: Text.PlainText
             color: Tokens.text
             font.family: Tokens.uiFont; font.pixelSize: Tokens.body
@@ -77,7 +78,7 @@ Rectangle {
             elide: bubble.compact ? Text.ElideRight : Text.ElideNone
             MouseArea {
                 anchors.fill: parent
-                enabled: message.truncated
+                enabled: bubble.compact && (message.truncated || bubble.body.length > 1200)
                 cursorShape: Qt.PointingHandCursor
                 onClicked: bubble.chat.show("history")
             }
