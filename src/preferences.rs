@@ -771,6 +771,13 @@ impl Preferences {
                 current[k] = v.clone();
             }
         }
+        if let Some(ai) = entries.get("ai")
+            && ai.get("thinking").is_none()
+            && (current["ai"]["model"] != self.ai.model
+                || current["ai"]["base_url"] != self.ai.base_url)
+        {
+            current["ai"]["thinking"] = Value::String("auto".into());
+        }
         // A manual colour selection takes effect in the same transaction.
         for (color, mode) in [("accent", "auto_accent"), ("tint", "auto_tint")] {
             if entries.contains_key(color) && !entries.contains_key(mode) {

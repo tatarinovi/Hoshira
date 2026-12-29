@@ -15,6 +15,7 @@ pub struct Integration {
     pub temperature: f64,
     pub top_p: f64,
     pub stream: bool,
+    pub thinking: String,
 }
 
 impl Default for Integration {
@@ -31,6 +32,7 @@ impl Default for Integration {
             temperature: 0.7,
             top_p: 0.95,
             stream: true,
+            thinking: "auto".into(),
         }
     }
 }
@@ -84,7 +86,10 @@ impl Integration {
                 "Проверьте адрес API. Укажите HTTP или HTTPS без пароля и параметров",
             ));
         }
-        if self.model.len() > 320
+        if !matches!(
+            self.thinking.as_str(),
+            "auto" | "on" | "off" | "low" | "medium" | "high"
+        ) || self.model.len() > 320
             || self.model.trim() != self.model
             || self.model.chars().any(char::is_control)
             || !(1..=900).contains(&self.timeout)

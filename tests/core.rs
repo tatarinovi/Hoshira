@@ -2314,6 +2314,7 @@ fn naomi_chat_configuration() {
     for p in [
         json!({"ai":{"api_key":"forbidden"}}),
         json!({"ai":{"provider":"other"}}),
+        json!({"ai":{"thinking":"full"}}),
         json!({"ai":{"timeout":0}}),
         json!({"ai":{"top_p":0.0}}),
         json!({"ai":{"context":1024}}),
@@ -2340,7 +2341,7 @@ fn naomi_chat_configuration() {
     }
     assert_eq!(
         patch(
-            json!({"naomi_chat":{"enabled":true,"name":"空"},"ai":{"enabled":true,"base_url":"http://[::1]:8080/v1","model":"Лиса"},"naomi_hidden_until":-1})
+            json!({"naomi_chat":{"enabled":true,"name":"空"},"ai":{"enabled":true,"base_url":"http://[::1]:8080/v1","model":"Лиса","thinking":"on"},"naomi_hidden_until":-1})
         )["ok"],
         true
     );
@@ -2348,6 +2349,7 @@ fn naomi_chat_configuration() {
     let prefs = &next["config"]["preferences"];
     assert_eq!(prefs["ai"]["base_url"], "http://[::1]:8080/v1");
     assert_eq!(prefs["naomi_chat"]["name"], "空");
+    assert_eq!(prefs["ai"]["thinking"], "auto");
     assert_eq!(prefs["naomi_hidden_until"], -1);
     s.stop();
     s.start();
