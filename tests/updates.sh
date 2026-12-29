@@ -56,7 +56,7 @@ cat >"$tmp/bin/curl" <<'SH'
 set -eu
 [[ $1 == -q && $* != *"$OLD_SHA"* && $* != *private-local* ]]
 case "${!#}" in
-    "https://api.github.com/repos/tatarinovi/Sorae/commits?sha=main&per_page=40")
+    "https://api.github.com/repos/tatarinovi/Hoshira/commits?sha=main&per_page=40")
         echo github >>"$HOME/log"
         case ${STATE:-} in
             current) echo "[{\"sha\":\"$OLD_SHA\"}]" ;;

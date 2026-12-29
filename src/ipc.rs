@@ -590,7 +590,7 @@ pub fn run() -> Result<()> {
                             json!({"v":1,"ok":true,"event":"changed","config":state.store.current});
                         state.broadcast(changed, false);
                     }
-                    Err(error) => eprintln!("Sorae: game list not saved ({})", error.code),
+                    Err(error) => eprintln!("Hoshira: game list not saved ({})", error.code),
                     Ok(false) => {}
                 }
             }

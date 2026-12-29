@@ -418,7 +418,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         ["guard", raw] => guard(raw),
         _ => Err(Error::new(
             "usage",
-            "sorae displays list | preview JSON | profiles [save NAME JSON | delete NAME]",
+            "hoshira displays list | preview JSON | profiles [save NAME JSON | delete NAME]",
         )),
     }
 }

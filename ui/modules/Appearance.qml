@@ -21,7 +21,7 @@ ColumnLayout {
         const mono = ["JetBrains Mono", "Hack", "DejaVu Sans Mono"].find(name => Tokens.families.includes(name)) ?? null;
         const serif = ["Noto Serif", "Liberation Serif", "DejaVu Serif"].find(name => Tokens.families.includes(name));
         const items = [
-            {title: "Sorae", fonts: {ui: "Onest", numbers: "Inter"}},
+            {title: "Hoshira", fonts: {ui: "Onest", numbers: "Inter"}},
             {title: "Компактное", fonts: {ui: "Inter", heading: "Onest", numbers: "Inter", mono: mono}}
         ];
         if (serif)

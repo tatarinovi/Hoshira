@@ -146,7 +146,7 @@ ColumnLayout {
                 PageText {
                     Layout.fillWidth: true
                     heading: true
-                    text: page.sourcePath.split("/").pop() || "Сумерки · Sorae"
+                    text: page.sourcePath.split("/").pop() || "Сумерки · Hoshira"
                 }
                 PageText {
                     Layout.fillWidth: true

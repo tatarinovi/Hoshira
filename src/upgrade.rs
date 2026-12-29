@@ -37,11 +37,11 @@ fn clean_main(dir: &Path) -> Result<String> {
     let remote = git(dir, &["remote", "get-url", "origin"])?;
     if !matches!(
         remote.trim_end_matches(".git"),
-        "https://github.com/tatarinovi/Sorae" | "git@github.com:tatarinovi/Sorae"
+        "https://github.com/tatarinovi/Hoshira" | "git@github.com:tatarinovi/Hoshira"
     ) {
         return Err(Error::new(
             "remote",
-            "Автообновление доступно только для официального origin Sorae.",
+            "Автообновление доступно только для официального origin Hoshira.",
         ));
     }
     git(dir, &["rev-parse", "HEAD"])
@@ -151,7 +151,7 @@ fn shell(gui: bool, json_output: bool) -> Result<Value> {
         Error::new(
             "upgrade",
             format!(
-                "Исходники обновлены до {next}. {}. После исправления выполните sorae rebuild.",
+                "Исходники обновлены до {next}. {}. После исправления выполните hoshira rebuild.",
                 e.message
             ),
         )

@@ -101,7 +101,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 x: rail.compactWidth - 3
-                text: "Sorae"
+                text: "Hoshira"
                 color: Tokens.text
                 opacity: rail.expansion
                 font.family: Tokens.headingFont

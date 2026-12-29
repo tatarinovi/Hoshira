@@ -4,7 +4,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     (
         "Общее",
         "upgrade sorae|system|all",
-        "В терминале обновить Sorae, систему или систему вместе с AUR",
+        "В терминале обновить Hoshira, систему или систему вместе с AUR",
     ),
     (
         "Общее",
@@ -46,12 +46,12 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     (
         "Общее",
         "updates check [sorae|pacman|aur|all]",
-        "Без аргумента Sorae и pacman. aur и all отправляют названия сторонних пакетов в AUR",
+        "Без аргумента Hoshira и pacman. aur и all отправляют названия сторонних пакетов в AUR",
     ),
     (
         "Общее",
         "diagnostics",
-        "Состояние пользовательских служб Sorae",
+        "Состояние пользовательских служб Hoshira",
     ),
     (
         "Общее",
@@ -95,7 +95,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
         "ngate status|open|connect|disconnect",
         "Управление графическим клиентом NGate через трей",
     ),
-    ("Общее", "lock", "Запросить блокировку сеанса Sorae"),
+    ("Общее", "lock", "Запросить блокировку сеанса Hoshira"),
     (
         "Общее",
         "login-sync PATH ACCENT TINT",
@@ -388,12 +388,12 @@ pub fn print(mut out: impl std::io::Write) -> std::io::Result<()> {
     }
     writeln!(
         out,
-        "{heading}Sorae Shell{reset}  ·  {} команд",
+        "{heading}Hoshira Shell{reset}  ·  {} команд",
         commands.len()
     )?;
     wrap(
         &mut out,
-        "sorae [--human | --json] КОМАНДА [АРГУМЕНТЫ]",
+        "hoshira [--human | --json] КОМАНДА [АРГУМЕНТЫ]",
         0,
         width,
     )?;
@@ -410,7 +410,7 @@ pub fn print(mut out: impl std::io::Write) -> std::io::Result<()> {
         ("settings", "Открыть настройки"),
         ("updates status", "Показать кэш обновлений"),
     ] {
-        write!(out, "  {bold}sorae {cmd:14}{reset}  ")?;
+        write!(out, "  {bold}hoshira {cmd:14}{reset}  ")?;
         wrap(&mut out, desc, 24, width)?;
         writeln!(out)?;
     }

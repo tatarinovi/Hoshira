@@ -138,14 +138,14 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
         _ => {
             return Err(Error::new(
                 "usage",
-                "Проверьте аргументы команды. Справка — sorae help",
+                "Проверьте аргументы команды. Справка — hoshira help",
             ));
         }
     };
     let reply = ipc::call(request)?;
     if words.first() == Some(&"game") && reply["ok"] == true {
         let Some(active) = reply["game_active"].as_bool() else {
-            return Err(Error::new("unsupported", "Обновите ядро Sorae"));
+            return Err(Error::new("unsupported", "Обновите ядро Hoshira"));
         };
         return Ok(
             json!({"v":1,"ok":true,"mode":reply["config"]["preferences"]["game_mode"],"active":active,"sources":reply["game_sources"],"returning":reply["game_returning"]}),
@@ -209,7 +209,7 @@ fn main() -> ExitCode {
         Ok(code) => code,
         Err(e) if e.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("Ошибка вывода Sorae — {e}");
+            eprintln!("Ошибка вывода Hoshira — {e}");
             ExitCode::FAILURE
         }
     }

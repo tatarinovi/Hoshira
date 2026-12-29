@@ -54,7 +54,7 @@ pub fn run() -> Result<Value> {
         || !project.join("src/main.rs").is_file()
         || !project.join("Cargo.lock").is_file()
     {
-        return Err(Error::new("session", "Не найден исходный проект Sorae"));
+        return Err(Error::new("session", "Не найден исходный проект Hoshira"));
     }
     let lock = File::open(local.join("lib/sorae"))?;
     lock.try_lock().map_err(|e| Error::new("busy", e))?;

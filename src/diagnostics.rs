@@ -3,8 +3,8 @@ use serde_json::{Value, json};
 use std::{collections::HashMap, process::Command};
 
 const SERVICES: [(&str, &str); 3] = [
-    ("sorae-core.service", "Ядро Sorae"),
-    ("sorae-ui.service", "Интерфейс Sorae"),
+    ("sorae-core.service", "Ядро Hoshira"),
+    ("sorae-ui.service", "Интерфейс Hoshira"),
     ("yandex-music.service", "Яндекс Музыка"),
 ];
 

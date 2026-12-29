@@ -16,6 +16,8 @@ mkdir -p "$root/bin" "$root/.local/lib/sorae" "$root/.local/bin"
 ln -s "$project/ui" "$root/.local/lib/sorae/ui"
 bin="$root/.local/bin/sorae"
 cp "${CARGO_TARGET_DIR:-target}/debug/sorae" "$bin"
+ln -s sorae "$root/.local/bin/hoshira"
+public="$root/.local/bin/hoshira"
 cat >"$root/bin/systemctl" <<'MANAGER'
 #!/usr/bin/env bash
 set -eu
@@ -44,7 +46,7 @@ if RUSTC=/nonexistent/compiler "$bin" rebuild >failed; then exit 1;fi
 jq -e '.error.code=="build"' failed
 [[ $(stat -c %i "$bin") == "$old" && ! -f pid ]]
 touch reject
-if "$bin" rebuild >failed; then exit 1;fi
+if "$public" rebuild >failed; then exit 1;fi
 jq -e '.error.code=="rebuild"' failed
 [[ $(stat -c %i "$bin") == "$old" ]]
 "$bin" config set show_seconds true >/dev/null
@@ -58,6 +60,8 @@ done
 [[ -n "$stamp" ]]
 (cd "$project" && CARGO_TARGET_DIR="$project/target" ./dev rebuild) | jq -e '.ok and .pid>0 and .transferred'
 [[ $(stat -c %i "$bin") != "$old" ]]
+[[ ! -L $bin && $public -ef $bin ]]
+"$public" config get | jq -e '.config.show_seconds'
 "$bin" config get | jq -e '.config.show_seconds'
 "$bin" performance | jq -e --argjson t "$stamp" 'any(.performance[]; .time_ms==$t)'
 "$bin" notifications list | jq -c '[.notifications,.unread_count]' | cmp before -

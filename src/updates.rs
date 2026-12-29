@@ -137,7 +137,7 @@ pub(crate) fn project() -> Result<PathBuf> {
     let missing = || {
         Error::new(
             "not_installed",
-            "Не найден связанный с установкой Sorae репозиторий",
+            "Не найден связанный с установкой Hoshira репозиторий",
         )
     };
     let link = absolute("HOME")
@@ -186,7 +186,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         _ => {
             return Err(Error::new(
                 "usage",
-                "sorae updates status [HOURS] | due [HOURS [all]] | check [sorae|pacman|aur|all]",
+                "hoshira updates status [HOURS] | due [HOURS [all]] | check [sorae|pacman|aur|all]",
             ));
         }
     };

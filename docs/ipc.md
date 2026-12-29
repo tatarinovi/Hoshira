@@ -1,6 +1,6 @@
 # IPC v1 и CLI
 
-[Форматы CLI и примеры для скриптов](cli.md). Список локальных и серверных команд доступен без работающего ядра через `sorae help`, `-h` или `--help`. Флаг `--json` после help возвращает массив commands с полями group, usage и description. Команда [rebuild](session.md#пересборка-ядра) выполняется локально, недоступна через IPC и при успехе возвращает pid и binary.
+[Форматы CLI и примеры для скриптов](cli.md). Список локальных и серверных команд доступен без работающего ядра через `hoshira help`, `-h` или `--help`. Флаг `--json` после help возвращает массив commands с полями group, usage и description. Команда [rebuild](session.md#пересборка-ядра) выполняется локально, недоступна через IPC и при успехе возвращает pid и binary.
 
 Транспорт — потоковый Unix-сокет `$XDG_RUNTIME_DIR/sorae.sock` с правами 0600. Доверенная граница — пользовательская сессия. Любой процесс с доступом к сокету может изменять настройки.
 
@@ -8,21 +8,21 @@
 
 | CLI | Запрос |
 |---|---|
-| `sorae doctor` | `{"v":1,"op":"doctor"}` |
-| [`sorae performance`](performance.md) | `{"v":1,"op":"performance"}` |
-| `sorae config get` | `{"v":1,"op":"get"}` |
-| `sorae config set show_seconds true` | `{"v":1,"op":"set","key":"show_seconds","value":true}` |
-| `sorae config set preferences '{"naomi_upper":"tank"}'` | `{"v":1,"op":"set","key":"preferences","value":{"naomi_upper":"tank"}}` |
-| `sorae config set preferences '{"naomi_outfit":"iris"}'` | `{"v":1,"op":"set","key":"preferences","value":{"naomi_outfit":"iris"}}` |
-| `sorae config set preferences '{"naomi_headphones":true}'` | `{"v":1,"op":"set","key":"preferences","value":{"naomi_headphones":true}}` |
-| `sorae config set preferences '{"naomi_base":true}'` | `{"v":1,"op":"set","key":"preferences","value":{"naomi_base":true}}` |
-| `sorae desktop get` | `{"v":1,"op":"desktop"}` |
-| `sorae focus workspace 2` | `{"v":1,"op":"focus","kind":"workspace","id":"2"}` |
-| `sorae focus window 42` | `{"v":1,"op":"focus","kind":"window","id":"42"}` |
+| `hoshira doctor` | `{"v":1,"op":"doctor"}` |
+| [`hoshira performance`](performance.md) | `{"v":1,"op":"performance"}` |
+| `hoshira config get` | `{"v":1,"op":"get"}` |
+| `hoshira config set show_seconds true` | `{"v":1,"op":"set","key":"show_seconds","value":true}` |
+| `hoshira config set preferences '{"naomi_upper":"tank"}'` | `{"v":1,"op":"set","key":"preferences","value":{"naomi_upper":"tank"}}` |
+| `hoshira config set preferences '{"naomi_outfit":"iris"}'` | `{"v":1,"op":"set","key":"preferences","value":{"naomi_outfit":"iris"}}` |
+| `hoshira config set preferences '{"naomi_headphones":true}'` | `{"v":1,"op":"set","key":"preferences","value":{"naomi_headphones":true}}` |
+| `hoshira config set preferences '{"naomi_base":true}'` | `{"v":1,"op":"set","key":"preferences","value":{"naomi_base":true}}` |
+| `hoshira desktop get` | `{"v":1,"op":"desktop"}` |
+| `hoshira focus workspace 2` | `{"v":1,"op":"focus","kind":"workspace","id":"2"}` |
+| `hoshira focus window 42` | `{"v":1,"op":"focus","kind":"window","id":"42"}` |
 | Подписка UI | `{"v":1,"op":"watch","desktop":true}` |
 | Подписка только на настройки | `{"v":1,"op":"watch"}` |
 
-`sorae core` запускает сервер в текущем процессе. Остальные команды пишут один объект в stdout, завершаются с кодом 0 при успехе и 1 при ошибке. Последний аргумент `set` — JSON. Строка `"true"` не проходит проверку boolean.
+`hoshira core` запускает сервер в текущем процессе. Остальные команды пишут один объект в stdout, завершаются с кодом 0 при успехе и 1 при ошибке. Последний аргумент `set` — JSON. Строка `"true"` не проходит проверку boolean.
 
 ## Рабочий стол
 
@@ -32,7 +32,7 @@
 {"v":1,"ok":true,"event":"desktop","game_active":false,"game_sources":[],"game_returning":false,"desktop":{"active_casts":0,"cast_output":null,"casts_ready":true,"keyboard":"English (US)","keyboard_layouts":["English (US)","Russian"],"keyboard_index":0,"overview":false,"workspaces":[{"id":"2","index":1,"name":null,"output":"DP-1","active_window":"42","active":true,"focused":true}],"recent_windows":["42"],"windows":[{"id":"42","workspace":"2","title":"Editor","app_id":"editor","focused":true}]}}
 ```
 
-Поле `active_casts` содержит число активных потоков захвата экрана или окна по событиям Niri. `casts_ready` становится истинным после первого списка CastsChanged в текущем соединении. После получения списка поле `cast_output` содержит строку из `target.Output.name` единственного активного потока, например `"DP-1"`. Во всех других случаях поле равно `null`. При активном захвате неизвестная цель, окно, отсутствие поля, недоступный монитор или потеря связи означают защиту всех выходов. При повторном подключении UI сохраняет действующую приватность до подтверждения состояния. Приостановленные потоки, потоки одного курсора `ExtImageCopyCaptureCursor` и одноразовые снимки Sorae (freeze и shot-region) не учитываются. Одновременная запись и сторонние демонстрации учитываются как обычно. Поле `keyboard_layouts` содержит список раскладок, а `keyboard_index` — активный индекс с нуля. Команда `{"v":1,"op":"switch_layout","index":1}` выбирает вторую раскладку. Клиент ждёт подтверждения от Niri в событии desktop.
+Поле `active_casts` содержит число активных потоков захвата экрана или окна по событиям Niri. `casts_ready` становится истинным после первого списка CastsChanged в текущем соединении. После получения списка поле `cast_output` содержит строку из `target.Output.name` единственного активного потока, например `"DP-1"`. Во всех других случаях поле равно `null`. При активном захвате неизвестная цель, окно, отсутствие поля, недоступный монитор или потеря связи означают защиту всех выходов. При повторном подключении UI сохраняет действующую приватность до подтверждения состояния. Приостановленные потоки, потоки одного курсора `ExtImageCopyCaptureCursor` и одноразовые снимки Hoshira (freeze и shot-region) не учитываются. Одновременная запись и сторонние демонстрации учитываются как обычно. Поле `keyboard_layouts` содержит список раскладок, а `keyboard_index` — активный индекс с нуля. Команда `{"v":1,"op":"switch_layout","index":1}` выбирает вторую раскладку. Клиент ждёт подтверждения от Niri в событии desktop.
 
 С UI API 18 `desktop.recent_windows` содержит строковые ID окон от последнего активного к более ранним. Начальный порядок задаёт focus_timestamp, затем ядро учитывает фактические события фокуса. Потеря фокуса при открытии слоя не меняет порядок.
 
@@ -89,14 +89,14 @@
 | `{"v":1,"op":"catalog","reset":true,"apps":[{"id":"firefox","name":"Firefox","terms":"браузер"}]}` | Заменить каталог соединения. Следующие порции с reset=false дополняют его до 8192 записей. Сохраняется лимит 8192 байт на строку |
 | `{"v":1,"op":"search","seq":1,"query":"ffx","recent":false}` | Ответ содержит seq, rows с индексами от нуля и history_available. Необязательный recent ограничивает выдачу недавними приложениями в порядке последнего запуска |
 | `{"v":1,"op":"launched","app":"firefox"}` | Учесть вызов приложения один раз. Повтор запроса увеличивает счётчик |
-| `{"v":1,"op":"history"}` | CLI `sorae launcher history` возвращает history.counts и history.recent (до 50 ID с повторами, новые первыми) |
-| `{"v":1,"op":"clear_history"}` | CLI `sorae launcher clear` обнуляет оба поля |
+| `{"v":1,"op":"history"}` | CLI `hoshira launcher history` возвращает history.counts и history.recent (до 50 ID с повторами, новые первыми) |
+| `{"v":1,"op":"clear_history"}` | CLI `hoshira launcher clear` обнуляет оба поля |
 
 При `watch` с `"launcher":true` после записи приходит событие `{"v":1,"ok":true,"event":"usage"}` без перечня приложений. Ошибка чтения повреждённой истории даёт invalid_history. Для поиска допускается несколько запросов в потоке, клиент присваивает им разные seq (u32).
 
 ## Панели, уведомления и яркость
 
-`set` принимает целое `surface_opacity` от 0 до 100 (непрозрачность фона в процентах), строку `panel_style` (capsules или solid) и логическое `do_not_disturb`. Пример значения для CLI — `sorae config set panel_style '"solid"'`. Настройки входят в обычные snapshot и changed.
+`set` принимает целое `surface_opacity` от 0 до 100 (непрозрачность фона в процентах), строку `panel_style` (capsules или solid) и логическое `do_not_disturb`. Пример значения для CLI — `hoshira config set panel_style '"solid"'`. Настройки входят в обычные snapshot и changed.
 
 | Команда или запрос | Результат |
 |---|---|
@@ -105,10 +105,10 @@
 | `{"v":1,"op":"read_notifications"}` | Сбросить общий флаг непрочитанных |
 | `{"v":1,"op":"dismiss_notification","key":"ui-1"}` | Удалить запись и скорректировать счётчик, если она не прочитана. Повторный запрос безопасен |
 | `{"v":1,"op":"dismiss_notifications","keys":["ui-1","ui-2"]}` | Удалить до 50 записей одним событием. Дубликаты и неизвестные ключи игнорируются. Пустой ключ или длина выше 128 байт отклоняют запрос целиком |
-| `sorae notifications list` / `{"v":1,"op":"notifications"}` | Прочитать notifications и unread |
-| `sorae notifications clear` / `{"v":1,"op":"clear_notifications"}` | Очистить историю и флаг. Живыми действиями управляет UI |
-| `sorae brightness` | Локальный запрос вне сокета. Возвращает devices с id и level в процентах |
-| `sorae brightness ID LEVEL` | Изменить уровень в диапазоне 1–100 для обнаруженного устройства по ID или имени выхода (например, DP-3), вернуть id и фактический level |
+| `hoshira notifications list` / `{"v":1,"op":"notifications"}` | Прочитать notifications и unread |
+| `hoshira notifications clear` / `{"v":1,"op":"clear_notifications"}` | Очистить историю и флаг. Живыми действиями управляет UI |
+| `hoshira brightness` | Локальный запрос вне сокета. Возвращает devices с id и level в процентах |
+| `hoshira brightness ID LEVEL` | Изменить уровень в диапазоне 1–100 для обнаруженного устройства по ID или имени выхода (например, DP-3), вернуть id и фактический level |
 
 Поле received_ms хранит время получения по Unix в миллисекундах. Снимки и события с уведомлениями содержат число непрочитанных записей `unread_count` вместе с логическим `unread`. Замена непрочитанного уведомления не увеличивает счётчик. Открытие списка помечает записи прочитанными.
 
@@ -134,9 +134,9 @@ CLI добавляет к ответу doctor поле `environment` с окру
 
 ## Предпочтения
 
-`sorae config set preferences '{"text_size":15,"fox_tracking":false}'` изменяет только переданные поля одним запросом. Пустой объект не меняет состояние. Неизвестные имена и значения вне диапазонов дают invalid_value. Значения по умолчанию приведены в snapshot.
+`hoshira config set preferences '{"text_size":15,"fox_tracking":false}'` изменяет только переданные поля одним запросом. Пустой объект не меняет состояние. Неизвестные имена и значения вне диапазонов дают invalid_value. Значения по умолчанию приведены в snapshot.
 
-С ревизии 12 доступна фоновая установка обновлений из интерфейса и настройка разметки. Для разметки снимков команда `sorae config set preferences '{"shot_weight":5,"shot_color":"#FF9150"}'` задаёт оба параметра. Команда `sorae config set preferences '{"shot_color":""}'` возвращает системный акцент, сохраняя толщину. При чтении старых конфигураций отсутствующие поля получают значения по умолчанию.
+С ревизии 12 доступна фоновая установка обновлений из интерфейса и настройка разметки. Для разметки снимков команда `hoshira config set preferences '{"shot_weight":5,"shot_color":"#FF9150"}'` задаёт оба параметра. Команда `hoshira config set preferences '{"shot_color":""}'` возвращает системный акцент, сохраняя толщину. При чтении старых конфигураций отсутствующие поля получают значения по умолчанию.
 
 | Поле | Допустимые значения |
 |---|---|
@@ -194,11 +194,11 @@ CLI добавляет к ответу doctor поле `environment` с окру
 | task_width | 90–260 px |
 | rotation_folder, rotation_minutes | Абсолютный путь к папке, период 5–1440 минут. При отключении период 0, путь может быть пустым |
 
-`sorae config set reset_appearance true` сбрасывает шрифты, прозрачность, цвета, размеры и время анимаций. Локальные команды settings, preset, effects и displays не проходят через сокет.
+`hoshira config set reset_appearance true` сбрасывает шрифты, прозрачность, цвета, размеры и время анимаций. Локальные команды settings, preset, effects и displays не проходят через сокет.
 
 ### Остров
 
-Объект `preferences.island` добавляется в старые профили со стандартными значениями при чтении. Изменения передаются через обычную команду `set` для `preferences`. Например, `sorae config set preferences '{"island":{"cycle_seconds":8,"hidden":["tasks"]}}'` меняет интервал и заменяет только список скрытых источников.
+Объект `preferences.island` добавляется в старые профили со стандартными значениями при чтении. Изменения передаются через обычную команду `set` для `preferences`. Например, `hoshira config set preferences '{"island":{"cycle_seconds":8,"hidden":["tasks"]}}'` меняет интервал и заменяет только список скрытых источников.
 
 | Поле | По умолчанию | Допустимые значения |
 |---|---|---|
@@ -212,7 +212,7 @@ CLI добавляет к ответу doctor поле `environment` с окру
 
 ### Лупа
 
-Если в старом профиле нет `preferences.magnifier`, ядро подставляет значения по умолчанию. Команда `sorae config set preferences '{"magnifier":{"zoom":300}}'` меняет только увеличение. Подписчики получают полный объект в `config.preferences.magnifier`.
+Если в старом профиле нет `preferences.magnifier`, ядро подставляет значения по умолчанию. Команда `hoshira config set preferences '{"magnifier":{"zoom":300}}'` меняет только увеличение. Подписчики получают полный объект в `config.preferences.magnifier`.
 
 - `zoom` задаёт увеличение в процентах. Допустимы 150, 200, 300, 400, 600, 800 и 1200.
 - `size` задаёт диаметр круга или сторону квадрата в пикселях от 120 до 900 включительно с шагом 20.
@@ -221,9 +221,9 @@ CLI добавляет к ответу doctor поле `environment` с окру
 
 ### Правила уведомлений и история запусков
 
-`sorae config set preferences '{"notice_rules":{"Чат":{"banner":false,"sound":false,"history":true}}}'` заменяет всю карту правил. Имена отправителей, выхода и значков до 320 байт UTF-8 без управляющих символов. Сопоставление по имени отправителя чувствительно к регистру. Правило влияет на новые сообщения. Запрет истории не закрывает действующее уведомление. Ручная тишина и расписание подавляют баннеры и звук независимо друг от друга.
+`hoshira config set preferences '{"notice_rules":{"Чат":{"banner":false,"sound":false,"history":true}}}'` заменяет всю карту правил. Имена отправителей, выхода и значков до 320 байт UTF-8 без управляющих символов. Сопоставление по имени отправителя чувствительно к регистру. Правило влияет на новые сообщения. Запрет истории не закрывает действующее уведомление. Ручная тишина и расписание подавляют баннеры и звук независимо друг от друга.
 
-`sorae launcher forget ID` отправляет `{"v":1,"op":"forget_launch","app":"ID"}`. Удаляются счётчик и недавний запуск. Событие usage сообщает клиентам об изменении. При record_launches=false команда launched подтверждается без записи и без события. Прошлые запуски продолжают влиять на поиск до очистки.
+`hoshira launcher forget ID` отправляет `{"v":1,"op":"forget_launch","app":"ID"}`. Удаляются счётчик и недавний запуск. Событие usage сообщает клиентам об изменении. При record_launches=false команда launched подтверждается без записи и без события. Прошлые запуски продолжают влиять на поиск до очистки.
 
 ## Рабочий стол и инструменты
 n### Свойства виджетов
@@ -248,29 +248,29 @@ n### Свойства виджетов
 {"kind":"clock","x":500,"y":0,"width":260,"height":158,"opacity":70,"text":"","show_date":true,"show_weekday":false,"show_seconds":false}
 ```
 
-Локальная команда `sorae wallpaper list PATH` возвращает объект `{"v":1,"ok":true,"files":[],"truncated":false}`. Путь абсолютный. Команда обходит подпапки, пропускает скрытые записи и символические ссылки внутри каталога. Пределы составляют 20 000 записей и 4096 картинок. Лента обоев отправляет одно изменение wallpapers с ключом `*`, заменяя индивидуальные пути.
+Локальная команда `hoshira wallpaper list PATH` возвращает объект `{"v":1,"ok":true,"files":[],"truncated":false}`. Путь абсолютный. Команда обходит подпапки, пропускает скрытые записи и символические ссылки внутри каталога. Пределы составляют 20 000 записей и 4096 картинок. Лента обоев отправляет одно изменение wallpapers с ключом `*`, заменяя индивидуальные пути.
 
 Команды [desktop](desktop.md), [clipboard watch](clipboard.md) и [capture](capture.md) локальные. Байты буфера и видео не передаются подписчикам общего состояния.
 
-Команды `sorae desktop screenshot` и `sorae desktop record` вызывают одноимённые методы цели desktop в Quickshell. Успешный ответ означает доставку команды. Сохранение асинхронно. Повторный record останавливает активную запись.
+Команды `hoshira desktop screenshot` и `hoshira desktop record` вызывают одноимённые методы цели desktop в Quickshell. Успешный ответ означает доставку команды. Сохранение асинхронно. Повторный record останавливает активную запись.
 
 
 ## Блокировка и вход
 
-Локальная команда `sorae lock` вызывает метод `session lock` по IPC Quickshell. Ответ ok подтверждает отправку запроса. Подтверждение блокировки даёт композитор через secure. Метод разблокировки отсутствует.
+Локальная команда `hoshira lock` вызывает метод `session lock` по IPC Quickshell. Ответ ok подтверждает отправку запроса. Подтверждение блокировки даёт композитор через secure. Метод разблокировки отсутствует.
 
-`sorae login-sync PATH ACCENT TINT` публикует изображения [для темы SDDM](sddm.md) только в подготовленном каталоге. Цвета задаются как #RRGGBB, путь к картинке абсолютный. Поле published равно false, если каталог не создан.
+`hoshira login-sync PATH ACCENT TINT` публикует изображения [для темы SDDM](sddm.md) только в подготовленном каталоге. Цвета задаются как #RRGGBB, путь к картинке абсолютный. Поле published равно false, если каталог не создан.
 
 ### Размещение индикаторов
 
-Команда `sorae rawline key` принимает одну строку из stdin. Она атомарно заменяет отдельный файл ключа с правами 0600. Ключ не передаётся по IPC, не включается в снимок настроек или ответ CLI. Проверка формата локальная, доступность API проверяется отдельно через rawlinectl.
+Команда `hoshira rawline key` принимает одну строку из stdin. Она атомарно заменяет отдельный файл ключа с правами 0600. Ключ не передаётся по IPC, не включается в снимок настроек или ответ CLI. Проверка формата локальная, доступность API проверяется отдельно через rawlinectl.
 
-Начиная с `ui_api` 4 поле `preferences.wireguard_uuid` хранит UUID выбранного профиля NetworkManager в формате 8-4-4-4-12 либо пустую строку. Ключи и содержимое профиля через IPC Sorae не передаются.
+Начиная с `ui_api` 4 поле `preferences.wireguard_uuid` хранит UUID выбранного профиля NetworkManager в формате 8-4-4-4-12 либо пустую строку. Ключи и содержимое профиля через IPC Hoshira не передаются.
 
 Начиная с `ui_api` 3 в `layouts` можно размещать значки по отдельности. Массив каждой зоны задаёт порядок слева направо. Отсутствие модуля во всех зонах выхода скрывает его на этом выходе. Каждый модуль можно указать один раз на выход.
 
 - `ai_usage` — [лимиты Codex и расходы OpenRouter](usage.md#лимиты-ии), начиная с `ui_api` 13. Команда `{"v":1,"op":"set","key":"ai_usage_percent","value":false}` скрывает процент на всех экранах. По умолчанию он включён. Для `ai_usage_minutes` допустимы 1, 5, 15, 30 и 60 минут либо 0 для ручного режима. По умолчанию 5. В схемах 1–12 при чтении перед `control` добавляется `ai_usage`, для чего старая группа `indicators` раскрывается в `keyboard`, `status_icons`, `ai_usage`, `control`. Выходы без центра управления остаются без нового значка. В схеме 13 скрытый модуль не возвращается.
-- `keyboard` — раскладка, `control` — центр управления, `notifications` — уведомления Sorae, `tasks` — приложения.
+- `keyboard` — раскладка, `control` — центр управления, `notifications` — уведомления Hoshira, `tasks` — приложения.
 - `wifi`, `wired`, `offline` — Wi-Fi, проводная сеть и отсутствие подключения.
 - `bluetooth`, `monitor`, `mic`, `sound`, `battery` — Bluetooth, захват экрана, использование микрофона, звук и питание.
 - `bell` — непрочитанные при внешнем сервере уведомлений. Может находиться в одной зоне с `notifications`, поскольку эти два значка работают в разных режимах.
@@ -290,11 +290,11 @@ n### Свойства виджетов
 Начиная с ui_api 6, ядро хранит preferences.integrations, preferences.auto_width и fonts.mono. В ревизии 6 использовалась схема 12. Файлы без этих полей читаются с настройками по умолчанию. При возврате на более раннюю версию используйте сохранённую копию конфигурации, прежнее ядро отклоняет неизвестные поля.
 
 ```sh
-sorae integrations list
-sorae integrations preview kitty
-sorae config set preferences '{"integrations":{"kitty":true,"fastfetch":true,"opacity":90,"logo":"sorae"}}'
-sorae config set preferences '{"integrations":{"kitty":false}}'
-sorae config set preferences '{"auto_width":true}'
+hoshira integrations list
+hoshira integrations preview kitty
+hoshira config set preferences '{"integrations":{"kitty":true,"fastfetch":true,"opacity":90,"logo":"sorae"}}'
+hoshira config set preferences '{"integrations":{"kitty":false}}'
+hoshira config set preferences '{"auto_width":true}'
 ```
 
 С ui_api 7 добавлено поле `preferences.integrations.frame` для рамок Niri и Biri, по умолчанию выключено. [Условия применения и возврат исходных цветов](preset.md#рамки-из-палитры). В ui_api 8 добавлены независимые переключатели fish, bat, zed и strata. Все четыре по умолчанию выключены. Значение logo — sorae, system либо none. Непрозрачность opacity задаётся в процентах от 40 до 100. Пустые cursor и icons оставляют текущие темы. Размер cursor_size допускает 0 для сохранения исходного размера или 16–96 пикселей. Имена каталогов тем ограничены 128 байтами. Настройки меняются через ядро. Успех записи preferences ещё не подтверждает обновление внешних приложений.
@@ -305,7 +305,7 @@ sorae config set preferences '{"auto_width":true}'
 
 ## Локальный кэш миниатюр
 
-Команда `sorae wallpaper thumbnails PATH...` принимает от одного до восьми абсолютных путей. В ответе `{"v":1,"ok":true,"files":[null]}` каждый элемент соответствует аргументу по порядку. Строка содержит абсолютный путь к JPEG 512×288. Значение null означает, что интерфейсу следует открыть исходник. Это также поведение при недоступности команды. Обязательная версия IPC осталась прежней.
+Команда `hoshira wallpaper thumbnails PATH...` принимает от одного до восьми абсолютных путей. В ответе `{"v":1,"ok":true,"files":[null]}` каждый элемент соответствует аргументу по порядку. Строка содержит абсолютный путь к JPEG 512×288. Значение null означает, что интерфейсу следует открыть исходник. Это также поведение при недоступности команды. Обязательная версия IPC осталась прежней.
 
 Галерея запрашивает до четырёх миниатюр за раз для созданных делегатов. Файлы до 128 КиБ открываются напрямую. Для больших PNG, JPEG и WebP Rust последовательно запускает ffmpeg через timeout с ограничением в четыре секунды на файл. При повторном обращении проверяются путь, устройство, inode, размер, время изменения файла и его метаданных. Готовые файлы публикуются переименованием с правами 0600. В `$XDG_CACHE_HOME/sorae/thumbs-v1` остаются до 256 последних созданных миниатюр. По умолчанию используется `~/.cache`. Удаление обоев не удаляет миниатюру немедленно.
 
@@ -317,14 +317,14 @@ sorae config set preferences '{"auto_width":true}'
 {"v":1,"ok":true,"event":"game","game_active":false,"game_sources":[],"game_returning":false}
 ```
 
-`game_active` обозначает фактическое состояние. Массив `game_sources` содержит ID игр, удерживающих авторежим. Если все такие окна временно потеряли активность, `game_returning` становится true до возврата или истечения последнего срока. При ручном включении список пустой. Для короткого ответа CLI `sorae game [off|auto|on]` использует `mode`, `active`, `sources` и `returning`.
+`game_active` обозначает фактическое состояние. Массив `game_sources` содержит ID игр, удерживающих авторежим. Если все такие окна временно потеряли активность, `game_returning` становится true до возврата или истечения последнего срока. При ручном включении список пустой. Для короткого ответа CLI `hoshira game [off|auto|on]` использует `mode`, `active`, `sources` и `returning`.
 
 ```sh
-sorae game auto
-sorae config set game_rule '{"app_id":"org.example.Game","rule":"always"}'
-sorae config set game_rule '{"app_id":"steam_app_123","rule":"never"}'
-sorae config set game_rule '{"app_id":"steam_app_123","rule":"forget"}'
-sorae config set preferences '{"game_pause_motion":false}'
+hoshira game auto
+hoshira config set game_rule '{"app_id":"org.example.Game","rule":"always"}'
+hoshira config set game_rule '{"app_id":"steam_app_123","rule":"never"}'
+hoshira config set game_rule '{"app_id":"steam_app_123","rule":"forget"}'
+hoshira config set preferences '{"game_pause_motion":false}'
 ```
 
 Ключ `game_rule` в `set` изменяет одну запись на основе последнего состояния. Поле `rule` принимает auto, always, never или forget. Ядро удаляет пробелы по краям ID и переводит латинские буквы ASCII в нижний регистр. Пустые ID, управляющие символы и строки длиннее 256 байт после нормализации отклоняются. При передаче всей карты `preferences.game_apps` ключи должны быть уже нормализованы. Полная карта заменяет предыдущую целиком. Автоматическое обнаружение запоминает только ID и действует с тем же ограничением количества записей.
@@ -341,13 +341,13 @@ sorae config set preferences '{"game_pause_motion":false}'
 
 ## Предпросмотр файла на полке
 
-Локальная команда `sorae shelf preview PATH` принимает абсолютный путь к обычному файлу. Ядро-демон и история не участвуют. Вывод содержит данные выбранного файла, его не следует записывать в журнал. Текст UTF-8 до 64 КиБ возвращается в поле `text` при `kind=text`. Для PNG, JPEG, WebP до 32 МиБ и MOV, MP4, M4V, MKV, WebM до 2 ГиБ возвращается `kind=image` или `kind=video`. В поле `source` передаётся JPEG в виде data URL. FFmpeg получает только открытый дескриптор, декодирует один кадр и ограничивает размер до 1024×640. Кэш на диске не создаётся. При отказе CLI возвращает `ok=false` и `error.message`.
+Локальная команда `hoshira shelf preview PATH` принимает абсолютный путь к обычному файлу. Ядро-демон и история не участвуют. Вывод содержит данные выбранного файла, его не следует записывать в журнал. Текст UTF-8 до 64 КиБ возвращается в поле `text` при `kind=text`. Для PNG, JPEG, WebP до 32 МиБ и MOV, MP4, M4V, MKV, WebM до 2 ГиБ возвращается `kind=image` или `kind=video`. В поле `source` передаётся JPEG в виде data URL. FFmpeg получает только открытый дескриптор, декодирует один кадр и ограничивает размер до 1024×640. Кэш на диске не создаётся. При отказе CLI возвращает `ok=false` и `error.message`.
 
 ## Диагностика служб
 
-`sorae diagnostics` за один запрос к пользовательскому systemd читает только свойства трёх служб. В ответе `available` обозначает доступность данных, `services` содержит `unit`, `title`, `state`, `result` и `enabled` (строка UnitFileState). Отсутствующие службы отмечаются как `missing`, недоступные данные как `unknown`. Журнал не читается.
+`hoshira diagnostics` за один запрос к пользовательскому systemd читает только свойства трёх служб. В ответе `available` обозначает доступность данных, `services` содержит `unit`, `title`, `state`, `result` и `enabled` (строка UnitFileState). Отсутствующие службы отмечаются как `missing`, недоступные данные как `unknown`. Журнал не читается.
 
-`sorae performance top cpu|ram` возвращает `unit` (% всех логических ядер или MiB RSS) и до пяти строк `processes` с именем `name`, значением `value` и числом процессов `count`. Имена берутся из comm в /proc/PID/stat и могут быть сокращены ядром Linux. Группировка по одинаковым именам приблизительная. Общие страницы могут учитываться несколько раз. Для CPU сравниваются два среза через 450 мс, PID сверяется со временем старта. Аргументы и окружение процессов не читаются.
+`hoshira performance top cpu|ram` возвращает `unit` (% всех логических ядер или MiB RSS) и до пяти строк `processes` с именем `name`, значением `value` и числом процессов `count`. Имена берутся из comm в /proc/PID/stat и могут быть сокращены ядром Linux. Группировка по одинаковым именам приблизительная. Общие страницы могут учитываться несколько раз. Для CPU сравниваются два среза через 450 мс, PID сверяется со временем старта. Аргументы и окружение процессов не читаются.
 
 Поля preferences.idle_lock_minutes, idle_screen_minutes и idle_sleep_minutes задают интервалы автоблокировки, выключения экранов и сна. Целые значения от 0 до 1440 минут. Ноль выключает соответствующее действие и используется по умолчанию. [Правила бездействия](power-idle.md).
 

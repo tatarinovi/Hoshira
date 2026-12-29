@@ -12,7 +12,7 @@ Window {
     required property CoreLink link
     required property StatusService indicators
     property AssistantService assistant: null
-    title: "Настройки Sorae"
+    title: "Настройки Hoshira"
     flags: Qt.Window | Qt.FramelessWindowHint
     readonly property bool compact: height < 705
     width: Math.min(1240, Math.max(800, Math.round(Screen.width * 0.58)))
@@ -391,7 +391,7 @@ Window {
             visible: window.link.needsUpdate || !!window.link.errorMessage || !window.link.ready
             Layout.fillWidth:true
             color: Tokens.warning
-            text: window.link.needsUpdate ? "Обновите ядро Sorae командой sorae rebuild" : window.link.ready ? "Не удалось применить изменение. " + window.link.errorMessage : "Нет связи с ядром. Ожидаем подключения…"
+            text: window.link.needsUpdate ? "Обновите ядро Hoshira командой hoshira rebuild" : window.link.ready ? "Не удалось применить изменение. " + window.link.errorMessage : "Нет связи с ядром. Ожидаем подключения…"
         }
         Flickable {
             id: scroll

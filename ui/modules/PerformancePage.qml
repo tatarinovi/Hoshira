@@ -47,7 +47,7 @@ ColumnLayout {
         visible: !!text
         wrapMode: Text.Wrap
         text: !page.link.ready ? "Нет связи с ядром" : !page.link.performanceSupported || page.legacy
-            ? "Для новых датчиков выполните sorae rebuild" : !page.last ? "Сбор данных…" : ""
+            ? "Для новых датчиков выполните hoshira rebuild" : !page.last ? "Сбор данных…" : ""
     }
     RowLayout {
         Layout.fillWidth: true

@@ -78,7 +78,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Игры · " + page.ids.length + " / 64"
         icon: "window"
-        description: "В режиме «Авто» Sorae запоминает игры с app_id steam_app_ и номером. " +
+        description: "В режиме «Авто» Hoshira запоминает игры с app_id steam_app_ и номером. " +
             "Для остальных игр выберите «Всегда включать». «Никогда» исключает игру из определения. " +
             "«Забыть» удаляет запись до следующего обнаружения."
         RowLayout {

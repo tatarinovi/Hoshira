@@ -280,7 +280,7 @@ Popup {
                             hoverEnabled: true
                             Accessible.name: pin.pinned ? "Открепить модель" : "Закрепить модель"
                             onClicked: menu.service.togglePin(choice.modelData.id)
-                            Hint { showing: pin.hovered; text: pin.enabled ? pin.Accessible.name : "Обновите ядро Sorae" }
+                            Hint { showing: pin.hovered; text: pin.enabled ? pin.Accessible.name : "Обновите ядро Hoshira" }
                             background: Rectangle { radius: Tokens.radius; color: pin.hovered ? Tokens.hover : "transparent" }
                             contentItem: Item {
                                 Glyph {
@@ -341,14 +341,14 @@ Popup {
             IslandLabel {
                 visible: !menu.service.supportsPins
                 Layout.fillWidth: true
-                text: "Для закрепления обновите ядро Sorae"
+                text: "Для закрепления обновите ядро Hoshira"
                 font.pixelSize: Tokens.label
             }
             ActionButton {
                 objectName: "assistantPin-" + (actions.entry?.id ?? "")
                 Layout.fillWidth: true
                 enabled: menu.service.supportsPins
-                text: !enabled ? "sorae rebuild" : actions.pinned ? "Открепить" : "Закрепить"
+                text: !enabled ? "hoshira rebuild" : actions.pinned ? "Открепить" : "Закрепить"
                 leadingGlyph: "pin"
                 onClicked: {
                     const id = actions.entry.id;

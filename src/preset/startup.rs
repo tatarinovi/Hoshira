@@ -199,7 +199,7 @@ pub(crate) fn open_app(args: &[&str]) -> Result<Value> {
     let usage = || {
         Error::new(
             "usage",
-            "sorae open-app DESKTOP_ID [--focus] [--workspace NAME]",
+            "hoshira open-app DESKTOP_ID [--focus] [--workspace NAME]",
         )
     };
     let (&app, mut rest) = args.split_first().ok_or_else(usage)?;

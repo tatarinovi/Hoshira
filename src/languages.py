@@ -140,7 +140,7 @@ def change(action, key):
             with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
                 install(key, Path(tmp))
         else:
-            check(managed(key), "Можно удалить только модель Sorae.")
+            check(managed(key), "Можно удалить только модель Hoshira.")
             if "_" in key:
                 shutil.rmtree(dest)
                 if not any(managed(k) for k in ("en_ru", "ru_en")) and (ENGINE / ".sorae").is_file():

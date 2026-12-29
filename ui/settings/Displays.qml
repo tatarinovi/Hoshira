@@ -202,7 +202,7 @@ ColumnLayout {
             }
             if (code !== 0 && !page.message) {
                 page.warning = true;
-                page.message = "Не удалось получить ответ от Sorae. Обновите список экранов.";
+                page.message = "Не удалось получить ответ от Hoshira. Обновите список экранов.";
             }
         }
     }
@@ -455,7 +455,7 @@ ColumnLayout {
         SettingToggle {
             visible: !!page.link && (!!page.before[page.selected] || page.primary === page.selected)
             enabled: !!page.link?.ready && !job.running
-            text: "Основной для Sorae"
+            text: "Основной для Hoshira"
             current: !!page.primary && page.primary === page.selected
             onEdited: state => page.link.setOption("primary_output", state ? page.selected : "")
         }

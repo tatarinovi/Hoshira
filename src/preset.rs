@@ -204,7 +204,7 @@ fn all_bindings(text: &str, config: &str, modifier: &str) -> Result<Value> {
             {
                 return Err(Error::new(
                     "duplicate",
-                    "Сочетание занято переключателем окон Sorae.",
+                    "Сочетание занято переключателем окон Hoshira.",
                 ));
             }
             row["readonly"] = json!(true);
@@ -689,7 +689,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         _ => {
             return Err(Error::new(
                 "usage",
-                "sorae preset shortcuts|geometry|input|autostart|workspaces|rules [REVISION PATCH_JSON]",
+                "hoshira preset shortcuts|geometry|input|autostart|workspaces|rules [REVISION PATCH_JSON]",
             ));
         }
     };

@@ -318,7 +318,7 @@ ShellRoot {
                 tryVerify(() => core.preferences.naomi_outfit === "iris" && iris.selected && !cargo.selected);
                 verify(!tank.visible && !top.visible && core.preferences.naomi_upper === "tank");
                 const base = find(naomi, obj => obj.text === "Базовый образ" && !!obj.edited);
-                verify(!base.current && !find(naomi, obj => obj.text === "Акцент Sorae"));
+                verify(!base.current && !find(naomi, obj => obj.text === "Акцент Hoshira"));
                 find(base, obj => !!obj.click).click();
                 tryVerify(() => core.preferences.naomi_base && !iris.enabled && !cargo.enabled);
                 const portrait = findChild(naomi, "naomiPreview-base");

@@ -185,7 +185,7 @@ ColumnLayout {
         AppRow {
             key: "frame"
             title: "Рамки окон"
-            summary: "Градиент из палитры Sorae и плавная смена фокуса в Biri"
+            summary: "Градиент из палитры Hoshira и плавная смена фокуса в Biri"
         }
         AppRow {
             key: "system"
@@ -254,7 +254,7 @@ ColumnLayout {
                     visible: row.key === "fastfetch" && (row.installed || row.active)
                     title: "Логотип Fastfetch"
                     current: page.options.logo ?? "sorae"
-                    options: [["sorae","Sorae"], ["system","Системный"], ["none","Без логотипа"]]
+                    options: [["sorae","Hoshira"], ["system","Системный"], ["none","Без логотипа"]]
                     enabled: page.writable
                     onChosen: value => page.choose("logo", value)
                 }

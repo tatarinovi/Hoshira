@@ -3,7 +3,7 @@ const vm = require('node:vm')
 const assert = require('node:assert/strict')
 const api = {}
 vm.runInNewContext(fs.readFileSync('ui/modules/TaskNames.js','utf8'),api)
-assert.equal(api.label('org.quickshell','Настройки Sorae','Quickshell',1),'Настройки Sorae')
+assert.equal(api.label('org.quickshell','Настройки Hoshira','Quickshell',1),'Настройки Hoshira')
 assert.equal(api.label('org.quickshell','Другой интерфейс','Quickshell',2),'Другой интерфейс')
 assert.equal(api.label('steam_app_4732690','Endfield','Steam',3),'Endfield')
 assert.equal(api.label('steam_app_22','Another game',null,4),'Another game')

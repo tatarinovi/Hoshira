@@ -534,7 +534,7 @@ PanelWindow { // qmllint disable uncreatable-type
             timeText: panel.timeText
             now: panel.now
             online: panel.link.ready
-            errorMessage: panel.link.needsUpdate ? "sorae rebuild" : panel.link.errorMessage
+            errorMessage: panel.link.needsUpdate ? "hoshira rebuild" : panel.link.errorMessage
         }
     }
     // Keep the island centered. Use only a free gap beside the capsule.

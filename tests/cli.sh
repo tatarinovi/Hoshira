@@ -103,7 +103,7 @@ grep -q 'Ошибка \[invalid_json\]' "$root/failure"
 failure sorae config set show_seconds bad-json
 jq -e '.error.code=="invalid_json"' "$root/failure" >/dev/null
 failure sorae --human doctor
-grep -q 'sorae status core' "$root/failure"
+grep -q 'hoshira status core' "$root/failure"
 grep -q 'Quickshell.*fixture' "$root/failure"
 sorae --human updates status | grep 'Система.*нет данных' >/dev/null
 sorae --human models list | grep 'Языковые модели' >/dev/null

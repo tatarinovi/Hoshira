@@ -5,14 +5,14 @@
 ## Как передаются цвета
 
 - GTK 3 и 4 читают пользовательские `settings.ini` и `gtk.css`. В существующих файлах сохраняются другие параметры и импорты. Для GTK 3 выбирается Breeze, если он установлен, иначе Adwaita. Приложения со своим оформлением могут игнорировать пользовательские цвета.
-- Через GSettings обновляются доступные ключи `org.gnome.desktop.interface`. При наличии схемы `accent-color` Sorae сопоставляет акцент с ближайшей по тону группой GNOME. В файлах GTK и KDE передаётся исходный RGB.
-- [XDG Desktop Portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html) сообщает приложениям режим темы. В Niri с GTK-бэкендом он получает изменения через GSettings. Команда `sorae integrations list` возвращает в `portal` прочитанную схему `dark`, `light`, `default` или `null`, если портал недоступен. Sorae не заменяет бэкенд портала.
-- Программы с интеграцией KDE получают палитру, значки и шрифты через `kdeglobals`. Настройки указателя передаются в `kcminputrc` и в блок `cursor` существующего `niri/config.kdl`. Перед заменой KDL вызывается `niri validate` на временной копии стандартной структуры Sorae.
+- Через GSettings обновляются доступные ключи `org.gnome.desktop.interface`. При наличии схемы `accent-color` Hoshira сопоставляет акцент с ближайшей по тону группой GNOME. В файлах GTK и KDE передаётся исходный RGB.
+- [XDG Desktop Portal](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html) сообщает приложениям режим темы. В Niri с GTK-бэкендом он получает изменения через GSettings. Команда `hoshira integrations list` возвращает в `portal` прочитанную схему `dark`, `light`, `default` или `null`, если портал недоступен. Hoshira не заменяет бэкенд портала.
+- Программы с интеграцией KDE получают палитру, значки и шрифты через `kdeglobals`. Настройки указателя передаются в `kcminputrc` и в блок `cursor` существующего `niri/config.kdl`. Перед заменой KDL вызывается `niri validate` на временной копии стандартной структуры Hoshira.
 - Открытые приложения могут следовать изменениям через GSettings или портал. Для программ, которые читают файлы только при запуске, потребуется повторный запуск.
 
 ## Если Qt не видит смену темы
 
-На сборках Qt с модулем `libqxdgdesktopportal.so` проверьте запуск одного приложения с переменной `QT_QPA_PLATFORMTHEME=xdgdesktopportal`. Например, при наличии утилиты Qt 6 можно запустить `QT_QPA_PLATFORMTHEME=xdgdesktopportal /usr/lib/qt6/bin/qml example.qml` со своим QML-файлом. Модуль передаёт значение `Qt.styleHints.colorScheme`. Цвета виджетов зависят от выбранного стиля приложения. Sorae не меняет переменные окружения остальных программ.
+На сборках Qt с модулем `libqxdgdesktopportal.so` проверьте запуск одного приложения с переменной `QT_QPA_PLATFORMTHEME=xdgdesktopportal`. Например, при наличии утилиты Qt 6 можно запустить `QT_QPA_PLATFORMTHEME=xdgdesktopportal /usr/lib/qt6/bin/qml example.qml` со своим QML-файлом. Модуль передаёт значение `Qt.styleHints.colorScheme`. Цвета виджетов зависят от выбранного стиля приложения. Hoshira не меняет переменные окружения остальных программ.
 
 ## Восстановление и проверки
 

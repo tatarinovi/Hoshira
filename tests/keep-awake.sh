@@ -27,7 +27,7 @@ class Manager(dbus.service.Object):
     attempt = 0
     @dbus.service.method("org.freedesktop.login1.Manager", in_signature="ssss", out_signature="h")
     def Inhibit(self, what, who, why, mode):
-        assert (what, who, mode) == ("sleep", "Sorae", "block")
+        assert (what, who, mode) == ("sleep", "Hoshira", "block")
         self.attempt += 1
         if self.attempt > 1:
             print('denied')

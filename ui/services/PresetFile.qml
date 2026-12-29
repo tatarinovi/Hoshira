@@ -30,7 +30,7 @@ Scope {
         feedback = "";
         issue = "";
         if (!executable) {
-            issue = "Sorae недоступна. Проверьте подключение к ядру.";
+            issue = "Hoshira недоступна. Проверьте подключение к ядру.";
             return;
         }
         process.command = [executable, "preset", section, ...extra];
@@ -54,7 +54,7 @@ Scope {
                     file.feedback = data.changed ? "Сохранено в " + data.file : "";
                     file.accepted();
                 } catch (e) {
-                    file.issue = "Не удалось прочитать ответ Sorae.";
+                    file.issue = "Не удалось прочитать ответ Hoshira.";
                 }
             }
         }

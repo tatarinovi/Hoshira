@@ -37,7 +37,7 @@ ColumnLayout {
             try {
                 const data = JSON.parse(reply.text);
                 if (code || !data.ok || !Array.isArray(data.devices)) {
-                    page.issue = data.error?.code === "usage" ? "Обновите CLI Sorae для управления звуком."
+                    page.issue = data.error?.code === "usage" ? "Обновите CLI Hoshira для управления звуком."
                         : data.error?.message || "Не удалось получить список устройств.";
                     return;
                 }
@@ -45,7 +45,7 @@ ColumnLayout {
                 page.pending = ({});
                 page.loaded = true;
             } catch (_) {
-                page.issue = "Проверьте доступность Sorae и PipeWire.";
+                page.issue = "Проверьте доступность Hoshira и PipeWire.";
             }
         }
     }

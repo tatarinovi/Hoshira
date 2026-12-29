@@ -24,7 +24,7 @@ Scope {
             process.write(String(minutes * 60) + "\n");
         } else {
             process.command = ["env", "systemd-inhibit", "--what=sleep", "--mode=block",
-                "--no-ask-password", "--who=Sorae", "--why=Временная пауза сна",
+                "--no-ask-password", "--who=Hoshira", "--why=Временная пауза сна",
                 "bash", "-c", protocol, "sorae-awake", String(minutes * 60)];
             process.running = true;
         }

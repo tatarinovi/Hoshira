@@ -27,7 +27,7 @@ RowLayout {
         return Object.assign({},row,{label:desktop ? "Открыть " + desktop.name : Info.title(row.action),
             group:Info.group(row.action),icon:desktop?.icon ?? ""});
     })
-    readonly property var groups: ["Sorae","Программы","Окна","Рабочие столы","Мониторы","Звук и музыка","Система","Команды"]
+    readonly property var groups: ["Hoshira","Программы","Окна","Рабочие столы","Мониторы","Звук и музыка","Система","Команды"]
     readonly property var glyphs: ["modules","autostart","window","workspace","monitor","sound","settings","command"]
     readonly property var sorted: groups.reduce((all,name) => all.concat(matches.filter(row => row.group === name)),[])
     readonly property var actions: Info.catalog(entries, executable, Quickshell.shellDir, desks.value ?? [])

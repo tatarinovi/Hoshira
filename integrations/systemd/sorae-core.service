@@ -1,5 +1,5 @@
 [Unit]
-Description=Sorae Core
+Description=Hoshira Core
 PartOf=graphical-session.target
 
 [Service]

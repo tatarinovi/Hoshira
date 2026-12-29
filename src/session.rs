@@ -190,7 +190,7 @@ pub fn ngate(action: &str) -> Result<Value> {
         _ => return Err(Error::new("usage", "ngate status|open|connect|disconnect")),
     };
     let reply: Value = serde_json::from_str(&call_ui("ngate", method)?)
-        .map_err(|_| Error::new("session", "Обновите интерфейс Sorae"))?;
+        .map_err(|_| Error::new("session", "Обновите интерфейс Hoshira"))?;
     if reply["ok"] != true {
         return Err(Error::new(
             "ngate",

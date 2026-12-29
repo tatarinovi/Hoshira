@@ -80,7 +80,7 @@ Scope {
                     service.issue = data.error?.message || "Не удалось прочитать список обновлений.";
                 } else service.sources = data.sources;
             } catch (_) {
-                service.issue = "Ошибка проверки обновлений. Проверьте версию Sorae.";
+                service.issue = "Ошибка проверки обновлений. Проверьте версию Hoshira.";
             }
             service.operation = "";
             service.plan();
@@ -120,7 +120,7 @@ Scope {
             issue = "Данные устарели. Повторите проверку перед установкой.";
             return;
         }
-        note = target === "sorae" ? "Сборка Sorae… При успехе интерфейс перезагрузится." : "";
+        note = target === "sorae" ? "Сборка Hoshira… При успехе интерфейс перезагрузится." : "";
         progress = target === "sorae" ? null : {phase:"prepare", name:"", current:0, total:0};
         const args = ["env","systemd-run","--user","--wait","--pipe","--quiet","--collect",
             "--unit=sorae-upgrade","--expand-environment=no","--",link.executable,"upgrade",target,"--gui"];
@@ -136,7 +136,7 @@ Scope {
             try {
                 const info = JSON.parse(result.text);
                 service.note = code || !info.ok ? info.error?.message || "Обновление прервано."
-                    : info.changed === false ? "Sorae уже обновлена." : "Обновление завершено.";
+                    : info.changed === false ? "Hoshira уже обновлена." : "Обновление завершено.";
             } catch (_) {
                 service.note = "Не удалось получить результат. Проверьте состояние sorae-upgrade.service.";
             }

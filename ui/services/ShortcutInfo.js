@@ -104,7 +104,7 @@ function group(action) {
     if (/workspace/.test(action.split(" ")[0])) return "Рабочие столы";
     if (/^focus-monitor|\"brightness\"/.test(action)) return "Мониторы";
     if (/"(media|wpctl)"/.test(action)) return "Звук и музыка";
-    if (/^spawn/.test(action)) return /Запустить /.test(title(action)) ? "Команды" : "Sorae";
+    if (/^spawn/.test(action)) return /Запустить /.test(title(action)) ? "Команды" : "Hoshira";
     if (/^(release|quit|power-|toggle-keyboard)/.test(action)) return "Система";
     return title(action) === action ? "Команды" : "Окна";
 }

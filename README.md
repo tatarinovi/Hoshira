@@ -1,10 +1,12 @@
-# Sorae Shell
+# Hoshira Shell
+
+[Переход с Sorae и откат](docs/migration.md) · [Карта оставшихся имён](docs/legacy-names.md)
 
 Модульная оболочка рабочего стола для **Niri и Biri** под Wayland. На каждом мониторе можно собрать свои панели, расставить виджеты и подобрать оформление под обои. В центре рабочего стола — остров с лисой, музыкой, прогнозом погоды и календарём.
 
 [Быстрый запуск](#быстрый-запуск) · [Установка](#установка) · [Руководство пользователя](docs/usage.md) · [Разработка](docs/testing.md)
 
-![Рабочий стол Sorae с раскрытым островом, плеером, погодой и календарём](docs/images/desktop.png)
+![Рабочий стол Hoshira с раскрытым островом, плеером, погодой и календарём](docs/images/desktop.png)
 
 *Снимок из тестового сеанса Biri. Данные прогноза демонстрационные.*
 
@@ -27,12 +29,12 @@
 В терминале внутри графического сеанса выполните
 
 ```bash
-git clone https://github.com/tatarinovi/Sorae.git
-cd Sorae
+git clone https://github.com/tatarinovi/Hoshira.git
+cd Hoshira
 ./dev run
 ```
 
-Скрипт использует обычный профиль Sorae и подключается к запущенному ядру или запускает своё. Автозапуск не меняется. Чтобы завершить процессы этого запуска, нажмите **Ctrl+C** в том же терминале.
+Скрипт использует обычный профиль Hoshira и подключается к запущенному ядру или запускает своё. Автозапуск не меняется. Чтобы завершить процессы этого запуска, нажмите **Ctrl+C** в том же терминале.
 
 Откройте настройки через шестерёнку в центре управления или из второго терминала в каталоге проекта
 
@@ -47,13 +49,13 @@ quickshell ipc -p "$PWD/ui" call settings open
 ```bash
 cargo build --release --locked --target-dir target
 tools/install-session
-~/.local/bin/sorae start
-~/.local/bin/sorae status
+~/.local/bin/hoshira start
+~/.local/bin/hoshira status
 ```
 
 Установщик размещает CLI в `~/.local/bin`, создаёт две пользовательские службы и ссылку на каталог `ui`. **Сохраните каталог проекта на месте.** Автозапуск подключается отдельно. [Управление сеансом, обновление и удаление](docs/session.md).
 
-Для остановки используйте `~/.local/bin/sorae stop`. После обновления исходников пересоберите ядро командой `~/.local/bin/sorae rebuild`. При проблемах с запуском начните с `~/.local/bin/sorae doctor`.
+Для остановки используйте `~/.local/bin/hoshira stop`. После обновления исходников пересоберите ядро командой `~/.local/bin/hoshira rebuild`. При проблемах с запуском начните с `~/.local/bin/hoshira doctor`.
 
 ### Навыки для Codex и OpenCode
 
@@ -90,10 +92,10 @@ tools/install-session
 Если `~/.local/bin` есть в `PATH`, попробуйте
 
 ```bash
-sorae help
-sorae help --json
-sorae config get
-sorae config set show_seconds true
+hoshira help
+hoshira help --json
+hoshira config get
+hoshira config set show_seconds true
 ```
 
 ## Проверки
@@ -108,4 +110,4 @@ sorae config set show_seconds true
 
 ## Авторство и лицензии компонентов
 
-В Sorae используются [материалы Nayori](LICENSES/Nayori.md), [шрифты и графические ресурсы](ui/assets/README.md). Визуализаторы адаптированы из Nayori и [Ryoku](LICENSES/visualizer/Ryoku-NOTICE). Based on iNiR by snowarch (https://github.com/snowarch/inir). [Условия iNiR](LICENSES/visualizer/iNiR-NOTICE).
+В Hoshira используются [материалы Nayori](LICENSES/Nayori.md), [шрифты и графические ресурсы](ui/assets/README.md). Визуализаторы адаптированы из Nayori и [Ryoku](LICENSES/visualizer/Ryoku-NOTICE). Based on iNiR by snowarch (https://github.com/snowarch/inir). [Условия iNiR](LICENSES/visualizer/iNiR-NOTICE).

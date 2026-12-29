@@ -24,7 +24,7 @@ ColumnLayout {
         services = [];
         issue = "";
         if (!executable) {
-            issue = "Нет пути к программе Sorae. Проверьте соединение с ядром и повторите проверку.";
+            issue = "Нет пути к программе Hoshira. Проверьте соединение с ядром и повторите проверку.";
             return;
         }
         task.command = ["env", executable, "diagnostics"];
@@ -41,7 +41,7 @@ ColumnLayout {
             if (!data.services.length || data.services.some(r => !r || !r.title || !r.unit || !labels[r.state])) throw Error();
             services = data.services.filter(r => r.state === "failed").concat(data.services.filter(r => r.state !== "failed"));
         } catch (_) {
-            issue = "Не удалось получить отчёт. Проверьте версию Sorae и доступность команды sorae diagnostics.";
+            issue = "Не удалось получить отчёт. Проверьте версию Hoshira и доступность команды hoshira diagnostics.";
         }
     }
     function hint(row: var): string {

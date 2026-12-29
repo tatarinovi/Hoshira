@@ -1,5 +1,5 @@
 [Unit]
-Description=Sorae Shell
+Description=Hoshira Shell
 PartOf=graphical-session.target
 After=sorae-core.service
 ConditionEnvironment=WAYLAND_DISPLAY

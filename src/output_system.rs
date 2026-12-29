@@ -356,7 +356,7 @@ fn config(out: &mut View, args: &[&str], r: &Value) {
         }
         return;
     }
-    out.section("Настройки Sorae");
+    out.section("Настройки Hoshira");
     if let Some(fields) = cfg.as_object() {
         for (key, v) in fields {
             if key != "preferences" && key != "version" {
@@ -382,7 +382,7 @@ fn config(out: &mut View, args: &[&str], r: &Value) {
 fn doctor(out: &mut View, r: &Value) {
     let core = &r["core"];
     let env = &r["environment"];
-    out.section("Диагностика Sorae");
+    out.section("Диагностика Hoshira");
     if core.is_object() {
         let compatibility = &r["compatibility"];
         out.field(
@@ -420,12 +420,12 @@ fn doctor(out: &mut View, r: &Value) {
         out.field("Сокет", text(&core["socket"]));
         out.field("Подключение к Niri", scalar(&core["niri"]));
     } else {
-        out.field("Ядро", "нет связи · проверьте sorae status core");
+        out.field("Ядро", "нет связи · проверьте hoshira status core");
     }
     out.field("Wayland", text(&env["wayland"]));
     for (key, name) in [
         ("quickshell", "Quickshell"),
-        ("managed_quickshell", "Quickshell Sorae"),
+        ("managed_quickshell", "Quickshell Hoshira"),
     ] {
         let q = &env[key];
         if !q.is_object() {
@@ -478,7 +478,7 @@ fn state(s: &str) -> &str {
 }
 
 fn services(out: &mut View, r: &Value) {
-    out.section("Службы Sorae");
+    out.section("Службы Hoshira");
     if r["available"] == false {
         out.line("Пользовательский systemd недоступен");
     } else if let Some(map) = r["services"].as_object() {
@@ -600,7 +600,7 @@ fn processes(out: &mut View, r: &Value) {
 
 fn updates(out: &mut View, r: &Value) {
     out.section("Обновления");
-    for (key, name) in [("sorae", "Sorae"), ("pacman", "Система"), ("aur", "AUR")] {
+    for (key, name) in [("sorae", "Hoshira"), ("pacman", "Система"), ("aur", "AUR")] {
         let source = &r["sources"][key];
         let mut state = match source["state"].as_str() {
             Some("current") => "актуально",
@@ -645,7 +645,7 @@ fn updates(out: &mut View, r: &Value) {
 fn models(out: &mut View, args: &[&str], r: &Value) {
     out.section(match args {
         [_, "install", id] => format!("Модель {id} установлена"),
-        [_, "remove", id] => format!("Модель {id} удалена из Sorae"),
+        [_, "remove", id] => format!("Модель {id} удалена из Hoshira"),
         _ => "Языковые модели".into(),
     });
     if list(&r["models"]).is_empty() {
@@ -655,7 +655,7 @@ fn models(out: &mut View, args: &[&str], r: &Value) {
         let status = if m["installed"] != true {
             "не установлена"
         } else if m["managed"] == true {
-            "установлена в Sorae"
+            "установлена в Hoshira"
         } else {
             "системная"
         };
@@ -773,7 +773,7 @@ pub fn render(args: &[&str], r: &Value) -> Option<String> {
         ["performance"] => performance(&mut out, r),
         ["performance", "top", _] => processes(&mut out, r),
         ["logs", ..] => {
-            out.section("Журнал Sorae");
+            out.section("Журнал Hoshira");
             let lines = list(&r["lines"]);
             if lines.is_empty() || (lines.len() == 1 && lines[0] == "-- No entries --") {
                 out.line("Записей нет");
@@ -800,10 +800,10 @@ pub fn render(args: &[&str], r: &Value) -> Option<String> {
             core_result(&mut out, r);
         }
         ["upgrade", "sorae", ..] if r["changed"] == false => {
-            out.section("Sorae уже обновлена до последней версии")
+            out.section("Hoshira уже обновлена до последней версии")
         }
         ["upgrade", "sorae", ..] => {
-            out.section("Sorae обновлена");
+            out.section("Hoshira обновлена");
             out.field("Коммит", text(&r["commit"]));
             core_result(&mut out, &r["core"]);
         }

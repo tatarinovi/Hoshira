@@ -148,7 +148,7 @@ Scope {
     function start(): void {
         if (bridge.running) return;
         if (!executable) {
-            error = "Нет связи с ядром Sorae";
+            error = "Нет связи с ядром Hoshira";
             return;
         }
         pending = resumeId ? "load" : "start";

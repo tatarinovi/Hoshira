@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install only Sorae's own user files. No start, enable or global Qt changes.
+# Install only Hoshira's own user files. No start, enable or global Qt changes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 qs=${1:-$(command -v quickshell)}
@@ -8,6 +8,12 @@ bin=$HOME/.local/bin
 units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 "$qs" --private-check-compat
 test -x target/release/sorae
+if [[ -e $bin/hoshira || -L $bin/hoshira ]]; then
+    if [[ $(readlink -- "$bin/hoshira" || :) != sorae ]]; then
+        echo "Не заменяю существующий $bin/hoshira" >&2
+        exit 1
+    fi
+fi
 if [[ -e $lib/ui && ! -L $lib/ui ]]; then
     echo "$lib/ui уже существует и не является ссылкой" >&2
     exit 1
@@ -25,6 +31,8 @@ if [[ -x target/motion/sorae-motion ]]; then
     publish target/motion/sorae-motion "$lib/sorae-motion" 755
 fi
 publish target/release/sorae "$bin/sorae" 755
+# rebuild and upgrade atomically replace the regular file, never the public link.
+if [[ ! -L $bin/hoshira ]]; then ln -sT sorae "$bin/hoshira"; fi
 ln -sfnT "$PWD/ui" "$lib/ui"
 for service in sorae-core.service sorae-ui.service; do
     publish "integrations/systemd/$service" "$units/$service" 644

@@ -59,7 +59,7 @@ SettingsGroup {
                         return;
                     }
                     if (!reply.motion_controls) {
-                        editor.issue = "Обновите CLI Sorae.";
+                        editor.issue = "Обновите CLI Hoshira.";
                         return;
                     }
                     editor.saved = reply;

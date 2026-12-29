@@ -29,7 +29,7 @@ git branch upstream
 git switch -qc test "$base"
 git branch -f main "$base"
 git switch -q main
-git remote add origin https://github.com/tatarinovi/Sorae.git
+git remote add origin https://github.com/tatarinovi/Hoshira.git
 REAL_GIT=$(command -v git)
 export REAL_GIT
 cat >"$root/mock/git" <<'SH'
