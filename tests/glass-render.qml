@@ -1,0 +1,228 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+import "design"
+import "services"
+import "settings"
+import "modules/island"
+import "layout"
+
+ShellRoot {
+    id: root
+    property bool light: false
+    property string material: "lens"
+    readonly property string directory: Quickshell.env("HOSHIRA_GLASS_DIR")
+    WallpaperPalette { id: colors; source: Qt.resolvedUrl("assets/dusk.png") }
+    Binding { target: Tokens; property: "prefs"; value: ({theme: root.light ? "light" : "dark",
+        auto_tint: true, auto_accent: true, glass_material: root.material}) }
+    Binding { target: Tokens; property: "wallpaperAccent"; value: colors.highlight }
+    Binding { target: Tokens; property: "wallpaperTint"; value: colors.shade }
+    Binding { target: Tokens; property: "wallpaperSecondary"; value: colors.secondary }
+
+    PanelWindow {
+        id: window
+        screen: Quickshell.screens[0]
+        implicitWidth: 1000
+        implicitHeight: 540
+        color: "transparent"
+        Rectangle {
+            id: gallery
+            anchors.fill: parent
+            color: Tokens.panel
+            Grid {
+                anchors.centerIn: parent
+                columns: 2
+                spacing: 16
+                Repeater {
+                    model: [["classic","Классика"],["frost","Иней"],["lens","Линза"],["prism","Призма"]]
+                    Column {
+                        id: tile
+                        required property var modelData
+                        spacing: 10
+                        Text {
+                            text: tile.modelData[1]
+                            font.family: Tokens.headingFont
+                            font.pixelSize: 21
+                            font.weight: Font.DemiBold
+                            color: Tokens.text
+                        }
+                        Image {
+                            id: picture
+                            width: 460
+                            height: 192
+                            source: Qt.resolvedUrl("assets/dusk.png")
+                            fillMode: Image.PreserveAspectCrop
+                            clip: true
+                            Glass {
+                                id: capsule
+                                anchors.centerIn: parent
+                                width: 356
+                                height: 64
+                                radius: height / 2
+                                material: tile.modelData[0]
+                                wallpaper: picture
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 18
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "18:42"; color: Tokens.text; font.family: Tokens.numberFont; font.pixelSize: 22; font.weight: Font.DemiBold }
+                                    SettingsFox { width: 68; height: 40 }
+                                    Text { anchors.verticalCenter: parent.verticalCenter; text: "24 июн."; color: Tokens.text; font.family: Tokens.uiFont; font.pixelSize: 18 }
+                                    Glyph { anchors.verticalCenter: parent.verticalCenter; kind: "wifi"; size: 22 }
+                                    Glyph { anchors.verticalCenter: parent.verticalCenter; kind: "sound"; size: 22 }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Timer {
+            id: render
+            interval: 500
+            running: true
+            onTriggered: {
+                console.log("Outputs", Quickshell.screens.length, "API", gallery.GraphicsInfo.api, "palette", colors.colors.length);
+                if (Quickshell.screens.length !== 2 || gallery.GraphicsInfo.api === GraphicsInfo.Software || !colors.colors.length)
+                    return Qt.exit(1);
+                gallery.grabToImage(result => {
+                    const path = root.directory + (root.light ? "/light.png" : "/dark.png");
+                    if (!result.saveToFile(path)) return Qt.exit(1);
+                    if (!root.light) {
+                        sample.grabToImage(item => {
+                            if (!item.saveToFile(root.directory + "/selector.png")) return Qt.exit(1);
+                            root.light = true;
+                            render.start();
+                        });
+                    } else {
+                        masks.grabToImage(item => {
+                            const path = Quickshell.env("HOME") + "/masks.png";
+                            if (!item.saveToFile(path)) return Qt.exit(1);
+                            pixels.loadImage("file://" + path);
+                        });
+                    }
+                });
+            }
+        }
+    }
+    PanelWindow {
+        id: other
+        screen: Quickshell.screens[1]
+        implicitWidth: 660
+        implicitHeight: 460
+        color: "transparent"
+        BackgroundEffect.blurRegion: Region {
+            id: blur
+            x: Math.round(menu.surface?.x ?? 0)
+            y: Math.round(menu.surface?.y ?? 0)
+            width: menu.blurVisible ? menu.width : 0
+            height: menu.blurVisible ? menu.height : 0
+            radius: Tokens.radius
+        }
+        Rectangle {
+            id: sample
+            width: parent.width
+            height: choices.implicitHeight + 40
+            color: Tokens.panel
+            GlassChoices {
+                id: choices
+                x: 20; y: 20
+                width: parent.width - 40
+                wallpaperUrl: Qt.resolvedUrl("assets/dusk.png")
+                current: Tokens.glassMaterial
+            }
+        }
+        IslandBackdrop {
+            id: island
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: sample.height + 10
+            width: 280 + 300 * phase
+            height: 42 + 190 * phase
+            radius: 21 + 7 * phase
+            outputWidth: other.width
+            outputHeight: other.height
+            offsetX: x
+            offsetY: y
+            property real phase: menu.visible && !menu.closing ? 1 : 0
+            Behavior on phase { NumberAnimation { duration: 100 } }
+        }
+        GlassWallpaper {
+            id: source
+            anchors.fill: parent
+            visible: false
+            path: ""
+            enabledSource: root.material === "lens"
+        }
+        // Transparent controls in isolation. A missing shader, double tint,
+        // square corners or an inset gap must fail even when the GPU logs nothing.
+        Row {
+            id: masks
+            anchors.bottom: parent.bottom
+            Repeater {
+                model: ["classic", "frost", "lens", "prism"]
+                Glass {
+                    required property string modelData
+                    width: 96; height: 42; radius: 21
+                    material: modelData
+                    wallpaper: source
+                }
+            }
+        }
+        Canvas {
+            id: pixels
+            width: masks.width; height: masks.height
+            onImageLoaded: {
+                const ctx = getContext("2d");
+                ctx.drawImage("file://" + Quickshell.env("HOME") + "/masks.png", 0, 0);
+                const data = ctx.getImageData(0, 0, width, height).data;
+                const expected = Math.round(255 * Tokens.glass.a);
+                const samples = new Set();
+                for (let x = 0; x < width; x += 96) {
+                    const pixel = (dx, dy) => 4 * (dy * width + x + dx);
+                    for (const dx of [0, 95]) {
+                        for (const dy of [0, 41])
+                            if (data[pixel(dx, dy) + 3] !== 0) console.error("corner", dx, dy);
+                    }
+                    // The native Rectangle softens the two outermost arc pixels.
+                    const tolerance = x === 0 ? 10 : 2;
+                    for (const [dx, dy] of [[48,0],[48,41],[0,21],[95,21],[48,21]])
+                        if (Math.abs(data[pixel(dx, dy) + 3] - expected) > tolerance) console.error("alpha", x, dx, dy, data[pixel(dx, dy) + 3]);
+                    const i = pixel(48, 1);
+                    samples.add([data[i], data[i+1], data[i+2]].join(","));
+                }
+                if (samples.size !== 4) return Qt.exit(1);
+                console.log("MASKS_PASS", samples.size, expected);
+                menu.open();
+            }
+        }
+        Item { id: anchor; width: parent.width; height: 42 }
+        PanelPopup {
+            id: menu
+            parent: anchor
+            wallpaper: source
+            atTop: true
+            width: 400
+            height: 200
+            property int switches: 0
+            property int cycle: 0
+            onBlurVisibleChanged: switches++
+            onOpened: Qt.callLater(() => {
+                if (blur.width !== width || switches !== 1 || island.material !== root.material
+                    || background.material !== root.material || island.phase !== 1) return Qt.exit(1);
+                close();
+            })
+            onClosed: Qt.callLater(() => {
+                if (blur.width !== 0 || switches !== 2 || island.phase !== 0) return Qt.exit(1);
+                console.log("BLUR_PASS", root.material, switches);
+                switches = 0;
+                if (++cycle < 4) {
+                    root.material = ["lens", "prism", "frost", "classic"][cycle];
+                    open();
+                } else {
+                    console.log("GLASS_PASS");
+                    Qt.quit();
+                }
+            })
+        }
+    }
+}

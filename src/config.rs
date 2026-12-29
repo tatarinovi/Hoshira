@@ -161,6 +161,7 @@ impl Config {
                 let prefs = defaults.preferences;
                 next.preferences = crate::preferences::Preferences {
                     theme: prefs.theme,
+                    glass_material: prefs.glass_material,
                     theme_mode: prefs.theme_mode,
                     light_start: prefs.light_start,
                     dark_start: prefs.dark_start,

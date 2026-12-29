@@ -1,5 +1,6 @@
 singleton Tokens 1.0 Tokens.qml
 Glass 1.0 Glass.qml
+GlassWallpaper 1.0 GlassWallpaper.qml
 Glyph 1.0 Glyph.qml
 ActionButton 1.0 ActionButton.qml
 HoverFill 1.0 HoverFill.qml

@@ -18,6 +18,7 @@
                 function typefaces(): string { return [Tokens.uiFont, Tokens.headingFont, Tokens.numberFont].join("|") }
                 function colors(): string {return Tokens.accent.toString() + "|" + Tokens.tint.toString()}
                 function glassAlpha(): int { return Math.round(capsule.backdrop.tint.a*100) }
+                function glassMaterial(): string { return [capsule.backdrop.material, transport.material, lyricClock.material].join("|") }
                 function preferredOutput(): string {return panel.link.preferences.primary_output ?? ""}
                 function launcherOutput(): string { return panel.launcher.output || "closed" }
                 function trayCount(): int {return panel.tray.items.length}
@@ -29,7 +30,13 @@
                 function lyricLayout(): string {return [capsule.width,islandLoader.x,lyricClock.visible,lyricClock.x,transport.x].join(":")}
                 function highlight(): string {return String(panel.islandMedia.lineProgress)}
                 function mediaState(): string { return [capsule.track,panel.islandMedia.controlsVisible].join(":") }
-                function control(name: string): void { transport.children[1].children.find(b => b.objectName === "compactMedia_" + name).click() }
+                function control(name: string): void {
+                    for (const row of transport.children) {
+                        const button = row.children.find(b => b.objectName === "compactMedia_" + name);
+                        if (button) { button.click(); return; }
+                    }
+                    throw Error("Missing transport button: " + name);
+                }
             }
             readonly property string placement: "CLOCK " + panel.displayName + " " + panel.edge + panel.clockIndex
             onPlacementChanged: console.log(placement)

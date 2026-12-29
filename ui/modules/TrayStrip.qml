@@ -9,6 +9,7 @@ Item {
     required property string outputName
     required property TrayService service
     required property bool atTop
+    property Image wallpaper: null
     property var currentMenu: null
     property bool expanded: false
     readonly property bool collapsible: !Tokens.prefs.tray_all && service.items.length > service.active.length
@@ -60,6 +61,7 @@ Item {
             }
             TrayMenu {
                 id: menu
+                wallpaper: strip.wallpaper
                 panelExtent: strip.height
                 atTop: strip.atTop
                 handle: tile.modelData.menu

@@ -179,6 +179,16 @@ pub enum Theme {
     Light,
 }
 
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum GlassMaterial {
+    #[default]
+    Classic,
+    Frost,
+    Lens,
+    Prism,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct SharingPrivacy {
@@ -321,6 +331,8 @@ pub struct Preferences {
     pub quiet_end: u16,
     #[serde(default)]
     pub theme: Theme,
+    #[serde(default)]
+    pub glass_material: GlassMaterial,
     #[serde(default = "attachment_limit_mb")]
     pub attachment_limit_mb: u16,
     #[serde(default)]
@@ -449,6 +461,7 @@ impl Default for Preferences {
             quiet_start: 1320,
             quiet_end: 480,
             theme: Theme::default(),
+            glass_material: GlassMaterial::default(),
             attachment_limit_mb: attachment_limit_mb(),
             recording: RecordingOptions::default(),
             shot_weight: default_shot_weight(),

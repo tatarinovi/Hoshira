@@ -181,6 +181,11 @@ ColumnLayout {
             resetValue: 62
             onEdited: value => page.link.send({v:1, op:"set", key:"surface_opacity", value:Math.round(value)})
         }
+        GlassChoices {
+            wallpaperUrl: preview.wallpaperUrl
+            current: page.prefs.glass_material ?? "classic"
+            onChosen: material => page.link.setOption("glass_material", material)
+        }
     }
     RowLayout {
         visible: theme.visible

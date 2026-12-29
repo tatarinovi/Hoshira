@@ -11,28 +11,25 @@ CardBackdrop {
     property real outputHeight: height
     property real offsetX: 0
     property real offsetY: 0
-    readonly property url builtin: Qt.resolvedUrl("../../assets/dusk.png")
-    readonly property url requested: path ? "file://" + path.split("/").map(s => encodeURIComponent(s)).join("/") : builtin
-    property url failedSource: ""
+    property string material: Tokens.glassMaterial
     readonly property color tint: Tokens.glass
     fill: software ? tint : Tokens.panel
-    Image {
-        id: wallpaper
+    GlassWallpaper {
+        id: picture
         x: -background.offsetX
         y: -background.offsetY
         width: background.outputWidth
         height: background.outputHeight
-        source: background.software ? "" : background.failedSource === background.requested ? background.builtin : background.requested
-        sourceSize: Qt.size(Math.max(1,Math.round(width/24)), Math.max(1,Math.round(height/24)))
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        retainWhileLoading: true
-        smooth: true
-        onStatusChanged: if (status === Image.Error) background.failedSource = source
+        path: background.path
     }
-    Rectangle {
+    Glass {
         anchors.fill: parent
         visible: !background.software
-        color: background.tint
+        material: background.material
+        radius: 0
+        corner: background.radius
+        masked: true
+        wallpaper: picture
+        offset: Qt.point(background.offsetX, background.offsetY)
     }
 }
