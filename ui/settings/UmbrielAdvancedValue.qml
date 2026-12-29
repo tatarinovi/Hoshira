@@ -141,8 +141,8 @@ ColumnLayout {
         spacing: 2
         function step(delta: int): void {
             const amount = kind === "int" ? 1 : 0.1;
-            const n = (current ?? editor.opt.min ?? 0) + amount * delta;
-            const next = Math.max(editor.opt.min ?? -Infinity, Math.min(editor.opt.max ?? Infinity, Number(n.toFixed(10))));
+            const n = Number(current ?? editor.opt.min ?? 0) + amount * delta;
+            const next = Math.max(editor.opt.min ?? -Infinity, Math.min(editor.opt.max ?? Infinity, Math.round(n * 1e10) / 1e10));
             box.draft = null;
             edited(next);
         }
