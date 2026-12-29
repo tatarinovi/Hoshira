@@ -152,7 +152,9 @@ Item {
         readonly property real jointX: 320 + path.side * 69 - piece.x
         readonly property real jointY: 205 - piece.y
         source: rig.headphones && rig.garment === "base" ? rig.assets + "art.png" : ""
-        sourceClipRect: Qt.rect(piece.u, piece.v, piece.w, piece.h)
+        // При повороте ладони выступ прямого припуска выходит за
+        // скруглённый конец предплечья. Сохраняем 2 пикселя нахлёста.
+        sourceClipRect: Qt.rect(piece.u, piece.v, piece.w, jointY + 2)
         visible: rig.ready && rig.bend >= .5
         z: path.cover > 0 ? 8 + .1 * path.depth : .7 + .1 * path.depth
         x: path.anchors.z - jointX + rig.activity.w
@@ -161,7 +163,7 @@ Item {
             Scale {
                 origin.x: parentPalm.jointX
                 origin.y: parentPalm.jointY
-                xScale: 1 - .42 * parentPalm.path.roll
+                xScale: 1 - .28 * parentPalm.path.roll
                 yScale: parentPalm.path.foreshorten
             },
             Rotation {

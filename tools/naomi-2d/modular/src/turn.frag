@@ -175,6 +175,10 @@ void main(){
         bool upper=gesture.y==1.;
         float along=clamp((y-368.)/128.,0.,1.);
         float radius=upper ? 18. : 18.+1.9*sin(along*4.4)-2.9*along;
+        // При развороте ладони ребром сужаем запястье на той же
+        // фазе, что и рисунок пальцев в TurnMesh.
+        float roll=smoothstep(.28,.48,gesture.x)*(1.-smoothstep(.52,.74,gesture.x));
+        if(!upper)radius-=3.5*roll*smoothstep(.72,1.,along);
         float extension=upper?max(0.,y-368.):min(0.,y-368.);
         float d=length(vec2(x,extension))-radius;
         float coverage=1.-smoothstep(-.7,.7,d);
@@ -195,6 +199,14 @@ void main(){
         vec2 delta=limb-joints.xy;
         float seamInk=dot(delta,adjacent)/max(1.,length(adjacent));
         float outline=1.-smoothstep(0.,13.,seamInk)*(1.-smoothstep(18.,40.,length(delta)));
+        if(!upper && gesture.x>=.5 && y>470.){
+            // Стык запястья закрывается со стороны ладони. Сохраняем
+            // контур выступающей части при повороте кисти поперёк руки.
+            vec2 hand=vec2(-gesture.z*sin(gesture.w),cos(gesture.w));
+            vec2 wrist=limb-joints.zw;
+            float across=abs(dot(wrist,vec2(hand.y,-hand.x)));
+            outline*=1.-smoothstep(-3.,2.,dot(wrist,hand))*(1.-smoothstep(9.,14.,across));
+        }
         vec3 edge=mix(skin,vec3(.485,.248,.222),outline*.92*smoothstep(-1.65,-.35,d));
         float seam=upper?1.-smoothstep(368.,374.,y):smoothstep(362.,368.,y);
         ink=mix(ink*seam,vec4(edge,1.)*coverage,zone*shape);

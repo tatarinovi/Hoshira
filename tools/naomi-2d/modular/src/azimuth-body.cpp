@@ -276,8 +276,14 @@ void torso(QImage &im, int angle) {
                            smooth(251, 279, y) * smooth(382, 373, y);
                 auto skin = mixColor(qRgb(255, 215, 197), qRgb(239, 177, 152), smooth(246, 298, x) * .50);
                 auto cloth = mixColor(qRgb(127, 95, 126), qRgb(73, 54, 79), smooth(273, 340, y));
-                double d = std::min(x - 292. + .87 * (y - 290.), 342. - y - .011 * (x - 270.) * (x - 270.));
-                skin = mixColor(skin, cloth, smooth(-.8, .9, d) * smooth(260, 272, x));
+                // Под поднятым локтем виден изгиб бокового края.
+                // Верхний срез и нижний кант соединяются по дуге.
+                double top = x - 292. + .87 * (y - 290.);
+                double rim = 341. - y - .011 * (x - 280.) * (x - 280.);
+                double arc = 14. - std::hypot(std::min(0., x - 284.), std::max(0., y - 327.));
+                double d = std::min({top, rim, arc});
+                cloth = mixColor(qRgb(69, 43, 69), cloth, smooth(-.3, 1.8, d));
+                skin = mixColor(skin, cloth, smooth(-.8, .9, d));
                 if (y > 329)
                     skin = mixColor(qRgb(104, 59, 57), skin, smooth(.4, 2., hi - x));
                 c = mixColor(c, skin, w);
