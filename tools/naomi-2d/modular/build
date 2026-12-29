@@ -14,7 +14,8 @@ tmp=$(mktemp -d "$target/.build-XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 source_art=$root/reference
 qt=${QT_TOOLS:-/usr/lib/qt6/bin}
-for program in matte body hands grips headset head outfit iris pack; do
+for program in matte body hands grips headset head outfit iris pack \
+    azimuth-body azimuth-cloth azimuth-head azimuth-moon azimuth; do
     "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Wpedantic -fPIC "$root/src/$program.cpp" \
         -o "$tmp/$program" $(pkg-config --cflags --libs Qt6Gui)
 done
@@ -28,12 +29,23 @@ cp "$root"/*.json "$tmp/"
 "$tmp/outfit" "$source_art/cargo-final.png" "$tmp/base.png" "$tmp/art/suit" "$source_art/tank.png"
 "$tmp/iris" "$source_art/iris.png" "$tmp/art/iris"
 "$tmp/pack" "$tmp" "$tmp/runtime"
+# Проекции используют свежие слои рига и соседний каталог art/headset.
+# Промежуточные ракурсы не входят в набор исходных слоёв для --write.
+views=$tmp/art/views
+"$tmp/azimuth-body" "$source_art" "$views"
+"$tmp/azimuth-cloth" "$source_art" "$views"
+"$tmp/azimuth-head" "$source_art/views.png" "$views"
+"$tmp/azimuth-moon" "$source_art/headset.png" "$views"
+mv "$views" "$tmp/views"
+"$tmp/azimuth" "$tmp/views" "$tmp/runtime"
 sed -e '/^#include "expression.glsl"/r '"$root/src/expression.glsl" \
     -e '/^#include "expression.glsl"/d' "$root/src/skin.frag" > "$tmp/skin.frag"
 sed -e '/^#include "carry.glsl"/r '"$root/src/carry.glsl" \
     -e '/^#include "carry.glsl"/d' "$root/src/skin.vert" > "$tmp/skin.vert"
 "$qt/qsb" --qt6 -b -o "$tmp/runtime/skin.vert.qsb" "$tmp/skin.vert"
 "$qt/qsb" --qt6 -b -o "$tmp/runtime/skin.frag.qsb" "$tmp/skin.frag"
+"$qt/qsb" --qt6 -b -o "$tmp/runtime/turn.vert.qsb" "$root/src/turn.vert"
+"$qt/qsb" --qt6 -b -o "$tmp/runtime/turn.frag.qsb" "$root/src/turn.frag"
 if [[ $mode == --write ]]; then
     mkdir -p "$root/art" "$runtime"
     cp -R "$tmp/art/." "$root/art/"
