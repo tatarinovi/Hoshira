@@ -57,6 +57,43 @@ vec2 hinge(float side, float t, float bend) {
     float spread=smoothstep(0.,.55,bend);
     return vec2(320.+side*(99.+32.*spread-14.*bend),374.-bend*(7.+14.*t));
 }
+// Centre of the opening in the drawing. The front edge is 7-8 px
+// above it along the local normal, the lining continues below.
+vec2 cuffOrigin(float side) {
+    return side<0. ? vec2(180.,493.) : vec2(463.,489.);
+}
+float gatherSleeve(float bend) {
+    // Seat the elbow in the opening before the wrist passes in front.
+    return 1.-pow(1.-bend,4.)*(1.-smoothstep(.19,.48,bend));
+}
+vec2 bell(vec2 p,vec2 q,float side,vec2 elbow,float bend) {
+    vec2 mid=cuffOrigin(side);
+    float u=dot(p-mid,vec2(side*.916,-.4));
+    float v=dot(p-mid,vec2(side*.4,.916));
+    float drop=smoothstep(295.,456.,p.y);
+    float depth=mix(p.y-mid.y,v,drop);
+    float rim=elbow.y-18.;
+    // Preserve the shoulder, then rotate both faces on the same grid.
+    // Keep the wide hem open under the elbow as the cloth gathers above.
+    vec2 folded=vec2(mix(q.x,elbow.x+side*.94*u,drop),
+                     rim+depth*(rim-226.)/(mid.y-226.)+
+                     drop*(.12*u+max(0.,depth+11.)));
+    // The inside seam stays stitched to the coat up to the flare.
+    float seam=smoothstep(23.,54.,-side*(p.x-mid.x))*(1.-smoothstep(401.,460.,p.y));
+    folded.x-=side*seam*max(0.,side*(folded.x-q.x));
+    // Take up more length above the embroidery than across the petals.
+    folded.y-=14.*smoothstep(-250.,-111.,depth)*(1.-smoothstep(-111.,-11.,depth));
+    folded.y+=(q.y-p.y)*(1.-drop);
+    q=mix(q,p,smoothstep(0.,.11,bend)*drop);
+    return mix(q,folded,gatherSleeve(bend));
+}
+float opening(vec2 pos,float side,vec2 elbow,float bend) {
+    float g=gatherSleeve(bend);
+    vec2 front=mix(cuffOrigin(side)-vec2(side*.4,.916)*7.5,elbow-vec2(0.,18.),g);
+    float u=(pos.x-front.x)*side/mix(.916,.94,g);
+    float y=front.y+u*mix(-.4,.12,g)+.003*u*u;
+    return mix(pos.y-y,32.,smoothstep(.41,.50,bend));
+}
 vec2 dress(vec2 p, vec2 q) {
     int part=int(region.z);
     float t=music.x, bend=music.y;
@@ -77,20 +114,7 @@ vec2 dress(vec2 p, vec2 q) {
     if(bend<=0.) return q;
     if(part==13 || part==14) {
         float side=part==13 ? -1. : 1.;
-        // Rotate the actual embroidered hem and lining together in their
-        // local basis. The loose bell hangs outwards under its own weight.
-        vec2 joint=hinge(side,t,bend);
-        vec2 mid=part==13 ? vec2(180.,493.) : vec2(463.,489.);
-        float u=dot(p-mid,vec2(side*.916,-.4));
-        float v=dot(p-mid,vec2(side*.4,.916));
-        float drop=smoothstep(282.,466.,p.y);
-        float depth=mix(p.y-mid.y,v,drop);
-        float h=mid.y-226.;
-        float gather=1.-pow(1.-bend,3.);
-        float rim=joint.y-5.+.23*u*drop;
-        vec2 folded=vec2(mix(q.x,joint.x+side*(2.+u*.94),drop),
-                        226.+(rim-226.)*(depth+h)/h+.91*max(0.,depth+12.));
-        return mix(q,folded,gather);
+        return bell(p,q,side,hinge(side,t,bend),bend);
     }
     if(part!=26 && part!=27 && part!=24 && part!=25 && part!=11 && part!=12) return q;
     float side=(part==11 || part==24 || part==26) ? -1. : 1.;
@@ -108,8 +132,13 @@ vec2 dress(vec2 p, vec2 q) {
     float angle=mix(-.14,3.14159-.28*(1.-t),smoothstep(.045,.97,bend));
     vec2 palm=axis(side,-angle);
     vec2 lower=normalize(wrist-elbow);
+    // The relaxed and holding hands show opposite sides of the palm.
+    // Roll them edge-on about the same wrist during the change of grip.
+    float roll=smoothstep(.28,.46,bend)*(1.-smoothstep(.54,.74,bend));
     if(part==24 || part==25) {
         vec2 hand=p-vec2(320.+side*69.,205.);
+        hand.x-=side*10.*roll*smoothstep(0.,36.,-hand.y);
+        hand.x*=1.-.42*roll*smoothstep(14.,58.,-hand.y);
         hand.y*=1.-.26*arc;
         return wrist+spin(hand,vec2(0.),side*(angle-3.14159));
     }
@@ -128,10 +157,16 @@ vec2 dress(vec2 p, vec2 q) {
     vec2 folded=wrist+(wrist-elbow)*u/140.+vec2(widthDir.y,-widthDir.x)*crosswise;
     if(region.w==3.) folded=wrist+widthDir*u+vec2(widthDir.y,-widthDir.x)*crosswise;
     if(region.w==4.) {
-        folded=along(wrist,palm,p,w,ref)-palm*(max(0.,u)*.32*arc);
+        float fingers=smoothstep(0.,38.,u)*(1.-.45*smoothstep(65.,92.,u));
+        folded=along(wrist,palm,p,w,ref)-palm*(max(0.,u)*(.32*arc+.06*roll));
+        folded-=vec2(palm.y,-palm.x)*side*(14.+side)*roll*fingers;
+        vec2 across=vec2(palm.y,-palm.x);
+        folded-=across*dot(folded-wrist,across)*.42*roll*smoothstep(14.,58.,u);
         folded+=palm*(2.*arc);
     }
-    return mix(q,folded,smoothstep(0.,.15,bend));
+    vec2 projected=mix(q,folded,smoothstep(0.,.15,bend));
+    if(region.w==5.) cuffDistance=opening(projected,side,elbow,bend);
+    return projected;
 }
 
 // Project the portrait, hair shell, torso and limbs at different depths.
