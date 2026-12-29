@@ -74,7 +74,20 @@ pub fn plan(
             text
         }
         "starship" => starship(&original, p)?,
-        _ => fastfetch(&original, p)?,
+        _ => {
+            let dir = config.join("fastfetch/hoshira");
+            let updated = fastfetch(&original, p, &dir)?;
+            if p.logo == "sorae" {
+                for (i, chart) in include_str!("constellations.txt")
+                    .trim_end()
+                    .split("\n\n")
+                    .enumerate()
+                {
+                    files.push((dir.join(format!("{i}.txt")), constellation(chart)));
+                }
+            }
+            updated
+        }
     };
     files.push((target, updated));
     Ok(files)
@@ -273,61 +286,43 @@ fn starship(original: &str, p: &Palette) -> Result<String> {
     Ok(result)
 }
 
-// Mirrored half-sprite, two pixel rows per terminal cell. Only the wordmark
-// follows the theme; the fur keeps its colours on light and dark backgrounds.
-fn fox_logo(accent: &str) -> String {
-    let colors = [
-        "492d35", "c05131", "ed703a", "ff994d", "ffbc64", "ffba97", "974138", "fff1cf", "edbc87",
-        "211e2b",
-    ];
-    let rgb = |hex: &str| {
-        let n = u32::from_str_radix(hex, 16).unwrap();
-        format!("{};{};{}", n >> 16, (n >> 8) & 255, n & 255)
-    };
-    let colors = colors.map(rgb);
+// Fastfetch expands a shell word followed by a glob. Quote the literal
+// directory for word expansion and escape glob metacharacters within it.
+fn star_source(dir: &Path) -> Result<String> {
+    let path = dir
+        .to_str()
+        .ok_or_else(|| invalid("Fastfetch нужен путь в UTF-8"))?;
+    let quoted = path
+        .replace('\\', "\\\\")
+        .replace('\'', "'\\''")
+        .replace('[', "\\[")
+        .replace('?', "\\?")
+        .replace('*', "\\*");
+    Ok(format!("'{quoted}'/[0-9].txt"))
+}
+
+fn constellation(chart: &str) -> String {
+    let (name, drawing) = chart.split_once('\n').unwrap();
+    let width = drawing.lines().map(|s| s.chars().count()).max().unwrap();
     let mut logo = String::new();
-    let mut rows = include_str!("fox.txt").lines();
-    while let (Some(top), Some(bottom)) = (rows.next(), rows.next()) {
-        let mut last = None;
-        for x in (0..19).chain((0..19).rev()) {
-            let pixel = |row: &str| {
-                row.as_bytes()
-                    .get(x)
-                    .and_then(|v| b"dcfahpmwek".iter().position(|c| c == v))
-            };
-            let (a, b) = (pixel(top), pixel(bottom));
-            let style = (a.or(b), b.filter(|_| a.is_some() && a != b));
-            if last != Some(style) {
-                logo.push_str("\x1b[0m");
-                if let Some(fg) = style.0 {
-                    write!(logo, "\x1b[38;2;{}m", colors[fg]).unwrap();
-                }
-                if let Some(bg) = style.1 {
-                    write!(logo, "\x1b[48;2;{}m", colors[bg]).unwrap();
-                }
-                last = Some(style);
+    for line in drawing.lines() {
+        write!(logo, "$3{:pad$}", "", pad = (23 - width) / 2).unwrap();
+        for c in line.chars() {
+            match c {
+                '✦' | '●' => write!(logo, "$1{c}$3").unwrap(),
+                '✧' => logo.push_str("$2✧$3"),
+                _ => logo.push(c),
             }
-            logo.push(match (a, b) {
-                (None, None) => ' ',
-                (None, Some(_)) => '▄',
-                _ if a == b => '█',
-                _ => '▀',
-            });
         }
-        logo.push_str("\x1b[0m\n");
+        logo.push('\n');
     }
-    write!(
-        logo,
-        "\n         \x1b[38;2;{}mH  O  S  H  I  R  A\x1b[0m",
-        rgb(&accent[1..])
-    )
-    .unwrap();
+    write!(logo, "\n$1{:^23}\n$2{name:^23}", "H O S H I R A").unwrap();
     logo
 }
 
-fn fastfetch(original: &str, p: &Palette) -> Result<String> {
+fn fastfetch(original: &str, p: &Palette, dir: &Path) -> Result<String> {
     let (kind, source) = match p.logo.as_str() {
-        "sorae" => ("data-raw", fox_logo(&p.accent)),
+        "sorae" => ("file", star_source(dir)?),
         "none" => ("none", String::new()),
         _ => ("auto", String::new()),
     };
@@ -335,37 +330,88 @@ fn fastfetch(original: &str, p: &Palette) -> Result<String> {
         "logo":{"type":kind,"source":source,"color":{"1":p.accent,"2":p.secondary}},
         "display":{"color":{"keys":p.accent,"title":p.secondary,"output":p.foreground,"separator":p.muted}}
     });
-    if original.trim().is_empty() {
-        let track = tint(&p.background, &p.muted);
-        patch["display"]["separator"] = json!("  ");
-        patch["display"]["key"] = json!({"width":12});
-        patch["display"]["percent"] = json!({"type":3});
-        patch["display"]["bar"] = json!({"width":14,"char":{"elapsed":"━","total":"━"},"color":{"elapsed":p.secondary,"total":track},"border":{"left":"","right":""}});
-        patch["logo"]["padding"] = json!({"top":1,"right":6});
-        patch["modules"] = json!([
-            "break",
-            {"type":"title","format":"{user-name-colored}  ·  {host-name-colored}"},
-            "break",
-            {"type":"os","key":"OS","format":"{name}"},
-            {"type":"kernel","key":"Kernel","format":"{release}"},
-            {"type":"packages","key":"Packages","format":"{all}"},
-            {"type":"uptime","key":"Uptime","format":"{?days}{days}d {?}{hours}h {minutes}m"},
-            "break",
-            {"type":"wm","key":"Session","format":"{pretty-name}  /  {protocol-name}"},
-            {"type":"shell","key":"Shell","format":"{pretty-name} {version}"},
-            {"type":"terminal","key":"Terminal","format":"{pretty-name} {version}"},
-            "break",
-            {"type":"cpu","key":"CPU","format":"{name}"},
-            {"type":"gpu","key":"GPU","format":"{name:36}"},
-            "break",
-            {"type":"cpuusage","key":"CPU load","format":"{avg-bar}  {avg}"},
-            {"type":"memory","key":"Memory","format":"{percentage-bar}  {percentage}   {used} / {total}"},
-            {"type":"disk","key":"{mountpoint}","format":"{size-percentage-bar}  {size-percentage}   {size-used} / {size-total}","showExternal":true,"showSubvolumes":false}
-        ]);
-        return Ok(format!("{patch:#}\n"));
+    if kind == "file" {
+        patch["logo"]["color"]["3"] = json!(p.muted);
     }
-    let clean = clean_jsonc(original)?;
-    merge_object(original, &clean, &patch)
+    if !original.trim().is_empty() {
+        let clean = clean_jsonc(original)?;
+        let previous: Value = serde_json::from_str(&clean).map_err(|_| bad_json())?;
+        if kind == "file" && previous["logo"].get("position").is_none() {
+            patch["logo"]["position"] = json!("auto");
+        }
+        return merge_object(original, &clean, &patch);
+    }
+
+    // Auto moves the chart above the modules if fewer than 32 columns remain.
+    // The panel fits that minimum, including both borders. Each row has an
+    // eight-column key, 22 columns of data and a two-column closing edge.
+    let edge = |s: &str| json!({"type":"custom","format":s,"outputColor":p.accent});
+    let row = |kind: &str, key: &str, value: &str| {
+        json!({"type":kind, "key":format!("│ {key:<6}"),
+               "format": format!("{value} {{#{}}}│", p.accent)})
+    };
+    let mut cpu = row("cpu", "CPU", "{name<-22}");
+    // Only use Fastfetch's built-in formatter when this build has it. Keep
+    // the model number visible after removing verbose CPU brand prefixes.
+    if std::process::Command::new("/usr/bin/fastfetch")
+        .args(["--config", "none", "--list-features"])
+        .output()
+        .is_ok_and(|out| {
+            out.status.success()
+                && String::from_utf8_lossy(&out.stdout)
+                    .lines()
+                    .any(|l| l.starts_with("Lua "))
+        })
+    {
+        cpu["format"] = json!(concat!(
+            "lua:local n = (...).name:gsub('^%d+%a+ Gen ', ''):gsub('%(R%)', ''):gsub('%(TM%)', '')",
+            ":gsub(' %d+%-Core Processor$', ''):gsub('[^ -~]', '') ",
+            "return string.format('%-22.22s │', n)"
+        ));
+        cpu["outputColor"] = json!(p.accent);
+    }
+    let mut ui = row("custom", "UI", &format!("{:<22}", "Hoshira Shell"));
+    ui["condition"] = json!({"succeeded":false});
+    let mut disk = row(
+        "disk",
+        "{mountpoint<-5} ",
+        "{size-used>7} / {size-total<7} {size-percentage>4}",
+    );
+    disk["showExternal"] = json!(true);
+    disk["showSubvolumes"] = json!(false);
+    let track = tint(&p.background, &p.muted);
+    patch["display"]["separator"] = json!("");
+    patch["display"]["size"] = json!({"ndigits":0});
+    patch["display"]["percent"] = json!({"type":3});
+    patch["display"]["bar"] = json!({"width":17,"char":{"elapsed":"━","total":"━"},"color":{"elapsed":p.secondary,"total":track},"border":{"left":"","right":""}});
+    patch["logo"]["padding"] = json!({"top":if kind == "file" {3} else {0},"right":3});
+    patch["logo"]["position"] = json!("auto");
+    patch["modules"] = json!([
+        {"type":"title","format":" {user-name-colored>-13}  /  {host-name-colored<-13}"},
+        edge("╭──────────────────────────────╮"),
+        row("os", "OS", "{name<-13} {arch>-8}"),
+        row("kernel", "Kern", "{release<-22}"),
+        row("packages", "Pkgs", "{all<22}"),
+        row("uptime", "Up", "{formatted<-22}"),
+        edge("├──────────────────────────────┤"),
+        row("wm", "WM", "{pretty-name<-11} {protocol-name>10}"),
+        row("de", "DE", "{pretty-name<-22}"),
+        ui,
+        row("shell", "Shell", "{pretty-name<-10} {version>-11}"),
+        row("terminal", "Term", "{pretty-name<-11} {version>-10}"),
+        row("display", "Panel", "{width<5}× {height<5} {?refresh-rate}{refresh-rate>6} Hz{?}{/refresh-rate}         {/}"),
+        edge("├──────────────────────────────┤"),
+        cpu,
+        row("cpu", "Cores", "{cores-physical<3} / {cores-logical<3} threads     "),
+        row("gpu", "GPU", "{name<-22}"),
+        row("cpuusage", "Load", "{avg-bar} {avg>4}"),
+        row("memory", "RAM", "{used>7} / {total<7} {percentage>4}"),
+        row("swap", "Swap", "{used>7} / {total<7} {percentage>4}"),
+        disk,
+        edge("╰──────────────────────────────╯"),
+        {"type":"colors","symbol":"circle","paddingLeft":8}
+    ]);
+    Ok(format!("{patch:#}\n"))
 }
 
 fn bad_json() -> Error {
@@ -555,7 +601,8 @@ mod tests {
           "display":{"color":"cyan","separator":" = "}, /* примечание */
         }"#;
         let p = palette();
-        let updated = fastfetch(src, &p).unwrap();
+        let dir = Path::new("/config/fastfetch/hoshira");
+        let updated = fastfetch(src, &p, dir).unwrap();
         assert!(updated.contains("// Группа") && updated.contains("/* примечание */"));
         let parsed: Value = serde_json::from_str(&clean_jsonc(&updated).unwrap()).unwrap();
         assert_eq!(parsed["modules"][0]["format"], "https://site/* */\"name");
@@ -563,63 +610,92 @@ mod tests {
         assert_eq!(parsed["logo"]["color"]["4"], "green");
         assert_eq!(parsed["display"]["separator"], " = ");
         assert_eq!(parsed["display"]["color"]["keys"], p.accent);
-        assert_eq!(fastfetch(&updated, &p).unwrap(), updated);
+        assert_eq!(fastfetch(&updated, &p, dir).unwrap(), updated);
         for bad in ["{/*", "[]", "{\"a\":1,\"a\":2}", "{\"a\": }"] {
-            assert!(fastfetch(bad, &p).is_err());
+            assert!(fastfetch(bad, &p, dir).is_err());
         }
     }
 
     #[test]
-    fn fastfetch_new_layout_and_logo_options() {
+    fn fastfetch_layout_and_logo_options() {
         let mut p = palette();
-        for (option, kind) in [("system", "auto"), ("sorae", "data-raw"), ("none", "none")] {
+        let root = Path::new("/test dir");
+        for (option, kind) in [("system", "auto"), ("sorae", "file"), ("none", "none")] {
             p.logo = option.into();
-            let generated: Value = serde_json::from_str(&fastfetch("", &p).unwrap()).unwrap();
+            let mut files = plan("fastfetch", root, &p, &|_| Ok(None)).unwrap();
+            let (path, config) = files.pop().unwrap();
+            assert_eq!(path, root.join("fastfetch/config.jsonc"));
+            let generated: Value = serde_json::from_str(&config).unwrap();
             assert_eq!(generated["logo"]["type"], kind);
-            assert_eq!(generated["modules"][3]["key"], "OS");
-            let disk = generated["modules"].as_array().unwrap().last().unwrap();
+            assert_eq!(generated["logo"]["position"], "auto");
+            let modules = generated["modules"].as_array().unwrap();
+            for name in [
+                "title", "os", "wm", "de", "display", "cpu", "gpu", "memory", "swap", "disk",
+            ] {
+                assert!(modules.iter().any(|m| m["type"] == name), "{name}");
+            }
+            let disk = modules.iter().find(|m| m["type"] == "disk").unwrap();
             assert!(disk.get("folders").is_none());
-            assert_eq!(disk["key"], "{mountpoint}");
+            assert!(disk["key"].as_str().unwrap().contains("mountpoint"));
             assert_eq!(disk["showExternal"], true);
+            assert_eq!(disk["showSubvolumes"], false);
+            if option != "sorae" {
+                assert!(files.is_empty());
+                assert_eq!(generated["logo"]["source"], "");
+                continue;
+            }
             assert_eq!(
-                generated["logo"]["source"]
-                    .as_str()
-                    .unwrap()
-                    .contains("H  O  S  H  I  R  A"),
-                option == "sorae"
+                generated["logo"]["source"],
+                "'/test dir/fastfetch/hoshira'/[0-9].txt"
             );
+            assert_eq!(files.len(), 10);
+            let mut drawings = std::collections::HashSet::new();
+            let mut names = std::collections::HashSet::new();
+            for (i, (path, logo)) in files.iter().enumerate() {
+                assert_eq!(*path, root.join(format!("fastfetch/hoshira/{i}.txt")));
+                let (drawing, caption) = logo.split_once("\n\n").unwrap();
+                assert!(drawing.matches(['✦', '✧', '●']).count() >= 4);
+                assert!(drawings.insert(drawing));
+                assert!(caption.contains("H O S H I R A"));
+                assert!(names.insert(caption.lines().last().unwrap()));
+                for line in logo.lines() {
+                    let text = line.replace("$1", "").replace("$2", "").replace("$3", "");
+                    assert!(text.chars().count() <= 23);
+                }
+            }
         }
     }
 
     #[test]
-    fn fox_has_fixed_fur_and_dynamic_wordmark() {
+    fn fastfetch_palette_and_explicit_position() {
         let mut p = palette();
-        p.logo = "sorae".into();
+        let dir = Path::new("/test [*]? 'dir'");
         let render =
-            |p: &Palette| serde_json::from_str::<Value>(&fastfetch("", p).unwrap()).unwrap();
+            |p: &Palette| serde_json::from_str::<Value>(&fastfetch("", p, dir).unwrap()).unwrap();
         let dark = render(&p);
         p.accent = "#395270".into();
         p.secondary = "#996644".into();
         p.foreground = "#121212".into();
         p.background = "#fefefe".into();
         let light = render(&p);
-        let fox = |v: &Value| {
-            v["logo"]["source"]
-                .as_str()
-                .unwrap()
-                .split_once("\n\n")
-                .unwrap()
-                .0
-                .to_owned()
-        };
-        assert_eq!(fox(&dark), fox(&light));
-        assert!(fox(&light).contains("255;153;77"));
-        assert_ne!(dark["logo"]["source"], light["logo"]["source"]);
+        assert_eq!(
+            light["logo"]["source"],
+            r#"'/test \[\*]\? '\''dir'\'''/[0-9].txt"#
+        );
+        assert_eq!(dark["logo"]["source"], light["logo"]["source"]);
+        assert_eq!(light["logo"]["color"]["1"], p.accent);
+        assert_eq!(light["logo"]["color"]["2"], p.secondary);
+        assert_eq!(light["logo"]["color"]["3"], p.muted);
         assert_eq!(light["display"]["bar"]["color"]["elapsed"], p.secondary);
         assert_eq!(light["display"]["color"]["output"], p.foreground);
         assert_ne!(
             dark["display"]["bar"]["color"]["total"],
             light["display"]["bar"]["color"]["total"]
+        );
+        let custom = fastfetch(r#"{"logo":{"position":"right"}}"#, &p, dir).unwrap();
+        assert_eq!(
+            serde_json::from_str::<Value>(&custom).unwrap()["logo"]["position"],
+            "right"
         );
     }
 

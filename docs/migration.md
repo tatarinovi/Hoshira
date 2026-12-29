@@ -21,7 +21,7 @@ cargo build --release --locked
 1. Запиши старый путь из `readlink -f "$HOME/.local/lib/sorae/ui"` и новый из `readlink -f "$PWD/ui"`. Проверь основной файл Niri и подключённые KDL, включая `cfg/keybinds.kdl`. Учитывай `NIRI_CONFIG`, если он задан.
 2. Для команд `quickshell ipc -p` с прежним путём подставь в **копии** новый абсолютный путь. Проверь `launcher toggle` и `media toggle|next|previous`. Quickshell 0.3.2 ищет экземпляр по пути. Сама ссылка `~/.local/lib/sorae/ui` в аргументе `-p` может не совпасть с путём запущенного экземпляра. Привязки через CLI `sorae` оставь без изменений.
 3. В существующем правиле настроек укажи `match title="^Настройки (Sorae|Hoshira)$"` из [примера](../integrations/niri/sorae.kdl). Проверь копию всего пресета командой `niri validate -c /путь/к/копии/config.kdl`. Не запускай с ней второй сеанс.
-4. Если включена интеграция Fastfetch, проверь `./target/release/sorae --json integrations preview fastfetch` при работающем ядре. Установщик не меняет настройки приложений. После запуска UI синхронизирует включённые интеграции автоматически, включая надпись HOSHIRA при выборе логотипа `sorae`. Сохрани затрагиваемые файлы до запуска нового UI.
+4. Если включена интеграция Fastfetch, проверь `./target/release/sorae --json integrations preview fastfetch` при работающем ядре. Установщик не меняет настройки приложений. После запуска UI синхронизирует включённые интеграции автоматически, включая [созвездия Fastfetch](terminal-theme.md#созвездия-fastfetch) при выборе логотипа `sorae`. Сохрани затрагиваемые файлы до запуска нового UI.
 
 ## Снимок и переход
 
@@ -50,7 +50,7 @@ printf '%s\n' "$save"
     if test -d "$path/sorae"; then cp -a --parents "$path/sorae" "$save"; fi
   done
   # Для нестандартного NIRI_CONFIG сохрани фактическое дерево пресета отдельно.
-  for path in "$cfg/niri" "$cfg/fastfetch/config.jsonc"; do
+  for path in "$cfg/niri" "$cfg/fastfetch/config.jsonc" "$cfg/fastfetch/hoshira"; do
     if test -e "$path"; then cp -a --parents "$path" "$save"; fi
   done
   cmp "$bin/sorae" "$save/cli"
