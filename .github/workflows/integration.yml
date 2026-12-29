@@ -100,6 +100,9 @@ jobs:
         id: build
         run: cargo build --locked
 
+      - name: Check paste ordering with isolated compositor sockets
+        run: runuser -u sorae-ci -- python3 tests/clipboard-paste.py
+
       - name: Check terminal and machine-readable CLI output
         run: runuser -u sorae-ci -- bash tests/cli.sh
 

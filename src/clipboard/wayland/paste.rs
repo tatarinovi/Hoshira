@@ -3,11 +3,41 @@ use super::*;
 
 const MANAGER_NAME: &str = "zwp_virtual_keyboard_manager_v1";
 #[derive(Clone, Copy)]
+enum Stage {
+    Offered,
+    Waiting { callback: u32, window: u64 },
+    Ready { window: u64 },
+}
+
+#[derive(Clone, Copy)]
 pub(super) struct Pending {
     pub source: u32,
     pub deadline: Instant,
-    pub sync: u32,
-    pub window: u64,
+    stage: Stage,
+}
+
+impl Pending {
+    pub(super) fn new(source: u32) -> Self {
+        Self {
+            source,
+            deadline: Instant::now() + Duration::from_millis(450),
+            stage: Stage::Offered,
+        }
+    }
+
+    pub(super) fn is_echo(&self, types: &[String]) -> bool {
+        !matches!(self.stage, Stage::Ready { .. }) && types.iter().any(|t| t == PRIVATE)
+    }
+
+    pub(super) fn acknowledge(&mut self, id: u32) -> bool {
+        if let Stage::Waiting { callback, window } = self.stage
+            && id == callback
+        {
+            self.stage = Stage::Ready { window };
+            return true;
+        }
+        false
+    }
 }
 
 fn terminal(app: &str) -> bool {
@@ -30,38 +60,62 @@ fn terminal(app: &str) -> bool {
 }
 
 impl State {
-    // Reply to wl_display.sync arrives after previous selection/cancellation events.
-    pub(super) fn paste(&mut self, conn: &mut UnixStream, source: u32, window: &str) -> Result<()> {
-        if let Some(p) = &mut self.pending_paste
-            && p.source == source
-            && p.sync == 0
-            && Instant::now() < p.deadline
-            && let Ok(id) = window.parse::<u64>()
+    pub(super) fn cancel_paste(&mut self) -> Result<()> {
+        if let Some(p) = self.pending_paste.take()
+            && !matches!(p.stage, Stage::Offered)
         {
-            self.source += 1;
-            p.window = id;
-            p.sync = self.source;
-            conn.write_all(&packet(DISPLAY, 0, &[p.sync], None, &[]))?;
-        } else {
             skipped()?;
         }
         Ok(())
     }
 
+    pub(super) fn paste(&mut self, conn: &mut UnixStream, source: u32, window: &str) -> Result<()> {
+        let Some(p) = self
+            .pending_paste
+            .as_mut()
+            .filter(|p| p.source == source && matches!(p.stage, Stage::Offered))
+        else {
+            return skipped();
+        };
+        let Some(window) = window
+            .parse::<u64>()
+            .ok()
+            .filter(|_| Instant::now() < p.deadline)
+        else {
+            self.pending_paste = None;
+            return skipped();
+        };
+        self.source += 1;
+        p.stage = Stage::Waiting {
+            callback: self.source,
+            window,
+        };
+        conn.write_all(&packet(DISPLAY, 0, &[self.source], None, &[]))?;
+        Ok(())
+    }
+
+    // Only called after processing the entire Wayland read, including events
+    // following the sync callback. A partial event may still cancel the source.
     pub(super) fn finish_paste(&mut self, conn: &mut UnixStream) -> Result<()> {
-        let Some(p) = self.pending_paste.take() else {
+        let Some(Pending {
+            stage: Stage::Ready { window },
+            source,
+            deadline,
+        }) = self.pending_paste
+        else {
             return Ok(());
         };
+        self.pending_paste = None;
         let Some(&manager) = self.globals.get(MANAGER_NAME) else {
             return skipped();
         };
-        if !self.sources.contains_key(&p.source) || Instant::now() >= p.deadline {
+        if !self.sources.contains_key(&source) || Instant::now() >= deadline {
             return skipped();
         }
         let Ok(win) = crate::niri::query("FocusedWindow") else {
             return skipped();
         };
-        if win["id"].as_u64() != Some(p.window) || Instant::now() >= p.deadline {
+        if win["id"].as_u64() != Some(window) || Instant::now() >= deadline {
             return skipped();
         }
         let shift = terminal(win["app_id"].as_str().unwrap_or_default());
@@ -109,7 +163,24 @@ impl State {
         {
             batch.extend(packet(keyboard, 1, &[0, *code, down], None, &[]));
         }
-        batch.extend(packet(keyboard, 3, &[], None, &[]));
+        let destroy = packet(keyboard, 3, &[], None, &[]);
+        batch.extend_from_slice(&destroy);
+
+        // Keyboard setup can block. Recheck focus immediately before committing.
+        // Niri IPC and Wayland have no shared atomic check-and-send operation.
+        // Defer to manual paste if events arrived while we were querying Niri.
+        let focused = crate::niri::query("FocusedWindow").is_ok_and(|current| {
+            current["id"].as_u64() == Some(window) && current["app_id"] == win["app_id"]
+        });
+        let mut incoming = [
+            Poll::new(conn.as_raw_fd(), false),
+            Poll::new(io::stdin().as_raw_fd(), false),
+        ];
+        socket::wait(&mut incoming, 0)?;
+        if !focused || incoming.iter().any(Poll::ready) || Instant::now() >= deadline {
+            conn.write_all(&destroy)?;
+            return skipped();
+        }
         conn.write_all(&batch)?;
         Ok(())
     }
