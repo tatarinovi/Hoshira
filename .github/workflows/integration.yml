@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Install dependencies
-        run: pacman -Syu --noconfirm --needed git gcc rust niri jq socat
+        run: pacman -Syu --noconfirm --needed git gcc rust niri jq socat diffutils pkgconf
 
       - name: Check out repository
         uses: actions/checkout@v6

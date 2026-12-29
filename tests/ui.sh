@@ -437,7 +437,13 @@ until_ok naomi_visible 0
 "$bin" config set preferences '{"naomi_output":"","naomi_scale":85}' | jq -e .ok
 until_ok naomi_visible 1
 niri msg action fullscreen-window
-until_ok naomi_visible 0
+if ! until_ok naomi_visible 0; then
+    niri msg -j windows | jq 'map({id,workspace_id,is_focused,layout})'
+    niri msg -j workspaces | jq 'map({id,output,is_active,is_focused})'
+    niri msg -j outputs | jq 'map_values(.logical)'
+    niri msg -j layers | jq 'map(select(.namespace == "sorae-naomi"))'
+    exit 1
+fi
 capture fullscreen
 if command -v ffmpeg >/dev/null; then
     # The white client must cover both panels, including the island.
