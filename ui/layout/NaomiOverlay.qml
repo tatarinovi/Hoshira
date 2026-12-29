@@ -11,6 +11,7 @@ PanelWindow { // qmllint disable uncreatable-type
     property bool musicPlaying: false
     property bool paused: false
     property bool animate: true
+    property int bottomInset: 0
     readonly property bool requested: !!preferences.naomi_enabled
     readonly property string selected: preferences.naomi_output ?? ""
     property string initialOutput: ""
@@ -130,8 +131,8 @@ PanelWindow { // qmllint disable uncreatable-type
             pointer.position.y / ratio) : Qt.point(-1, -1)
         figureWidth: surface.figureWidth
         homeX: Math.max(0, surface.sw - figureWidth)
-        homeY: Math.max(0, surface.sh - surface.implicitHeight)
+        homeY: Math.max(0, surface.sh - surface.implicitHeight - surface.bottomInset)
         windowX: Math.max(0, Math.min(surface.sw - surface.implicitWidth, figureX - surface.padding))
-        windowY: Math.max(0, Math.min(homeY, figureY))
+        windowY: Math.max(0, Math.min(surface.sh - surface.implicitHeight, figureY))
     }
 }

@@ -40,6 +40,13 @@ ShellRoot {
                 compare(actor.stroke.intensity, 0);
             }
             resting();
+            // The actor clears the panel when docked, but the grip can
+            // still travel to the edge of the physical output.
+            surface.bottomInset = 54;
+            compare(input.figureY + actor.height, surface.sh - 54);
+            compare(input.windowY, input.figureY);
+            surface.bottomInset = 0;
+            resting();
             // Right drag turns in place, independent of vertical travel.
             mousePress(actor, x, y, Qt.RightButton);
             mouseMove(actor, x, y + 51, 5, Qt.RightButton);
