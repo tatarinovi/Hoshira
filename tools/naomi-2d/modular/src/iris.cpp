@@ -291,9 +291,12 @@ struct Cut {
                 return interpolate(qRgb(79, 49, 99), qRgb(132, 86, 152), qRound(depth * 256));
             });
             paint(right ? "sleeve_r" : "sleeve_l", p, [&](double x, double y) {
-                double width = smooth(161, 178, y) * smooth(265, 191, y);
-                double away = std::abs(x - 222);
-                double sx = x + (right ? -1 : 1) * 5.4 * width * smooth(63, 80, away);
+                // Наружный шов рисунка уже припуска рига вплоть до канта.
+                // На правой стороне расхождение держится дольше, иначе
+                // при сгибе между контурами проступает светлый фон листа.
+                double inset = right ? curve(y, {{191, 5.4}, {245, 5.5}, {283, 3.6}, {347, 0}})
+                                     : curve(y, {{191, 5.4}, {230, 4.2}, {307, 1.6}, {350, 0}});
+                double sx = x + (right ? -1 : 1) * inset * smooth(161, 178, y) * smooth(63, 80, std::abs(x - 222));
                 auto c = pixel(sx, y);
                 if (y < 222 && qRed(c) > 90)
                     return pixel(right ? 281 : 164, std::max(y, 168.));
