@@ -28,19 +28,35 @@ bool positive(const Curve &gap, int n) {
     return true;
 }
 
+// Между коленом и бедром у каждой отдельной ноги один сплошной
+// срез. Линия соседней ноги не должна появляться внутри него.
+bool thigh(const QImage &im, int x, int y) {
+    int first = 24, last = 247;
+    auto skin = [&](int col) { return qAlpha(im.pixel(x + col, y)) >= 160; };
+    while (first <= last && !skin(first)) ++first;
+    while (first <= last && !skin(last)) --last;
+    if (first >= last) return false;
+    for (int col = first; col <= last; ++col) {
+        if (!skin(col)) return false;
+        if (col > first + 8 && col < last - 8 && qGreen(im.pixel(x + col, y)) < 130)
+            return false;
+    }
+    return true;
+}
+
 bool verify(const QImage &im, int asset) {
     const bool base = asset == 2, cargo = asset == 3 || asset == 4;
     const int height = asset == 1 ? 1400 : 2432;
-    if (im.width() != 2048 || im.height() != height + (base ? 512 : 0)) return false;
+    if (im.width() != 2048 || im.height() != height + (base ? 512 : asset == 1 ? 224 : 0)) return false;
     for (int y = 0; y < height; ++y) {
         if (!qAlpha(im.pixel(0, y))) {
-            if (y < 1384 || im.height() != 1400) return false;
+            if (y < 1384 || asset != 1) return false;
             continue;
         }
         std::array<Curve, 13> gaps{};
         // No bright fur may remain on the crown underneath the ears.
         // Skip the mesh data in the first 24 columns of each sector.
-        if (im.height() == 1400 && y >= 40 && y < 81)
+        if (asset == 1 && y >= 40 && y < 81)
             for (int x = 0; x < im.width(); ++x) {
                 if (x % 256 < 24) continue;
                 auto c = im.pixel(x, y);
@@ -56,6 +72,18 @@ bool verify(const QImage &im, int asset) {
         for (int k = 0; k < n; ++k) {
             const int x = (torso ? k / 2 : k) * 256;
             const int row = y + (torso && k % 2 ? 2432 : 0);
+            if (asset == 1 && y < 224)
+                for (int col = 24; col < 248; ++col) {
+                    auto motion = im.pixel(x + col, 1400 + y);
+                    if (qAlpha(motion) != 255 || std::abs(qRed(motion) - 128) > 5 * 16) return false;
+                }
+            if (base && k % 2 && y >= 1376) {
+                int legY = 524 + (y - 1376) % 528;
+                if (legY >= 580 && legY <= 742 && !thigh(im, x, row)) {
+                    std::cerr << "Второй контур бедра, строка " << legY << ", сектор " << k << '\n';
+                    return false;
+                }
+            }
             if (torso && y >= 248 - 156 && y < 375 - 156) {
                 auto a = im.pixel(x + 13, row), b = im.pixel(x + 14, row);
                 if (!(0 < qRed(a) && qRed(a) < qGreen(a) && qGreen(a) < qRed(b) &&
@@ -76,7 +104,7 @@ bool verify(const QImage &im, int asset) {
             for (int i = 1; i <= 12; ++i) gaps[i][k] = knot(i) - knot(i - 1);
             // Подбородок и концы прядей не должны вытягивать соседние
             // широты. В карте координат один пиксель равен 128 единицам.
-            if (im.height() == 1400 && y >= 40 && y <= 210)
+            if (asset == 1 && y >= 40 && y <= 210)
                 for (int i = 0; i <= 12; ++i) {
                     auto prev = im.pixel(x + i, y - 1);
                     if (std::abs(knot(i) - qRed(prev) * 256 - qGreen(prev)) > 4 * 128) {
@@ -96,7 +124,7 @@ bool verify(const QImage &im, int asset) {
                     }
                 }
             // Фазы век — независимые текстурные полосы, без рёбер между ними.
-            const bool lid = im.height() == 1400 && y >= 1040 && y <= 1280;
+            const bool lid = asset == 1 && y >= 1040 && y <= 1280;
             gaps[0][k] = lid ? 4 : 4 + qBlue(im.pixel(x, row)) - qBlue(im.pixel(x, y ? row - 1 : row));
         }
         for (const auto &gap : gaps)

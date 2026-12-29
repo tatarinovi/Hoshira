@@ -69,7 +69,8 @@ void legs(QImage &body, QImage &left, QImage &right, int k, QString id) {
                                  {235, 996},
                                  {238, 1025}});
             else if (base)
-                split = line(y, {{230, 544}, {218, 612}, {213, 686}, {199, 802}, {196, 978}, {220, 1023}});
+                split = line(y, {{228, 548}, {228, 576}, {224, 612}, {217, 652}, {213, 677},
+                                 {212, 690}, {210, 716}, {209, 732}, {199, 802}, {196, 936}});
             else
                 split = line(
                     y,
@@ -80,7 +81,8 @@ void legs(QImage &body, QImage &left, QImage &right, int k, QString id) {
                 split = line(
                     y, {{211, 591}, {219, 655}, {212, 722}, {207, 775}, {207, 926}, {203, 986}, {201, 1030}});
             else if (base)
-                split = line(y, {{192, 550}, {210, 650}, {202, 714}, {185, 795}, {192, 945}, {205, 1033}});
+                split = line(y, {{197, 548}, {196, 566}, {196, 588}, {199, 612}, {205, 650},
+                                 {206, 676}, {205, 690}, {203, 716}, {199, 732}, {185, 795}, {187, 936}});
             else
                 split = line(y, {{195, 600},
                                  {211, 652},
@@ -90,6 +92,16 @@ void legs(QImage &body, QImage &left, QImage &right, int k, QString id) {
                                  {221, 980},
                                  {216, 1000},
                                  {213, 1022}});
+        }
+        // Пока ноги соприкасаются, весь штрих принадлежит ближней.
+        // Выше колена уточняем границу по туши, ниже она идёт в просвете.
+        if (base && (view == 1 || view == 3) && y < 683) {
+            auto ink = [&](int x) { return qGreen(row[mirror ? 419 - x : x]); };
+            int center = qRound(split), edge = center;
+            for (int x = center - 2; x <= center + 2; ++x)
+                if (ink(x) < ink(edge))
+                    edge = x;
+            split = edge + (view == 1 ? 1 : 0);
         }
         double stride = iris ? (view == 3 ? 59. : 74.) : 85.;
         for (int x = 0; x < 420; x++) {
@@ -272,6 +284,11 @@ Section section(Part part, int k, double y, double l, double r, QString id) {
                 constexpr double axis[]{.50, .685, .76, .827, .86, .59, .45, .44, .50};
                 mid = std::lerp(mid, axis[std::min(pose, 16 - pose)],
                                 smooth(354, 401, y) * smooth(464, 419, y));
+                // Внизу пояса средний узел следует за складкой бедра.
+                // На задней четверти складка резко уходит к дальнему краю.
+                constexpr double thigh[]{.50, .545, .60, .70, .59, .31, .405, .46, .50};
+                mid = std::lerp(mid, thigh[std::min(pose, 16 - pose)],
+                                smooth(420, 458, y) * smooth(590, 556, y));
             }
             shoulder = mid * .5;
         }
@@ -704,8 +721,68 @@ void eyelids(QImage &face, int k, double close) {
     if (v < 2)
         eyelid(far[v]);
 }
+// Поиск соответствий между прядями в развёртках соседних ракурсов.
+// Для каждого столбца выбираем полусдвиг d: один и тот же штрих на
+// двух рисунках проходит через x-d и x+d. Шаг по d не больше единицы,
+// поэтому порядок точек в обеих развёртках сохраняется.
+void hairMotion(QImage &atlas, int k) {
+    constexpr int limit = 5, states = 2 * limit + 1, height = 224;
+    using Costs = std::array<int, states>;
+    std::array<std::array<int, width>, height> field{};
+    for (int y = 0; y < height; ++y) {
+        auto row = reinterpret_cast<const QRgb *>(atlas.constScanLine(y));
+        auto from = row + k * pitch + start;
+        auto to = row + (k + 1) % slices * pitch + start;
+        auto hair = [](QRgb c) { return qAlpha(c) > 210 && qRed(c) < 182 && qBlue(c) > qGreen(c) + 6; };
+        auto tone = [](QRgb c) { return (qRed(c) + qGreen(c) * 2 + qBlue(c)) / 4; };
+        Costs prev{};
+        std::array<Costs, width> path{};
+        for (int x = limit + 1; x < width - limit - 1; ++x) {
+            Costs cost{};
+            for (int i = 0; i < states; ++i) {
+                int d = i - limit;
+                auto a = from + x - d, b = to + x + d;
+                int error = 12 * std::abs(d);
+                if (hair(*a) && hair(*b)) {
+                    int edgeA = tone(a[1]) - tone(a[-1]);
+                    int edgeB = tone(b[1]) - tone(b[-1]);
+                    error = std::abs(tone(*a) - tone(*b)) + std::abs(edgeA - edgeB) + d * d;
+                } else if (hair(*a) != hair(*b))
+                    error += 40;
+                int best = i;
+                for (int j : {i - 1, i + 1})
+                    if (j >= 0 && j < states && prev[j] + 28 < prev[best] + (best == i ? 0 : 28))
+                        best = j;
+                path[x][i] = best;
+                cost[i] = prev[best] + (i == best ? 0 : 28) + error;
+            }
+            prev = cost;
+        }
+        int best = limit;
+        for (int x = width - limit - 2; x > limit; --x) {
+            if (hair(from[x]) && hair(to[x]))
+                field[y][x] = best - limit;
+            best = path[x][best];
+        }
+    }
+    // Одна прядь пересекает несколько широт. Согласуем смещения
+    // по вертикали, чтобы мелкие блики не меняли наклон пряди.
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            int sum = 0;
+            // Для соседних широт учитываем больше точек, чем поперёк
+            // пряди: вдоль неё блик может перемещаться на десятки пикселей.
+            if (y >= 12 && y < height - 12 && x >= 3 && x < width - 3)
+                for (int j = -12; j <= 12; ++j)
+                    for (int i = -3; i <= 3; ++i)
+                        sum += field[y + j][x + i] * (4 - std::abs(i)) * (13 - std::abs(j));
+            atlas.setPixel(k * pitch + start + x, 1400 + y, qRgb(128 + qRound(sum / 169.), 0, 0));
+        }
+    }
+}
+
 void head(QDir root, QDir out) {
-    auto atlas = clearImage({slices * pitch, 1400});
+    auto atlas = clearImage({slices * pitch, 1400 + 224});
     for (int k = 0; k < slices; k++) {
         auto face = load(root, "head", k);
         project(atlas, face, {Part::Head, 0, 0, 224}, k);
@@ -759,6 +836,8 @@ void head(QDir root, QDir out) {
         project(atlas, a, {Part::Disk, 784, 184, 128}, k);
         project(atlas, b, {Part::Disk, 912, 184, 128}, k);
     }
+    for (int k = 0; k < slices; ++k)
+        hairMotion(atlas, k);
     store(atlas, out, "portrait");
 }
 } // namespace

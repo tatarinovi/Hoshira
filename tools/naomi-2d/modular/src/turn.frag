@@ -2,6 +2,7 @@
 layout(location=0) in vec2 uv;
 layout(location=1) in vec2 nextUV;
 layout(location=2) in vec2 rest;
+layout(location=3) in vec2 limb;
 layout(location=0) out vec4 fragColor;
 layout(std140,binding=0) uniform buf {
     mat4 qt_Matrix;
@@ -12,15 +13,17 @@ layout(std140,binding=0) uniform buf {
     float blink;
     float depth;
     float overlap;
+    vec4 joints;
+    vec4 gesture;
 };
 layout(binding=1) uniform sampler2D source;
 vec4 lid(vec2 pos,float phase,float lod){
     if(phase==0.)return textureLod(source,pos,lod);
-    return textureLod(source,pos+vec2(0.,(1040.-116.+40.*(phase-1.))/1400.),lod);
+    return textureLod(source,pos+vec2(0.,(1040.-116.+40.*(phase-1.))/sector.y),lod);
 }
 vec4 pigment(vec2 pos,float lod){
     float y=pos.y*sector.y;
-    if(blink>0. && sector.y==1400. && y>120. && y<152.){
+    if(blink>0. && sector.y==1624. && y>120. && y<152.){
         float phase=6.*blink;
         return mix(lid(pos,floor(phase),lod),lid(pos,ceil(phase),lod),fract(phase));
     }
@@ -81,6 +84,14 @@ void main(){
     float f=fract(baseTorso?2.*motion.x:motion.x);
     vec2 u0=uv, u1=nextUV;
     if(baseTorso)registerBase(u0,u1,f);
+    bool portrait=sector.y==1624. && sector.x==0.;
+    if(portrait && abs(fract(uv.x*8.)-.53125)<.43){
+        // The correspondence is indexed by the midpoint of the stroke.
+        vec2 lookup=uv+vec2(0.,1400./sector.y);
+        float delta=(textureLod(source,lookup,0.).r*255.-128.)/(12.*2048.);
+        u0.x-=f*delta;
+        u1.x+=(1.-f)*delta;
+    }
     vec4 a=pigment(u0,lod);
     vec4 b=pigment(u1,lod);
     float center=.5;
@@ -88,7 +99,11 @@ void main(){
     float u=fract(uv.x*8.);
     float detail=smoothstep(.09,.34,length(a.rgb-b.rgb));
     if(baseTorso){
-        radius=mix(.48,.23,detail);
+        // The new side of a creased edge becomes visible progressively
+        // across the surface, while the low frequency shading stays soft.
+        float crease=smoothstep(.085,.32,length(a.rgb-b.rgb));
+        center+=crease*(u-.5)*.19;
+        radius=mix(.47,.075,crease);
     }else if(sector.y>2000.){
         // Tangencies travel across the surface. Keep the changing
         // boundary of a fold narrower than its shading gradient.
@@ -109,14 +124,14 @@ void main(){
     float t=smoothstep(center-radius,center+radius,f);
     float back=min(motion.x,8.-motion.x);
     float side=motion.x<4.?1.:-1.;
-    if(sector.y==1400. && sector.x==0.){
+    if(portrait){
         // The far eye is occluded at the temple first, then the cheek
         // disappears behind the bob. The mirrored chart winds backwards.
         float x=(rest.x-210.)*side;
         float arc=floor(back);
         float edge=arc==2.?.0085*(x-25.)+.025:
             arc==1.?.69-.001*x:.56+.001*x;
-        float range=mix(.36,.12,detail);
+        float range=mix(.31,.085,detail);
         if(arc==2.)range=mix(.18,.032,detail);
         edge=clamp(edge,range,1.-range);
         float hide=smoothstep(edge-range,edge+range,fract(back));
@@ -129,18 +144,49 @@ void main(){
         float facing=rest.x<210.?u:1.-u;
         fade=smoothstep(facing-.055,facing+.055,depth*1.16-.08);
     }
-    if(sector.y==1400. && (sector.x==592. || sector.x==688.)){
+    if(sector.y==1624. && (sector.x==592. || sector.x==688.)){
         float distance=sin(motion.x*.785398)*(sector.x==592.?1.:-1.);
         fade=smoothstep(-.73,-.36,distance);
     }
     vec4 ink=mix(a,b,t);
+    if(gesture.x>0.){
+        float x=(u-.53125)*(48./.875);
+        float y=rest.y;
+        float shape=smoothstep(0.,.28,gesture.x);
+        bool upper=gesture.y==1.;
+        float along=clamp((y-368.)/128.,0.,1.);
+        float radius=upper ? 18. : 18.+1.9*sin(along*4.4)-2.9*along;
+        float extension=upper?max(0.,y-368.):min(0.,y-368.);
+        float d=length(vec2(x,extension))-radius;
+        float coverage=1.-smoothstep(-.7,.7,d);
+        float zone=upper?smoothstep(309.,356.,y):1.;
+        if(!upper){
+            if(gesture.x<.5)zone*=1.-smoothstep(487.,498.,y);
+            else {
+                if(y>=496.)d=length(vec2(x,y-496.))-radius;
+                coverage=1.-smoothstep(-.7,.7,d);
+            }
+        }
+        float shade=smoothstep(.25,1.,abs(x)/radius);
+        vec3 skin=mix(vec3(1.,.843,.768),vec3(.95,.739,.651),shade*.64);
+        skin=mix(skin,ink.rgb,.63*smoothstep(.96,1.,ink.a)*(1.-shade));
+        // Do not draw a circular outline where the two bones meet.
+        vec2 shoulder=vec2(210.+79.*gesture.z*cos(motion.x*.785398),242.);
+        vec2 adjacent=(upper?joints.zw:shoulder)-joints.xy;
+        vec2 delta=limb-joints.xy;
+        float seamInk=dot(delta,adjacent)/max(1.,length(adjacent));
+        float outline=1.-smoothstep(0.,13.,seamInk)*(1.-smoothstep(18.,40.,length(delta)));
+        vec3 edge=mix(skin,vec3(.485,.248,.222),outline*.92*smoothstep(-1.65,-.35,d));
+        float seam=upper?1.-smoothstep(368.,374.,y):smoothstep(362.,368.,y);
+        ink=mix(ink*seam,vec4(edge,1.)*coverage,zone*shape);
+    }
     // Keep the fine locks legible midway between projections. Only
     // enhance horizontal contrast within opaque violet hair, never
     // the eyelids, cheek or translucent outer edge.
-    if(sector.y==1400. && sector.x==0. && ink.a>.97 && ink.r<.69 && ink.b>ink.g){
+    if(portrait && ink.a>.97 && ink.r<.69 && ink.b>ink.g){
         vec2 offset=vec2(2.1/2048.,0.);
-        vec4 lo=mix(textureLod(source,uv-offset,lod),textureLod(source,nextUV-offset,lod),t);
-        vec4 hi=mix(textureLod(source,uv+offset,lod),textureLod(source,nextUV+offset,lod),t);
+        vec4 lo=mix(textureLod(source,u0-offset,lod),textureLod(source,u1-offset,lod),t);
+        vec4 hi=mix(textureLod(source,u0+offset,lod),textureLod(source,u1+offset,lod),t);
         float gain=2.6*t*(1.-t)*smoothstep(.8,1.,min(lo.a,hi.a));
         ink.rgb+=gain*clamp(ink.rgb-.5*(lo.rgb+hi.rgb),vec3(-.09),vec3(.07));
     }

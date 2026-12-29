@@ -126,6 +126,7 @@ Item {
             blink: figure.blink
             phase: figure.phase
             wear: figure.wear
+            take: figure.take
             bandOpacity: figure.bandOpacity
             cupOpacity: figure.cupOpacity
             headphones: figure.headphones
