@@ -102,6 +102,13 @@ QImage extract(const QImage &raw, int angle) {
             }
             im.setPixel(x, y, c);
         }
+    // Одиночная точка фона в просвете между коленями расширяет
+    // контур на одну строку. Убираем её до построения узлов сетки.
+    if (angle == 1 || angle == 3)
+        for (int y = 680; y < 742; ++y)
+            for (int x = 184; x < 219; ++x)
+                if (!qAlpha(im.pixel(x, y - 1)) && !qAlpha(im.pixel(x, y + 1)))
+                    im.setPixel(x, y, 0);
     int yEnd = angle == 1 ? 210 : angle == 2 ? 211 : angle == 3 ? 213 : 214;
     const int left[]{0, 174, 186, 179, 182}, right[]{0, 219, 233, 226, 238};
     for (int y = 177; y < yEnd; ++y) {
@@ -480,7 +487,25 @@ QImage intermediate(const QImage &raw, const std::array<QImage, 5> &views, int k
             auto base = mixColor(at(k, b), at(k + 1, c), .5);
             if ((k == 0 || k == 3) && (x > 234 || x < 186))
                 base = mixColor(base, qRgb(254, 212, 193), smooth(215, 221, y) * smooth(239, 231, y));
+            // Ниже пояса у двух соседних проекций разные границы
+            // ближней ноги. Продлеваем единственную линию с рисунка
+            // в три четверти и совмещаем её с серединой выреза.
+            constexpr double joint[]{.545, .70, .31, .46};
+            auto align = [&](double seam) {
+                double t = joint[k];
+                return u < t ? u * seam / t : std::lerp(seam, 1., (u - t) / (1. - t));
+            };
+            if (y >= 541) {
+                int view = k < 2 ? 1 : 3;
+                auto bounds = k == view ? b : c;
+                double crease = k < 2 ? 227. - .04 * (y - 541) : 195. - .05 * (y - 541);
+                double v = align((crease - bounds.first) / (bounds.second - bounds.first));
+                base = sample(views[view], std::lerp(bounds.first, bounds.second, v), y);
+            }
             double sx = std::lerp(left, right, u);
+            if (k == 2)
+                sx = std::lerp(sx, std::lerp(left, right, align((504. - left) / (right - left))),
+                               smooth(455, 514, y));
             double edge = std::min(x - l, r - x);
             double weight = smooth(226, 264, y) * smooth(568, 541, y);
             double backFill = k == 3 ? smooth(end - 17., end - 10., sx) * smooth(377, 346, sy) : 0.;

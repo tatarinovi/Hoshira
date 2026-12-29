@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "../../assets/naomi/modular/RigData.js" as Rig
 
 Item {
     id: rig
@@ -9,6 +10,7 @@ Item {
     required property real blink
     required property real phase
     required property real wear
+    required property real take
     required property real bandOpacity
     required property real cupOpacity
     required property bool headphones
@@ -69,9 +71,11 @@ Item {
         property vector4d idle: rig.pose
         property real blink: rig.blink
         property real depth: 1
+        property vector4d joints
+        property vector4d gesture
         property real overlap: row >= 1376 && (rig.garment === "top" || rig.garment === "tank")
             ? 10 * Math.min(1, rig.edge * 2) : 0
-        property vector4d sector: Qt.vector4d(row, head ? 1400 : rig.garment === "base" ? 2944 : 2432, height, y)
+        property vector4d sector: Qt.vector4d(row, head ? portrait.sourceSize.height : cloth.sourceSize.height, height, y)
         width: 420
         visible: rig.ready && opacity > 0 && depth > 0
         mesh: GridMesh { resolution: Qt.size(12, layerMesh.height) }
@@ -86,11 +90,90 @@ Item {
     readonly property real edge: Math.abs(Math.sin(sectorIndex * Math.PI / 4))
     readonly property real cuff: garment === "iris" ? 1 - Math.min(1, edge * 2.3) : 0
     readonly property real forward: garment === "iris" ? 1 : Math.min(1, edge * 3)
-    component Arm: Surface { y: 192; height: 432 }
+    // Рабочие точки в системе координат корпуса. Та же фаза, что у
+    // фронтальных рук. Локоть идёт в сторону, кисть сначала идёт вперёд.
+    readonly property real bend: garment === "base" && headphones ? take : 0
+    function ease(a: real, b: real, x: real): real {
+        const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+        return u * u * (3 - 2 * u);
+    }
+    component Reach: QtObject {
+        required property real side
+        readonly property real toward: Math.sin(rig.yaw)
+        readonly property real depth: -side * toward
+        readonly property real arc: Math.sin(Math.PI * rig.bend)
+        readonly property real spread: rig.ease(0, .55, rig.bend)
+        readonly property real roll: rig.ease(.28, .48, rig.bend) * (1 - rig.ease(.52, .74, rig.bend))
+        readonly property real angle: -8 + (172 + 16 * rig.wear) * rig.ease(.045, .97, rig.bend)
+        readonly property real foreshorten: 1 - (.26 + .40 * rig.edge) * arc
+        readonly property real outward: 99 + 32 * spread - 14 * rig.bend
+        readonly property real forward: 73 - 14 * rig.wear
+        readonly property real grasp: 34 + 35 * rig.wear + 13 * Math.sin(Math.PI * rig.wear)
+        readonly property real palmX: side * rig.facing * ((1 - rig.bend) * 137
+            + rig.bend * grasp - (7 + 22 * rig.wear) * arc)
+        readonly property real palmZ: rig.recession * (1 - rig.wear) * rig.bend + toward * ((91 + 10 * rig.wear) * arc + 5)
+            - rig.bend * toward * Math.max(0, rig.facing) * (27 + 3 * rig.wear)
+        readonly property vector4d anchors: Qt.vector4d(
+            210 + side * rig.facing * outward + toward * forward * rig.bend,
+            368 - rig.bend * (7 + 14 * rig.wear),
+            210 + palmX + palmZ,
+            502 - rig.bend * (191 + 112 * rig.wear) + 12 * arc)
+        readonly property real cover: depth * (50 + 25 * rig.wear)
+            + rig.facing * (80 * arc + 52 - 47 * rig.wear)
+            + 27 * rig.wear * rig.ease(.78, 1, rig.bend) * rig.ease(-.65, -1, rig.facing)
+    }
+    readonly property Reach leftReach: Reach { side: -1 }
+    readonly property Reach rightReach: Reach { side: 1 }
+
+    component Arm: Surface {
+        y: 192
+        height: 432
+        readonly property Reach path: row === 512 ? rig.leftReach : rig.rightReach
+        property bool lower: false
+        joints: path.anchors
+        gesture: Qt.vector4d(rig.bend, lower ? 2 : 1, path.side, path.angle * Math.PI / 180)
+    }
     Arm { row: rig.rightward ? 944 : 512; z: 0; visible: rig.ready && rig.cuff < 1 }
     Arm { row: rig.rightward ? 512 : 944; z: 0; visible: rig.ready && rig.forward < 1 }
     Arm { row: rig.rightward ? 512 : 944; z: 4; depth: rig.forward }
     Arm { row: rig.rightward ? 944 : 512; z: 4; depth: rig.cuff }
+    component Forearm: Arm {
+        lower: true
+        visible: rig.ready && rig.bend > 0
+        z: path.cover > 0 ? 7.5 + .1 * path.depth : .5 + .1 * path.depth
+    }
+    Forearm { row: 512 }
+    Forearm { row: 944 }
+    // Используем тот же рисунок обхвата, что и спереди. Точка
+    // вращения внутри ладони совпадает с концом сетки предплечья.
+    component Palm: Image {
+        required property Reach path
+        readonly property var piece: Rig.parts.find(p => p.id === (path.side < 0 ? "hold_l" : "hold_r"))
+        readonly property real jointX: 320 + path.side * 69 - piece.x
+        readonly property real jointY: 205 - piece.y
+        source: rig.headphones && rig.garment === "base" ? rig.assets + "art.png" : ""
+        sourceClipRect: Qt.rect(piece.u, piece.v, piece.w, piece.h)
+        visible: rig.ready && rig.bend >= .5
+        z: path.cover > 0 ? 8 + .1 * path.depth : .7 + .1 * path.depth
+        x: path.anchors.z - jointX + rig.activity.w
+        y: path.anchors.w - jointY - 1.1 * rig.activity.z * rig.activity.z - 3.69 * rig.breath
+        transform: [
+            Scale {
+                origin.x: parentPalm.jointX
+                origin.y: parentPalm.jointY
+                xScale: 1 - .42 * parentPalm.path.roll
+                yScale: parentPalm.path.foreshorten
+            },
+            Rotation {
+                origin.x: parentPalm.jointX
+                origin.y: parentPalm.jointY
+                angle: parentPalm.path.side * (parentPalm.path.angle - 180)
+            }
+        ]
+        id: parentPalm
+    }
+    Palm { path: rig.leftReach }
+    Palm { path: rig.rightReach }
     Surface { row: 0; height: 224; head: true; z: 5 }
     component Ear: Surface {
         head: true
