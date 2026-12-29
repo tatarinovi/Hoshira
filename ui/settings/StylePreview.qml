@@ -37,13 +37,14 @@ Item {
         border.width: preview.corner
         border.color: Tokens.panel
     }
-    component Capsule: Rectangle {
+    component Capsule: Glass {
         id: capsule
         default property alias contents: items.data
         implicitWidth: items.implicitWidth + 24
         implicitHeight: 34 + Tokens.delta
         radius: height / 2
-        color: Qt.alpha(Tokens.tint, preview.link.surfaceOpacity / 100)
+        tint: Qt.alpha(Tokens.tint, preview.link.surfaceOpacity / 100)
+        wallpaper: picture
         RowLayout {
             id: items
             anchors.centerIn: parent

@@ -6,6 +6,7 @@ import "../design"
 Popup {
     id: popup
     required property bool atTop
+    property Image wallpaper: null
     function present(anchor: Item): void {
         parent = anchor;
         open();
@@ -51,7 +52,10 @@ Popup {
     readonly property bool blurVisible: !closing && fits && contentReady && opacity >= 0.85
     readonly property real slide: Tokens.reducedMotion ? 0 : (1 - opacity) * 3
     y: atTop ? parent.height + clearance - slide : slide - height - clearance
-    background: Glass {}
+    background: Glass {
+        wallpaper: popup.wallpaper
+        offset: Qt.point(popup.surface?.x ?? 0, popup.surface?.y ?? 0)
+    }
     enter: Transition {
         NumberAnimation { target: popup; property: "reveal"; to: 1; duration: Tokens.menuReveal; easing.type: Easing.OutQuad }
     }

@@ -107,6 +107,14 @@ PanelWindow { // qmllint disable uncreatable-type
     exclusiveZone: barHeight
     implicitHeight: modalOpen ? displayHeight : opening ? maxHeight + 2 * Tokens.gap : barHeight
     color: "transparent"
+    GlassWallpaper {
+        id: lensSource
+        visible: false
+        enabledSource: Tokens.glassMaterial === "lens"
+        path: panel.link.wallpapers[panel.displayName] ?? panel.link.wallpapers["*"] ?? ""
+        width: panel.width
+        height: panel.displayHeight
+    }
     WlrLayershell.keyboardFocus: (modalOpen || !!island?.shelfKeyboard) ? WlrKeyboardFocus.Exclusive : opening ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     component ZoneMask: Region {
         required property int index
@@ -195,6 +203,8 @@ PanelWindow { // qmllint disable uncreatable-type
         color: "transparent"
         Glass {
             anchors.fill: parent
+            wallpaper: lensSource
+            offset: Qt.point(0, panel.top ? 0 : panel.displayHeight - height)
             visible: !panel.capsules
             radius: 0
             border.width: 0
@@ -203,6 +213,8 @@ PanelWindow { // qmllint disable uncreatable-type
             model: 4
             delegate: Glass {
                 required property int index
+                wallpaper: lensSource
+                offset: Qt.point(x, panel.top ? y : panel.displayHeight - bar.height + y)
                 readonly property var bounds: panel.placement.pills[index]
                 visible: panel.capsules && !!bounds && !panel.covered(bounds)
                 x: bounds?.x ?? 0
@@ -236,6 +248,7 @@ PanelWindow { // qmllint disable uncreatable-type
             id: trayLoader
             name: "tray"
             sourceComponent: TrayStrip {
+                wallpaper: lensSource
                 service: panel.tray
                 outputName: panel.displayName
                 atTop: panel.top
@@ -391,6 +404,7 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     PanelPopup {
         id: limits
+        wallpaper: lensSource
         Connections {
             target: panel.usage
             function onActiveChanged(): void { if (!panel.usage.active) limits.close(); }
@@ -415,12 +429,14 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     KeyboardMenu {
         id: languages
+        wallpaper: lensSource
         parent: bar
         link: panel.link
         atTop: panel.top
     }
     PanelPopup {
         id: center
+        wallpaper: lensSource
         parent: bar
         // Keep sibling indicators interactive while switching between pages.
         modal: false
@@ -444,6 +460,7 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     PanelPopup {
         id: inbox
+        wallpaper: lensSource
         height: Math.min(panel.displayHeight - 112, Math.max(240, Math.ceil((inboxLoader.item as Item)?.implicitHeight ?? 0) + topPadding + bottomPadding))
         property string trackedOutput: ""
         onVisibleChanged: {
@@ -512,7 +529,7 @@ PanelWindow { // qmllint disable uncreatable-type
             packageProgress: panel.link.updates.progress
             onOpenUpdates: panel.link.openSettingField(23, "", -1)
             notifications: panel.indicators.notices
-            backdrop.path: panel.link.wallpapers[panel.displayName] ?? panel.link.wallpapers["*"] ?? ""
+            backdrop.path: lensSource.path
             backdrop.outputWidth: panel.width
             backdrop.outputHeight: panel.displayHeight
             backdrop.offsetX: islandLoader.x
@@ -540,6 +557,8 @@ PanelWindow { // qmllint disable uncreatable-type
     // Keep the island centered. Use only a free gap beside the capsule.
     Glass {
         id: lyricClock
+        wallpaper: lensSource
+        offset: Qt.point(x, panel.top ? y : panel.displayHeight - panel.height + y)
         height: Tokens.islandHeight
         radius: height / 2
         width: Math.ceil(lyricTime.implicitWidth) + 32
@@ -577,6 +596,8 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     CompactMediaControls {
         id: transport
+        wallpaper: lensSource
+        offset: Qt.point(x, panel.top ? y : panel.displayHeight - panel.height + y)
         readonly property var bounds: panel.placement.items.transport
         showing: !!bounds && !panel.opening
         player: panel.islandMedia.player

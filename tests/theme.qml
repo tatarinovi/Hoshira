@@ -158,6 +158,14 @@ ShellRoot {
                 compare(Tokens.sourceTint, colors.shade);
                 compare(Tokens.sourceAccent, colors.highlight);
                 checkColors();
+                for (const material of ["frost", "lens", "prism", "classic", "lens"]) {
+                    const choice = findChild(page, "glass-" + material);
+                    mouseClick(choice);
+                    tryVerify(() => second.preferences.glass_material === material
+                        && Tokens.glassMaterial === material && choice.selected);
+                    compare(Tokens.sourceTint, colors.shade);
+                    verify(core.preferences.auto_tint && core.preferences.auto_accent);
+                }
                 mouseClick(find(page,"Вручную"));
                 tryVerify(() => !core.preferences.auto_accent);
                 for (const hex of ["#ffff00", "#00ff00", "#0000ff", "#000000", "#ffffff", "#ff00ff", "#8bd3ff"]) {
@@ -172,6 +180,7 @@ ShellRoot {
                 compare(Tokens.accent.toString(),"#8bd3ff");
                 mouseClick(find(page,"Восстановить оформление по умолчанию"));
                 tryVerify(() => core.preferences.accent === dark[0]);
+                tryCompare(Tokens, "glassMaterial", "classic");
                 compare([Tokens.accent, Tokens.tint, Tokens.panel, Tokens.text].map(c=>c.toString()), dark);
                 automaticTheme();
                 console.log("THEME_PASS");

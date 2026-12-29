@@ -67,9 +67,18 @@ FocusScope {
     }
 
     MouseArea { anchors.fill: parent; onClicked: strip.dismiss() }
-    PopupSurface {
+    GlassWallpaper {
+        id: lensSource
+        visible: false
+        anchors.fill: parent
+        enabledSource: Tokens.glassMaterial === "lens"
+        path: strip.link.wallpapers[strip.output] ?? strip.link.wallpapers["*"] ?? ""
+    }
+    Glass {
         id: glass
-        color: Tokens.glass
+        wallpaper: lensSource
+        border.width: material === "classic" ? 1 : 0
+        border.color: Qt.alpha(Tokens.accent, 0.16)
         radius: Tokens.radius + 8
         visible: list.count > 0
         anchors.horizontalCenter: parent.horizontalCenter

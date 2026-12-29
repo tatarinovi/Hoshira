@@ -133,8 +133,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 32);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 32\n"));
+        assert_eq!(initial["ui_api"], 33);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 33\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -2161,7 +2161,21 @@ fn appearance_policy_and_feature_preferences() {
         |session: &Session| session.call(&["config", "get"])["config"]["preferences"].clone();
     let before = prefs(&s);
     assert_eq!(before["theme_mode"], "manual");
+    assert_eq!(before["glass_material"], "classic");
+    let mut old = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    old["preferences"]
+        .as_object_mut()
+        .unwrap()
+        .remove("glass_material");
+    old["surface_opacity"] = json!(47);
+    fs::write(s.path(), old.to_string()).unwrap();
+    s.start();
+    assert_eq!(prefs(&s), before);
+    assert_eq!(s.call(&["config", "get"])["config"]["surface_opacity"], 47);
     for patch in [
+        json!({"glass_material":"unknown","theme":"light"}),
+        json!({"glass_material":1}),
         json!({"theme_mode":"random"}),
         json!({"attachment_limit_mb":0}),
         json!({"attachment_limit_mb":2001}),
@@ -2176,6 +2190,7 @@ fn appearance_policy_and_feature_preferences() {
         assert_eq!(prefs(&s), before);
     }
     let patch = json!({
+        "glass_material":"lens",
         "attachment_limit_mb":25,"theme_mode":"schedule","light_start":1230,"dark_start":390,
         "game_scope":"game","game_pause_sound":false,
         "notice_rules":{"Example":{"banner":true,"history":true,"sound":false,"progress":false}},
@@ -2196,7 +2211,7 @@ fn appearance_policy_and_feature_preferences() {
         true
     );
     let reset = prefs(&s);
-    for key in ["theme_mode", "light_start", "dark_start"] {
+    for key in ["theme_mode", "light_start", "dark_start", "glass_material"] {
         assert_eq!(reset[key], before[key]);
     }
     assert_eq!(reset["widgets"], after["widgets"]);

@@ -60,6 +60,7 @@ QtObject {
     readonly property int label: 13 + delta
     readonly property int small: 11 + delta
     property int surfaceOpacity: 62
+    readonly property string glassMaterial: prefs.glass_material ?? "classic"
     readonly property color glass: Qt.alpha(tint, surfaceOpacity / 100)
     readonly property color divider: Qt.alpha(text, 0.32)
     readonly property int glyph: 20

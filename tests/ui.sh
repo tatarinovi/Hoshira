@@ -187,7 +187,12 @@ for level in 38 100 62; do
     alpha_matches() { [[ $(quickshell ipc --pid "$1" call "$2-top_1" glassAlpha) == "$level" ]]; }
     for pid in "$first" "$second"; do for screen in Virtual-0 Virtual-1; do until_ok alpha_matches "$pid" "$screen"; done; done
 done
-echo "Glass: opacity on two outputs and clients OK"
+material_matches() { [[ $(quickshell ipc --pid "$1" call "$2-top_1" glassMaterial) == "$3|$3|$3" ]]; }
+for material in frost lens prism classic; do
+    "$bin" config set preferences "{\"glass_material\":\"$material\"}" | jq -e .changed
+    for pid in "$first" "$second"; do for screen in Virtual-0 Virtual-1; do until_ok material_matches "$pid" "$screen" "$material"; done; done
+done
+echo "Glass: opacity and material on two outputs and clients OK"
 source tests/palette.inc
 font_matches() { [[ $(quickshell ipc --pid "$1" call "$2-top_1" typefaces) == "$3" ]]; }
 for family in Inter Onest; do
