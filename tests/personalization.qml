@@ -149,7 +149,7 @@ ShellRoot {
                 wallpaper.visible = true;
                 const picture = () => find(wallpaper, obj => !!obj.filePath && !obj.fileIsDir);
                 tryVerify(() => !!picture());
-                if (Quickshell.env("SORAE_TEST_THUMBS") === "1")
+                if (Quickshell.env("HOSHIRA_TEST_THUMBS") === "1")
                     tryVerify(() => !!find(wallpaper, obj => !!obj.thumbnail && obj.status === Image.Ready));
                 mouseClick(picture());
                 tryVerify(() => core.wallpapers["*"]?.endsWith("Вечер #1 %.png"));

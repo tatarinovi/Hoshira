@@ -24,7 +24,7 @@ use std::{
 mod handover;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
-pub const UI_API: u32 = 29;
+pub const UI_API: u32 = 30;
 
 const LIMIT: u64 = 65536;
 const MAX_CLIENTS: usize = 32;
@@ -108,7 +108,7 @@ fn socket_path() -> Result<PathBuf> {
     if fs::metadata(&dir)?.permissions().mode() & 0o077 != 0 {
         return Err(Error::new("environment", "XDG_RUNTIME_DIR must be private"));
     }
-    Ok(dir.join("sorae.sock"))
+    Ok(dir.join("hoshira.sock"))
 }
 
 fn send(mut stream: &UnixStream, value: &Value) -> io::Result<()> {

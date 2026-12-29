@@ -24,7 +24,7 @@ fn publish(tmp: &Path, source: &Path, mb: u64) -> Result<PathBuf> {
     let stem = source
         .file_stem()
         .and_then(|s| s.to_str())
-        .unwrap_or("Sorae");
+        .unwrap_or("Hoshira");
     for n in 1..=999 {
         let suffix = if n == 1 {
             String::new()
@@ -156,7 +156,7 @@ pub(super) fn run(path: &str, limit: &str) -> Result<Value> {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let temp = source.with_file_name(format!(".sorae-{}-{id}.part", std::process::id()));
+        let temp = source.with_file_name(format!(".hoshira-{}-{id}.part", std::process::id()));
         let output = OpenOptions::new()
             .create_new(true)
             .write(true)

@@ -92,7 +92,7 @@ window-rule {
 
 ```kdl
 layer-rule {
-    match namespace="^sorae-notifications$"
+    match namespace="^hoshira-notifications$"
     block-out-from "screencast" kind="hide"
 }
 ```

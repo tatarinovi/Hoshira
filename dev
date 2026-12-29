@@ -3,23 +3,23 @@ set -euo pipefail
 
 cd -- "$(dirname -- "$0")"
 root=$PWD
-if [[ ${1:-} != doctor && -x $HOME/.local/lib/sorae/quickshell ]]; then
-    export PATH="$HOME/.local/lib/sorae:$PATH"
+if [[ ${1:-} != doctor && -x $HOME/.local/lib/hoshira/quickshell ]]; then
+    export PATH="$HOME/.local/lib/hoshira:$PATH"
 fi
 fs=$(findmnt -n -o FSTYPE -T "$root" || true)
-poll=${SORAE_POLL_QML:-auto}
+poll=${HOSHIRA_POLL_QML:-auto}
 if [[ $poll == auto ]]; then
     poll=0
     [[ $fs == virtiofs ]] && poll=1
 fi
 if [[ -z ${CARGO_TARGET_DIR:-} ]]; then
     if [[ $fs == virtiofs || ! -w $root ]]; then
-        export CARGO_TARGET_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/sorae/target"
+        export CARGO_TARGET_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/hoshira/target"
     else
         export CARGO_TARGET_DIR="$root/target"
     fi
 fi
-bin=$CARGO_TARGET_DIR/debug/sorae
+bin=$CARGO_TARGET_DIR/debug/hoshira
 
 build_core() {
     cargo build --locked --target-dir "$CARGO_TARGET_DIR"
@@ -45,7 +45,7 @@ watch_qml() {
         current=$(qml_state) || continue
         [[ $current != "$previous" ]] || continue
         echo 'QML изменён, запрашиваю перезагрузку' >&2
-        if quickshell ipc --pid "$pid" call soraeDev reload | grep -q requested; then
+        if quickshell ipc --pid "$pid" call hoshiraDev reload | grep -q requested; then
             previous=$current
         fi
     done
@@ -68,15 +68,15 @@ start_session() {
             children+=("$!")
         fi
     fi
-    if [[ -x $CARGO_TARGET_DIR/motion/sorae-motion ]]; then
-        export SORAE_MOTION_HELPER="$CARGO_TARGET_DIR/motion/sorae-motion"
+    if [[ -x $CARGO_TARGET_DIR/motion/hoshira-motion ]]; then
+        export HOSHIRA_MOTION_HELPER="$CARGO_TARGET_DIR/motion/hoshira-motion"
     fi
     local initial
     if [[ $poll == 1 ]]; then
         initial=$(qml_state)
         echo 'VirtioFS: проверка изменений QML раз в секунду' >&2
     fi
-    SORAE_DEV_RELOAD=$poll quickshell -p "$root/ui" &
+    HOSHIRA_DEV_RELOAD=$poll quickshell -p "$root/ui" &
     children+=("$!")
     if [[ $poll == 1 ]]; then
         watch_qml "$!" "$initial" &

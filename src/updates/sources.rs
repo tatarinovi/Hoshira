@@ -75,17 +75,21 @@ fn hash(sha: &str) -> bool {
     sha.len() == 40 && sha.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-pub(super) fn sorae() -> Result<Source> {
-    let repo = super::project().or_else(|e| {
-        let build = Path::new(env!("CARGO_MANIFEST_DIR"));
-        if build.join(".git").exists()
-            && std::env::current_exe().is_ok_and(|exe| exe.starts_with(build.join("target")))
-        {
-            Ok(build.to_owned())
-        } else {
-            Err(e)
-        }
-    })?;
+// A local Cargo build may run without an installed UI. Resolve its checkout
+// at runtime so distributed binaries never embed a developer's project path.
+fn development_project() -> Option<std::path::PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let target = exe.parent()?.parent()?;
+    let repo = target.parent()?;
+    (target.file_name()? == "target"
+        && repo.join(".git").exists()
+        && repo.join("Cargo.lock").is_file()
+        && repo.join("src/main.rs").is_file())
+    .then(|| repo.to_owned())
+}
+
+pub(super) fn hoshira() -> Result<Source> {
+    let repo = super::project().or_else(|err| development_project().ok_or(err))?;
     let git = |args: &[&str]| {
         Command::new("git")
             .current_dir(&repo)

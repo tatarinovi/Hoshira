@@ -56,7 +56,7 @@ ShellRoot {
                         compare(pane.issue,"");
                         verify(!pane.languages.some(m => m.code === "osd"));
                         verify(pane.languages.some(m => m.code === "eng"));
-                        verify(field.text.includes("HELLO SORAE"), field.text);
+                        verify(field.text.includes("HELLO HOSHIRA"), field.text);
                         verify(!field.text.includes("OUTSIDE"));
                         if (mode === "dual") {
                             compare(pane.languages[0].code, "rus+eng");
@@ -74,7 +74,7 @@ ShellRoot {
                                 mouseClick(findChild(pane,"translate-en_ru"));
                             }
                             tryCompare(findChild(pane,"translatedText"),"text","Привет");
-                            compare(field.text, "HELLO SORAE");
+                            compare(field.text, "HELLO HOSHIRA");
                             mouseClick(findChild(pane, "copyTranslation"));
                             tryVerify(() => Quickshell.clipboardText === "Привет");
                             console.log("SHOT_OCR_PASS", mode);
@@ -93,7 +93,7 @@ ShellRoot {
                         verify(!win.closedEditor);
                         if (mode === "full") field.deselect();
                         else field.select(6,11);
-                        const expected = mode === "full" ? field.text : "SORAE";
+                        const expected = mode === "full" ? field.text : "HOSHIRA";
                         mouseClick(copy);
                         tryVerify(() => win.closedEditor);
                         tryVerify(() => Quickshell.clipboardText === expected);

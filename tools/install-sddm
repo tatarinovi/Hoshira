@@ -19,9 +19,9 @@ fi
 id sddm >/dev/null
 uid=$(id -u -- "$2")
 ((uid > 0)) || exit 2
-theme=/usr/share/sddm/themes/sorae
-data=/var/lib/sorae-login/share
-config=/etc/sddm.conf.d/90-sorae.conf
+theme=/usr/share/sddm/themes/hoshira
+data=/var/lib/hoshira-login/share
+config=/etc/sddm.conf.d/90-hoshira.conf
 for item in "$theme" "$data" "$config"; do
     if [[ -L $item || -e $item ]]; then
         echo "Уже существует $item. Ничего не изменено." >&2
@@ -29,7 +29,7 @@ for item in "$theme" "$data" "$config"; do
     fi
 done
 stage "$theme"
-install -d -m755 /etc/sddm.conf.d /var/lib/sorae-login
+install -d -m755 /etc/sddm.conf.d /var/lib/hoshira-login
 # Seed assets as root before granting the session write access to this directory.
 install -d -m700 "$data"
 install -m640 -g sddm ui/assets/dusk.png "$data/background"
@@ -38,5 +38,5 @@ chgrp sddm "$data/palette.ppm"
 chmod 640 "$data/palette.ppm"
 chown "$uid:sddm" "$data"
 chmod 2750 "$data"
-printf '[Theme]\nCurrent=sorae\n' > "$config"
-echo 'Тема Sorae установлена. Диспетчер входа не переключён.'
+printf '[Theme]\nCurrent=hoshira\n' > "$config"
+echo 'Тема Hoshira установлена. Диспетчер входа не переключён.'

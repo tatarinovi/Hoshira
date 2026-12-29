@@ -188,8 +188,8 @@ fn render(original: &str, before: &Plan, plan: &Plan) -> Result<String> {
         .keys()
         .chain(before.keys().filter(|n| !plan.contains_key(*n)))
     {
-        let start = format!("// Sorae display {name}\n");
-        let end = format!("// End Sorae display {name}\n");
+        let start = format!("// Hoshira display {name}\n");
+        let end = format!("// End Hoshira display {name}\n");
         let body = if let Some(s) = plan.get(name) {
             let vrr = if s.vrr {
                 "    variable-refresh-rate\n"

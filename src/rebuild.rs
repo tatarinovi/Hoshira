@@ -37,8 +37,8 @@ pub fn run() -> Result<Value> {
     let local = absolute("HOME")
         .ok_or_else(|| Error::new("session", "Не задан домашний каталог"))?
         .join(".local");
-    let ui = local.join("lib/sorae/ui");
-    let bin = local.join("bin/sorae");
+    let ui = local.join("lib/hoshira/ui");
+    let bin = local.join("bin/hoshira");
     if !ui.is_symlink() || !bin.is_file() || bin.is_symlink() {
         return Err(Error::new(
             "session",
@@ -56,7 +56,7 @@ pub fn run() -> Result<Value> {
     {
         return Err(Error::new("session", "Не найден исходный проект Hoshira"));
     }
-    let lock = File::open(local.join("lib/sorae"))?;
+    let lock = File::open(local.join("lib/hoshira"))?;
     lock.try_lock().map_err(|e| Error::new("busy", e))?;
     let target = project.join("target");
     let build = Command::new("cargo")
@@ -66,7 +66,7 @@ pub fn run() -> Result<Value> {
             "--release",
             "--locked",
             "--bin",
-            "sorae",
+            "hoshira",
             "--target-dir",
         ])
         .arg(&target)
@@ -77,13 +77,13 @@ pub fn run() -> Result<Value> {
             String::from_utf8_lossy(&build.stderr).trim(),
         ));
     }
-    let candidate = target.join("release/sorae");
+    let candidate = target.join("release/hoshira");
     publish(&bin, &candidate)
 }
 
 pub(crate) fn publish(bin: &Path, candidate: &Path) -> Result<Value> {
-    let stage = bin.with_file_name(format!(".sorae-new-{}", std::process::id()));
-    let backup = bin.with_file_name(format!(".sorae-old-{}", std::process::id()));
+    let stage = bin.with_file_name(format!(".hoshira-new-{}", std::process::id()));
+    let backup = bin.with_file_name(format!(".hoshira-old-{}", std::process::id()));
     let mut file = File::options()
         .create_new(true)
         .write(true)

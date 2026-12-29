@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Finished synthetic files only. No screencast, account, clipboard or desktop.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-compress.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-compress.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config XDG_STATE_HOME=$tmp/state
 export XDG_DATA_HOME=$tmp/data XDG_CACHE_HOME=$tmp/cache
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS SESSION_MANAGER
 mkdir -m700 "$tmp/run" "$tmp/bin"
-bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug/sorae")
+bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug/hoshira")
 source="$tmp/Тест 1.mkv"
 ffmpeg -v error -f lavfi -i testsrc2=size=960x540:rate=30:duration=4 -f lavfi -i sine=d=4 \
     -c:v libx264 -threads 2 -preset ultrafast -crf 10 -c:a libopus "$source"

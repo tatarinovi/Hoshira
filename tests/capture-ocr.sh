@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Real OCR on a synthetic crop. Use only an offscreen Qt clipboard.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-ocr.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-ocr.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
@@ -18,7 +18,7 @@ run() {
 image() {
     ffmpeg -y -v error -f lavfi -i color=white:size=1200x800 -vf "$1" -threads 1 -frames:v 1 "$tmp/frame.png"
 }
-sample="drawtext=text='OUTSIDE':x=160:y=10:fontsize=42,drawtext=text='HELLO SORAE':x=180:y=206:fontsize=55"
+sample="drawtext=text='OUTSIDE':x=160:y=10:fontsize=42,drawtext=text='HELLO HOSHIRA':x=180:y=206:fontsize=55"
 cat >"$tmp/bin/local-test" <<'TEST'
 #!/bin/sh
 case "$1 $2" in
@@ -39,12 +39,12 @@ run full
 run translation
 [[ $(cat "$tmp/received") == HELLO ]]
 run direct
-[[ $(cat "$tmp/received") == "HELLO SORAE" ]]
-if [[ -n ${SORAE_TEST_RUS:-} ]]; then
-    models="$XDG_DATA_HOME/sorae/tessdata"
+[[ $(cat "$tmp/received") == "HELLO HOSHIRA" ]]
+if [[ -n ${HOSHIRA_TEST_RUS:-} ]]; then
+    models="$XDG_DATA_HOME/hoshira/tessdata"
     mkdir -p "$models"
     ln -s /usr/share/tessdata/eng.traineddata "$models/"
-    ln -s "$SORAE_TEST_RUS" "$models/rus.traineddata"
+    ln -s "$HOSHIRA_TEST_RUS" "$models/rus.traineddata"
     image "$sample,drawtext=text='ПРИВЕТ':x=180:y=310:fontsize=55"
     run dual
 fi

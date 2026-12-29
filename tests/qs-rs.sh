@@ -6,12 +6,12 @@ src=$(realpath -- "${1:?Укажите каталог исходников qs-rs
 root=$PWD
 target=$(realpath -m "${CARGO_TARGET_DIR:-target}")
 [[ -f "$src/crates/quickshell-services-pipewire/build.rs" ]]
-tmp=$(mktemp -d /tmp/sorae-qs-rs.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-qs-rs.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export LC_ALL=C.UTF-8 HOME=$tmp XDG_CACHE_HOME=$tmp/cache XDG_RUNTIME_DIR=$tmp/run
 export XDG_DATA_HOME=$tmp/data XDG_STATE_HOME=$tmp/state XDG_CONFIG_HOME=$tmp/config
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS DBUS_SYSTEM_BUS_ADDRESS
-unset QML_IMPORT_PATH QML2_IMPORT_PATH SORAE_TEST_SHOTS SESSION_MANAGER
+unset QML_IMPORT_PATH QML2_IMPORT_PATH HOSHIRA_TEST_SHOTS SESSION_MANAGER
 mkdir -m700 "$tmp"/{run,cache,imports}
 
 # A matching URI alone says nothing about the types or their behaviour.

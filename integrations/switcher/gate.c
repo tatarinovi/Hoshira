@@ -121,7 +121,7 @@ int main(void) {
   wl_surface_set_input_region(surface, region);
   struct zwlr_layer_surface_v1 *layer = zwlr_layer_shell_v1_get_layer_surface(
       shell, surface, NULL, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY,
-      "sorae-alt-gate");
+      "hoshira-alt-gate");
   zwlr_layer_surface_v1_set_size(layer, 1, 1);
   zwlr_layer_surface_v1_set_keyboard_interactivity(
       layer, ZWLR_LAYER_SURFACE_V1_KEYBOARD_INTERACTIVITY_EXCLUSIVE);

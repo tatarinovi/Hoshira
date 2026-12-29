@@ -59,7 +59,7 @@ fn fragment(disabled: &Devices) -> String {
         })
         .collect();
     format!(
-        "# Sorae audio v1 {}\n{}\n",
+        "# Hoshira audio v1 {}\n{}\n",
         json!(disabled),
         json!({"monitor.alsa.rules":rules})
     )
@@ -67,11 +67,11 @@ fn fragment(disabled: &Devices) -> String {
 
 fn parse(raw: &str) -> Result<Devices> {
     let invalid =
-        || error("Файл 90-sorae-audio.conf изменён вручную. Проверьте его перед сохранением.");
+        || error("Файл 90-hoshira-audio.conf изменён вручную. Проверьте его перед сохранением.");
     let disabled: Devices = raw
         .lines()
         .next()
-        .and_then(|s| s.strip_prefix("# Sorae audio v1 "))
+        .and_then(|s| s.strip_prefix("# Hoshira audio v1 "))
         .and_then(|s| serde_json::from_str(s).ok())
         .ok_or_else(invalid)?;
     if disabled.keys().any(|k| direction(k).is_none()) || fragment(&disabled) != raw {
@@ -107,7 +107,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         .or_else(|| config::absolute("HOME").map(|h| h.join(".config")))
         .ok_or_else(|| error("Не найден каталог настроек"))?;
     let dir = base.join("wireplumber/wireplumber.conf.d");
-    let path = dir.join("90-sorae-audio.conf");
+    let path = dir.join("90-hoshira-audio.conf");
     let _lock = if changes.is_some() {
         fs::create_dir_all(&dir)?;
         let lock = fs::File::open(&dir)?;

@@ -45,7 +45,7 @@
 
 Нужны mpv, Python с venv и pip, curl и пользовательская сессия systemd. Из корня проекта выполните `tools/install-yandex-service`. Установщик скачивает [фиксированную ревизию](https://github.com/vornashev/omarchy-yandex-music/tree/957acd0488f52af24b92d8dab02b12b89a1b6c38), сверяет хеши, применяет integrations/yandex/patch.py и запускает службу без автозапуска. Повторная установка поверх существующей запрещена установщиком.
 
-Код размещён в ~/.local/share/sorae/yandex-music, данные входа в ~/.config/sorae/yandex-music, кэш в ~/.cache/sorae/yandex-music. Не публикуйте содержимое этих каталогов. Интерфейс общается со службой через локальный сокет в $XDG_RUNTIME_DIR/sorae-yandex-music.
+Код размещён в ~/.local/share/hoshira/yandex-music, данные входа в ~/.config/hoshira/yandex-music, кэш в ~/.cache/hoshira/yandex-music. Не публикуйте содержимое этих каталогов. Интерфейс общается со службой через локальный сокет в $XDG_RUNTIME_DIR/hoshira-yandex-music.
 
 ## Если пропал звук
 

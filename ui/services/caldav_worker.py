@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Adapted from Nayori for Sorae. See LICENSES/Nayori.md.
+# Adapted from Nayori for Hoshira. See LICENSES/Nayori.md.
 """Read-only CalDAV bridge. Credentials travel over stdin and Secret Service only."""
 import base64
 import datetime as dt
@@ -61,7 +61,7 @@ def activate_secret_service():
 
 def secret(key, password=None):
     activate_secret_service()
-    args = ['secret-tool', 'lookup' if password is None else 'store', 'application', 'sorae-calendar', 'account', key]
+    args = ['secret-tool', 'lookup' if password is None else 'store', 'application', 'hoshira-calendar', 'account', key]
     if password is not None:
         args[2:2] = ['--label=Hoshira CalDAV']
     try:

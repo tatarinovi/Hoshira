@@ -73,7 +73,7 @@
 Первые три команды выполняются без графического сеанса. Для третьей нужен Python 3.9+ со стандартной библиотекой. Она запускает настоящий обработчик с тестовыми сокетами Wayland и Niri и проверяет порядок событий, смену окна, замену буфера, тайм-ауты и повторы. Последняя команда требует совместимой сборки Quickshell в PATH.
 
 ```sh
-cargo test --locked --bin sorae clipboard
+cargo test --locked --bin hoshira clipboard
 cargo build --locked
 python3 tests/clipboard-paste.py
 tests/clipboard.sh

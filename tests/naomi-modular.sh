@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The same QML rigs as the interactive prototype, rendered by Mesa on a private output.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-naomi.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-naomi.XXXXXXXX)
 cleanup() {
     if (( $? )); then tail -n 24 "$tmp"/*.log || true; fi
     if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
@@ -12,9 +12,9 @@ export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config XDG_CACHE_
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET NIRI_CONFIG SESSION_MANAGER QT_QUICK_BACKEND QT_SCALE_FACTOR
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$tmp/none" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$tmp/none"
 export LIBGL_ALWAYS_SOFTWARE=1 QSG_RHI_BACKEND=opengl QT_QPA_PLATFORM=wayland
-export SORAE_TEST_SHOTS=${SORAE_TEST_SHOTS:-$tmp/shots}
+export HOSHIRA_TEST_SHOTS=${HOSHIRA_TEST_SHOTS:-$tmp/shots}
 mkdir -m700 "$tmp/run"
-mkdir -p "$SORAE_TEST_SHOTS"
+mkdir -p "$HOSHIRA_TEST_SHOTS"
 cp -a ui "$tmp/"
 cp tests/naomi-modular.qml "$tmp/ui/check.qml"
 cp tests/naomi-poses.qml "$tmp/ui/poses.qml"
@@ -27,7 +27,7 @@ timeout 60 quickshell -p "$tmp/ui/poses.qml" >"$tmp/poses.log" 2>&1
 grep NAOMI_POSES_PASS "$tmp/poses.log"
 if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/poses.log"; then exit 1; fi
 (
-    cd "$SORAE_TEST_SHOTS"
+    cd "$HOSHIRA_TEST_SHOTS"
     for pose in turn-360 turn-minus-360 released relaxed; do cmp pose-idle.png "pose-$pose.png"; done
     cmp pose-turn-270.png pose-turn-minus-90.png
     cmp pose-turn-180.png pose-turn-minus-180.png
@@ -53,12 +53,12 @@ for backend in opengl software; do
     grep NAOMI_LISTENING_PASS "$log"
     if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$log"; then exit 1; fi
 done
-cd "$SORAE_TEST_SHOTS"
-if [[ ${SORAE_NAOMI_ACTIONS_VIDEO:-0} == 1 ]]; then
+cd "$HOSHIRA_TEST_SHOTS"
+if [[ ${HOSHIRA_NAOMI_ACTIONS_VIDEO:-0} == 1 ]]; then
     ffmpeg -loglevel error -y -framerate 30 -i action-%03d.png -an -c:v libx264 -crf 14 \
         -pix_fmt yuv420p -preset fast -movflags +faststart actions.mp4
 fi
-if [[ ${SORAE_NAOMI_VIDEO:-0} == 1 ]]; then
+if [[ ${HOSHIRA_NAOMI_VIDEO:-0} == 1 ]]; then
     ffmpeg -loglevel error -y -framerate 30 -i stroke-%03d.png -an -c:v libx264 -crf 14 \
         -pix_fmt yuv420p -preset fast -movflags +faststart stroke.mp4
 fi

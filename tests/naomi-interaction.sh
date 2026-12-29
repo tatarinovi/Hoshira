@@ -14,7 +14,7 @@ export XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$tmp/none DBUS_SESSION_BUS_ADDRESS=unix:path=$tmp/none
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET NIRI_CONFIG SESSION_MANAGER QT_SCALE_FACTOR
 export LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=wayland
-if [[ ${SORAE_NAOMI_GL:-0} == 1 ]]; then
+if [[ ${HOSHIRA_NAOMI_GL:-0} == 1 ]]; then
     unset QT_QUICK_BACKEND
     export QSG_RHI_BACKEND=opengl LP_NUM_THREADS=2
 else
@@ -36,9 +36,9 @@ export WAYLAND_DISPLAY=wayland-1 NIRI_SOCKET=$tmp/run/niri.wayland-1.$compositor
 python3 -I tests/naomi-api.py fixture >"$tmp/port" &
 for i in {1..100}; do [[ -S "$NIRI_SOCKET" && -s "$tmp/port" ]] && break; sleep .05; done
 [[ -S "$NIRI_SOCKET" ]]
-bin=${CARGO_TARGET_DIR:-target}/debug/sorae
+bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
 "$bin" core >"$tmp/core.log" 2>&1 &
-for i in {1..100}; do [[ -S "$tmp/run/sorae.sock" ]] && break; sleep .05; done
+for i in {1..100}; do [[ -S "$tmp/run/hoshira.sock" ]] && break; sleep .05; done
 "$bin" config set preferences "{\"naomi_enabled\":true,\"naomi_output\":\"HEADLESS-1\",\"ai\":{\"base_url\":\"http://127.0.0.1:$(cat "$tmp/port")/v1\",\"model\":\"slow\",\"enabled\":true},\"naomi_chat\":{\"enabled\":true}}" | jq -e .ok
 timeout 35 quickshell -p "$tmp/ui/check.qml" >"$tmp/check.log" 2>&1
 grep NAOMI_INTERACTION_PASS "$tmp/check.log"

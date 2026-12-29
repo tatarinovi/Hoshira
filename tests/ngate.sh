@@ -4,13 +4,13 @@ set -euo pipefail
 if [[ ${1:-} != isolated ]]; then
     exec dbus-run-session -- bash "$0" isolated
 fi
-bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug/sorae")
-tmp=$(mktemp -d /tmp/sorae-ngate.XXXXXXXX)
+bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug/hoshira")
+tmp=$(mktemp -d /tmp/hoshira-ngate.XXXXXXXX)
 trap 'for pid in $(jobs -pr); do kill "$pid" 2>/dev/null || true; done; wait || true; rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp XDG_CONFIG_HOME=$tmp/config XDG_CACHE_HOME=$tmp/cache XDG_DATA_HOME=$tmp/data
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software DBUS_SYSTEM_BUS_ADDRESS=unix:path=$tmp/missing
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET
-lib=$tmp/.local/lib/sorae
+lib=$tmp/.local/lib/hoshira
 mkdir -p "$lib/ui" "$tmp/data/applications"
 ln -s "$(command -v quickshell)" "$lib/quickshell"
 cp ui/services/{NGate,TrayMenuSource}.qml "$lib/ui/"

@@ -8,7 +8,7 @@ Scope {
     required property CoreLink link
     required property bool blocked
     required property string activeOutput
-    property string lib: Quickshell.env("HOME") + "/.local/lib/sorae"
+    property string lib: Quickshell.env("HOME") + "/.local/lib/hoshira"
     property var order: []
     property string workspace: ""
     property string output: ""
@@ -72,7 +72,7 @@ Scope {
     }
     Process {
         id: gate
-        command: [controller.lib + "/sorae-alt-gate"]
+        command: [controller.lib + "/hoshira-alt-gate"]
         stdout: SplitParser {
             onRead: line => {
                 if (line === "SHOW" && controller.active) controller.revealed = true;

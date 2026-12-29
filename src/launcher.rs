@@ -12,7 +12,7 @@ pub struct History {
 fn path() -> Result<PathBuf> {
     absolute("XDG_STATE_HOME")
         .or_else(|| absolute("HOME").map(|p| p.join(".local/state")))
-        .map(|dir| dir.join("sorae/launcher.json"))
+        .map(|dir| dir.join("hoshira/launcher.json"))
         .ok_or_else(|| Error::new("environment", "Missing state directory"))
 }
 impl History {

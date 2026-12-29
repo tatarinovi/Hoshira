@@ -23,7 +23,7 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
         .duration_since(UNIX_EPOCH)
         .map_err(failure)?
         .as_nanos();
-    let dir = runtime.join(format!("sorae-shot-{}-{stamp}", std::process::id()));
+    let dir = runtime.join(format!("hoshira-shot-{}-{stamp}", std::process::id()));
     fs::DirBuilder::new().mode(0o700).create(&dir)?;
     let temp = Temporary(dir);
     let path = temp.0.join("frame.png");

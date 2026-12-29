@@ -2,7 +2,7 @@
 # Private D-Bus, virtual scene and a temporary core. No desktop notifications escape.
 set -euo pipefail
 if [[ ${1:-} != --session ]]; then
-    root=$(mktemp -d /tmp/sorae-banners.XXXXXXXX)
+    root=$(mktemp -d /tmp/hoshira-banners.XXXXXXXX)
     trap 'rm -rf -- "$root"' EXIT
     export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config XDG_CACHE_HOME=$root/cache XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data
     mkdir -m700 "$XDG_RUNTIME_DIR"
@@ -17,7 +17,7 @@ BUS
     timeout -k 2 25 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
     exit
 fi
-[[ "$HOME" == /tmp/sorae-banners.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
+[[ "$HOME" == /tmp/hoshira-banners.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
 export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
 cleanup() {
     if (( $? )); then tail -n 40 "$HOME"/*.log; fi
@@ -49,7 +49,7 @@ ShellRoot {
     }
 }
 QML
-bin=${CARGO_TARGET_DIR:-target}/debug/sorae
+bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
 "$bin" core >"$HOME/core.log" 2>&1 &
 quickshell -p "$HOME/ui/test.qml" >"$HOME/probe.log" 2>&1 & shell=$!
 call(){ quickshell ipc --pid "$shell" call test "$@"; }

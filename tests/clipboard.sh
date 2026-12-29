@@ -2,13 +2,13 @@
 # Test only on a fresh headless compositor with a private Wayland socket.
 set -euo pipefail
 if [[ ${1:-} != --session ]]; then
-    root=$(mktemp -d /tmp/sorae-clipboard.XXXXXXXX)
+    root=$(mktemp -d /tmp/hoshira-clipboard.XXXXXXXX)
     trap 'rm -rf -- "$root"' EXIT
     export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config
     export XDG_CACHE_HOME=$root/cache XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data
     mkdir -m700 "$XDG_RUNTIME_DIR"
     unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
-    export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=sorae
+    export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=hoshira
     cat > "$root/dbus.conf" <<'BUS'
 <busconfig>
   <type>session</type><listen>unix:tmpdir=/tmp</listen>
@@ -18,9 +18,9 @@ BUS
     timeout -k 5 35 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
     exit
 fi
-[[ "$HOME" == /tmp/sorae-clipboard.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
+[[ "$HOME" == /tmp/hoshira-clipboard.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
 export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
-export SORAE_TEST_BIN=$(realpath "${CARGO_TARGET_DIR:-target}/debug/sorae")
+export HOSHIRA_TEST_BIN=$(realpath "${CARGO_TARGET_DIR:-target}/debug/hoshira")
 echo 'hotkey-overlay { skip-at-startup; }' >"$HOME/config.kdl"
 echo 'input { keyboard { xkb { layout "us,ru"; }; }; }' >>"$HOME/config.kdl"
 NIRI_BACKEND=headless niri -c "$HOME/config.kdl" >"$HOME/niri.log" 2>&1 & compositor=$!
@@ -47,7 +47,7 @@ ShellRoot {
         id: service
         onActiveChanged: if (tick.step >= 11 && !active) tick.restarted = true
         link: QtObject { property var preferences: ({clipboard_history:false}) }
-        executable: Quickshell.env("SORAE_TEST_BIN")
+        executable: Quickshell.env("HOSHIRA_TEST_BIN")
         onIssueChanged: if (issue) console.log("ISSUE", issue)
     }
     Process {
@@ -225,16 +225,16 @@ grep CLIPBOARD_REOPEN_PASS "$HOME/shell.log"
 grep CLIPBOARD_ACTION_PASS "$HOME/shell.log"
 grep CLIPBOARD_PREVIEW_PASS "$HOME/shell.log"
 grep CLIPBOARD_PASS "$HOME/shell.log"
-if "$SORAE_TEST_BIN" clipboard image "$HOME/config.kdl"; then exit 1; fi
+if "$HOSHIRA_TEST_BIN" clipboard image "$HOME/config.kdl"; then exit 1; fi
 
 
 # No synthetic pointer movement. On map the compositor reports its centre.
 cp -r ui "$HOME"
 export NIRI_SOCKET="$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock"
-"$SORAE_TEST_BIN" core >"$HOME/core.log" 2>&1 & core=$!
+"$HOSHIRA_TEST_BIN" core >"$HOME/core.log" 2>&1 & core=$!
 trap 'kill "$core" "$compositor" 2>/dev/null || true' EXIT
-for _ in {1..50}; do [[ -S "$XDG_RUNTIME_DIR/sorae.sock" ]] && break; sleep .05; done
-"$SORAE_TEST_BIN" config set preferences '{"clipboard_history":true}' |jq -e .ok
+for _ in {1..50}; do [[ -S "$XDG_RUNTIME_DIR/hoshira.sock" ]] && break; sleep .05; done
+"$HOSHIRA_TEST_BIN" config set preferences '{"clipboard_history":true}' |jq -e .ok
 sed -i '/target:"desktop"/a\        function selectFirst():void{cardLoader.item.choose(0)}' "$HOME/ui/layout/DesktopTools.qml"
 sed -i '/target:"desktop"/a\        function reopen():bool{paste.restart();tools.requestClipboard();return !paste.running}' "$HOME/ui/layout/DesktopTools.qml"
 sed -i '/target:"desktop"/a\        function info():string{return JSON.stringify([tools.output,tools.origin.x,tools.origin.y,card.x,card.y,overlay.width,overlay.height])}' "$HOME/ui/layout/DesktopTools.qml"
@@ -268,7 +268,7 @@ ShellRoot {
         target: "test"
         function switchTarget():void {other.visible=true}
         function changed():bool {return second.text.length > 0}
-        function copy():void {Quickshell.clipboardText="Sorae-paste-123"}
+        function copy():void {Quickshell.clipboardText="Hoshira-paste-123"}
         function value():string {return field.text}
     }
     ClockSource { id:clock; showSeconds:false }
@@ -288,19 +288,19 @@ info | jq -e '.[0]=="HEADLESS-1" and .[1]==.[5]/2 and .[2]==.[6]/2 and .[3]==.[1
 echo CLIPBOARD_POSITION_PASS
 quickshell ipc --pid "$shell" call desktop selectFirst
 for _ in {1..20};do
-    if [[ $(quickshell ipc --pid "$shell" call test value) == Sorae-paste-123 ]];then
+    if [[ $(quickshell ipc --pid "$shell" call test value) == Hoshira-paste-123 ]];then
         break
     fi
     sleep .05
 done
-test "$(quickshell ipc --pid "$shell" call test value)" = Sorae-paste-123
+test "$(quickshell ipc --pid "$shell" call test value)" = Hoshira-paste-123
 echo CLIPBOARD_PASTE_PASS
 niri msg action switch-layout next
 quickshell ipc --pid "$shell" call desktop clipboard
 sleep .35
 quickshell ipc --pid "$shell" call desktop selectFirst
 sleep .3
-if [[ $(quickshell ipc --pid "$shell" call test value) != Sorae-paste-123Sorae-paste-123 ]];then
+if [[ $(quickshell ipc --pid "$shell" call test value) != Hoshira-paste-123Hoshira-paste-123 ]];then
     tail -16 "$HOME/log"
     tail -10 "$HOME/niri.log"
     exit 1

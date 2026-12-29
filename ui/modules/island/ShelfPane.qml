@@ -8,7 +8,7 @@ ColumnLayout {
     id: pane
     required property FileShelf shelf
     required property bool receiving
-    property string executable: "sorae"
+    property string executable: "hoshira"
     property bool previewing: false
     property string selectedUri: ""
     readonly property int selectedIndex: selectedUri ? shelf.entries.findIndex(entry => entry.uri === selectedUri) : -1

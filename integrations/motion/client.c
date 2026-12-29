@@ -105,7 +105,7 @@ static void done(void *d, Session *s) {
   if (!o->argb || !o->w || !o->h || o->w > 512 || o->h > 512)
     return;
   o->size = o->w * o->h * 4;
-  int fd = memfd_create("sorae-cursor", MFD_CLOEXEC);
+  int fd = memfd_create("hoshira-cursor", MFD_CLOEXEC);
   if (fd < 0)
     return;
   if (ftruncate(fd, o->size)) {

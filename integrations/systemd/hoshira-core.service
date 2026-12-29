@@ -4,6 +4,6 @@ PartOf=graphical-session.target
 
 [Service]
 Type=exec
-ExecStart=%h/.local/bin/sorae core
+ExecStart=%h/.local/bin/hoshira core
 Restart=on-failure
 RestartSec=2

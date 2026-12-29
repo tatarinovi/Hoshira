@@ -1,5 +1,5 @@
 ---
-name: sorae-apps
+name: hoshira-apps
 description: Настроить пользовательские интеграции Hoshira, цвета и шрифты Kitty, Fastfetch, Fish, Starship, bat, btop, Zed и Strata. Определить владельца настройки, сменить диалог выбора файлов XDG в Zen и проверить применение.
 ---
 
@@ -9,13 +9,13 @@ description: Настроить пользовательские интегра�
 
 | Программа | Основные настройки | Что обновляет Hoshira |
 |---|---|---|
-| Kitty | kitty/kitty.conf | подключённый kitty/sorae.conf |
-| Fish | fish/config.fish | fish/conf.d/sorae-colors.fish, подключение ~/.local/lib/sorae/sorae.fish |
-| Starship | starship.toml или STARSHIP_CONFIG | палитра sorae |
+| Kitty | kitty/kitty.conf | подключённый kitty/hoshira.conf |
+| Fish | fish/config.fish | fish/conf.d/hoshira-colors.fish, подключение ~/.local/lib/hoshira/hoshira.fish |
+| Starship | starship.toml или STARSHIP_CONFIG | палитра hoshira |
 | Fastfetch | fastfetch/config.jsonc | цвета и логотип |
-| bat, btop | bat/config, btop/btop.conf | тема, btop/themes/Sorae.theme |
-| Zed | zed/settings.json | тема zed/themes/sorae.json |
-| Strata | strata/settings.toml | тема strata/themes/sorae.toml |
+| bat, btop | bat/config, btop/btop.conf | тема, btop/themes/Hoshira.theme |
+| Zed | zed/settings.json | тема zed/themes/hoshira.json |
+| Strata | strata/settings.toml | тема strata/themes/hoshira.toml |
 
 Для выбранной программы сначала проверь план, например `hoshira --json integrations preview kitty`. Если запросили включение Kitty, выполни `hoshira --json config set preferences '{"integrations":{"kitty":true}}'`, перечитай ключ и проверь include. Оболочка синхронизирует оформление автоматически. Команда `hoshira --json integrations sync` применяет все включённые интеграции. Не запускай её ради проверки одного файла.
 
@@ -28,4 +28,4 @@ description: Настроить пользовательские интегра�
 - Найди активный профиль Zen через about:profiles или zen/profiles.ini. В about:config параметр `widget.use-xdg-desktop-portal.file-picker` равен 1 для принудительного портала. Проверь user.js активного профиля, он задаёт параметр при запуске. Не перезаписывай prefs.js работающего браузера.
 - Проверь через «Обзор», затем `niri msg --json windows | jq '.[] | select(.app_id=="io.github.lgse.Strata.FileChooser") | {app_id,is_floating}'`. Для плавающего диалога правило относится только к FileChooser. Обычный менеджер имеет app_id io.github.lgse.Strata.
 
-Пути `docs/` указаны от корня исходников Hoshira. Если исходники доступны через установку, найди корень по `readlink -f "$HOME/.local/lib/sorae/ui"`, поднявшись на каталог выше.
+Пути `docs/` указаны от корня исходников Hoshira. Если исходники доступны через установку, найди корень по `readlink -f "$HOME/.local/lib/hoshira/ui"`, поднявшись на каталог выше.

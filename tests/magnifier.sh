@@ -9,8 +9,8 @@ export HOME=$tmp XDG_CONFIG_HOME=$tmp/config XDG_RUNTIME_DIR=$tmp/run
 unset NIRI_SOCKET DISPLAY WAYLAND_DISPLAY NIRI_CONFIG
 root=$XDG_CONFIG_HOME/niri
 keys=$root/cfg/keybinds.kdl
-state=$root/cfg/sorae-magnifier.kdl
-helper=$HOME/.local/lib/sorae/sorae-magnifier
+state=$root/cfg/hoshira-magnifier.kdl
+helper=$HOME/.local/lib/hoshira/hoshira-magnifier
 mkdir -m700 -p "$root/cfg" "$XDG_RUNTIME_DIR"
 echo 'include "cfg/keybinds.kdl"' > "$root/config.kdl"
 cat > "$keys" <<'KDL'
@@ -25,10 +25,10 @@ tools/install-magnifier --check
 [[ ! -e $state && ! -e $helper ]]
 tools/install-magnifier
 tools/install-magnifier
-[[ $(grep -c 'sorae-magnifier' "$keys") == 1 ]]
-[[ $(grep -c 'sorae-magnifier' "$root/config.kdl") == 1 ]]
+[[ $(grep -c 'hoshira-magnifier' "$keys") == 1 ]]
+[[ $(grep -c 'hoshira-magnifier' "$root/config.kdl") == 1 ]]
 grep -q 'Alt+Space' "$keys"
-off() { grep -Fxq '// Sorae magnifier off' "$state" && ! grep -q 'Escape' "$state"; }
+off() { grep -Fxq '// Hoshira magnifier off' "$state" && ! grep -q 'Escape' "$state"; }
 on() {
     "$helper" render active | cmp "$state" -
     [[ $(grep -c 'WheelScroll' "$state") == 4 ]]
@@ -62,7 +62,7 @@ set -eu
 [[ $* == "msg action load-config-file" ]]
 root=$XDG_CONFIG_HOME/niri
 "$REAL_NIRI" validate -c "$root/config.kdl"
-file=$root/cfg/sorae-magnifier.kdl
+file=$root/cfg/hoshira-magnifier.kdl
 if grep -q 'magnifier off' "$file"; then
     echo off
 else
@@ -89,8 +89,8 @@ off
 "$helper" zoom-in
 "$helper" grow
 off
-mkdir -p "$XDG_CONFIG_HOME/sorae"
-prefs=$XDG_CONFIG_HOME/sorae/config.json
+mkdir -p "$XDG_CONFIG_HOME/hoshira"
+prefs=$XDG_CONFIG_HOME/hoshira/config.json
 echo '{"preferences":{"magnifier":{"zoom":300,"size":320,"shape":"square","crisp":true}}}' > "$prefs"
 cp "$prefs" "$tmp/original"
 double

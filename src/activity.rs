@@ -13,7 +13,7 @@ const DAY: u64 = 86400000;
 fn path() -> Result<PathBuf> {
     absolute("XDG_STATE_HOME")
         .or_else(|| absolute("HOME").map(|p| p.join(".local/state")))
-        .map(|dir| dir.join("sorae/activity.json"))
+        .map(|dir| dir.join("hoshira/activity.json"))
         .ok_or_else(|| Error::new("environment", "Нет каталога статистики"))
 }
 fn local_ms(offset: i32) -> u64 {

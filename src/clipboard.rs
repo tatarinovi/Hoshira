@@ -11,7 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_BYTES: usize = 16 * 1024 * 1024;
 const MAX_ENTRIES: usize = 50;
-const PRIVATE: &str = "application/x-sorae-selection";
+const PRIVATE: &str = "application/x-hoshira-selection";
 const TEXT: &str = "text/plain;charset=utf-8";
 const KINDS: [&str; 7] = [
     "image/png",

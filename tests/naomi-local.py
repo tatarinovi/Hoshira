@@ -116,7 +116,7 @@ def main():
         require(args.model in json.loads(result.stdout).get("models", []), "model not advertised")
         rows = asyncio.run(exercise(env, ai))
         asyncio.run(exercise(env, ai, rows))
-        db = Path(tmp) / "sorae/naomi/chat.sqlite3"
+        db = Path(tmp) / "hoshira/naomi/chat.sqlite3"
         require(stat.S_IMODE(db.stat().st_mode) & 0o077 == 0, "transcript readable by others")
         print("NAOMI_LOCAL_SERVICE_PASS")
 

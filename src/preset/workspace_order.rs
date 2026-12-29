@@ -2,7 +2,7 @@
 use super::{Node, Result, Value, conflict, invalid, json, options, parse, unsupported};
 use std::ops::Range;
 
-const FOCUS: &str = r#"spawn-at-startup /*sorae:focus*/ "niri" "msg" "action" "focus-workspace" "--skip-animation" "#;
+const FOCUS: &str = r#"spawn-at-startup /*hoshira:focus*/ "niri" "msg" "action" "focus-workspace" "--skip-animation" "#;
 const ICONS: &[&str] = &[
     "workspace",
     "home",
@@ -36,10 +36,10 @@ fn focus(s: &str) -> Result<Option<(Range<usize>, String)>> {
 
 fn icon(s: &str, n: &Node) -> Option<(&'static str, Range<usize>)> {
     let start = n.token.end;
-    let rest = s[start..n.args.first()?.start].strip_prefix(" /*sorae:")?;
+    let rest = s[start..n.args.first()?.start].strip_prefix(" /*hoshira:")?;
     let (key, _) = rest.split_once("*/")?;
     let name = *ICONS.iter().find(|k| **k == key)?;
-    Some((name, start..start + " /*sorae:*/".len() + key.len()))
+    Some((name, start..start + " /*hoshira:*/".len() + key.len()))
 }
 
 pub(super) fn describe(s: &str, entries: &mut [Value]) -> Result<()> {
@@ -119,7 +119,7 @@ pub(super) fn update(s: &str, patch: &Value) -> Result<String> {
             let tag = if key == "workspace" {
                 String::new()
             } else {
-                format!(" /*sorae:{key}*/")
+                format!(" /*hoshira:{key}*/")
             };
             item.replace_range(pos - node.token.start..end - node.token.start, &tag);
         }

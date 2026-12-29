@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Real libnm parser, isolated core and fake NetworkManager transport.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-wg.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-wg.XXXXXXXX)
 cleanup(){
     if [[ -n ${core:-} ]]; then kill "$core" 2>/dev/null || true; wait "$core" || true; fi
     rm -rf -- "$tmp"
@@ -47,7 +47,7 @@ sed -i '/^import sys$/r '"$tmp/client" "$tmp/ui/services/wireguard_import.py"
 cat >"$tmp/bin/nmcli" <<'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
-[[ "$HOME" == /tmp/sorae-wg.* && "$LC_ALL" == C ]]
+[[ "$HOME" == /tmp/hoshira-wg.* && "$LC_ALL" == C ]]
 echo "$*" >>"$HOME/requests"
 uuid=11111111-2222-3333-4444-555555555555
 if [[ $1 == -c ]]; then
@@ -88,7 +88,7 @@ chmod +x "$tmp/bin/systemctl"
 cat >"$tmp/bin/rawlinectl" <<'STUB'
 #!/usr/bin/env bash
 set -eu
-[[ "$THRONE_KEY_FILE" == "$XDG_CONFIG_HOME/sorae/throne.key" ]]
+[[ "$THRONE_KEY_FILE" == "$XDG_CONFIG_HOME/hoshira/throne.key" ]]
 [[ "$(stat -c %a "$THRONE_KEY_FILE")" == 600 ]]
 [[ "$(cat "$THRONE_KEY_FILE")" == "$(printf 'X%.0s' {1..43})" ]]
 [[ "$*" != *XXXXXXXX* && "$*" == *status ]]
@@ -97,7 +97,7 @@ echo '{"state":"idle","tun":false}'
 STUB
 chmod +x "$tmp/bin/nmcli" "$tmp/bin/rawlinectl"
 export PATH="$tmp/bin:$PATH"
-"${CARGO_TARGET_DIR:-target}/debug/sorae" core >"$tmp/core.log" 2>&1 & core=$!
+"${CARGO_TARGET_DIR:-target}/debug/hoshira" core >"$tmp/core.log" 2>&1 & core=$!
 timeout 20 quickshell -p "$tmp/ui/test.qml" 2>&1 |tee "$tmp/out"
 grep -q WIREGUARD_PASS "$tmp/out"
 [[ $(grep -c 'connection up uuid' "$tmp/requests") == 1 ]]

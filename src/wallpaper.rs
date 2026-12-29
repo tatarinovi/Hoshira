@@ -110,7 +110,7 @@ pub fn next(folder: &str, current: Option<&PathBuf>) -> Option<PathBuf> {
 
 #[test]
 fn rotation_wraps_and_ignores_non_images() {
-    let dir = std::env::temp_dir().join(format!("sorae-rotation-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("hoshira-rotation-{}", std::process::id()));
     std::fs::create_dir(&dir).unwrap();
     let folder = dir.to_str().unwrap();
     let a = dir.join("a.png");
@@ -126,7 +126,7 @@ fn rotation_wraps_and_ignores_non_images() {
 
 #[test]
 fn gallery_lists_nested_images_without_following_symlinks() {
-    let dir = std::env::temp_dir().join(format!("sorae-gallery-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("hoshira-gallery-{}", std::process::id()));
     std::fs::create_dir(&dir).unwrap();
     let nested = dir.join("Горы #1 %");
     std::fs::create_dir(&nested).unwrap();

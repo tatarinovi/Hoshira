@@ -15,10 +15,10 @@ done
 [[ ! -L $base/target && ! -L $root ]]
 mkdir -p "$base/target"
 if mkdir "$root" 2>/dev/null; then
-    echo 'sorae-see-through:1' > "$root/.sorae-isolated"
+    echo 'hoshira-see-through:1' > "$root/.hoshira-isolated"
 fi
-[[ -d $root && -O $root && ! -L $root/.sorae-isolated &&
-   $(<"$root/.sorae-isolated") == 'sorae-see-through:1' ]]
+[[ -d $root && -O $root && ! -L $root/.hoshira-isolated &&
+   $(<"$root/.hoshira-isolated") == 'hoshira-see-through:1' ]]
 cd "$root"
 exec 9<.
 flock -n -x 9 || exec "$here/see-through" status

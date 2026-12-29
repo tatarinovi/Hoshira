@@ -12,7 +12,7 @@ import sys
 import tempfile
 import zipfile
 
-ROOT = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "sorae"
+ROOT = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "hoshira"
 OCR = ROOT / "tessdata"
 BASE = ROOT / "translation"
 ENGINE = BASE / "ct2-4.9.5-cp314"
@@ -56,7 +56,7 @@ def managed(key):
     if dest.is_symlink():
         return False
     if "_" in key:
-        return (dest / ".sorae").is_file()
+        return (dest / ".hoshira").is_file()
     if dest.is_file() and dest.stat().st_size == FILES[key][1]:
         with dest.open("rb") as data:
             return hashlib.file_digest(data, "sha256").hexdigest() == FILES[key][2]
@@ -65,7 +65,7 @@ def managed(key):
 
 def listing():
     rows = []
-    ready = (ENGINE / ".sorae").is_file()
+    ready = (ENGINE / ".hoshira").is_file()
     for key, title in NAMES.items():
         translation = "_" in key
         dest = target(key)
@@ -105,18 +105,18 @@ def install(key, tmp):
     dest = target(key)
     if "_" in key:
         check(not runtime_error(), runtime_error())
-        if not (ENGINE / ".sorae").is_file():
+        if not (ENGINE / ".hoshira").is_file():
             runtime = tmp / "engine"
             for lib in WHEELS:
                 populate(runtime, lib)
             subprocess.run([sys.executable, "-IB", "-c",
                             "import sys; sys.path.insert(0,sys.argv[1]); import ctranslate2, sentencepiece",
                             runtime], check=True, timeout=25, stdout=subprocess.DEVNULL)
-            (runtime / ".sorae").touch()
+            (runtime / ".hoshira").touch()
             runtime.rename(ENGINE)
         if not managed(key):
             populate(tmp / key, key)
-            (tmp / key / ".sorae").touch()
+            (tmp / key / ".hoshira").touch()
             (tmp / key).rename(dest)
     else:
         data = tmp / "model"
@@ -143,7 +143,7 @@ def change(action, key):
             check(managed(key), "Можно удалить только модель Hoshira.")
             if "_" in key:
                 shutil.rmtree(dest)
-                if not any(managed(k) for k in ("en_ru", "ru_en")) and (ENGINE / ".sorae").is_file():
+                if not any(managed(k) for k in ("en_ru", "ru_en")) and (ENGINE / ".hoshira").is_file():
                     shutil.rmtree(ENGINE)
             else:
                 dest.unlink()

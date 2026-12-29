@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Only the temporary backend can be invoked. No real language packages.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-languages.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-languages.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data

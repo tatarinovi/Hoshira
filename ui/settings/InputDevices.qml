@@ -99,7 +99,7 @@ ColumnLayout {
     Process {
         id: lensCheck
         property bool missing: false
-        command: ["test", "-x", Quickshell.env("HOME") + "/.local/lib/sorae/sorae-magnifier"]
+        command: ["test", "-x", Quickshell.env("HOME") + "/.local/lib/hoshira/hoshira-magnifier"]
         onExited: code => missing = code !== 0
     }
     SettingsGroup {

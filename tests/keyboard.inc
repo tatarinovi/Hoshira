@@ -1,12 +1,12 @@
-keyboard_visible() { niri msg layers | grep -q 'Namespace: "sorae-keyboard"'; }
+keyboard_visible() { niri msg layers | grep -q 'Namespace: "hoshira-keyboard"'; }
 keyboard_hidden() { ! keyboard_visible; }
 until_ok keyboard_visible
 [[ $(launcher_call osdTest size) == 192x192 ]]
-if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then
+if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then
     sleep .16
     niri msg action screenshot-screen --show-pointer false --path "$HOME/keyboard.png"
     until_ok test -s "$HOME/keyboard.png"
-    cp "$HOME/keyboard.png" "$SORAE_TEST_SHOTS/"
+    cp "$HOME/keyboard.png" "$HOSHIRA_TEST_SHOTS/"
 fi
 until_ok keyboard_hidden
 launcher_call osdTest sound

@@ -406,7 +406,7 @@ mod tests {
 
     #[test]
     fn include_and_window_rules() {
-        let dir = std::env::temp_dir().join(format!("sorae-width-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hoshira-width-test-{}", std::process::id()));
         std::fs::create_dir(&dir).unwrap();
         let root = dir.join("config.kdl");
         std::fs::write(

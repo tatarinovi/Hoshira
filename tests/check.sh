@@ -4,7 +4,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo build --locked
 if [[ ${1:-all} == fast ]]; then
-    cargo test --locked --bin sorae
+    cargo test --locked --bin hoshira
 else
     cargo test --locked
 fi

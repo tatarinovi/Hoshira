@@ -61,7 +61,7 @@ Scope {
         }
     }
     readonly property string dataHome: Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share"
-    readonly property string personal: dataHome + "/sorae/tessdata"
+    readonly property string personal: dataHome + "/hoshira/tessdata"
     property var models: []
     property int index: 0
     property string error: ""
@@ -121,7 +121,7 @@ Scope {
         id: personalModels
         // Tesseract cannot enumerate a missing directory. Pass paths as argv only.
         command: ["sh", "-c", 'if [ -d "$1" ]; then exec timeout 4 tesseract --list-langs --tessdata-dir "$1"; fi',
-                  "sorae-ocr", service.personal]
+                  "hoshira-ocr", service.personal]
         stdout: StdioCollector { id: localList }
         onExited: code => {
             if (!code) service.addModels(localList.text, service.personal);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run after cargo build. Use a private socket and disabled D-Bus activation.
 set -euo pipefail
-home=$(mktemp -d /tmp/sorae-filter.XXXXXXXX)
+home=$(mktemp -d /tmp/hoshira-filter.XXXXXXXX)
 cleanup() {
     if [[ -n ${core:-} ]]; then
         kill "$core" 2>/dev/null || true
@@ -21,7 +21,7 @@ chmod +x "$home/bin/busctl"
 export PATH="$home/bin:$PATH"
 cp -a ui "$home/"
 cp tests/notification-filters.qml "$home/ui/test.qml"
-"${CARGO_TARGET_DIR:-target}/debug/sorae" core & core=$!
+"${CARGO_TARGET_DIR:-target}/debug/hoshira" core & core=$!
 timeout 12 quickshell -p "$home/ui/test.qml" 2>&1 | tee "$home/test.log"
 grep -q NOTIFICATION_FILTERS_PASS "$home/test.log"
 ! grep -E 'ERROR|WARN' "$home/test.log"

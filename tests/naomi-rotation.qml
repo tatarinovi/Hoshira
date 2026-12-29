@@ -61,7 +61,7 @@ ShellRoot {
             function capture(name) {
                 wait(35);
                 const shot = grabImage(stage);
-                shot.save(Quickshell.env("SORAE_TEST_SHOTS") + "/" + name + ".png");
+                shot.save(Quickshell.env("HOSHIRA_TEST_SHOTS") + "/" + name + ".png");
                 return shot;
             }
             function difference(a, b, x0, y0, w, h) {

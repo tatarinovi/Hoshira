@@ -208,7 +208,7 @@ ColumnLayout {
                             id: target
                             anchors.fill: parent
                             enabled: !card.row.readonly
-                            keys: ["sorae-workspace"]
+                            keys: ["hoshira-workspace"]
                             onDropped: page.drop(output.modelData,card.row)
                         }
                         ColumnLayout {
@@ -278,7 +278,7 @@ ColumnLayout {
                         id: emptyDrop
                         enabled: !!page.moving
                         anchors.fill: parent
-                        keys: ["sorae-workspace"]
+                        keys: ["hoshira-workspace"]
                         onDropped: page.drop(output.modelData,null)
                     }
                 }
@@ -331,7 +331,7 @@ ColumnLayout {
         y: page.pointer.y - 18
         // qmllint enable Quick.layout-positioning
         Drag.active: !!page.moving
-        Drag.keys: ["sorae-workspace"]
+        Drag.keys: ["hoshira-workspace"]
         Drag.hotSpot.x: 12
         Drag.hotSpot.y: 18
         PageText { id: dragLabel; anchors.centerIn: parent; width: parent.width-20; text: page.moving?.name ?? ""; color: Tokens.text }

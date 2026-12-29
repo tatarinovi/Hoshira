@@ -2,13 +2,13 @@
 # Test only on a fresh virtual compositor with a private Wayland socket.
 set -euo pipefail
 if [[ ${1:-} != --session ]]; then
-    root=$(mktemp -d /tmp/sorae-lock.XXXXXXXX)
+    root=$(mktemp -d /tmp/hoshira-lock.XXXXXXXX)
     trap 'rm -rf -- "$root"' EXIT
     export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config
     export XDG_CACHE_HOME=$root/cache XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data
     mkdir -m700 "$XDG_RUNTIME_DIR"
     unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SWAYSOCK I3SOCK SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
-    export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=sorae
+    export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=hoshira
     # The nested compositor needs an EGL-capable parent and frame callbacks.
     # Pin software GL for the virtual job, including runners without DRM nodes.
     export XDG_SESSION_TYPE=wayland KWIN_COMPOSE=O2 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=2
@@ -21,7 +21,7 @@ BUS
     timeout -k 5 60 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
     exit
 fi
-[[ "$HOME" == /tmp/sorae-lock.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
+[[ "$HOME" == /tmp/hoshira-lock.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
 export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
 echo 'hotkey-overlay { skip-at-startup; }' >"$HOME/config.kdl"
 parent= compositor= shell=
@@ -40,7 +40,7 @@ cleanup() {
 trap cleanup EXIT
 # CI needs a real ext-session-lock-v1 server, independent of nested EGL
 # presentation and KWin's private lock protocol. Use no user startup file.
-if [[ ${SORAE_TEST_LOCK_SWAY:-${CI:-false}} == true || ${SORAE_TEST_LOCK_SWAY:-0} == 1 ]]; then
+if [[ ${HOSHIRA_TEST_LOCK_SWAY:-${CI:-false}} == true || ${HOSHIRA_TEST_LOCK_SWAY:-0} == 1 ]]; then
     printf 'swaybg_command -\nxwayland disable\noutput * mode 1024x768\n' >"$HOME/sway.conf"
     WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=pixman \
         sway -c "$HOME/sway.conf" >"$HOME/sway.log" 2>&1 & compositor=$!
@@ -56,7 +56,7 @@ if [[ ${SORAE_TEST_LOCK_SWAY:-${CI:-false}} == true || ${SORAE_TEST_LOCK_SWAY:-0
     swaymsg -r -t get_outputs | jq -e 'map(select(.active and (.name | startswith("HEADLESS-")))) | length == 1'
 else
     # Biri has a headless mode. For upstream Niri explicitly select nested winit.
-    if [[ ${SORAE_TEST_NESTED:-false} == true || ${SORAE_TEST_NESTED:-0} == 1 ]]; then
+    if [[ ${HOSHIRA_TEST_NESTED:-false} == true || ${HOSHIRA_TEST_NESTED:-0} == 1 ]]; then
         kwin_wayland --virtual --output-count 1 --socket lock-parent >"$HOME/parent.log" 2>&1 & parent=$!
         for _ in {1..100}; do
             [[ -S "$XDG_RUNTIME_DIR/lock-parent" ]] && break
@@ -84,16 +84,16 @@ cp -r ui "$HOME/ui"
 mkdir -m700 "$HOME/pam"
 # Keep the prompt, then return PAM_AUTH_ERR. pam_stress fail_1 returns
 # PAM_PERM_DENIED, a service error rather than a wrong-password result.
-printf 'auth required pam_stress.so\nauth required pam_deny.so\n' >"$HOME/pam/sorae-test"
+printf 'auth required pam_stress.so\nauth required pam_deny.so\n' >"$HOME/pam/hoshira-test"
 # Only the disposable copy uses the test PAM stack and a synthetic response.
 sed -i '
-s/config: "system-local-login"/configDirectory: Quickshell.env("HOME") + "\/pam"; config: "sorae-test"/
-/id: form$/a\                Timer { interval: 450; running: form.canSubmit; onTriggered: { if (!root.accepting) return; const path = Quickshell.env("SORAE_LOCK_SHOT"); if (path && !root.problem) form.grabToImage(image=>{ image.saveToFile(path); form.submitted("fixture"); }); else form.submitted("fixture"); } }
+s/config: "system-local-login"/configDirectory: Quickshell.env("HOME") + "\/pam"; config: "hoshira-test"/
+/id: form$/a\                Timer { interval: 450; running: form.canSubmit; onTriggered: { if (!root.accepting) return; const path = Quickshell.env("HOSHIRA_LOCK_SHOT"); if (path && !root.problem) form.grabToImage(image=>{ image.saveToFile(path); form.submitted("fixture"); }); else form.submitted("fixture"); } }
 s/username: root.link.account.username/username: "demo"/
 s/avatar: root.link.account.avatar/avatar: ""/
 s/layoutLabel: (root.link.desktop.*$/layoutLabel: "RU"/
 ' "$HOME/ui/services/SessionLock.qml"
-grep -q 'config: "sorae-test"' "$HOME/ui/services/SessionLock.qml"
+grep -q 'config: "hoshira-test"' "$HOME/ui/services/SessionLock.qml"
 cat >"$HOME/ui/shell.qml" <<'QML'
 import QtQuick
 import Quickshell
@@ -134,7 +134,7 @@ await_line() {
     exit 1
 }
 await_line "Configuration Loaded"
-if [[ ${SORAE_TEST_LOGIND:-0} == 1 ]]; then
+if [[ ${HOSHIRA_TEST_LOGIND:-0} == 1 ]]; then
     [[ "$DBUS_SYSTEM_BUS_ADDRESS" == "$DBUS_SESSION_BUS_ADDRESS" ]]
     python3 - <<'DBUS'
 import dbus, dbus.lowlevel, time
@@ -152,7 +152,7 @@ else
 fi
 await_line SECURE
 await_line DENIED
-printf 'auth required pam_stress.so\n' >"$HOME/pam/sorae-test"
+printf 'auth required pam_stress.so\n' >"$HOME/pam/hoshira-test"
 await_line LOCK_PASS
 if grep -E 'ERROR|TypeError|ReferenceError|Unable to assign|Binding loop|fixture' "$HOME/log"; then exit 1; fi
 echo LOCK_PASS

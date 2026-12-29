@@ -13,7 +13,7 @@ ShellRoot {
             property string selected: ""
             onOpenRule: appId => selected = appId
             width: parent.width
-            executable: Quickshell.env("SORAE_CLI")
+            executable: Quickshell.env("HOSHIRA_CLI")
         }
         Timer {
             interval: 180; running: true
@@ -48,8 +48,8 @@ ShellRoot {
                 tryVerify(() => !board.editing);
                 wait(100);
                 button(board,"Программа").click();
-                tryVerify(() => editor()?.results.some(a => a.id === "test.sorae"));
-                editor().choose(editor().results.find(a => a.id === "test.sorae"));
+                tryVerify(() => editor()?.results.some(a => a.id === "test.hoshira"));
+                editor().choose(editor().results.find(a => a.id === "test.hoshira"));
                 const placement = () => findChild(board,"rulePlacement");
                 tryVerify(() => placement()?.desk === "Код");
                 verify(!button(board,"Код"));
@@ -58,11 +58,11 @@ ShellRoot {
                 tryVerify(() => board.entries.length === 4 && !board.editing);
                 board.edit("Mod+T");
                 tryVerify(() => editor()?.workspace === "");
-                compare(editor().appId,"test.sorae");
+                compare(editor().appId,"test.hoshira");
                 verify(editor().reuse);
                 verify(!board.hasChanges);
                 button(board,"Правила окон").click();
-                compare(board.selected,"test.sorae");
+                compare(board.selected,"test.hoshira");
                 button(board,"Отмена").click();
                 wait(100);
                 board.edit("Mod+M");

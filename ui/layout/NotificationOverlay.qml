@@ -56,7 +56,7 @@ PanelWindow { // qmllint disable uncreatable-type
                             (display?.width ?? 400) - 2 * Tokens.gap)
     implicitHeight: Math.min(stack.maximumHeight, (display?.height ?? 640) - inset - Tokens.gap)
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.namespace: "sorae-notifications"
+    WlrLayershell.namespace: "hoshira-notifications"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     color: "transparent"

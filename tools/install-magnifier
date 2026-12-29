@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Install only the optional Biri lens in a split Sorae preset.
+# Install only the optional Biri lens in a split Hoshira preset.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 077
 config=${NIRI_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/niri/config.kdl}
 root=${config%/*}
-lib=$HOME/.local/lib/sorae
+lib=$HOME/.local/lib/hoshira
 keys=cfg/keybinds.kdl
-lens=cfg/sorae-magnifier.kdl
-include='include "cfg/sorae-magnifier.kdl"'
-binding='    Alt hotkey-overlay-title=null { release { spawn "~/.local/lib/sorae/sorae-magnifier" "tap"; }; }'
+lens=cfg/hoshira-magnifier.kdl
+include='include "cfg/hoshira-magnifier.kdl"'
+binding='    Alt hotkey-overlay-title=null { release { spawn "~/.local/lib/hoshira/hoshira-magnifier" "tap"; }; }'
 fail() { echo "$*" >&2; exit 1; }
 [[ $config = /*/config.kdl && -f $config && ! -L $config && -f $root/$keys && ! -L $root/$keys ]] ||
     fail 'Ожидается config.kdl с cfg/keybinds.kdl'
@@ -23,10 +23,10 @@ cp "$config" "$stage/old/config.kdl"
 cp "$root"/cfg/*.kdl "$stage/old/cfg/"
 cp -R "$stage/old/." "$stage/new/"
 next=$stage/new
-printf '%s\n' '// Sorae magnifier off' > "$stage/off"
+printf '%s\n' '// Hoshira magnifier off' > "$stage/off"
 if [[ -e $root/$lens || -L $root/$lens ]]; then
     [[ ! -L $root/$lens ]] && cmp -s "$stage/off" "$root/$lens" ||
-        fail 'Сначала выключите лупу или проверьте cfg/sorae-magnifier.kdl'
+        fail 'Сначала выключите лупу или проверьте cfg/hoshira-magnifier.kdl'
 fi
 if grep -hvFx "$binding" "$next/config.kdl" "$next"/cfg/*.kdl |
     grep -Ei '^[[:space:]]*"?(global-shader|Escape|Alt(_L|_R)?|(Shift\+)?WheelScroll(Up|Down))"?[[:space:]{]' >/dev/null; then
@@ -39,10 +39,10 @@ fi
 if ! grep -Fxq "$include" "$config"; then
     printf '\n%s\n' "$include" >> "$next/config.kdl"
 fi
-cargo build --release --locked --bin sorae-magnifier
-cp "${CARGO_TARGET_DIR:-target}/release/sorae-magnifier" "$stage/sorae-magnifier"
+cargo build --release --locked --bin hoshira-magnifier
+cp "${CARGO_TARGET_DIR:-target}/release/hoshira-magnifier" "$stage/hoshira-magnifier"
 for phase in in active out; do
-    "$stage/sorae-magnifier" render "$phase" > "$next/$lens"
+    "$stage/hoshira-magnifier" render "$phase" > "$next/$lens"
     niri validate -c "$next/config.kdl"
 done
 cp "$stage/off" "$next/$lens"
@@ -62,7 +62,7 @@ publish() {
     mv -fT -- "$tmp" "$2"
 }
 mkdir -p "$lib"
-publish "$stage/sorae-magnifier" "$lib/sorae-magnifier" 755
+publish "$stage/hoshira-magnifier" "$lib/hoshira-magnifier" 755
 if [[ ! -e $root/$lens && ! -L $root/$lens ]]; then
     publish "$stage/off" "$root/$lens" 600
 fi

@@ -29,16 +29,16 @@ pub fn plan(
             if p.mono.chars().any(char::is_control) || p.mono.trim().is_empty() {
                 return Err(invalid("Неверное имя шрифта Kitty"));
             }
-            files.push((config.join("kitty/sorae.conf"), kitty(p)));
+            files.push((config.join("kitty/hoshira.conf"), kitty(p)));
             let base = if original.trim().is_empty() {
                 include_str!("../../integrations/kitty.conf")
             } else {
                 &original
             };
-            format!("{base}\n# Sorae\ninclude sorae.conf\n")
+            format!("{base}\n# Hoshira\ninclude hoshira.conf\n")
         }
         "btop" => {
-            files.push((config.join("btop/themes/Sorae.theme"), btop(p)));
+            files.push((config.join("btop/themes/Hoshira.theme"), btop(p)));
             // btop rewrites sparse files on exit. Seed new files with its own
             // complete defaults so the backup manager can recognize them.
             let original = if original.trim().is_empty() {
@@ -62,14 +62,14 @@ pub fn plan(
                     .split_once('=')
                     .is_some_and(|(key, _)| key.trim() == "color_theme")
                 {
-                    text.push_str("color_theme = \"Sorae\"\n");
+                    text.push_str("color_theme = \"Hoshira\"\n");
                     found = true;
                 } else {
                     text.push_str(line);
                 }
             }
             if !found {
-                text.push_str("\ncolor_theme = \"Sorae\"\n");
+                text.push_str("\ncolor_theme = \"Hoshira\"\n");
             }
             text
         }
@@ -77,7 +77,7 @@ pub fn plan(
         _ => {
             let dir = config.join("fastfetch/hoshira");
             let updated = fastfetch(&original, p, &dir)?;
-            if p.logo == "sorae" {
+            if p.logo == "hoshira" {
                 for (i, chart) in include_str!("constellations.txt")
                     .trim_end()
                     .split("\n\n")
@@ -99,7 +99,7 @@ fn invalid(message: &str) -> Error {
 
 fn kitty(p: &Palette) -> String {
     let mut text = format!(
-        "# Sorae\nfont_family {}\nfont_size {}\nbackground_opacity {:.2}\ndynamic_background_opacity yes\nforeground {}\nbackground {}\ncursor {}\ncursor_text_color {}\nselection_background {}\nselection_foreground {}\nactive_border_color {}\ninactive_border_color {}\nactive_tab_background {}\nactive_tab_foreground {}\ninactive_tab_background {}\ninactive_tab_foreground {}\n",
+        "# Hoshira\nfont_family {}\nfont_size {}\nbackground_opacity {:.2}\ndynamic_background_opacity yes\nforeground {}\nbackground {}\ncursor {}\ncursor_text_color {}\nselection_background {}\nselection_foreground {}\nactive_border_color {}\ninactive_border_color {}\nactive_tab_background {}\nactive_tab_foreground {}\ninactive_tab_background {}\ninactive_tab_foreground {}\n",
         p.mono,
         p.size,
         f32::from(p.opacity) / 100.,
@@ -154,7 +154,7 @@ fn kitty(p: &Palette) -> String {
 }
 
 fn btop(p: &Palette) -> String {
-    let mut text = String::from("# Sorae\n");
+    let mut text = String::from("# Hoshira\n");
     for (color, keys) in [
         (&p.background, "main_bg selected_fg followed_fg"),
         (&p.foreground, "main_fg title graph_text"),
@@ -234,7 +234,7 @@ fn starship(original: &str, p: &Palette) -> Result<String> {
                         return Err(invalid("Повторяющаяся настройка palette в Starship"));
                     }
                     selected = true;
-                    result.push_str("palette = \"sorae\"\n");
+                    result.push_str("palette = \"hoshira\"\n");
                     continue;
                 }
                 for marker in ["\"\"\"", "'''"] {
@@ -256,17 +256,17 @@ fn starship(original: &str, p: &Palette) -> Result<String> {
                 .next()
                 .unwrap_or("")
                 .replace([' ', '\t', '"', '\''], "")
-                .starts_with("[palettes.sorae]")
+                .starts_with("[palettes.hoshira]")
         })
     {
         return Err(invalid(
-            "Проверьте конфигурацию Starship и освободите имя palettes.sorae",
+            "Проверьте конфигурацию Starship и освободите имя palettes.hoshira",
         ));
     }
     if !selected {
-        result.insert_str(0, "palette = \"sorae\"\n");
+        result.insert_str(0, "palette = \"hoshira\"\n");
     }
-    writeln!(result, "\n[palettes.sorae]").unwrap();
+    writeln!(result, "\n[palettes.hoshira]").unwrap();
     if default_prompt {
         writeln!(result, "soft = \"{}\"", tint(&p.muted, &p.background)).unwrap();
     }
@@ -322,7 +322,7 @@ fn constellation(chart: &str) -> String {
 
 fn fastfetch(original: &str, p: &Palette, dir: &Path) -> Result<String> {
     let (kind, source) = match p.logo.as_str() {
-        "sorae" => ("file", star_source(dir)?),
+        "hoshira" => ("file", star_source(dir)?),
         "none" => ("none", String::new()),
         _ => ("auto", String::new()),
     };
@@ -585,7 +585,7 @@ mod tests {
             mono: "JetBrains Mono".into(),
             size: 12,
             opacity: 80,
-            logo: "sorae".into(),
+            logo: "hoshira".into(),
             cursor: String::new(),
             cursor_size: 24,
             icons: String::new(),
@@ -620,7 +620,7 @@ mod tests {
     fn fastfetch_layout_and_logo_options() {
         let mut p = palette();
         let root = Path::new("/test dir");
-        for (option, kind) in [("system", "auto"), ("sorae", "file"), ("none", "none")] {
+        for (option, kind) in [("system", "auto"), ("hoshira", "file"), ("none", "none")] {
             p.logo = option.into();
             let mut files = plan("fastfetch", root, &p, &|_| Ok(None)).unwrap();
             let (path, config) = files.pop().unwrap();
@@ -639,7 +639,7 @@ mod tests {
             assert!(disk["key"].as_str().unwrap().contains("mountpoint"));
             assert_eq!(disk["showExternal"], true);
             assert_eq!(disk["showSubvolumes"], false);
-            if option != "sorae" {
+            if option != "hoshira" {
                 assert!(files.is_empty());
                 assert_eq!(generated["logo"]["source"], "");
                 continue;
@@ -722,9 +722,9 @@ mod tests {
         let src = "format = \"\"\"\n[git]\npalette = 'inside'\n\"\"\"\npalette='old'\n[palettes.old]\ncyan='green'\n[directory]\nstyle='cyan'\n";
         let updated = starship(src, &palette()).unwrap();
         assert!(updated.contains("palette = 'inside'"));
-        assert!(updated.contains("palette = \"sorae\"\n[palettes.old]"));
+        assert!(updated.contains("palette = \"hoshira\"\n[palettes.old]"));
         assert!(updated.contains("style='cyan'"));
-        assert!(starship("[palettes.sorae]\n", &palette()).is_err());
+        assert!(starship("[palettes.hoshira]\n", &palette()).is_err());
     }
 
     #[test]
@@ -754,7 +754,7 @@ mod tests {
         );
         assert_eq!(
             out[1].1,
-            "color_theme = \"Sorae\"\ntheme_background = false\n"
+            "color_theme = \"Hoshira\"\ntheme_background = false\n"
         );
         assert!(out[0].1.contains("theme[cpu_start]=\"#bbeeff\""));
     }

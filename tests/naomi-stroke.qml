@@ -11,8 +11,8 @@ ShellRoot {
         flags: Qt.FramelessWindowHint
         width: 1200
         height: 1080
-        readonly property string dir: Quickshell.env("SORAE_TEST_SHOTS")
-        readonly property bool video: Quickshell.env("SORAE_NAOMI_VIDEO") === "1"
+        readonly property string dir: Quickshell.env("HOSHIRA_TEST_SHOTS")
+        readonly property bool video: Quickshell.env("HOSHIRA_NAOMI_VIDEO") === "1"
         property int frame: 0
         readonly property var stills: [0, 33, 46, 51, 61, 84, 113, 143, 180, 222, 252, 299, 329]
         Rectangle {

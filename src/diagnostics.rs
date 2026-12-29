@@ -3,8 +3,8 @@ use serde_json::{Value, json};
 use std::{collections::HashMap, process::Command};
 
 const SERVICES: [(&str, &str); 3] = [
-    ("sorae-core.service", "Ядро Hoshira"),
-    ("sorae-ui.service", "Интерфейс Hoshira"),
+    ("hoshira-core.service", "Ядро Hoshira"),
+    ("hoshira-ui.service", "Интерфейс Hoshira"),
     ("yandex-music.service", "Яндекс Музыка"),
 ];
 
@@ -52,7 +52,7 @@ mod tests {
     #[test]
     fn distinguishes_missing_and_disconnected() {
         let value = parse(
-            "Id=yandex-music.service\nLoadState=not-found\nActiveState=inactive\n\nId=sorae-core.service\nActiveState=failed\nResult=timeout\nSecret=not-public\n",
+            "Id=yandex-music.service\nLoadState=not-found\nActiveState=inactive\n\nId=hoshira-core.service\nActiveState=failed\nResult=timeout\nSecret=not-public\n",
         );
         assert_eq!(value["services"][2]["state"], "missing");
         assert_eq!(value["services"][0]["result"], "timeout");

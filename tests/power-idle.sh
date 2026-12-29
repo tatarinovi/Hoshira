@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # No Wayland or system session. Replace all action binaries and the idle protocol.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-idle.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-idle.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data

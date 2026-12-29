@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # No system bus, no real identity lookup, no password prompt.
 set -euo pipefail
-home=$(mktemp -d /tmp/sorae-account.XXXXXXXX)
+home=$(mktemp -d /tmp/hoshira-account.XXXXXXXX)
 cleanup() {
     if [[ -n ${core:-} ]]; then
         kill "$core" 2>/dev/null || true
@@ -72,7 +72,7 @@ ShellRoot {
     }
 }
 QML
-"${CARGO_TARGET_DIR:-target}/debug/sorae" core & core=$!
+"${CARGO_TARGET_DIR:-target}/debug/hoshira" core & core=$!
 timeout 10 quickshell -p "$home/ui/test.qml" 2>&1 | tee "$home/test.log"
 grep -q ACCOUNT_PASS "$home/test.log"
 [[ ! -e "$home/unexpected" ]]

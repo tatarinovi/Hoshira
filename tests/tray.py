@@ -5,7 +5,7 @@ import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
-if not os.environ["HOME"].startswith("/tmp/sorae-ui."):
+if not os.environ["HOME"].startswith("/tmp/hoshira-ui."):
     raise SystemExit(2)
 DBusGMainLoop(set_as_default=True)
 WATCHER = "org.kde.StatusNotifierWatcher"
@@ -21,7 +21,7 @@ class Tray(dbus.service.Object):
     @dbus.service.method("com.canonical.dbusmenu", in_signature="iias", out_signature="u(ia{sv}av)")
     def GetLayout(self, parent, depth, names):
         print("menu requested", flush=True)
-        child = dbus.Struct((1, dbus.Dictionary({"label": "Sorae Test"}, signature="sv"), dbus.Array([], signature="v")), signature="ia{sv}av")
+        child = dbus.Struct((1, dbus.Dictionary({"label": "Hoshira Test"}, signature="sv"), dbus.Array([], signature="v")), signature="ia{sv}av")
         return 1, (0, {"children-display": "submenu"}, [child])
 
     @dbus.service.method("com.canonical.dbusmenu", in_signature="i", out_signature="b")

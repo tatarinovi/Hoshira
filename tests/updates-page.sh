@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Local process fixtures only. Neither the real terminal nor any package manager is started.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-updates.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-updates.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
@@ -24,15 +24,15 @@ shell.update(current='123456789',latest='987654321')
 pacman=source([dict(name=name,current=old,latest=new) for name,old,new in [('linux-cachyos','6.18.1','6.18.2'),('mesa','25.3.1','25.3.2'),('kitty','0.44.0','0.44.1')]]+[dict(name='local-'+str(i),current='1',latest='2') for i in range(9)])
 aur=source([dict(name='aur-package-'+str(i),current='1',latest='2') for i in range(4)])
 if sys.argv[2]=='due': pacman.update(state='error',error={'message':'Ошибка сети'})
-print(json.dumps(dict(ok=True,sources=dict(sorae=shell,pacman=pacman,aur=aur))))
+print(json.dumps(dict(ok=True,sources=dict(hoshira=shell,pacman=pacman,aur=aur))))
 PY
 cat >"$tmp/bin/systemd-run" <<'SH'
 #!/bin/sh
 set -eu
 case "$*" in
-    "--user --wait --pipe --quiet --collect --unit=sorae-upgrade --expand-environment=no -- $HOME/backend upgrade system --gui") target=system ;;
-    "--user --wait --pipe --quiet --collect --unit=sorae-upgrade --expand-environment=no -- $HOME/backend upgrade sorae --gui") target=sorae ;;
-    "--user --wait --pipe --quiet --collect --unit=sorae-upgrade --expand-environment=no -- $HOME/backend upgrade all --gui --allow-aur-builds") target=all ;;
+    "--user --wait --pipe --quiet --collect --unit=hoshira-upgrade --expand-environment=no -- $HOME/backend upgrade system --gui") target=system ;;
+    "--user --wait --pipe --quiet --collect --unit=hoshira-upgrade --expand-environment=no -- $HOME/backend upgrade hoshira --gui") target=hoshira ;;
+    "--user --wait --pipe --quiet --collect --unit=hoshira-upgrade --expand-environment=no -- $HOME/backend upgrade all --gui --allow-aur-builds") target=all ;;
     *) exit 3 ;;
 esac
 echo "installer $target" >>"$HOME/calls"
@@ -68,7 +68,7 @@ sys.exit(expected != actual)
 ' "$tmp/calls" <<'CALLS'
 updates status 0
 updates check
-installer sorae
+installer hoshira
 updates check
 installer system
 updates check

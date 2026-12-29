@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-captions.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-captions.XXXXXXXX)
 cleanup(){
     if [[ -n ${fixture:-} ]]; then kill "$fixture" 2>/dev/null || true; wait "$fixture" || true; fi
     rm -rf -- "$tmp"

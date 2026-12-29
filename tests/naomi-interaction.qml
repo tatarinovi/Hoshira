@@ -36,7 +36,7 @@ ShellRoot {
         id: test
         when: false
         function shot(name) {
-            const dir = Quickshell.env("SORAE_TEST_SHOTS");
+            const dir = Quickshell.env("HOSHIRA_TEST_SHOTS");
             if (!dir) return;
             wait(180);
             capture.command = ["niri", "msg", "action", "screenshot-screen", "--show-pointer", "false", "--path", dir + "/" + name + ".png"];

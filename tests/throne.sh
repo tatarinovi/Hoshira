@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # No network access. Only the isolated fake rawlinectl can be executed.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-throne.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-throne.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/settings
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS THRONE_KEY THRONE_KEY_FILE
-mkdir -m700 -p "$tmp/run" "$tmp/bin" "$tmp/settings/sorae" "$tmp/.local/lib/sorae"
+mkdir -m700 -p "$tmp/run" "$tmp/bin" "$tmp/settings/hoshira" "$tmp/.local/lib/hoshira"
 cp ui/services/Throne.qml "$tmp"
 cat > "$tmp/test.qml" <<'QML'
 import QtQuick
@@ -74,7 +74,7 @@ QML
 cat > "$tmp/bin/rawlinectl" <<'MOCK'
 #!/bin/sh
 set -eu
-[ "$THRONE_KEY_FILE" = "$XDG_CONFIG_HOME/sorae/throne.key" ]
+[ "$THRONE_KEY_FILE" = "$XDG_CONFIG_HOME/hoshira/throne.key" ]
 [ -z "${THRONE_KEY:-}" ]
 [ "$1 $2 $3 $4" = "--addr 127.0.0.1:9095 --json --timeout" ]
 shift 5
@@ -122,11 +122,11 @@ check absent
 mv "$tmp/client" "$tmp/bin/rawlinectl"
 check missing
 [[ ! -s $tmp/calls ]]
-echo test > "$tmp/settings/sorae/throne.key"
-chmod 644 "$tmp/settings/sorae/throne.key"
+echo test > "$tmp/settings/hoshira/throne.key"
+chmod 644 "$tmp/settings/hoshira/throne.key"
 check insecure
 [[ ! -s $tmp/calls ]]
-chmod 600 "$tmp/settings/sorae/throne.key"
+chmod 600 "$tmp/settings/hoshira/throne.key"
 check badkey
 check malformed
 check empty
@@ -139,7 +139,7 @@ check conflict
 [[ $(cat "$tmp/calls") == $'status\nstatus\ntun on\nstatus' ]]
 check normal
 [[ $(cat "$tmp/calls") == $'status\nstatus\ntun on\nconnect last\ntun off\ntun on\ndisconnect' ]]
-mv "$tmp/bin/rawlinectl" "$tmp/.local/lib/sorae/rawlinectl"
+mv "$tmp/bin/rawlinectl" "$tmp/.local/lib/hoshira/rawlinectl"
 echo "idle false" > "$tmp/state.txt"
 check pending
 [[ $(cat "$tmp/calls") == $'status\nstatus\ntun on\nstatus\nconnect last\nstatus\ntun off\ntun on\nstatus\ndisconnect\nstatus' ]]

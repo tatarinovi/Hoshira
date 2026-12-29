@@ -55,7 +55,7 @@ function calculate(input) {
 
 // A small, searchable local vocabulary. First items are also the empty-query defaults.
 const symbols = [
-    ["🦊", "Лиса", "лисичка рыжая fox hoshira sorae"], ["❤️", "Сердце", "любовь heart love"],
+    ["🦊", "Лиса", "лисичка рыжая fox hoshira"], ["❤️", "Сердце", "любовь heart love"],
     ["👍", "Нравится", "палец вверх да like ok thumbs up"], ["😂", "Слёзы радости", "смех lol laugh joy"],
     ["🔥", "Огонь", "круто fire hot"], ["✨", "Искры", "волшебство звёзды sparkles magic"],
     ["🙂", "Улыбка", "смайлик smile"], ["😊", "Радость", "улыбка smile happy"],

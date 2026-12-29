@@ -10,7 +10,7 @@ ColumnLayout {
     id: page
     required property CoreLink link
     readonly property UpdateService service: link.updates
-    readonly property var shell: service.sources.sorae
+    readonly property var shell: service.sources.hoshira
     readonly property string wallpaper: link.wallpapers[Screen.name] ?? link.wallpapers["*"] ?? ""
     readonly property var periods: [0,6,12,24]
     readonly property var labels: ["Вручную", "Каждые 6 часов", "Каждые 12 часов", "Раз в сутки"]
@@ -75,7 +75,7 @@ ColumnLayout {
             property string target: ""
             property bool allowAur: false
             onTargetChanged: allowAur = false
-            readonly property bool isShell: target === "sorae"
+            readonly property bool isShell: target === "hoshira"
             readonly property var rows: isShell ? [] : (page.service.sources.pacman?.items ?? [])
                 .concat(target === "all" ? page.service.sources.aur?.items ?? [] : [])
             function ask(kind: string): void {
@@ -215,10 +215,10 @@ ColumnLayout {
                 Layout.topMargin: 4
                 spacing: 12
                 Primary {
-                    objectName: "upgradeSorae"
+                    objectName: "upgradeHoshira"
                     text: "Обновить Hoshira"
-                    enabled: page.service.canUpgrade("sorae")
-                    onClicked: review.ask("sorae")
+                    enabled: page.service.canUpgrade("hoshira")
+                    onClicked: review.ask("hoshira")
                 }
                 ActionButton {
                     text: "Что нового ↗"

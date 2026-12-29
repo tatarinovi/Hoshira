@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Synthetic assistant only. No account, external server, project or live UI.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-assistant.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-assistant.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
@@ -60,7 +60,7 @@ for line in sys.stdin:
     elif op=='prompt' and data['text'].startswith('**Покажи'):
         send('text',text='**Пример** на Rust\n\n- Условие\n- Возврат значения\n\n```rust\n')
         send('text',text='if count < 10 { return count; }\n// ' + 'x'*110)
-        send('text',text='\n```\n\n<b>HTML</b> и !![рисунок](file:///sorae-no-image.png)')
+        send('text',text='\n```\n\n<b>HTML</b> и !![рисунок](file:///hoshira-no-image.png)')
         send('done',reason='end_turn')
     elif op=='prompt':
         send('text',text='Нашёл причину в привязке к выходу. ')

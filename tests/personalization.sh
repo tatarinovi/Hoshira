@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run after cargo build. Keep the core, Quickshell and QtTest away from the session.
 set -euo pipefail
-home=$(mktemp -d /tmp/sorae-pages.XXXXXXXX)
+home=$(mktemp -d /tmp/hoshira-pages.XXXXXXXX)
 cleanup() {
     if [[ -n ${core:-} ]]; then
         kill "$core" 2>/dev/null || true
@@ -22,7 +22,7 @@ cp ui/assets/dusk.png "$HOME/Pictures/Природа #1 %/Ночь/Горы.PNG"
 for n in {1..9}; do
     ln "$HOME/Pictures/Вечер #1 %.png" "$HOME/Pictures/Природа #1 %/Ночь/Ясно $n.png"
 done
-if command -v ffmpeg >/dev/null; then export SORAE_TEST_THUMBS=1; fi
+if command -v ffmpeg >/dev/null; then export HOSHIRA_TEST_THUMBS=1; fi
 cat > "$home/mock-biri" <<'SH'
 #!/bin/sh
 case "$*" in
@@ -33,7 +33,7 @@ esac
 SH
 chmod +x "$home/mock-biri"
 cp tests/personalization.qml "$home/ui/test.qml"
-"${CARGO_TARGET_DIR:-target}/debug/sorae" core & core=$!
+"${CARGO_TARGET_DIR:-target}/debug/hoshira" core & core=$!
 timeout 20 quickshell -p "$home/ui/test.qml" 2>&1 | tee "$home/test.log"
 grep -q PERSONALIZATION_PASS "$home/test.log"
 ! grep -E 'ERROR|WARN' "$home/test.log"

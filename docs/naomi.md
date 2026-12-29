@@ -30,7 +30,7 @@
 
 ### Устройство
 
-Ядро хранит [настройки](ipc.md) с UI API 28. `NaomiSettings.qml` отправляет изменения через CoreLink. `NaomiOverlay.qml` управляет поверхностью. `NaomiPerch.qml` получает состояние выбранного выхода из Niri. `NaomiPointer.qml` запускает `sorae-motion --position` только для видимой активной сцены. Изображения экрана и курсора этому режиму не нужны.
+Ядро хранит [настройки](ipc.md) с UI API 28. `NaomiSettings.qml` отправляет изменения через CoreLink. `NaomiOverlay.qml` управляет поверхностью. `NaomiPerch.qml` получает состояние выбранного выхода из Niri. `NaomiPointer.qml` запускает `hoshira-motion --position` только для видимой активной сцены. Для этого режима не нужны изображения экрана и курсора.
 
 [Исходники рига и проверки](../tools/naomi-2d/modular/README.md) отделены от [ресурсов оболочки](../ui/assets/naomi/modular). `ModularFigure.qml` управляет одной сценой с общей фазой и сетками всех слоёв. `HeadStroke.qml` вычисляет реакцию. `CarryGesture.qml` отвечает за захват и инерцию. `NaomiListening.qml` ведёт таймер паузы. `NaomiLook.qml` собирает статичную фигуру для карточек.
 
@@ -41,7 +41,7 @@
 Отдельный прототип для Quickshell и Qt Quick с поддержкой шейдеров. В автозапуск оболочки не входит, настройки и историю не записывает. Из корня проекта можно запустить так
 
 ```sh
-qs="$HOME/.local/lib/sorae/quickshell"
+qs="$HOME/.local/lib/hoshira/quickshell"
 "$qs" -n -d -p "$PWD/ui/naomi.qml"
 "$qs" ipc -p "$PWD/ui/naomi.qml" call naomi status
 ```
@@ -81,4 +81,4 @@ bash tests/naomi-perch.sh
 bash tests/naomi-render.sh
 ```
 
-Для проверки рукава задайте абсолютный путь в `SORAE_TEST_SHOTS` перед запуском `tests/naomi-render.sh`. Кадры 4–7 показывают подъём, взмах, опускание и возвращение в исходное положение. Для записи 288 кадров задайте дополнительно `SORAE_NAOMI_VIDEO=1`. Показаны обе позы одновременно с модельным шагом времени 1/24 секунды.
+Для проверки рукава задайте абсолютный путь в `HOSHIRA_TEST_SHOTS` перед запуском `tests/naomi-render.sh`. Кадры 4–7 показывают подъём, взмах, опускание и возвращение в исходное положение. Для записи 288 кадров задайте дополнительно `HOSHIRA_NAOMI_VIDEO=1`. Показаны обе позы одновременно с модельным шагом времени 1/24 секунды.

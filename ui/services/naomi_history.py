@@ -9,7 +9,7 @@ def database():
     root = Path(os.environ.get("XDG_STATE_HOME", ""))
     if not root.is_absolute():
         root = Path.home() / ".local/state"
-    return root / "sorae/naomi/chat.sqlite3"
+    return root / "hoshira/naomi/chat.sqlite3"
 
 
 class History:

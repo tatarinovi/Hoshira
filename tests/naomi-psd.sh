@@ -2,7 +2,7 @@
 # Exercise the clean-up contract without touching an actual installation.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-tmp=$(mktemp -d /tmp/sorae-psd-test.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-psd-test.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 dir=$tmp/target/naomi-see-through
 art=$tmp/target/naomi-psd-results
@@ -18,7 +18,7 @@ refuse() {
 }
 refuse
 test -f "$dir/keep"
-echo 'sorae-see-through:1' > "$dir/.sorae-isolated"
+echo 'hoshira-see-through:1' > "$dir/.hoshira-isolated"
 "$cli" remove >/dev/null
 test -f "$dir/keep"
 touch "$dir/.installing"

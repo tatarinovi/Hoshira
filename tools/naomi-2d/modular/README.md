@@ -26,7 +26,7 @@
 
 ## Воспроизведение
 
-Из корня Sorae нужны C++20, Qt 6 Gui, pkg-config и qsb. Для записи требуется FFmpeg. Путь к qsb настраивается через `QT_TOOLS`. По умолчанию проверки пишут материалы только в `target/naomi-modular`.
+Из корня Hoshira нужны C++20, Qt 6 Gui, pkg-config и qsb. Для записи требуется FFmpeg. Путь к qsb настраивается через `QT_TOOLS`. По умолчанию проверки пишут материалы только в `target/naomi-modular`.
 
 ```sh
 tools/naomi-2d/modular/build --check
@@ -40,12 +40,12 @@ tools/naomi-2d/modular/preview --video
 
 ### Проверка в оболочке
 
-В PATH нужен совместимый Quickshell. Скрипты используют отдельные профили и виртуальные выходы Niri. Для сохранения кадров задайте абсолютный путь в `SORAE_TEST_SHOTS`.
+В PATH нужен совместимый Quickshell. Скрипты используют отдельные профили и виртуальные выходы Niri. Для сохранения кадров задайте абсолютный путь в `HOSHIRA_TEST_SHOTS`.
 
 ```sh
 tests/naomi-pointer.sh
-SORAE_TEST_SHOTS="$PWD/target/naomi-modular/shell" SORAE_NAOMI_VIDEO=1 SORAE_NAOMI_ACTIONS_VIDEO=1 tests/naomi-modular.sh
-SORAE_TEST_SHOTS="$PWD/target/naomi-modular/turn" tests/naomi-rotation.sh
+HOSHIRA_TEST_SHOTS="$PWD/target/naomi-modular/shell" HOSHIRA_NAOMI_VIDEO=1 HOSHIRA_NAOMI_ACTIONS_VIDEO=1 tests/naomi-modular.sh
+HOSHIRA_TEST_SHOTS="$PWD/target/naomi-modular/turn" tests/naomi-rotation.sh
 tests/naomi-sleeves.sh
 ```
 

@@ -1,6 +1,6 @@
 # Sourced by tests/ui.sh in the isolated Biri session.
 (
-    [[ "$HOME" == /tmp/sorae-ui.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
+    [[ "$HOME" == /tmp/hoshira-ui.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
     centered() { [[ $(launcher_call "panel-winit-$1" islandCentered) == true ]]; }
     for edge in bottom top; do
         other=top

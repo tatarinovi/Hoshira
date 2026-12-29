@@ -35,7 +35,7 @@ ShellRoot {
             id: test
             when: false
             function check() {
-                const scale = Number(Quickshell.env("SORAE_SCALE"));
+                const scale = Number(Quickshell.env("HOSHIRA_SCALE"));
                 const x = Math.floor(121*scale/100), y = Math.floor(93*scale/100);
                 const inspect = () => findChild(picker, "shotPicker");
                 keyClick(Qt.Key_I);

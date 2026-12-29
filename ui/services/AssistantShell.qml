@@ -19,7 +19,7 @@ Scope {
         const data = Quickshell.env("XDG_DATA_HOME") || "";
         const home = Quickshell.env("HOME") || "";
         const base = data.startsWith("/") ? data : home.startsWith("/") ? home + "/.local/share" : "";
-        directory = project || (base ? base + "/sorae/assistant" : "");
+        directory = project || (base ? base + "/hoshira/assistant" : "");
         // Do not display invisible control characters in a confirmation prompt.
         const unsafe = /[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]/;
         if (!directory.startsWith("/") || unsafe.test(input) || unsafe.test(directory)) {

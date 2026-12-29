@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-home=$(mktemp -d /tmp/sorae-motion.XXXXXXXX)
+home=$(mktemp -d /tmp/hoshira-motion.XXXXXXXX)
 cleanup() {
     if [[ -n ${core:-} ]]; then
         kill "$core" 2>/dev/null || true
@@ -14,7 +14,7 @@ export XDG_CACHE_HOME=$home/cache XDG_STATE_HOME=$home/state XDG_DATA_HOME=$home
 mkdir -m700 "$XDG_RUNTIME_DIR"
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION DBUS_SESSION_BUS_ADDRESS
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
-export MOTION_BIN="$(realpath "${CARGO_TARGET_DIR:-target}/debug/sorae")"
+export MOTION_BIN="$(realpath "${CARGO_TARGET_DIR:-target}/debug/hoshira")"
 root=$XDG_CONFIG_HOME/niri
 mkdir -p "$root/cfg"
 printf 'include "cfg/animation.kdl"\n' > "$root/config.kdl"
@@ -29,12 +29,13 @@ KDL
 cp "$file" "$home/original"
 revision=$("$MOTION_BIN" effects get | jq -er .revision)
 cp -a ui "$home/"
+cp tests/ConfigObserver.qml "$home/ui/"
 cp tests/motion-settings.qml "$home/ui/test.qml"
 "$MOTION_BIN" core & core=$!
 timeout 25 quickshell -p "$home/ui/test.qml" 2>&1 | tee "$home/test.log"
 grep -q MOTION_PASS "$home/test.log"
 if grep -E 'ERROR|WARN|FAIL' "$home/test.log"; then exit 1; fi
-cmp "$home/original" "$file.sorae-backup"
+cmp "$home/original" "$file.hoshira-backup"
 grep -q '// intact' "$file"
 niri validate -c "$root/config.kdl"
 cp "$file" "$home/saved"

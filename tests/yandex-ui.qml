@@ -103,7 +103,7 @@ ShellRoot {
                 mouseClick(get(name));
             }
             function capture(name) {
-                const dir = Quickshell.env("SORAE_TEST_SHOTS");
+                const dir = Quickshell.env("HOSHIRA_TEST_SHOTS");
                 if (!dir) return;
                 wait(180);
                 let ok=false;
@@ -160,7 +160,7 @@ ShellRoot {
                 menu.itemAt(0).click();
                 tryCompare(service,"selected",true);
                 tryCompare(service,"viewOpen",true);
-                if (Quickshell.env("SORAE_TEST_MISSING") === "1") {
+                if (Quickshell.env("HOSHIRA_TEST_MISSING") === "1") {
                     tryVerify(() => !!service.error);
                     verify(get("musicConnection").visible);
                     compare(get("connectMusic").text,"Запустить службу");

@@ -82,7 +82,7 @@ fn exchange(mut input: impl Write, output: impl BufRead) -> Snapshot {
         input,
         "{}",
         json!({"id":1, "method":"initialize", "params":{
-            "clientInfo":{"name":"sorae","version":env!("CARGO_PKG_VERSION")}
+            "clientInfo":{"name":"hoshira","version":env!("CARGO_PKG_VERSION")}
         }})
     )
     .map_err(|_| CODEX_FAILED)?;
@@ -143,7 +143,7 @@ fn key() -> Option<String> {
                     "secret-tool",
                     "lookup",
                     "service",
-                    "sorae",
+                    "hoshira",
                     "account",
                     "openrouter",
                 ])

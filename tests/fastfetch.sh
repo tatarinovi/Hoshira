@@ -15,10 +15,10 @@ export XDG_CACHE_HOME=$home/cache XDG_STATE_HOME=$home/state XDG_DATA_HOME=$home
 export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$home/no-bus" SHELL=/bin/bash LC_ALL=C.UTF-8
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS SESSION_MANAGER
 mkdir -m700 "$XDG_RUNTIME_DIR"
-bin=${CARGO_TARGET_DIR:-target}/debug/sorae
+bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
 "$bin" core & core=$!
 for _ in {1..100}; do
-    [[ -S "$XDG_RUNTIME_DIR/sorae.sock" ]] && break
+    [[ -S "$XDG_RUNTIME_DIR/hoshira.sock" ]] && break
     sleep 0.02
 done
 config=$XDG_CONFIG_HOME/fastfetch/config.jsonc
@@ -29,7 +29,7 @@ enable() {
 }
 "$bin" integrations preview fastfetch | jq -e '.files | length==11' >/dev/null
 [[ ! -e "$config" && ! -e "$stars" ]]
-enable true sorae
+enable true hoshira
 cp "$config" "$home/default"
 for i in {0..9}; do
     fastfetch --file "$stars/$i.txt" --pipe true -s break >"$home/logo"
@@ -59,12 +59,12 @@ for width in 32 49 57 58 76 115; do
     grep -q '│ CPU   ' "$home/output"
     grep -q '│ RAM   ' "$home/output"
 done
-fish -n integrations/sorae.fish
+fish -n integrations/hoshira.fish
 fish --no-config -i -c '
     function fish_greeting
         fastfetch --pipe true
     end
-    source integrations/sorae.fish
+    source integrations/hoshira.fish
     fish_greeting
 ' >"$home/fish"
 [[ $(grep -c 'H O S H I R A' "$home/fish") == 1 ]]
@@ -72,16 +72,16 @@ enable true none
 [[ ! -e "$stars/0.txt" ]]
 enable true system
 [[ ! -e "$stars/9.txt" ]]
-enable true sorae
+enable true hoshira
 cmp "$home/default" "$config"
-enable false sorae
+enable false hoshira
 [[ ! -e "$config" ]]
 
 # Own modules and pre-existing files must survive a theme change and removal.
 printf '%s\n' '// personal' '{"modules":["os",],"display":{"separator":" = "}}' >"$config"
 printf 'original\n' >"$stars/2.txt"
 cp "$config" "$home/personal"
-enable true sorae
+enable true hoshira
 "$bin" integrations sync '["#badbee","#125566","#101010","#eeeeee","#bbbbbb","#ddaaaa"]' | jq -e .ok >/dev/null
 grep -q '#badbee' "$config"
 grep -Fq '"modules":["os",]' "$config"
@@ -92,7 +92,7 @@ if "$bin" integrations sync >"$home/conflict"; then exit 1; fi
 jq -e '.issues.fastfetch != null' "$home/conflict" >/dev/null
 grep -qx manual "$stars/2.txt"
 cp "$home/chart" "$stars/2.txt"
-enable false sorae
+enable false hoshira
 cmp "$home/personal" "$config"
 grep -qx original "$stars/2.txt"
 [[ ! -e "$stars/1.txt" ]]

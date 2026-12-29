@@ -195,7 +195,7 @@ mod tests {
 
     #[test]
     fn bounded_context() {
-        let root = std::env::temp_dir().join(format!("sorae-context-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("hoshira-context-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         fs::create_dir(root.join("src")).unwrap();
         fs::create_dir(root.join("target")).unwrap();
