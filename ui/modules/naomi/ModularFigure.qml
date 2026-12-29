@@ -11,6 +11,8 @@ Item {
     property bool playing: true
     property bool held: false
     property real turn: 0
+    readonly property real angle: turn - 12 * Math.round(turn / 12)
+    readonly property real blend: projection.item?.ready ? stroke.ease(.05, .48, Math.abs(angle)) : 0
     property bool headphones: false
     property bool listening: false
     // One reversible gesture. Hands approach first, carry the earcups
@@ -98,8 +100,31 @@ Item {
         smooth: false
         visible: false
     }
+    Loader {
+        id: projection
+        active: !figure.software && Math.abs(figure.angle) > .001
+        width: canvas.width
+        height: canvas.height
+        scale: canvas.scale
+        x: canvas.x
+        y: canvas.y
+        z: 1
+        transformOrigin: Item.TopLeft
+        opacity: Math.min(1, 2 * figure.blend)
+        layer.enabled: opacity > 0 && opacity < 1
+        sourceComponent: TurnMesh {
+            garment: figure.garment
+            angle: figure.angle
+            phase: figure.phase
+            wear: figure.wear
+            headphones: figure.headphones
+        }
+    }
     Item {
         id: canvas
+        visible: opacity > 0
+        opacity: Math.min(1, 2 * (1 - figure.blend))
+        layer.enabled: opacity > 0 && opacity < 1
         width: 420
         height: 1044
         scale: Math.min(figure.width / width, figure.height / height)
@@ -120,8 +145,6 @@ Item {
                 readonly property bool outerArm: key === "arm_l" || key === "arm_r"
                 opacity: {
                     if (fist) return figure.grasp;
-                    if (key === "sleeve_back_l" || key === "sleeve_back_r")
-                        return 1 - figure.stroke.ease(.10, .37, figure.take);
                     if (fingers) return (1 - figure.grasp) * (1 - figure.contact);
                     if (cuff) return 1 - figure.stroke.ease(.04, .17, figure.take);
                     if (key === "socket") return figure.stroke.ease(.02, .25, figure.raised);
@@ -171,7 +194,7 @@ Item {
                 property vector2d resolution: Qt.vector2d(atlas.width, atlas.height)
                 property vector4d region: Qt.vector4d(modelData.x, modelData.y, partCode,
                     outerArm ? (figure.garment === "iris" ? 2 : 1) : key === "bracelet" ? 3 : fingers ? 4 :
-                        key === "sleeve_l" || key === "sleeve_r" || (extended && figure.garment === "iris") ? 5 : 0)
+                        extended && figure.garment === "iris" ? 5 : 0)
                 property vector4d pose: Qt.vector4d(figure.stroke.tilt, figure.stroke.nod,
                     key === "ear_r" ? figure.stroke.farEar : figure.stroke.ears, figure.stroke.hair - figure.stroke.tilt)
                 property vector4d mood: Qt.vector4d(figure.stroke.attention, figure.stroke.brow,
@@ -179,7 +202,7 @@ Item {
                 property vector4d bodyPose: Qt.vector4d(figure.stroke.reach, figure.stroke.hug,
                     figure.stroke.lift, figure.stroke.drape)
                 property vector2d music: Qt.vector2d(figure.wear, figure.take)
-                property vector4d carry: Qt.vector4d(figure.raised, figure.swing, figure.turn, 0)
+                property vector4d carry: Qt.vector4d(figure.raised, figure.swing, Math.max(-.5, Math.min(.5, figure.angle)), 0)
                 property vector2d glance: Qt.vector2d(figure.stroke.shy * figure.stroke.side, figure.stroke.shy)
                 property real lid: key === "eyes"
                     ? (1 - (1 - figure.blink) * (1 - figure.stroke.close)) * Rig.steps : 0

@@ -77,19 +77,20 @@ vec2 dress(vec2 p, vec2 q) {
     if(bend<=0.) return q;
     if(part==13 || part==14) {
         float side=part==13 ? -1. : 1.;
-        // Turn the original rim forward and let the cloth stack against
-        // the elbow. The cuff centre is driven by the same hinge as skin.
+        // Rotate the actual embroidered hem and lining together in their
+        // local basis. The loose bell hangs outwards under its own weight.
         vec2 joint=hinge(side,t,bend);
-        float roll=smoothstep(.02,.44,bend);
-        float fall=smoothstep(236.,464.,p.y);
-        float rim=side<0. ? 184. : 463.;
-        float across=p.x-rim;
-        vec2 gathered=q;
-        gathered.y=mix(226.,joint.y+59.,(p.y-226.)/262.)+fall*side*across*.24;
-        gathered.x+=fall*(joint.x-rim-.09*across);
-        q=mix(q,gathered,roll);
-        socket=q-joint-vec2(side*23.,105.)*(1.-roll);
-        return q;
+        vec2 mid=part==13 ? vec2(180.,493.) : vec2(463.,489.);
+        float u=dot(p-mid,vec2(side*.916,-.4));
+        float v=dot(p-mid,vec2(side*.4,.916));
+        float drop=smoothstep(282.,466.,p.y);
+        float depth=mix(p.y-mid.y,v,drop);
+        float h=mid.y-226.;
+        float gather=1.-pow(1.-bend,3.);
+        float rim=joint.y-5.+.23*u*drop;
+        vec2 folded=vec2(mix(q.x,joint.x+side*(2.+u*.94),drop),
+                        226.+(rim-226.)*(depth+h)/h+.91*max(0.,depth+12.));
+        return mix(q,folded,gather);
     }
     if(part!=26 && part!=27 && part!=24 && part!=25 && part!=11 && part!=12) return q;
     float side=(part==11 || part==24 || part==26) ? -1. : 1.;
@@ -130,7 +131,6 @@ vec2 dress(vec2 p, vec2 q) {
         folded=along(wrist,palm,p,w,ref)-palm*(max(0.,u)*.32*arc);
         folded+=palm*(2.*arc);
     }
-    socket=folded-elbow;
     return mix(q,folded,smoothstep(0.,.15,bend));
 }
 
