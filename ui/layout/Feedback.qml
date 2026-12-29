@@ -22,7 +22,7 @@ PanelWindow { // qmllint disable uncreatable-type
     implicitHeight:notice.actionText ? 72 : 64
     anchors.bottom:true
     exclusionMode:ExclusionMode.Normal
-    WlrLayershell.namespace:"sorae-feedback"
+    WlrLayershell.namespace:"hoshira-feedback"
     WlrLayershell.layer:WlrLayer.Overlay
     WlrLayershell.keyboardFocus:WlrKeyboardFocus.None
     mask:Region { item: button.visible && hide.running ? button : null }

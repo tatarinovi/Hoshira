@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # No real updates, package manager, systemd, session bus or network.
 set -euo pipefail
-root=$(mktemp -d /tmp/sorae-upgrade.XXXXXXXX)
+root=$(mktemp -d /tmp/hoshira-upgrade.XXXXXXXX)
 cleanup() {
     if [[ -f $root/pid ]]; then kill "$(cat "$root/pid")" 2>/dev/null || true; fi
     rm -rf -- "$root"
@@ -10,12 +10,10 @@ trap cleanup EXIT
 export HOME=$root XDG_RUNTIME_DIR=$root XDG_DATA_HOME=$root/data XDG_CONFIG_HOME=$root/config XDG_STATE_HOME=$root/state
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_ALLOW_PROTOCOL=file
 unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS
-mkdir -p "$root/.local/lib/sorae" "$root/.local/bin" "$root/mock" "$root/repo/ui" "$root/repo/src"
-bin="$root/.local/bin/sorae"
-cp "${CARGO_TARGET_DIR:-target}/debug/sorae" "$bin"
-ln -s sorae "$HOME/.local/bin/hoshira"
-public="$HOME/.local/bin/hoshira"
-ln -s "$root/repo/ui" "$root/.local/lib/sorae/ui"
+mkdir -p "$root/.local/lib/hoshira" "$root/.local/bin" "$root/mock" "$root/repo/ui" "$root/repo/src"
+bin="$root/.local/bin/hoshira"
+cp "${CARGO_TARGET_DIR:-target}/debug/hoshira" "$bin"
+ln -s "$root/repo/ui" "$root/.local/lib/hoshira/ui"
 cd "$root/repo"
 git init -qb main
 git config user.name Tester
@@ -42,9 +40,9 @@ SH
 cat >"$root/mock/systemctl" <<'SH'
 #!/usr/bin/env bash
 set -eu
-if [[ $* == "--user reload sorae-ui.service" ]]; then touch "$HOME/reloaded"; exit; fi
-[[ $* == "--user restart sorae-core.service" ]]
-"$HOME/.local/bin/sorae" core >"$HOME/log" 2>&1 </dev/null &
+if [[ $* == "--user reload hoshira-ui.service" ]]; then touch "$HOME/reloaded"; exit; fi
+[[ $* == "--user restart hoshira-core.service" ]]
+"$HOME/.local/bin/hoshira" core >"$HOME/log" 2>&1 </dev/null &
 echo $! >"$HOME/pid"
 SH
 cat >"$root/mock/cargo" <<'SH'
@@ -52,7 +50,7 @@ cat >"$root/mock/cargo" <<'SH'
 set -eu
 [[ $(cat ui/shell.qml) == update && ! -e "$HOME/fail-build" ]]
 mkdir -p "${!#}/release"
-cp "$HOME/.local/bin/sorae" "${!#}/release/sorae"
+cp "$HOME/.local/bin/hoshira" "${!#}/release/hoshira"
 SH
 for tool in pkexec pacman sudo paru yay; do
     printf '#!/bin/sh\necho "%s $*" >>"$HOME/packages"\necho "(2/8) upgrading linux [##] 100%%"\necho "private-build-log"\nexit "${FAKE_EXIT:-0}"\n' "$tool" >"$root/mock/$tool"
@@ -87,24 +85,24 @@ if FAKE_EXIT=1 "$bin" upgrade all --gui --allow-aur-builds >"$root/out"; then ex
 grep '"packages"' "$root/out"
 ! grep '^yay' "$root/packages"
 touch local
-if upgrade sorae >"$root/out"; then exit 1; fi
+if upgrade hoshira >"$root/out"; then exit 1; fi
 grep '"dirty"' "$root/out"
 rm local
-git remote set-url origin https://github.com/tatarinovi/Sorae.git
-if upgrade sorae >"$root/out"; then exit 1; fi
+git remote set-url origin https://github.com/tatarinovi/OtherProject.git
+if upgrade hoshira >"$root/out"; then exit 1; fi
 grep '"remote"' "$root/out"
 git remote set-url origin git@github.com:tatarinovi/Hoshira.git
 touch "$root/fail-build"
-if upgrade sorae >"$root/out"; then exit 1; fi
+if upgrade hoshira >"$root/out"; then exit 1; fi
 grep '"build"' "$root/out"
 test "$(git rev-parse HEAD)" = "$base"
 rm "$root/fail-build"
 git remote set-url origin https://github.com/tatarinovi/Hoshira.git
 old=$(stat -c %i "$bin")
-"$public" upgrade sorae --gui </dev/null
-[[ ! -L $bin && $public -ef $bin && $(readlink "$public") == sorae ]]
+"$bin" upgrade hoshira --gui </dev/null
+[[ -x $bin && ! -L $bin ]]
 [[ $(stat -c %i "$bin") != "$old" ]]
-"$public" --json config get | jq -e .ok
+"$bin" --json config get | jq -e .ok
 test -e "$root/reloaded"
 test "$(git rev-parse HEAD)" = "$(git rev-parse upstream)"
 echo UPGRADE_PASS

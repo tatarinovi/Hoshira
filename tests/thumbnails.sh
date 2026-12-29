@@ -3,7 +3,7 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export XDG_CACHE_HOME="$tmp/cache"
-bin=${CARGO_TARGET_DIR:-target}/debug/sorae
+bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
 file="$tmp/обои #1.png"
 ffmpeg -v error -f lavfi -i testsrc=size=1920x1080 -frames:v 1 -compression_level 0 -threads 1 "$file"
 thumb() { "$bin" wallpaper thumbnails "$file" "$tmp/absent.png" | jq -er 'select(.files[1] == null) | .files[0]'; }

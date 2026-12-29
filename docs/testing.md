@@ -11,15 +11,15 @@
 | `./dev ui` | Запустить отдельный экземпляр интерфейса без сборки |
 | `./dev check` | Выполнить tests/check.sh. Для отдельного теста с виртуальным композитором см. «Проверки» |
 | `./dev doctor` | Показать пути и версии в stderr, получить JSON от уже собранного клиента в stdout |
-| `./dev rebuild` | Обновить установленное ядро и CLI, даже если у старой сборки ещё нет команды rebuild |
+| `./dev rebuild` | Пересобрать установленное ядро и CLI из рабочей копии |
 
-На VirtioFS и при отсутствии прав записи в корень проекта сборка идёт в `$XDG_CACHE_HOME/sorae/target` (обычно `~/.cache/sorae/target`). Локально используется `target`. Явный `CARGO_TARGET_DIR` имеет приоритет.
+На VirtioFS и при отсутствии прав записи в корень проекта сборка идёт в `$XDG_CACHE_HOME/hoshira/target` (обычно `~/.cache/hoshira/target`). Локально используется `target`. Явный `CARGO_TARGET_DIR` имеет приоритет.
 
 ### Горячая перезагрузка через VirtioFS
 
-Файлы с хоста могут изменяться без локального уведомления в госте. На VirtioFS команды `run` и `ui` раз в секунду сверяют имена, inode, размер и время изменения файлов QML, JS, MJS и qmldir внутри ui. При изменении скрипт вызывает через IPC Quickshell обработчик `soraeDev.reload` у своего PID. При перезагрузке QML подписка на ядро создаётся заново. Изменения Rust и ресурсов изображений этот механизм не отслеживает.
+Файлы с хоста могут изменяться без локального уведомления в госте. На VirtioFS команды `run` и `ui` раз в секунду сверяют имена, inode, размер и время изменения файлов QML, JS, MJS и qmldir внутри ui. При изменении скрипт вызывает через IPC Quickshell обработчик `hoshiraDev.reload` у своего PID. При перезагрузке QML подписка на ядро создаётся заново. Изменения Rust и ресурсов изображений этот механизм не отслеживает.
 
-На обычной ФС работает штатный механизм Quickshell. Для принудительного включения проверки используй `env SORAE_POLL_QML=1 ./dev run`, для отключения — `env SORAE_POLL_QML=0 ./dev run`. При проверке измени цвет surface в ui/design/Tokens.qml на хосте и верни его обратно. В госте должны смениться цвет и появиться сообщения о перезагрузке. Сверь PID ядра через `./dev doctor` до и после.
+На обычной ФС работает штатный механизм Quickshell. Для принудительного включения проверки используй `env HOSHIRA_POLL_QML=1 ./dev run`, для отключения — `env HOSHIRA_POLL_QML=0 ./dev run`. При проверке измени цвет surface в ui/design/Tokens.qml на хосте и верни его обратно. В госте должны смениться цвет и появиться сообщения о перезагрузке. Сверь PID ядра через `./dev doctor` до и после.
 
 ## Запуск
 
@@ -29,7 +29,7 @@
 
 ```sh
 cargo build --locked --release
-./target/release/sorae core
+./target/release/hoshira core
 ```
 
 Во втором терминале той же сессии запустите UI
@@ -41,10 +41,10 @@ quickshell -p "$PWD/ui"
 В третьем проверьте связь и настройки
 
 ```sh
-./target/release/sorae doctor
-./target/release/sorae config get
-./target/release/sorae config set show_seconds true
-./target/release/sorae config set show_seconds false
+./target/release/hoshira doctor
+./target/release/hoshira config get
+./target/release/hoshira config set show_seconds true
+./target/release/hoshira config set show_seconds false
 ```
 
 Для ручной проверки запустите ещё один UI, измените `show_seconds` через CLI и сравните формат в обоих интерфейсах с выводом `config get`. Остановите ядро через Ctrl+C. Часы продолжат идти, в острове появится «Нет связи». Запустите ядро снова и проверьте, что формат сохранился. Остановка UI не завершает ядро. Автозапуск не настраивается.
@@ -69,12 +69,14 @@ quickshell -p "$PWD/ui"
 
 ```sh
 cargo build --locked --release
-python3 tests/benchmark.py --binary target/release/sorae --output /tmp/sorae-performance.json
+python3 tests/benchmark.py --binary target/release/hoshira --output /tmp/hoshira-performance.json
 ```
 
 Сценарий запускает отдельный Core в временных каталогах, измеряет старт до первого успешного IPC, CPU за 10 секунд простоя и RSS/PSS, затем 250 чтений состояния и 40 изменений с подтверждением подписчиком. В JSON сохраняются p50, p95 и максимум; CI публикует таблицу в Summary и JSON как artifact на 30 дней. Ошибка запуска, IPC, подтверждения или сбора метрик завершает проверку с ошибкой. Пороги производительности будут определены после накопления baseline; общие CI runners дают шумные замеры. QML, GPU и энергопотребление требуют отдельного стенда и не входят в этот тест.
 
 ## Проверки
+
+Для проверки установки соберите `cargo build --locked --release --bin hoshira` в стандартный `target` и запустите `bash tests/hoshira.sh`. Временный профиль проверяет конфликты имён, единственный файл CLI, две службы, повторную установку, перезапуск ядра и возврат к резервной копии. В тесте Quickshell и команды systemd заменены заглушками. Дополнительно проверьте [реальную установку](session.md) в отдельной тестовой сессии.
 
 Запускать из корня. Скрипты ничего не устанавливают. Cargo может загрузить отсутствующие крейты из lock-файла. С заполненным кешем можно задать `CARGO_NET_OFFLINE=true`.
 
@@ -112,13 +114,13 @@ tests/yandex-track-change.sh
 tests/yandex-track-change.sh --mpv
 tests/yandex-audio.sh
 tests/rebuild.sh
-SORAE_TEST_HOTPLUG=1 SORAE_TEST_DISPLAY_TIMEOUT=1 tests/displays.sh
+HOSHIRA_TEST_HOTPLUG=1 HOSHIRA_TEST_DISPLAY_TIMEOUT=1 tests/displays.sh
 cargo test --locked --test core notification_retention -- --ignored
 tests/ui.sh
 ```
 
 - `check.sh` запускает rustfmt, Clippy с запретом предупреждений, сборку, интеграционные тесты и qmllint с нулевым лимитом предупреждений. При наличии Node.js проверяет поведение и границы спрайта лисы. Нужны Qt Declarative tools и метаданные Quickshell. Для нестандартного каталога импорта задайте `QML_IMPORT_PATH`. Тесты создают приватные каталоги в `/tmp` и Unix-сокеты.
-- `ui.sh` использует готовый `target/debug/sorae`, Bash, jq, dbus-run-session, KWin с виртуальным бэкендом, Niri, quickshell, Qt 6 qml, PipeWire и WirePlumber с профилем policy. Создаёт отдельные HOME, XDG и шину D-Bus. Два клиента запускаются до ядра. Временная копия QML позволяет подать сигнал наведения, проверить раскрытие с обоих краёв и календарь, вызвать кнопки через `AbstractButton.click()`. Лаунчер проверяется на временном файле .desktop с запуском touch в тестовом HOME. Звук проверяется на отдельном виртуальном выходе. Для полного стенда нужны Python 3, dbus, gi, busctl и notify-send. Команды питания и профилей подменены в приватном PATH. Проверяются оба вида панелей, а на свободной шине также уведомления и действия. Тестовые службы NetworkManager, BlueZ, UPower и уведомлений работают на приватной шине. Виртуальные выход и микрофон PipeWire изолированы от рабочей сессии. Сценарий проверяет четыре представления, файл, потерю связи, рестарт и изменение из CLI. Дополнительно проверяются смена размещения на отдельном выходе и две перезагрузки через dev. Во вложенном Niri тест открывает окно Qt, проверяет слои, фокус через CLI и кнопки UI, закрытие последнего окна и отключение композитора. Тест снимает рабочий стол и Overview во вложенном Niri. При наличии ffmpeg сравнивает резкость фона с включённым и выключенным размытием, проверяет смену обоев и программный рендеринг. Для сохранения снимков задайте SORAE_TEST_SHOTS с абсолютным путём к существующему каталогу.
+- `ui.sh` использует готовый `target/debug/hoshira`, Bash, jq, dbus-run-session, KWin с виртуальным бэкендом, Niri, quickshell, Qt 6 qml, PipeWire и WirePlumber с профилем policy. Создаёт отдельные HOME, XDG и шину D-Bus. Два клиента запускаются до ядра. Временная копия QML позволяет подать сигнал наведения, проверить раскрытие с обоих краёв и календарь, вызвать кнопки через `AbstractButton.click()`. Лаунчер проверяется на временном файле .desktop с запуском touch в тестовом HOME. Звук проверяется на отдельном виртуальном выходе. Для полного стенда нужны Python 3, dbus, gi, busctl и notify-send. Команды питания и профилей подменены в приватном PATH. Проверяются оба вида панелей, а на свободной шине также уведомления и действия. Тестовые службы NetworkManager, BlueZ, UPower и уведомлений работают на приватной шине. Виртуальные выход и микрофон PipeWire изолированы от рабочей сессии. Сценарий проверяет четыре представления, файл, потерю связи, рестарт и изменение из CLI. Дополнительно проверяются смена размещения на отдельном выходе и две перезагрузки через dev. Во вложенном Niri тест открывает окно Qt, проверяет слои, фокус через CLI и кнопки UI, закрытие последнего окна и отключение композитора. Тест снимает рабочий стол и Overview во вложенном Niri. При наличии ffmpeg сравнивает резкость фона с включённым и выключенным размытием, проверяет смену обоев и программный рендеринг. Для сохранения снимков задайте HOSHIRA_TEST_SHOTS с абсолютным путём к существующему каталогу.
 - В Quickshell 0.3.2 метаданные помечают интерфейс `PanelWindow` как несоздаваемый. В `ui/layout/EdgePanel.qml` и `ui/layout/DesktopWindow.qml` точечно отключена эта диагностика на строке создания окна. Работоспособность проверяет запуск под Wayland.
 
 Стенд этапа — CachyOS, Rust 1.101.0, Quickshell 0.3.2, Qt 6.12.1, KWin 6.8.4, Niri 26.04. На стенде с Biri Quickshell пересобран с Qt 6.12.1. Если при запуске появляется `Quickshell was built against Qt`, проверьте `type -a quickshell` в среде запуска. Используйте пакет под точную версию Qt этой системы или пересоберите Quickshell из исходников в чистом каталоге сборки. Пересборка Rust Core на это предупреждение не влияет.
@@ -129,7 +131,7 @@ tests/ui.sh
 
 ```sh
 bash tests/check.sh
-SORAE_BENCHMARK=1 bash tests/ui.sh
+HOSHIRA_BENCHMARK=1 bash tests/ui.sh
 bash tests/launcher-terminal.sh
 bash tests/thumbnails.sh
 bash tests/personalization.sh
@@ -137,7 +139,7 @@ bash tests/personalization.sh
 
 Стенд использует виртуальные выходы KWin, собственные D-Bus, PipeWire, HOME и ядро. Он добавляет 500 записей к доступному каталогу программ. Число записей зависит от машины. Строки RANKED показывают размер каталога и миллисекунды от открытия до ответа ядра. Сравнивайте отдельно первый запуск и медиану следующих семи. Проверяются одна отправка каталога за восемь открытий и повторная отправка после переподключения. Порог времени зависит от машины. Тест терминала подменяет systemd-run и gtk-launch. Для проверки сгенерированных миниатюр нужны ffmpeg, ffprobe и jq.
 
-Для замера процесса используйте `bash tools/profile.sh PID 10`. В JSON указаны число потоков и открытых дескрипторов, CPU в процентах одного ядра, RSS и PSS в КиБ. Поля cgroup_processes и cgroup_memory_bytes относятся ко всей группе cgroup v2 и могут включать другие приложения. Чтобы пропустить nvidia-smi, задайте SORAE_PROFILE_GPU=0.
+Для замера процесса используйте `bash tools/profile.sh PID 10`. В JSON указаны число потоков и открытых дескрипторов, CPU в процентах одного ядра, RSS и PSS в КиБ. Поля cgroup_processes и cgroup_memory_bytes относятся ко всей группе cgroup v2 и могут включать другие приложения. Чтобы пропустить nvidia-smi, задайте HOSHIRA_PROFILE_GPU=0.
 
 ## Проверки новых функций оболочки
 
@@ -153,6 +155,6 @@ bash tests/personalization.sh
 | Автоматический выбор темы | `bash tests/theme.sh` |
 | [Игровой режим по экранам](game-outputs.md) | `bash tests/visualizer.sh` |
 
-Чтобы проверить оба языка, передайте путь к русской модели через `SORAE_TEST_RUS="$HOME/.local/share/sorae/tessdata/rus.traineddata" bash tests/capture-ocr.sh`. Английская модель для этого сценария должна находиться в `/usr/share/tessdata`.
+Чтобы проверить оба языка, передайте путь к русской модели через `HOSHIRA_TEST_RUS="$HOME/.local/share/hoshira/tessdata/rus.traineddata" bash tests/capture-ocr.sh`. Английская модель для этого сценария должна находиться в `/usr/share/tessdata`.
 
 Для предпросмотра после сборки выполните `bash tests/shelf-cli.sh`, `bash tests/shelf-preview.sh` и `bash tests/island-tools.sh`. Тест интерфейса подменяет запуск внешнего приложения. Перетаскивание из файлового менеджера и реальный обработчик Enter проверяйте отдельно. Тест `bash tests/launcher-shortcuts.sh` также проверяет переход к настройке, калькулятор, выбор и копирование эмодзи.

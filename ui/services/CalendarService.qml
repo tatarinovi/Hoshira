@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Adapted from Nayori for Sorae. See LICENSES/Nayori.md.
+// Adapted from Nayori for Hoshira. See LICENSES/Nayori.md.
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
@@ -106,7 +106,7 @@ Scope {
     }
     Process {
         id: worker
-        command: ["/bin/sh", "-c", 'py="$HOME/.local/lib/sorae/calendar/bin/python"; [ -x "$py" ] || py=python3; exec "$py" -I "$1"', "calendar", decodeURIComponent(Qt.resolvedUrl("caldav_worker.py").toString().slice(7))]
+        command: ["/bin/sh", "-c", 'py="$HOME/.local/lib/hoshira/calendar/bin/python"; [ -x "$py" ] || py=python3; exec "$py" -I "$1"', "calendar", decodeURIComponent(Qt.resolvedUrl("caldav_worker.py").toString().slice(7))]
         stdinEnabled: true
         onStarted: {
             write(service.pending + "\n");

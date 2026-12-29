@@ -1,9 +1,9 @@
-// Sorae magnifier @OPTIONS@
+// Hoshira magnifier @OPTIONS@
 cursor {
     hide-after-inactive-ms 0
 }
 layer-rule {
-    match namespace="^sorae-motion$"
+    match namespace="^hoshira-motion$"
     opacity 0.0
 }
 global-shader {
@@ -13,9 +13,9 @@ global-shader {
     source r#"@SHADER@"#
 }
 binds {
-    Escape repeat=false hotkey-overlay-title=null { spawn "~/.local/lib/sorae/sorae-magnifier" "off"; }
-    WheelScrollUp hotkey-overlay-title=null { spawn "~/.local/lib/sorae/sorae-magnifier" "zoom-in"; }
-    WheelScrollDown hotkey-overlay-title=null { spawn "~/.local/lib/sorae/sorae-magnifier" "zoom-out"; }
-    Shift+WheelScrollUp hotkey-overlay-title=null { spawn "~/.local/lib/sorae/sorae-magnifier" "grow"; }
-    Shift+WheelScrollDown hotkey-overlay-title=null { spawn "~/.local/lib/sorae/sorae-magnifier" "shrink"; }
+    Escape repeat=false hotkey-overlay-title=null { spawn "~/.local/lib/hoshira/hoshira-magnifier" "off"; }
+    WheelScrollUp hotkey-overlay-title=null { spawn "~/.local/lib/hoshira/hoshira-magnifier" "zoom-in"; }
+    WheelScrollDown hotkey-overlay-title=null { spawn "~/.local/lib/hoshira/hoshira-magnifier" "zoom-out"; }
+    Shift+WheelScrollUp hotkey-overlay-title=null { spawn "~/.local/lib/hoshira/hoshira-magnifier" "grow"; }
+    Shift+WheelScrollDown hotkey-overlay-title=null { spawn "~/.local/lib/hoshira/hoshira-magnifier" "shrink"; }
 }

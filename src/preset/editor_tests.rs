@@ -190,7 +190,7 @@ fn startup_managed_entries_roundtrip_and_reject_invalid_settings() {
     ] {
         assert!(entries::update(&file, "autostart", &invalid).is_err());
     }
-    let external = r#"spawn-at-startup "~/.local/bin/sorae" "startup" "invalid""#;
+    let external = r#"spawn-at-startup "~/.local/bin/hoshira" "startup" "invalid""#;
     assert_eq!(
         entries::read(external, "autostart").unwrap()[0]["readonly"],
         true
@@ -199,35 +199,27 @@ fn startup_managed_entries_roundtrip_and_reject_invalid_settings() {
 }
 
 #[test]
-fn startup_alias_keeps_workspace_and_rejects_nested_helpers() {
+fn startup_helper_keeps_workspace_and_rejects_nested_helpers() {
     let file = entries::update(
         "",
         "autostart",
         &json!({"index":-1,"command":"kitty","workspace":"One","delay":5}),
     )
     .unwrap();
-    assert!(file.contains("~/.local/bin/sorae"));
-    let alias = file.replace("~/.local/bin/sorae", "~/.local/bin/hoshira");
-    assert_eq!(
-        entries::read(&alias, "autostart").unwrap(),
-        entries::read(&file, "autostart").unwrap()
-    );
-    assert_eq!(startup::orphans("", &alias).unwrap()["One"], 1);
-    for name in ["sorae", "hoshira"] {
-        let cmd = json!([format!("~/.local/bin/{name}"), "startup", "{}"]);
-        let nested = json!({"index":-1,"shell":false,"command":cmd.to_string()});
-        assert!(entries::update("", "autostart", &nested).is_err());
-        let invalid = format!(r#"spawn-at-startup "~/.local/bin/{name}" "startup" "invalid""#);
-        assert_eq!(
-            entries::read(&invalid, "autostart").unwrap()[0]["readonly"],
-            true
-        );
-    }
+    assert!(file.contains("~/.local/bin/hoshira"));
+    assert_eq!(startup::orphans("", &file).unwrap()["One"], 1);
+    let cmd = json!(["~/.local/bin/hoshira", "startup", "{}"]);
+    let nested = json!({"index":-1,"shell":false,"command":cmd.to_string()});
+    assert!(entries::update("", "autostart", &nested).is_err());
+    assert!(!startup::is_startup(&[
+        "~/.local/bin/other".into(),
+        "startup".into()
+    ]));
 }
 
 #[test]
 fn startup_references_checked_under_the_preset_lock() {
-    let path = std::env::temp_dir().join(format!("sorae-reference-{}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("hoshira-reference-{}", std::process::id()));
     fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
     let _dir = Stage(path.clone());
     fs::create_dir(path.join("cfg")).unwrap();
@@ -263,7 +255,7 @@ fn startup_references_checked_under_the_preset_lock() {
 fn placement_does_not_orphan_desks_or_block_legacy_repairs() {
     let desk = "workspace \"One\"\n";
     let rule = "window-rule { open-on-workspace \"One\"; }\n";
-    let keys = r#"binds { Mod+T { spawn "sorae" "open-app" "test" "--workspace" "One"; }; }"#;
+    let keys = r#"binds { Mod+T { spawn "hoshira" "open-app" "test" "--workspace" "One"; }; }"#;
     let mut files = BTreeMap::from([(CONFIG.to_string(), desk.to_string())]);
     assert!(check_placement(&files, RULES, rule).is_ok());
     assert!(check_placement(&files, RULES, &rule.replace("One", "Two")).is_err());

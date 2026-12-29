@@ -16,7 +16,7 @@ function matches(entries, query, modifier) {
 function title(action) {
     const name = action.split(/\s+/)[0];
     const arg = action.slice(name.length).trim().replace(/^"|"$/g,"");
-    if (name === "release" && action.includes("sorae-magnifier")) return "Лупа · двойной Alt";
+    if (name === "release" && action.includes("hoshira-magnifier")) return "Лупа · двойной Alt";
     if (action.includes('/alt-tab"')) return action.includes('"previous"') ? "Предыдущее окно" : "Следующее окно";
     const program = app(action);
     if (program) return "Открыть " + program.id;
@@ -38,10 +38,10 @@ function title(action) {
     };
     if (name === "spawn" || name === "spawn-sh") {
         const command = action.replace(/["']/g, "").replace(/\s+/g, " ").trim();
-        if (/(^|[ /])(?:hoshira|sorae) desktop record$/.test(command)) return "Запись области экрана";
-        if (/(^|[ /])(?:hoshira|sorae) desktop (capture|screenshot)$/.test(command)) return "Снимок области экрана";
-        if (/(^|[ /])(?:hoshira|sorae) desktop clipboard$/.test(command)) return "Буфер обмена";
-        if (/(^|[ /])(?:hoshira|sorae) assistant toggle$/.test(command)) return "Консоль OpenCode";
+        if (/(^|[ /])hoshira desktop record$/.test(command)) return "Запись области экрана";
+        if (/(^|[ /])hoshira desktop (capture|screenshot)$/.test(command)) return "Снимок области экрана";
+        if (/(^|[ /])hoshira desktop clipboard$/.test(command)) return "Буфер обмена";
+        if (/(^|[ /])hoshira assistant toggle$/.test(command)) return "Консоль OpenCode";
         if (action.includes('"launcher" "toggle"'))
             return "Открыть лаунчер";
         if (action.includes('"media"'))
@@ -72,7 +72,7 @@ function app(action) {
     if (!/^spawn\s+("[^"]+"\s*)+$/.test(action)) return null;
     const args = action.match(/"[^"]+"/g).map(s => s.slice(1,-1));
     if (args.some(arg => arg.includes("\\"))) return null;
-    if (["hoshira", "sorae"].includes(args[0].split("/").pop()) && args[1] === "open-app" && args[2]) {
+    if (args[0].split("/").pop() === "hoshira" && args[1] === "open-app" && args[2]) {
         let focus = false, workspace = "";
         for (let i=3;i<args.length;i++) {
             if (args[i] === "--focus") focus = true;

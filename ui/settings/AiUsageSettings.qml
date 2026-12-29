@@ -107,7 +107,7 @@ ColumnLayout {
     Process {
         id: writer
         property string notice: ""
-        command: ["timeout", "60", "secret-tool", "store", "--label=Hoshira · OpenRouter", "service", "sorae", "account", "openrouter"]
+        command: ["timeout", "60", "secret-tool", "store", "--label=Hoshira · OpenRouter", "service", "hoshira", "account", "openrouter"]
         onStarted: {
             write(keyField.text.trim());
             stdinEnabled = false;

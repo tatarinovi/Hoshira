@@ -2,13 +2,13 @@
 # Independent visual regression: a moving bottom-layer marker is the positive control.
 set -euo pipefail
 if [[ ${1:-} != --session ]]; then
-    root=$(mktemp -d /tmp/sorae-widget-test.XXXXXXXX)
+    root=$(mktemp -d /tmp/hoshira-widget-test.XXXXXXXX)
     trap 'rm -rf -- "$root"' EXIT
     export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config
     export XDG_CACHE_HOME=$root/cache XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data
     mkdir -m700 "$XDG_RUNTIME_DIR"
     unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
-    export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=sorae
+    export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=hoshira
     cat > "$root/dbus.conf" <<'BUS'
 <busconfig>
   <type>session</type><listen>unix:tmpdir=/tmp</listen>
@@ -18,10 +18,10 @@ BUS
     timeout -k 5 45 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
     exit
 fi
-[[ "$HOME" == /tmp/sorae-widget-test.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
+[[ "$HOME" == /tmp/hoshira-widget-test.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
 export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
 cat > "$HOME/config.kdl" <<KDL
-include "$PWD/integrations/niri/sorae.kdl"
+include "$PWD/integrations/niri/hoshira.kdl"
 hotkey-overlay { skip-at-startup; }
 animations { workspace-switch { duration-ms 1600; curve "linear"; }; }
 workspace "first"
@@ -114,11 +114,11 @@ quickshell -p "$HOME/ui" >"$HOME/shell.log" 2>&1 & shell=$!
 call(){ quickshell ipc --pid "$shell" call board "$@"; }
 ready(){ [[ $(call ready 2>/dev/null) == true ]]; }
 until_ok ready
-niri msg layers | grep -q 'Namespace: "sorae-widgets"'
+niri msg layers | grep -q 'Namespace: "hoshira-widgets"'
 capture(){
     niri msg action screenshot-screen --show-pointer false --path "$HOME/$1.png"
     until_ok test -s "$HOME/$1.png"
-    if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then cp "$HOME/$1.png" "$SORAE_TEST_SHOTS/";fi
+    if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then cp "$HOME/$1.png" "$HOSHIRA_TEST_SHOTS/";fi
 }
 sleep 1
 capture widgets-before

@@ -34,9 +34,9 @@ jobs:
           RUST_TEST_THREADS: "1"
         run: |
           cargo test --locked --test core --test assistant --test assistant_shell
-          cargo test --locked --bin sorae preset
+          cargo test --locked --bin hoshira preset
           cargo test --locked --test core -- --ignored --exact notification_retention
-          cargo build --locked --release --bin sorae
+          cargo build --locked --release --bin hoshira
           bash tests/hoshira.sh
           bash tests/updates.sh
           bash tests/upgrade.sh
@@ -59,7 +59,7 @@ jobs:
             if [ -n "$(getcap "$binary")" ]; then setcap -r "$binary"; fi
             test -z "$(getcap "$binary")"
           done
-          useradd --create-home sorae-ci
+          useradd --create-home hoshira-ci
 
       - name: Check out repository
         uses: actions/checkout@v6
@@ -75,7 +75,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           key: qs-linux-x64-4f508be5-${{ steps.abi.outputs.packages }}
-          path: /opt/sorae-ci/quickshell
+          path: /opt/hoshira-ci/quickshell
 
       - name: Build Quickshell against installed Qt
         if: steps.qs.outputs.cache-hit != 'true'
@@ -87,43 +87,43 @@ jobs:
           test "$(git -C "$src" rev-parse HEAD)" = 4f508be500dea6e5732cc3d50382a0048b17e7b1
           cmake -S "$src" -B "$src/build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=/opt/sorae-ci/quickshell \
+            -DCMAKE_INSTALL_PREFIX=/opt/hoshira-ci/quickshell \
             -DINSTALL_QML_PREFIX=lib/qt6/qml \
             -DDISTRIBUTOR=Hoshira-CI
           cmake --build "$src/build" --parallel 2
           cmake --install "$src/build"
-          test -x /opt/sorae-ci/quickshell/bin/quickshell
+          test -x /opt/hoshira-ci/quickshell/bin/quickshell
 
       - name: Cache Quickshell before tests
         if: steps.qs.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           key: ${{ steps.qs.outputs.cache-primary-key }}
-          path: /opt/sorae-ci/quickshell
+          path: /opt/hoshira-ci/quickshell
 
       - name: Build core
         id: build
         run: cargo build --locked
 
       - name: Check paste ordering with isolated compositor sockets
-        run: runuser -u sorae-ci -- python3 tests/clipboard-paste.py
+        run: runuser -u hoshira-ci -- python3 tests/clipboard-paste.py
 
       - name: Check terminal and machine-readable CLI output
-        run: runuser -u sorae-ci -- bash tests/cli.sh
+        run: runuser -u hoshira-ci -- bash tests/cli.sh
 
       - name: Run OpenCode UI tests
-        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" bash tests/assistant-ui.sh
+        run: runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash tests/assistant-ui.sh
 
       - name: Check AI usage panel with synthetic provider data
-        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" bash tests/ai-usage.sh
+        run: runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash tests/ai-usage.sh
 
       - name: Verify the package update UI with synthetic progress events
-        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" bash tests/updates-page.sh
+        run: runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash tests/updates-page.sh
 
       - name: Run lock screen PAM tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" bash tests/lock.sh
+        run: runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash tests/lock.sh
 
       - name: Run virtual desktop UI tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: runuser -u sorae-ci -- env PATH="/opt/sorae-ci/quickshell/bin:$PATH" SORAE_UI_SWAY_PARENT=1 bash tests/ui.sh
+        run: runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" HOSHIRA_UI_SWAY_PARENT=1 bash tests/ui.sh

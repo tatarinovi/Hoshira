@@ -64,7 +64,7 @@ fn screencast_portal() -> Option<bool> {
 pub fn doctor() -> Value {
     let mut reply = ipc::call(json!({"v":1,"op":"doctor"})).unwrap_or_else(ipc::failure);
     let managed = absolute("HOME")
-        .map(|p| p.join(".local/lib/sorae/quickshell"))
+        .map(|p| p.join(".local/lib/hoshira/quickshell"))
         .filter(|p| p.is_file());
     let mut tools = json!({});
     for tool in [
@@ -125,11 +125,11 @@ pub fn doctor() -> Value {
 
 pub fn manage(action: &str, target: Option<&str>) -> Result<Value> {
     let units: &[&str] = match (action, target) {
-        ("reload", None | Some("ui")) => &["sorae-ui.service"],
+        ("reload", None | Some("ui")) => &["hoshira-ui.service"],
         ("reload", _) => return Err(Error::new("usage", "Only the UI supports reload")),
-        (_, None) => &["sorae-core.service", "sorae-ui.service"],
-        (_, Some("core")) => &["sorae-core.service"],
-        (_, Some("ui")) => &["sorae-ui.service"],
+        (_, None) => &["hoshira-core.service", "hoshira-ui.service"],
+        (_, Some("core")) => &["hoshira-core.service"],
+        (_, Some("ui")) => &["hoshira-ui.service"],
         _ => return Err(Error::new("usage", "Expected core or ui")),
     };
     let mut reply = json!({"ok":true,"v":1,"action":action,"units":units});
@@ -187,7 +187,7 @@ pub fn manage(action: &str, target: Option<&str>) -> Result<Value> {
 fn call_ui(target: &str, method: &str) -> Result<String> {
     let dir = absolute("HOME")
         .ok_or_else(|| Error::new("environment", "Missing HOME"))?
-        .join(".local/lib/sorae");
+        .join(".local/lib/hoshira");
     let program = dir.join("quickshell");
     let ui = dir.join("ui").canonicalize()?;
     let utf8 = |p: &std::path::Path| {

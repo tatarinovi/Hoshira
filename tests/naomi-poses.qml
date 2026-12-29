@@ -45,7 +45,7 @@ ShellRoot {
             function capture(name) {
                 wait(60);
                 const shot = grabImage(win.contentItem);
-                shot.save(Quickshell.env("SORAE_TEST_SHOTS") + "/pose-" + name + ".png");
+                shot.save(Quickshell.env("HOSHIRA_TEST_SHOTS") + "/pose-" + name + ".png");
                 return shot;
             }
             // Прямоугольники заданы в исходных координатах 420 × 1044.

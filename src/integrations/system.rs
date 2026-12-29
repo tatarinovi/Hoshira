@@ -427,7 +427,7 @@ pub fn plan(
         files.push((path, ini));
         let path = config.join(gtk).join("gtk.css");
         let mut css = read(&path)?.unwrap_or_default();
-        css.push_str("\n/* Sorae */\n");
+        css.push_str("\n/* Hoshira */\n");
         for (key, color) in [
             ("accent_color", p.accent.as_str()),
             ("accent_bg_color", &p.accent),
@@ -709,11 +709,11 @@ mod tests {
     #[test]
     fn gsettings_round_trip() {
         // No process-wide environment writes and no contact with the real bus.
-        if env::var_os("SORAE_TEST_KEYFILE").is_none() {
+        if env::var_os("HOSHIRA_TEST_KEYFILE").is_none() {
             if query("gsettings", &["list-keys", SCHEMA]).is_none() {
                 return;
             }
-            let path = env::temp_dir().join(format!("sorae-system-{}", std::process::id()));
+            let path = env::temp_dir().join(format!("hoshira-system-{}", std::process::id()));
             fs::create_dir(&path).unwrap();
             let status = Command::new(env::current_exe().unwrap())
                 .args([
@@ -721,7 +721,7 @@ mod tests {
                     "integrations::system::tests::gsettings_round_trip",
                     "--nocapture",
                 ])
-                .env("SORAE_TEST_KEYFILE", "1")
+                .env("HOSHIRA_TEST_KEYFILE", "1")
                 .env("GSETTINGS_BACKEND", "keyfile")
                 .env_remove("DBUS_SESSION_BUS_ADDRESS")
                 .env_remove("DISPLAY")
@@ -744,7 +744,7 @@ mod tests {
             root.file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("sorae-system-")
+                .starts_with("hoshira-system-")
         );
         let state = root.join("snapshot");
         let original = current("color-scheme").unwrap();

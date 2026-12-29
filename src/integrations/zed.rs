@@ -1,4 +1,4 @@
-//! Only the theme selector and typefaces belong to Sorae. Keep editor zoom,
+//! Only the theme selector and typefaces belong to Hoshira. Keep editor zoom,
 //! terminal shell, comments and other settings from the journal's original.
 use super::{
     Palette,
@@ -25,9 +25,9 @@ fn settings(original: &str, p: &Palette) -> Result<String> {
         return Err(invalid());
     }
     let theme = if current["theme"].is_object() {
-        json!({"mode":appearance(p), "light":"Sorae","dark":"Sorae"})
+        json!({"mode":appearance(p), "light":"Hoshira","dark":"Hoshira"})
     } else {
-        json!("Sorae")
+        json!("Hoshira")
     };
     let patch = json!({"theme":theme, "ui_font_family":p.ui, "buffer_font_family":p.mono,
         "terminal":{"font_family":p.mono}});
@@ -85,7 +85,7 @@ fn theme(p: &Palette) -> String {
         }
     }
     let family = json!({"$schema":"https://zed.dev/schema/themes/v0.2.0.json",
-        "name":"Sorae", "author":"Sorae", "themes":[{"name":"Sorae","appearance":appearance(p),"style":style}]});
+        "name":"Hoshira", "author":"Hoshira", "themes":[{"name":"Hoshira","appearance":appearance(p),"style":style}]});
     format!("{family:#}\n")
 }
 
@@ -97,7 +97,7 @@ pub fn plan(
     let path = config.join("zed/settings.json");
     let original = read(&path)?.unwrap_or_default();
     Ok(vec![
-        (config.join("zed/themes/sorae.json"), theme(p)),
+        (config.join("zed/themes/hoshira.json"), theme(p)),
         (path, settings(&original, p)?),
     ])
 }
@@ -123,7 +123,7 @@ mod tests {
         assert_eq!(v["terminal"]["font_size"], 16);
         assert_eq!(v["terminal"]["font_family"], p.mono);
         assert_eq!(v["buffer_font_size"], 15);
-        assert_eq!(v["theme"]["dark"], "Sorae");
+        assert_eq!(v["theme"]["dark"], "Hoshira");
         assert_eq!(settings(&updated, &p).unwrap(), updated);
         assert!(settings("{broken", &p).is_err());
     }

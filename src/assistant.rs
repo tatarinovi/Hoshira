@@ -135,7 +135,7 @@ fn bridge(resume: bool) -> io::Result<()> {
                 .map(|p| p.join(".local/share"))
         })
         .ok_or_else(|| io::Error::other("Не задан HOME или XDG_DATA_HOME"))?;
-    let dir = base.join("sorae/assistant");
+    let dir = base.join("hoshira/assistant");
     fs::DirBuilder::new()
         .recursive(true)
         .mode(0o700)
@@ -357,7 +357,7 @@ impl<W: Write> Bridge<W> {
             "initialize",
             json!({
                 "protocolVersion":1,"clientCapabilities":{},
-                "clientInfo":{"name":"sorae","version":env!("CARGO_PKG_VERSION")}
+                "clientInfo":{"name":"hoshira","version":env!("CARGO_PKG_VERSION")}
             }),
             "",
             "",

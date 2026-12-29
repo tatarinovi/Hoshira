@@ -17,7 +17,7 @@
 ## CLI и проверка
 
 - `hoshira models list` показывает каталог. Для изменения используйте `hoshira models install en_ru` или `hoshira models remove en_ru`. Допустимы `ru_en`, `en_ru`, `rus`, `eng`.
-- `echo 'Hello world.' | sorae translate en_ru` возвращает перевод в поле `text`.
-- `bash tests/language-cli.sh` проверяет отказы без сетевых запросов. Для полного теста задайте SORAE_LANGUAGE_FIXTURES с файлами ctranslate2.whl, sentencepiece.whl, en_ru.zip, ru_en.zip и rus.traineddata из списка src/languages.py. Проверяются SHA-256, установка в тестовый XDG_DATA_HOME, реальный перевод в обе стороны, удаление. Интерфейс проверяет `bash tests/language-models.sh`.
+- `echo 'Hello world.' | hoshira translate en_ru` возвращает перевод в поле `text`.
+- `bash tests/language-cli.sh` проверяет отказы без сетевых запросов. Для полного теста задайте HOSHIRA_LANGUAGE_FIXTURES с файлами ctranslate2.whl, sentencepiece.whl, en_ru.zip, ru_en.zip и rus.traineddata из списка src/languages.py. Проверяются SHA-256, установка в тестовый XDG_DATA_HOME, реальный перевод в обе стороны, удаление. Интерфейс проверяет `bash tests/language-models.sh`.
 
-Модели Tesseract берутся из [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast), языковые пары из [каталога Argos](https://github.com/argosopentech/argospm-index). Используется только явная загрузка по фиксированным адресам с проверкой размера и SHA-256. Пакеты не входят в репозиторий. Данные размещаются в XDG_DATA_HOME/sorae/tessdata и XDG_DATA_HOME/sorae/translation.
+Модели Tesseract берутся из [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast), языковые пары из [каталога Argos](https://github.com/argosopentech/argospm-index). Используется только явная загрузка по фиксированным адресам с проверкой размера и SHA-256. Пакеты не входят в репозиторий. Данные размещаются в XDG_DATA_HOME/hoshira/tessdata и XDG_DATA_HOME/hoshira/translation.

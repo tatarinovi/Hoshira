@@ -55,7 +55,7 @@ ShellRoot {
                 compare(pane.opened, files.entries[1].uri);
                 verify(pane.handleKey(Qt.Key_Down));
                 tryVerify(() => !!preview.result?.message);
-                if (Quickshell.env("SORAE_TEST_FRAME") === "1") {
+                if (Quickshell.env("HOSHIRA_TEST_FRAME") === "1") {
                     const image = findChild(pane, "shelfPicture");
                     for (const kind of ["image","video"]) {
                         verify(pane.handleKey(Qt.Key_Right));

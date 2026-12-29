@@ -8,7 +8,7 @@ import "../ui/services"
 ShellRoot {
     CaptureService {
         id: probe
-        executable: Quickshell.env("SORAE_CAPTURE_BIN")
+        executable: Quickshell.env("HOSHIRA_CAPTURE_BIN")
         onFailed: console.error(status)
     }
     Window {

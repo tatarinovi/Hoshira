@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ ${1:-} != --session ]]; then
- root=$(mktemp -d /tmp/sorae-capture.XXXXXXXX)
+ root=$(mktemp -d /tmp/hoshira-capture.XXXXXXXX)
  trap 'rm -rf -- "$root"' EXIT
  export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config XDG_CACHE_HOME=$root/cache XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data PIPEWIRE_RUNTIME_DIR=$root/run
  mkdir -m700 "$XDG_RUNTIME_DIR"
  unset PIPEWIRE_CONFIG_DIR PIPEWIRE_CONFIG_NAME DISPLAY WAYLAND_DISPLAY NIRI_SOCKET PIPEWIRE_REMOTE PIPEWIRE_CORE SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION
- export XDG_CURRENT_DESKTOP=sorae LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software
+ export XDG_CURRENT_DESKTOP=hoshira LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software
  cat >"$root/dbus.conf" <<'BUS'
 <busconfig>
   <type>session</type><listen>unix:tmpdir=/tmp</listen>
@@ -16,7 +16,7 @@ BUS
  timeout -k 3 110 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
  exit
 fi
-[[ "$HOME" == /tmp/sorae-capture.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
+[[ "$HOME" == /tmp/hoshira-capture.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
 export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
 cleanup() {
  local status=$?
@@ -34,9 +34,9 @@ until_ok(){
 }
 export PULSE_SERVER="unix:$XDG_RUNTIME_DIR/pulse/native"
 mkdir -p "$XDG_CONFIG_HOME/pipewire/pipewire.conf.d"
-cat >"$XDG_CONFIG_HOME/pipewire/pipewire.conf.d/sorae.conf" <<'PW'
+cat >"$XDG_CONFIG_HOME/pipewire/pipewire.conf.d/hoshira.conf" <<'PW'
 context.objects = [
- { factory = adapter args = { factory.name = support.null-audio-sink node.name = sorae_test media.class = Audio/Sink audio.position = "FL,FR" } }
+ { factory = adapter args = { factory.name = support.null-audio-sink node.name = hoshira_test media.class = Audio/Sink audio.position = "FL,FR" } }
 ]
 PW
 pipewire >"$HOME/pw.log" 2>&1 &
@@ -44,11 +44,11 @@ until_ok test -S "$XDG_RUNTIME_DIR/pipewire-0"
 wireplumber -p policy >"$HOME/wire.log" 2>&1 &
 pipewire-pulse >"$HOME/pulse.log" 2>&1 &
 until_ok test -S "$XDG_RUNTIME_DIR/pulse/native"
-pactl load-module module-remap-source master=sorae_test.monitor source_name=sorae_mic
-until_ok pactl set-default-source sorae_mic
-until_ok pactl set-default-sink sorae_test
+pactl load-module module-remap-source master=hoshira_test.monitor source_name=hoshira_mic
+until_ok pactl set-default-source hoshira_mic
+until_ok pactl set-default-sink hoshira_test
 # Feed only the private null sink and its remapped microphone.
-gst-launch-1.0 -q audiotestsrc is-live=true volume=0.1 ! audioconvert ! pulsesink device=sorae_test >"$HOME/tone.log" 2>&1 &
+gst-launch-1.0 -q audiotestsrc is-live=true volume=0.1 ! audioconvert ! pulsesink device=hoshira_test >"$HOME/tone.log" 2>&1 &
 kwin_wayland --virtual --width 1024 --height 768 --socket virtual >"$HOME/kwin.log" 2>&1 &
 until_ok test -S "$XDG_RUNTIME_DIR/virtual"
 export WAYLAND_DISPLAY=virtual
@@ -61,8 +61,8 @@ niri -c "$HOME/niri.kdl" >"$HOME/niri.log" 2>&1 &
 until_ok test -S "$XDG_RUNTIME_DIR/wayland-1"
 export WAYLAND_DISPLAY=wayland-1
 export NIRI_SOCKET=$(echo "$XDG_RUNTIME_DIR"/niri.wayland-1.*.sock)
-bin=${CARGO_TARGET_DIR:-target}/debug/sorae
-export SORAE_CAPTURE_BIN=$(realpath "$bin")
+bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
+export HOSHIRA_CAPTURE_BIN=$(realpath "$bin")
 mkdir -p "$HOME/probe/"{modules,services}
 cp -r ui/{design,assets} "$HOME/probe/"
 cp ui/services/CaptureService.qml "$HOME/probe/services/"
@@ -83,7 +83,7 @@ done
 area=(winit false 31 280 351 141 "$cw" "$ch")
 "$bin" capture shot-region "${area[@]}" |tee "$HOME/shot.log"
 png=$(jq -er 'select(.event=="saved").path' "$HOME/shot.log")
-[[ $png == "$HOME"/Pictures/Screenshots/Sorae-*.png && $(stat -c '%a' "$png") == 600 ]]
+[[ $png == "$HOME"/Pictures/Screenshots/Hoshira-*.png && $(stat -c '%a' "$png") == 600 ]]
 ffprobe -v error -show_entries stream=codec_name,width,height -of json "$png" |jq -e '.streams[0] | .codec_name=="png" and .width==351 and .height==141'
 # This part of the virtual screen is static. Verify every edge of the crop.
 ffmpeg -v error -i "$HOME"/shot-*.png -vf "format=rgb24,crop=351:141:31:280" -frames:v 1 -f rawvideo "$HOME/reference.rgb"
@@ -151,13 +151,13 @@ niri msg output winit scale 1.0
 normal_scale(){ niri msg --json outputs |jq -e ".winit.logical.scale==1" >/dev/null; }
 until_ok normal_scale
 "$bin" core >"$HOME/core.log" 2>&1 &
-until_ok test -S "$XDG_RUNTIME_DIR/sorae.sock"
+until_ok test -S "$XDG_RUNTIME_DIR/hoshira.sock"
 # Observe all transitions, including transient ones, on the private compositor.
 python3 - "$bin" "$cw" "$ch" <<'PYTEST'
 import json, os, socket, subprocess, sys, time
 with socket.socket(socket.AF_UNIX) as sock:
     sock.settimeout(4)
-    sock.connect(os.environ["XDG_RUNTIME_DIR"] + "/sorae.sock")
+    sock.connect(os.environ["XDG_RUNTIME_DIR"] + "/hoshira.sock")
     sock.sendall(b'{"v":1,"op":"watch","desktop":true}\n')
     events = sock.makefile("rb")
     previous = None
@@ -245,14 +245,14 @@ cp -r ui "$HOME/desktop-test"
 sed -i -e '/import QtQuick$/a import QtTest' -e '/id: tools$/r tests/region-probe.inc' "$HOME/desktop-test/layout/DesktopTools.qml"
 sed -i '/target:"regionTest"/a\        function delayed():void {pickerLoader.item.delay=3; pickerLoader.item.microphone=true; pickerLoader.item.systemAudio=true; pickerLoader.item.confirm();}' "$HOME/desktop-test/layout/DesktopTools.qml"
 sed -i -e '/^import QtQuick$/a import QtTest\nimport Quickshell.Io' -e '/id: island$/a\    TestCase { id: timerTest; when:false; function stop(){mouseClick(activity);tryVerify(()=>!!findChild(island,"activityAction") && island.progress===1);mouseClick(findChild(island,"activityAction"))} }\n    IpcHandler {target:"islandTimer";function label():string{return count.text;} function stop():void{timerTest.stop();}}' "$HOME/desktop-test/modules/island/DynamicIsland.qml"
-SORAE_DEV_RELOAD=1 quickshell -p "$HOME/desktop-test" >"$HOME/shell.log" 2>&1 & shell_pid=$!
+HOSHIRA_DEV_RELOAD=1 quickshell -p "$HOME/desktop-test" >"$HOME/shell.log" 2>&1 & shell_pid=$!
 shell_ready(){ grep -q 'Configuration Loaded' "$HOME/shell.log" && "$bin" doctor |jq -e '.core.watchers>0' >/dev/null; }
 until_ok shell_ready
 capture(){
     sleep .35
     niri msg action screenshot-screen --send-notification false --show-pointer false --path "$HOME/$1.png"
     until_ok test -s "$HOME/$1.png"
-    cp "$HOME/$1.png" "$SORAE_TEST_SHOTS/"
+    cp "$HOME/$1.png" "$HOSHIRA_TEST_SHOTS/"
 }
 sleep .6
 source tests/region.inc
@@ -263,15 +263,15 @@ sleep .25
 probe select
 probe delayed
 until_ok state ""
-counting(){ niri msg layers |grep -q sorae-countdown; }
+counting(){ niri msg layers |grep -q hoshira-countdown; }
 until_ok counting
-if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture countdown;fi
+if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then capture countdown;fi
 until_ok recording
 if counting; then exit 1;fi
 island_timer(){ quickshell ipc --pid "$shell_pid" call islandTimer "$@"; }
 ticking(){ [[ $(island_timer label) == *00:01* ]]; }
 until_ok ticking
-if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture island-timer;fi
+if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then capture island-timer;fi
 island_timer stop
 until_ok saved mp4
 [[ $(probe offer) == 'Копия до 20 МБ' ]]

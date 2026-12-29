@@ -36,7 +36,7 @@ Scope {
     FileView {
         id: cache
         readonly property string base: Quickshell.env("XDG_CACHE_HOME") || ""
-        path: (base.startsWith("/") ? base : Quickshell.env("HOME") + "/.cache") + "/sorae/brightness.json"
+        path: (base.startsWith("/") ? base : Quickshell.env("HOME") + "/.cache") + "/hoshira/brightness.json"
         preload: true
         printErrors: false
         // CLI brightness shortcuts also update the cache, via atomic replacement.
@@ -122,7 +122,7 @@ Scope {
             cooldown.restart();
         } else detectPending = false;
         errorText = "";
-        task.environment = {SORAE_BRIGHTNESS_DRAG: change && !change.verify ? "1" : "0"};
+        task.environment = {HOSHIRA_BRIGHTNESS_DRAG: change && !change.verify ? "1" : "0"};
         task.command = change ? [executable,"brightness",id,String(change.level)] : [executable,"brightness"];
         task.running = true;
     }

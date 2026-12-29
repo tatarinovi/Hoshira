@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Adapted from Nayori for Sorae on 2026-12-27. See LICENSES/Nayori.md.
+// Adapted from Nayori for Hoshira on 2026-12-27. See LICENSES/Nayori.md.
 pragma ComponentBehavior: Bound
 import QtQuick
 import "../../design"

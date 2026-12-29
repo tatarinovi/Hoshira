@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
 const ACTIVE: &str = include_str!("magnifier.kdl");
-const INACTIVE: &str = "// Sorae magnifier off\n";
+const INACTIVE: &str = "// Hoshira magnifier off\n";
 const DOUBLE_TAP_MS: u64 = 350;
 
 fn directory(name: &str) -> io::Result<PathBuf> {
@@ -29,7 +29,7 @@ fn defaults() -> MagnifierOptions {
     // Use the last atomic save by Core, including when the shell is offline.
     config_home()
         .ok()
-        .and_then(|dir| fs::read(dir.join("sorae/config.json")).ok())
+        .and_then(|dir| fs::read(dir.join("hoshira/config.json")).ok())
         .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
         .and_then(|doc| {
             serde_json::from_value::<MagnifierOptions>(doc["preferences"]["magnifier"].clone()).ok()
@@ -84,7 +84,7 @@ fn current(path: &Path) -> io::Result<Option<(MagnifierOptions, Phase)>> {
     if let Some(opts) = raw
         .lines()
         .next()
-        .and_then(|line| line.strip_prefix("// Sorae magnifier "))
+        .and_then(|line| line.strip_prefix("// Hoshira magnifier "))
         .and_then(|line| serde_json::from_str::<MagnifierOptions>(line).ok())
         .filter(MagnifierOptions::valid)
     {
@@ -286,7 +286,7 @@ fn main() -> io::Result<()> {
         "tap" | "off" | "grow" | "shrink" | "zoom-in" | "zoom-out" => (),
         _ => {
             return Err(io::Error::other(
-                "sorae-magnifier tap | off | grow | shrink | zoom-in | zoom-out",
+                "hoshira-magnifier tap | off | grow | shrink | zoom-in | zoom-out",
             ));
         }
     }
@@ -295,14 +295,14 @@ fn main() -> io::Result<()> {
         Ok(_) => return Err(io::Error::other("Проверьте путь NIRI_CONFIG")),
         Err(_) => config_home()?.join("niri"),
     };
-    let file = root.join("cfg/sorae-magnifier.kdl");
+    let file = root.join("cfg/hoshira-magnifier.kdl");
     let mut state = OpenOptions::new()
         .read(true)
         .write(true)
         .create(true)
         .truncate(false)
         .mode(0o600)
-        .open(directory("XDG_RUNTIME_DIR")?.join("sorae-magnifier-state"))?;
+        .open(directory("XDG_RUNTIME_DIR")?.join("hoshira-magnifier-state"))?;
     let now = UNIX_EPOCH.elapsed().map_err(io::Error::other)?.as_millis() as u64;
     state.lock()?;
     match action.as_str() {

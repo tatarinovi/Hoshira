@@ -14,7 +14,7 @@ ShellRoot {
         link: core
         activeOutput: Quickshell.screens[0]?.name ?? ""
         blocked: false
-        lib: Quickshell.env("SORAE_TEST_LIB")
+        lib: Quickshell.env("HOSHIRA_TEST_LIB")
         onRevealedChanged: if (revealed) test.reveals++
     }
     SwitcherOverlay { id: overlay; controller: chooser }

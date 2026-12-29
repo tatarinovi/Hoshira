@@ -55,7 +55,7 @@ Item {
             id: grabber
             Process {
                 id: capture
-                command: [card.lib + "/sorae-preview", shot.targetId]
+                command: [card.lib + "/hoshira-preview", shot.targetId]
                 readonly property Timer delay: Timer {
                     interval: 15 + card.distance * 65
                     running: true

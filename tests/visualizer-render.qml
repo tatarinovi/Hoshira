@@ -40,7 +40,7 @@ ShellRoot {
             running: true
             interval: 600
             onTriggered: win.contentItem.grabToImage(result => {
-                if (!result.saveToFile(Quickshell.env("SORAE_TEST_SHOTS")+"/"+win.style+".png")) Qt.quit();
+                if (!result.saveToFile(Quickshell.env("HOSHIRA_TEST_SHOTS")+"/"+win.style+".png")) Qt.quit();
                 else if (++win.step < win.styles.length) shot.start();
                 else { console.log("RENDER_PASS"); Qt.quit(); }
             })

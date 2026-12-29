@@ -13,4 +13,4 @@ for p in ext-image-capture-source ext-image-copy-capture; do
     wayland-scanner private-code "$p.xml" "$p.c"
 done
 cc -O2 -Wall -Wextra -Werror -Wno-unused-parameter -I. -c "$src/client.c" ext-image-*.c
-rustc --edition 2024 -O "$src/main.rs" -C link-arg=client.o -C link-arg=ext-image-capture-source.o -C link-arg=ext-image-copy-capture.o -l wayland-client -l png -o sorae-motion
+rustc --edition 2024 -O --remap-path-prefix "$src=integrations/motion" "$src/main.rs" -C link-arg=client.o -C link-arg=ext-image-capture-source.o -C link-arg=ext-image-copy-capture.o -l wayland-client -l png -o hoshira-motion

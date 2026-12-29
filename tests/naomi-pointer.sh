@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Private Niri and fake pointer. No desktop connection or screen capture.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-naomi-pointer.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-naomi-pointer.XXXXXXXX)
 cleanup() {
     if (( $? )); then tail -n 20 "$tmp"/*.log || true; fi
     for pid in $(jobs -pr); do kill "$pid" 2>/dev/null || true; done
@@ -17,10 +17,10 @@ export LIBGL_ALWAYS_SOFTWARE=1 QSG_RHI_BACKEND=opengl QT_QPA_PLATFORM=wayland
 mkdir -m700 "$tmp/run"
 cp -a ui "$tmp/"
 cp tests/naomi-pointer.qml "$tmp/ui/check.qml"
-export SORAE_MOTION_HELPER="$tmp/fake motion"
+export HOSHIRA_MOTION_HELPER="$tmp/fake motion"
 mkfifo "$tmp/events"
 exec 7<>"$tmp/events"
-cat >"$SORAE_MOTION_HELPER" <<'HELPER'
+cat >"$HOSHIRA_MOTION_HELPER" <<'HELPER'
 #!/usr/bin/env bash
 set -eu
 [[ $# == 2 && $1 == --position ]]
@@ -30,7 +30,7 @@ while IFS= read -r -t 15 line; do
     echo "$line"
 done <"$HOME/events"
 HELPER
-chmod +x "$SORAE_MOTION_HELPER"
+chmod +x "$HOSHIRA_MOTION_HELPER"
 cat >"$tmp/test.kdl" <<'KDL'
 output "HEADLESS-1" { mode "1920x1200"; scale 1.25; }
 hotkey-overlay { skip-at-startup; }
@@ -126,7 +126,7 @@ echo '1230 496' >&7
 expect '.here and .inside and .x == .w - 50 and .y == .h - 224'
 probe selectOutput off
 stopped
-chmod -x "$SORAE_MOTION_HELPER"
+chmod -x "$HOSHIRA_MOTION_HELPER"
 probe selectOutput HEADLESS-1
 expect '.ready and (.here | not)'
 probe close

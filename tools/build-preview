@@ -12,4 +12,4 @@ for file in "$src"/motion/ext-image-{capture-source,copy-capture}.xml "$src"/swi
     wayland-scanner private-code "$file" "$protocol.c"
     protocols+=("$protocol.c")
 done
-cc -O2 -Wall -Wextra -Werror -Wno-unused-parameter -I. "$src/switcher/preview.c" "${protocols[@]}" -lwayland-client -lpng -o sorae-preview
+cc -O2 -Wall -Wextra -Werror -Wno-unused-parameter -I. "$src/switcher/preview.c" "${protocols[@]}" -lwayland-client -lpng -o hoshira-preview

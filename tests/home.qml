@@ -204,13 +204,13 @@ ShellRoot {
             core.send({v:1,op:"set",key:"wallpapers",value:{"*":path}});
             tryVerify(() => picture()?.source.toString().includes("%23") && picture().status === Image.Ready);
             tryVerify(() => !!core.account.avatar.toString());
-            if (Quickshell.env("SORAE_HOME_SHOT")) {
+            if (Quickshell.env("HOSHIRA_HOME_SHOT")) {
                 settings.width=1114;
                 settings.height=788;
             }
             wait(280);
-            if (Quickshell.env("SORAE_HOME_SHOT"))
-                grabImage(settings.contentItem).save(Quickshell.env("SORAE_HOME_SHOT"));
+            if (Quickshell.env("HOSHIRA_HOME_SHOT"))
+                grabImage(settings.contentItem).save(Quickshell.env("HOSHIRA_HOME_SHOT"));
             button("Светлая").click();
             tryVerify(() => core.preferences.theme === "light");
             button("Акцент #8bd3ff").click();
@@ -228,7 +228,7 @@ ShellRoot {
             verify(Nav.entries(Nav.category(8),true).some(row => row[0]===8));
             const wallpaper = findChild(settings.contentItem,"styleWallpaper");
             tryVerify(() => wallpaper.status === Image.Ready && wallpaper.source.toString().includes("%23"));
-            const dir=Quickshell.env("SORAE_NAV_SHOTS");
+            const dir=Quickshell.env("HOSHIRA_NAV_SHOTS");
             if (dir) {
                 for (const [theme,w,h] of [["light",1240,860],["dark",1114,788],["dark",800,510]]) {
                     core.setOption("theme",theme);

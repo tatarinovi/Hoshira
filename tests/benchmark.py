@@ -92,7 +92,7 @@ def idle(pid, seconds):
 
 
 def benchmark(binary, seconds, count, writes):
-    with tempfile.TemporaryDirectory(prefix="sorae-perf-") as directory:
+    with tempfile.TemporaryDirectory(prefix="hoshira-perf-") as directory:
         root = Path(directory)
         runtime = root / "run"
         runtime.mkdir(mode=0o700)
@@ -105,7 +105,7 @@ def benchmark(binary, seconds, count, writes):
             "XDG_CONFIG_HOME": str(root / "config"), "XDG_STATE_HOME": str(root / "state"),
             "XDG_CACHE_HOME": str(root / "cache"), "XDG_DATA_HOME": str(root / "data"),
         })
-        path = runtime / "sorae.sock"
+        path = runtime / "hoshira.sock"
         log = root / "core.log"
         with log.open("wb") as stream:
             start = time.perf_counter()
@@ -194,7 +194,7 @@ def summary(result):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", type=Path, default=Path("target/release/sorae"))
+    parser.add_argument("--binary", type=Path, default=Path("target/release/hoshira"))
     parser.add_argument("--output", type=Path, default=Path("performance-results/core.json"))
     parser.add_argument("--idle-seconds", type=float, default=10)
     parser.add_argument("--requests", type=int, default=250)

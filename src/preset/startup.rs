@@ -12,11 +12,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(super) const HELPER: &str = "~/.local/bin/sorae";
+pub(super) const HELPER: &str = "~/.local/bin/hoshira";
 
 pub(super) fn is_startup(args: &[String]) -> bool {
     matches!(args, [bin, op, ..]
-        if matches!(bin.as_str(), HELPER | "~/.local/bin/hoshira") && op == "startup")
+        if bin == HELPER && op == "startup")
 }
 
 #[derive(Serialize, Deserialize)]

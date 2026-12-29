@@ -12,7 +12,7 @@ Scope {
     required property string displayName
     required property bool locked
     readonly property string systemBus: Quickshell.env("DBUS_SYSTEM_BUS_ADDRESS") || ""
-    readonly property bool enabled: Quickshell.env("SORAE_POLKIT") !== "0"
+    readonly property bool enabled: Quickshell.env("HOSHIRA_POLKIT") !== "0"
         && (!systemBus || /^unix:path=\/(var\/)?run\/dbus\/system_bus_socket(,|$)/.test(systemBus))
     Loader {
         id: backend
@@ -45,7 +45,7 @@ Scope {
             screen: modelData
             anchors { top: true; bottom: true; left: true; right: true }
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "sorae-polkit"
+            WlrLayershell.namespace: "hoshira-polkit"
             WlrLayershell.keyboardFocus: ownsPrompt ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             color: Qt.alpha(Tokens.scrim, 0.18)

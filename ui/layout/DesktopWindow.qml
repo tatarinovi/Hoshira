@@ -27,7 +27,7 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Background
-    WlrLayershell.namespace: "sorae-wallpaper"
+    WlrLayershell.namespace: "hoshira-wallpaper"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region {}
     color: Tokens.panel

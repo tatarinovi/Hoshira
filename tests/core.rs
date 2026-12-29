@@ -20,7 +20,7 @@ struct Session {
 impl Session {
     fn new() -> Self {
         let root = PathBuf::from(format!(
-            "/tmp/sorae-{}-{}",
+            "/tmp/hoshira-{}-{}",
             std::process::id(),
             thread::current().name().unwrap()
         ));
@@ -28,7 +28,7 @@ impl Session {
         Self { root, child: None }
     }
     fn cmd(&self) -> Command {
-        self.command_for(env!("CARGO_BIN_EXE_sorae"))
+        self.command_for(env!("CARGO_BIN_EXE_hoshira"))
     }
     fn command_for(&self, program: impl AsRef<std::ffi::OsStr>) -> Command {
         let mut cmd = Command::new(program);
@@ -37,11 +37,11 @@ impl Session {
             .env_remove("NIRI_SOCKET")
             .env(
                 "DBUS_SESSION_BUS_ADDRESS",
-                "unix:path=/nonexistent/sorae-test",
+                "unix:path=/nonexistent/hoshira-test",
             )
             .env(
                 "DBUS_SYSTEM_BUS_ADDRESS",
-                "unix:path=/nonexistent/sorae-test",
+                "unix:path=/nonexistent/hoshira-test",
             )
             .env("XDG_RUNTIME_DIR", &self.root)
             .env("XDG_CONFIG_HOME", "relative");
@@ -74,10 +74,10 @@ impl Session {
         }
     }
     fn path(&self) -> PathBuf {
-        self.root.join(".config/sorae/config.json")
+        self.root.join(".config/hoshira/config.json")
     }
     fn connect(&self) -> BufReader<UnixStream> {
-        let stream = UnixStream::connect(self.root.join("sorae.sock")).unwrap();
+        let stream = UnixStream::connect(self.root.join("hoshira.sock")).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
             .unwrap();
@@ -100,11 +100,11 @@ fn recv(client: &mut BufReader<UnixStream>) -> Value {
 #[test]
 fn watch_after_cli_replacement() {
     let mut s = Session::new();
-    let installed = s.root.join("sorae");
+    let installed = s.root.join("hoshira");
     let update = s.root.join("update");
-    fs::copy(env!("CARGO_BIN_EXE_sorae"), &installed).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_hoshira"), &installed).unwrap();
     s.start_with(s.command_for(&installed));
-    fs::copy(env!("CARGO_BIN_EXE_sorae"), &update).unwrap();
+    fs::copy(env!("CARGO_BIN_EXE_hoshira"), &update).unwrap();
     fs::rename(update, &installed).unwrap();
 
     // A fresh UI subscribes while the original daemon still runs.
@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 29);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 29\n"));
+        assert_eq!(initial["ui_api"], 30);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 30\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -393,7 +393,7 @@ fn recovery() {
         "broken"
     );
     s.stop();
-    let future = r#"{"version":14,"new":1}"#;
+    let future = r#"{"version":15,"new":1}"#;
     fs::write(s.path(), future).unwrap();
     assert_eq!(s.call(&["core"])["error"]["code"], "unsupported_version");
     assert_eq!(fs::read_to_string(s.path()).unwrap(), future);
@@ -446,7 +446,7 @@ fn layouts() {
     fs::write(s.path(), r#"{"version":1,"show_seconds":true}"#).unwrap();
     s.start();
     let initial = s.call(&["config", "get"]);
-    assert_eq!(initial["config"]["version"], 13);
+    assert_eq!(initial["config"]["version"], 14);
     assert_eq!(initial["config"]["show_seconds"], true);
     assert_eq!(
         initial["config"]["layouts"]["*"]["top_center"],
@@ -506,7 +506,7 @@ fn ai_usage_layout_and_percent_migrate_once() {
     writeln!(client.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
     let snapshot = recv(&mut client);
     let config = &snapshot["config"];
-    assert_eq!(config["version"], 13);
+    assert_eq!(config["version"], 14);
     assert_eq!(config["ai_usage_percent"], true);
     assert_eq!(
         config["layouts"],
@@ -736,7 +736,7 @@ fn ai_usage_preferences_default_and_persist_independently() {
     let mut old = s.call(&["config", "get"])["config"].clone();
     s.stop();
     let keys = ["ai_usage_enabled", "ai_chatgpt", "ai_openrouter"];
-    assert_eq!(old["version"], 13);
+    assert_eq!(old["version"], 14);
     let prefs = old["preferences"].as_object_mut().unwrap();
     for key in keys {
         assert_eq!(prefs.remove(key), Some(json!(true)));
@@ -784,7 +784,7 @@ fn wallpaper_settings() {
     .unwrap();
     s.start();
     let config = &s.call(&["config", "get"])["config"];
-    assert_eq!(config["version"], 13);
+    assert_eq!(config["version"], 14);
     assert_eq!(config["show_seconds"], true);
     assert_eq!(config["layouts"]["*"]["top_right"], json!(["workspaces"]));
     assert_eq!(config["layouts"]["*"]["bottom_left"], json!(["island"]));
@@ -891,7 +891,7 @@ fn launcher_usage() {
     let saved = s.call(&["launcher", "history"]);
     assert_eq!(saved["history"]["counts"], json!({"b":2,"c":1}));
     assert_eq!(saved["history"]["recent"], json!(["c", "b", "b"]));
-    let path = s.root.join(".local/state/sorae/launcher.json");
+    let path = s.root.join(".local/state/hoshira/launcher.json");
     assert_eq!(
         fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o600
@@ -917,7 +917,7 @@ fn tray_layout() {
     fs::write(s.path(),json!({"version":3,"show_seconds":false,"layouts":layouts,"wallpapers":{},"overview_blur":40}).to_string()).unwrap();
     s.start();
     let config = &s.call(&["config", "get"])["config"];
-    assert_eq!(config["version"], 13);
+    assert_eq!(config["version"], 14);
     assert_eq!(
         config["layouts"]["*"]["top_right"],
         json!(["tray", "keyboard", "status_icons", "ai_usage", "control"])
@@ -1092,7 +1092,7 @@ fn modular_layout_migration() {
     fs::write(s.path(), old.to_string()).unwrap();
     s.start();
     let current = &s.call(&["config", "get"])["config"];
-    assert_eq!(current["version"], 13);
+    assert_eq!(current["version"], 14);
     assert_eq!(current["surface_opacity"], 43);
     assert_eq!(
         current["fonts"],
@@ -1742,13 +1742,39 @@ fn rawline_key_is_private() {
 }
 
 #[test]
+fn profile_v13_keeps_usage_and_explicit_logo_on_next_write() {
+    let mut s = Session::new();
+    s.start();
+    let mut profile = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    assert_eq!(profile["preferences"]["integrations"]["logo"], "hoshira");
+    profile["version"] = json!(13);
+    profile["ai_usage_percent"] = json!(false);
+    profile["ai_usage_minutes"] = json!(15);
+    profile["preferences"]["integrations"]["logo"] = json!("system");
+    fs::write(s.path(), profile.to_string()).unwrap();
+    s.start();
+    profile["version"] = json!(14);
+    assert_eq!(s.call(&["config", "get"])["config"], profile);
+    assert_eq!(
+        s.call(&["config", "set", "show_seconds", "true"])["changed"],
+        true
+    );
+    profile["show_seconds"] = json!(true);
+    assert_eq!(
+        serde_json::from_slice::<Value>(&fs::read(s.path()).unwrap()).unwrap(),
+        profile
+    );
+}
+
+#[test]
 fn integration_profiles_are_opt_in_and_reversible() {
     let mut s = Session::new();
     let home = s.root.join(".config/kitty");
     fs::create_dir_all(&home).unwrap();
     let original = "# example\nmap ctrl+shift+v paste_from_clipboard\n";
     let conf = home.join("kitty.conf");
-    let palette = home.join("sorae.conf");
+    let palette = home.join("hoshira.conf");
     fs::write(&conf, original).unwrap();
     let bin = s.root.join("kitty");
     fs::write(&bin, "#!/bin/sh\nexit 1\n").unwrap();
@@ -2327,7 +2353,7 @@ fn activity_requires_opt_in_and_stops_when_idle() {
     };
     sync(&mut ui, true);
     assert_eq!(s.call(&["activity", "get"])["days"], json!([]));
-    let file = s.root.join(".local/state/sorae/activity.json");
+    let file = s.root.join(".local/state/hoshira/activity.json");
     assert!(!file.exists());
     assert_eq!(
         s.call(&[

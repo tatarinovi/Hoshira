@@ -88,7 +88,7 @@ impl Drop for StillFrame {
 }
 
 fn marker(socket: &Path, session: u64, stream: u64) -> PathBuf {
-    socket.with_extension(format!("sorae-shot-{session}-{stream}"))
+    socket.with_extension(format!("hoshira-shot-{session}-{stream}"))
 }
 
 // The lock also expires on SIGKILL. Missing or unreadable markers never hide a cast.
@@ -234,7 +234,7 @@ fn node(socket: &Path, session: u64, stream: u64) -> Result<u32> {
 
 fn destination(encoding: &Encoding) -> Result<PathBuf> {
     let (kind, fallback, folder, extension) = match encoding {
-        Encoding::Video(options, _) => ("VIDEOS", "Videos", "Sorae", options.format.extension()),
+        Encoding::Video(options, _) => ("VIDEOS", "Videos", "Hoshira", options.format.extension()),
         Encoding::Png | Encoding::EditorFrame => ("PICTURES", "Pictures", "Screenshots", "png"),
     };
     let dir = Command::new("xdg-user-dir")
@@ -256,7 +256,7 @@ fn destination(encoding: &Encoding) -> Result<PathBuf> {
         .duration_since(UNIX_EPOCH)
         .map_err(failure)?
         .as_millis();
-    Ok(dir.join(format!("Sorae-{timestamp}.{extension}")))
+    Ok(dir.join(format!("Hoshira-{timestamp}.{extension}")))
 }
 
 enum Encoding {

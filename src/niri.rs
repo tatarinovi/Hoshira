@@ -72,7 +72,7 @@ impl Cast {
     }
 
     fn visible(&self) -> bool {
-        // Cursor-only streams are used by Sorae's pointer trail. An output
+        // Cursor-only streams are used by Hoshira's pointer trail. An output
         // captured alongside the cursor has its own stream ID.
         if !self.is_active || self.kind.as_deref() == Some("ExtImageCopyCaptureCursor") {
             return false;

@@ -64,7 +64,7 @@ impl Default for Options {
             zed: false,
             strata: false,
 
-            logo: "sorae".into(),
+            logo: "hoshira".into(),
             opacity: 90,
             cursor: String::new(),
             cursor_size: 0,
@@ -74,7 +74,7 @@ impl Default for Options {
 }
 impl Options {
     pub fn validate(&self) -> Result<()> {
-        if !matches!(self.logo.as_str(), "sorae" | "system" | "none")
+        if !matches!(self.logo.as_str(), "hoshira" | "system" | "none")
             || !(40..=100).contains(&self.opacity)
             || !matches!(self.cursor_size, 0 | 16..=96)
             || [&self.cursor, &self.icons].iter().any(|s| {
@@ -227,7 +227,7 @@ fn write(path: &Path, body: Option<&str>) -> Result<()> {
     };
     let parent = path.parent().unwrap();
     fs::create_dir_all(parent)?;
-    let tmp = parent.join(format!(".sorae-{}.tmp", std::process::id()));
+    let tmp = parent.join(format!(".hoshira-{}.tmp", std::process::id()));
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -500,7 +500,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
     let state = config::absolute("XDG_STATE_HOME")
         .or_else(|| config::absolute("HOME").map(|p| p.join(".local/state")))
         .ok_or_else(|| Error::new("environment", "Нет HOME"))?
-        .join("sorae/integrations");
+        .join("hoshira/integrations");
     let _lock = if preview.is_none() {
         fs::DirBuilder::new()
             .recursive(true)

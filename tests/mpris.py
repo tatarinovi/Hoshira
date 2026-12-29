@@ -5,7 +5,7 @@ import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
-if not os.environ["HOME"].startswith("/tmp/sorae-ui."):
+if not os.environ["HOME"].startswith("/tmp/hoshira-ui."):
     raise SystemExit(2)
 DBusGMainLoop(set_as_default=True)
 BASE = "org.mpris.MediaPlayer2"
@@ -20,12 +20,12 @@ class TestPlayer(dbus.service.Object):
     @dbus.service.method(PROPS, in_signature="s", out_signature="a{sv}")
     def GetAll(self, interface):
         if interface == BASE:
-            return {"Identity": "Sorae Test", "CanQuit": False, "CanRaise": False}
+            return {"Identity": "Hoshira Test", "CanQuit": False, "CanRaise": False}
         return {
             "Metadata": dbus.Dictionary({
                 "xesam:asText": "[00:00.00]Строка 1\n[00:30.00]Строка 2" if self.track == 2 else "Без таймкодов",
                 "xesam:title": f"Трек {self.track}",
-                "xesam:artist": dbus.Array(["Sorae Test"], signature="s"),
+                "xesam:artist": dbus.Array(["Hoshira Test"], signature="s"),
                 "mpris:trackid": dbus.ObjectPath(f"/track/{self.track}"),
                 "mpris:length": dbus.Int64(180000000),
             }, signature="sv"),
@@ -76,5 +76,5 @@ class TestPlayer(dbus.service.Object):
 
 bus = dbus.SessionBus()
 player = TestPlayer(bus, "/org/mpris/MediaPlayer2")
-name = dbus.service.BusName(BASE + ".SoraeTest", bus=bus)
+name = dbus.service.BusName(BASE + ".HoshiraTest", bus=bus)
 GLib.MainLoop().run()

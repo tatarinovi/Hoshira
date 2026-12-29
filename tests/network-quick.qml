@@ -127,7 +127,7 @@ ShellRoot {
                 tryCompare(list,"count",12);
                 wait(180);
                 verify(net.scanning && list.contentHeight > list.height);
-                const path = Quickshell.env("SORAE_NETWORK_SHOT");
+                const path = Quickshell.env("HOSHIRA_NETWORK_SHOT");
                 if (path) grabImage(window.contentItem).save(path);
                 verify(page.height <= 364);
                 const before = control("tunToggle").mapToItem(page,0,0).y;

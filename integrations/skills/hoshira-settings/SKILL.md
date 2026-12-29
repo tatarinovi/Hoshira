@@ -1,11 +1,11 @@
 ---
-name: sorae-settings
+name: hoshira-settings
 description: Найти, прочитать или изменить параметры установленной оболочки Hoshira в личном профиле. Панели, остров, часы, уведомления, обои, оформление, буфер, таймеры, OSD, игра, ИИ и диагностика. Используй для настройки рабочего стола без правок исходников.
 ---
 
 # Настройки оболочки
 
-Проверь доступность CLI и состав команд через `command -v sorae` и `hoshira --json help | jq -r '.commands[].usage'`. Работай от пользователя графического сеанса. После установки через tools/install-session CLI находится в `~/.local/bin/sorae`. Ядро хранит состояние в `${XDG_CONFIG_HOME:-$HOME/.config}/sorae/config.json` и предыдущую версию в `config.bak`. Пиши через CLI, чтобы ядро проверило данные и обновило все экраны.
+Проверь доступность CLI и состав команд через `command -v hoshira` и `hoshira --json help | jq -r '.commands[].usage'`. Работай от пользователя графического сеанса. После установки через tools/install-session CLI находится в `~/.local/bin/hoshira`. Ядро хранит состояние в `${XDG_CONFIG_HOME:-$HOME/.config}/hoshira/config.json` и предыдущую версию в `config.bak`. Пиши через CLI, чтобы ядро проверило данные и обновило все экраны.
 
 ## Найти ключ
 
@@ -20,14 +20,14 @@ description: Найти, прочитать или изменить параме
 | preferences · простой | idle_lock_minutes, idle_screen_minutes, idle_sleep_minutes |
 | preferences · ИИ | opencode_model, ai_usage_enabled, ai_chatgpt, ai_openrouter |
 
-Имена и ограничения сверяй с установленной CLI и при необходимости с разделом параметра в `docs/ipc.md`. Для сочетаний и окон используй biri-settings, для синхронизации приложений — sorae-apps.
+Имена и ограничения сверяй с установленной CLI и при необходимости с разделом параметра в `docs/ipc.md`. Для сочетаний и окон используй biri-settings, для синхронизации приложений — hoshira-apps.
 
 ## Применить и проверить
 
 Пример для запроса о длительности всплывающего уведомления в пять секунд. Сначала сохрани старое значение, пропусти запись, если оно уже совпадает.
 
 ```bash
-old=$(sorae --json config get | jq -er 'select(.ok) | .config.preferences.banner_seconds')
+old=$(hoshira --json config get | jq -er 'select(.ok) | .config.preferences.banner_seconds')
 hoshira --json config set preferences '{"banner_seconds":5}' | jq -e '.ok'
 hoshira --json config get | jq -e '.ok and .config.preferences.banner_seconds == 5'
 ```
@@ -36,4 +36,4 @@ hoshira --json config get | jq -e '.ok and .config.preferences.banner_seconds ==
 
 Обычные правки действуют сразу. Если изменений не видно, проверь `hoshira --json status`, `hoshira --json doctor` и переопределения монитора. Не перезапускай оболочку для обычной записи. Не выводи приватные конфиги, ключи или историю целиком.
 
-Пути `docs/` указаны от корня исходников Hoshira. Если исходники доступны через установку, найди корень по `readlink -f "$HOME/.local/lib/sorae/ui"`, поднявшись на каталог выше.
+Пути `docs/` указаны от корня исходников Hoshira. Если исходники доступны через установку, найди корень по `readlink -f "$HOME/.local/lib/hoshira/ui"`, поднявшись на каталог выше.

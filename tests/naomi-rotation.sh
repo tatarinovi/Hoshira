@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Поворот в собственном сеансе без доступа к экрану и службам пользователя.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-rotation.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-rotation.XXXXXXXX)
 cleanup() {
     if (( $? )); then tail -n 32 "$tmp"/*.log || true; fi
     if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
@@ -13,9 +13,9 @@ export XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET NIRI_CONFIG SESSION_MANAGER QT_QUICK_BACKEND QT_SCALE_FACTOR
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$tmp/none DBUS_SYSTEM_BUS_ADDRESS=unix:path=$tmp/none
 export LIBGL_ALWAYS_SOFTWARE=1 QSG_RHI_BACKEND=opengl QT_QPA_PLATFORM=wayland
-export SORAE_TEST_SHOTS=${SORAE_TEST_SHOTS:-$tmp/shots}
+export HOSHIRA_TEST_SHOTS=${HOSHIRA_TEST_SHOTS:-$tmp/shots}
 mkdir -m700 "$tmp/run"
-mkdir -p "$SORAE_TEST_SHOTS"
+mkdir -p "$HOSHIRA_TEST_SHOTS"
 cp -a ui "$tmp/"
 cp tests/naomi-rotation.qml "$tmp/ui/check.qml"
 "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Wpedantic -fPIC tests/naomi-rotation.cpp \
@@ -30,8 +30,8 @@ timeout 45 quickshell -p "$tmp/ui/check.qml" >"$tmp/check.log" 2>&1
 grep NAOMI_ROTATION_PASS "$tmp/check.log"
 if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/check.log"; then exit 1; fi
 for name in right left; do
-    cmp "$SORAE_TEST_SHOTS/idle.png" "$SORAE_TEST_SHOTS/$name-lap.png"
-    cmp "$SORAE_TEST_SHOTS/idle.png" "$SORAE_TEST_SHOTS/$name-rest.png"
+    cmp "$HOSHIRA_TEST_SHOTS/idle.png" "$HOSHIRA_TEST_SHOTS/$name-lap.png"
+    cmp "$HOSHIRA_TEST_SHOTS/idle.png" "$HOSHIRA_TEST_SHOTS/$name-rest.png"
 done
-cmp "$SORAE_TEST_SHOTS/right-before.png" "$SORAE_TEST_SHOTS/left-after.png"
-cmp "$SORAE_TEST_SHOTS/left-before.png" "$SORAE_TEST_SHOTS/right-after.png"
+cmp "$HOSHIRA_TEST_SHOTS/right-before.png" "$HOSHIRA_TEST_SHOTS/left-after.png"
+cmp "$HOSHIRA_TEST_SHOTS/left-before.png" "$HOSHIRA_TEST_SHOTS/right-after.png"

@@ -13,7 +13,7 @@ sample() {
 }
 read -r begin before born < <(sample)
 gpu=""
-if [[ ${SORAE_PROFILE_GPU:-1} == 1 ]] && command -v nvidia-smi >/dev/null; then
+if [[ ${HOSHIRA_PROFILE_GPU:-1} == 1 ]] && command -v nvidia-smi >/dev/null; then
     gpu=$(timeout "$duration" nvidia-smi pmon -s um -c "$duration" 2>/dev/null || :)
 fi
 # При отсутствии драйвера или раннем выходе pmon выдерживаем всё окно измерения.

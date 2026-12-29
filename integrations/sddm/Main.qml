@@ -8,7 +8,7 @@ Rectangle {
     width: 1440
     height: 900
     color: "#162634"
-    readonly property url shared: "file:///var/lib/sorae-login/share/"
+    readonly property url shared: "file:///var/lib/hoshira-login/share/"
     property bool waiting: false
     property string failure: ""
     FontLoader { id: onest; source: "Onest.ttf" }

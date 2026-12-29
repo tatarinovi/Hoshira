@@ -1,6 +1,6 @@
-# Разработка Sorae Shell
+# Разработка Hoshira Shell
 
-- Выбери маршрут в [.agents/skills/sorae-development/SKILL.md](.agents/skills/sorae-development/SKILL.md). Читай только нужный раздел документации.
+- Выбери маршрут в [.agents/skills/hoshira-development/SKILL.md](.agents/skills/hoshira-development/SKILL.md). Читай только нужный раздел документации.
 - Единственный писатель настроек — Rust Core. Клиенты отправляют команды и отображают подтверждённое состояние. Не вводи второй источник истины.
 - Держи Rust независимым от Qt. Интеграции Quickshell размещай в `ui/services`, внешний вид в `ui/modules`, общие токены в `ui/design`. Разделяй состояние процесса и экземпляры окон.
 - Сохраняй совместимость схемы и IPC либо явно версионируй изменение. Обновляй контракт и тест одновременно с кодом. Если UI требует новых возможностей ядра, синхронно повысь UI_API в src/ipc.rs и requiredApi в CoreLink.qml.

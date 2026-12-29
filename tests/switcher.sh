@@ -2,13 +2,13 @@
 # Run after cargo build and building both helpers under target/switcher.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-project=${SORAE_SWITCHER_PROJECT:-$PWD}
-bin=${CARGO_TARGET_DIR:-$project/target}/debug/sorae
-export SORAE_TEST_LIB="$project/target/switcher"
-for file in "$bin" "$SORAE_TEST_LIB"/sorae-{preview,alt-gate}; do
+project=${HOSHIRA_SWITCHER_PROJECT:-$PWD}
+bin=${CARGO_TARGET_DIR:-$project/target}/debug/hoshira
+export HOSHIRA_TEST_LIB="$project/target/switcher"
+for file in "$bin" "$HOSHIRA_TEST_LIB"/hoshira-{preview,alt-gate}; do
     [[ -x "$file" ]] || { echo "Missing $file" >&2; exit 1; }
 done
-dir=$(mktemp -d /tmp/sorae-test-switcher.XXXXXXXX)
+dir=$(mktemp -d /tmp/hoshira-test-switcher.XXXXXXXX)
 cleanup() {
     local code=$?
     if (( code )); then tail -n 12 "$dir"/*.log || true; fi
@@ -18,7 +18,7 @@ cleanup() {
 }
 trap cleanup EXIT
 export HOME=$dir XDG_RUNTIME_DIR=$dir/run XDG_CONFIG_HOME=$dir/config XDG_CACHE_HOME=$dir/cache
-export XDG_DATA_HOME=$dir/data XDG_STATE_HOME=$dir/state XDG_CURRENT_DESKTOP=sorae XDG_SESSION_TYPE=wayland
+export XDG_DATA_HOME=$dir/data XDG_STATE_HOME=$dir/state XDG_CURRENT_DESKTOP=hoshira XDG_SESSION_TYPE=wayland
 unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY NIRI_SOCKET NIRI_CONFIG SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME CODEX_HOME OPENROUTER_API_KEY
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$dir/no-bus DBUS_SESSION_BUS_ADDRESS=unix:path=$dir/no-bus
 export NIRI_BACKEND=headless LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software
@@ -30,13 +30,13 @@ xwayland-satellite { off; }
 hotkey-overlay { skip-at-startup; }
 animations { off; }
 KDL
-lib=$HOME/.local/lib/sorae
+lib=$HOME/.local/lib/hoshira
 mkdir -p "$lib"
 cp "$project"/integrations/switcher/alt-tab "$lib/"
-ln -s "$SORAE_TEST_LIB/sorae-alt-gate" "$lib/"
+ln -s "$HOSHIRA_TEST_LIB/hoshira-alt-gate" "$lib/"
 ln -s "$(command -v quickshell)" "$lib/quickshell"
 ln -s "$dir/ui" "$lib/ui"
-cat "$project/integrations/switcher/sorae-switcher.kdl" >>"$dir/config.kdl"
+cat "$project/integrations/switcher/hoshira-switcher.kdl" >>"$dir/config.kdl"
 until_ok() {
     for _ in {1..70}; do
         if "$@"; then return; fi
@@ -56,7 +56,7 @@ wayland-scanner client-header "$xml" "$dir/virtual-keyboard.h"
 cc -Wall -Werror -I"$dir" "-DTEST_RUNTIME=\"$XDG_RUNTIME_DIR\"" "-DTEST_PID=$compositor" \
     tests/switcher/keys.c "$dir/virtual-keyboard.c" $(pkg-config --cflags --libs wayland-client xkbcommon) -o "$dir/keys"
 "$bin" core >"$dir/core.log" 2>&1 &
-until_ok test -S "$dir/run/sorae.sock"
+until_ok test -S "$dir/run/hoshira.sock"
 cat >"$dir/windows.qml" <<'QML'
 import QtQuick
 import Quickshell

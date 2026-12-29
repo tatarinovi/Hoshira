@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Simulate mpv switching tracks before the ordinary two-second status poll.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-track.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-track.XXXXXXXX)
 trap 'if [[ -n ${mock:-} ]]; then kill "$mock" 2>/dev/null || true; fi; rm -rf "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
 export PIPEWIRE_RUNTIME_DIR=$tmp/run QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS PIPEWIRE_REMOTE
-mkdir -m700 "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/sorae-yandex-music"
+mkdir -m700 "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/hoshira-yandex-music"
 cp -a ui "$tmp/"
 cat >"$tmp/ui/test.qml" <<'QML'
 import QtQuick
@@ -28,7 +28,7 @@ ShellRoot {
 QML
 python3 - "${1:-mock}" <<'PY' &
 import os, socket, json, time, select, sys
-base = os.environ["XDG_RUNTIME_DIR"] + "/sorae-yandex-music/omarchy-yandex-music"
+base = os.environ["XDG_RUNTIME_DIR"] + "/hoshira-yandex-music/omarchy-yandex-music"
 if sys.argv[1] == "--mpv":
     # An isolated mpv plays two silent files through a null output. No user media or account.
     import subprocess, wave
@@ -95,7 +95,7 @@ with socket.socket(socket.AF_UNIX) as server, socket.socket(socket.AF_UNIX) as m
         assert not select.select([server,events],[],[],0.5)[0]
 PY
 mock=$!
-for i in {1..100}; do if [[ -S $XDG_RUNTIME_DIR/sorae-yandex-music/omarchy-yandex-music.sock ]]; then break; fi; sleep .03; done
+for i in {1..100}; do if [[ -S $XDG_RUNTIME_DIR/hoshira-yandex-music/omarchy-yandex-music.sock ]]; then break; fi; sleep .03; done
 timeout 6 quickshell -p "$tmp/ui/test.qml" >"$tmp/log" 2>&1 || { cat "$tmp/log"; exit 1; }
 grep TRACK_CHANGE_PASS "$tmp/log" || { cat "$tmp/log"; exit 1; }
 wait "$mock"

@@ -19,14 +19,14 @@ for package, version, digest in [
     assert count == 1
 (dest / "requirements.txt").write_text(requirements)
 backend = (source / "backend/backend.py").read_text()
-backend = replace(backend, '".config/omarchy-yandex-music"', '".config/sorae/yandex-music"')
-backend = replace(backend, 'SOCKET = RUNTIME / "omarchy-yandex-music.sock"', 'RUNTIME = RUNTIME / "sorae-yandex-music"\nSOCKET = RUNTIME / "omarchy-yandex-music.sock"')
+backend = replace(backend, '".config/omarchy-yandex-music"', '".config/hoshira/yandex-music"')
+backend = replace(backend, 'SOCKET = RUNTIME / "omarchy-yandex-music.sock"', 'RUNTIME = RUNTIME / "hoshira-yandex-music"\nSOCKET = RUNTIME / "omarchy-yandex-music.sock"')
 # No requests to the external lyrics service with listening metadata.
 backend = replace(backend, "candidate = self._fetch_lrclib_synced(track, load)", "candidate = None")
 backend = replace(backend, '"autoResume": True,', '"autoResume": False,')
 (dest / "backend.py").write_text(backend)
 cache = (source / "backend/audio_cache.py").read_text()
-cache = replace(cache, 'base / "omarchy-yandex-music" / "audio"', 'base / "sorae" / "yandex-music" / "audio"')
+cache = replace(cache, 'base / "omarchy-yandex-music" / "audio"', 'base / "hoshira" / "yandex-music" / "audio"')
 (dest / "audio_cache.py").write_text(cache)
 for name in ["LICENSE","backend/features.py"]:
     (dest / Path(name).name).write_bytes((source / name).read_bytes())

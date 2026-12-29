@@ -13,7 +13,7 @@ if ! systemctl is-active --quiet spice-vdagentd.service; then
 fi
 systemctl --user import-environment DISPLAY
 dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/spice-vdagent.service.d"
-file="$dir/80-sorae-x11.conf"
+file="$dir/80-hoshira-x11.conf"
 mkdir -p "$dir"
 config='[Service]
 Environment=GDK_BACKEND=x11'

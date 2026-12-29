@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # No network, compositor session or system settings required.
 set -euo pipefail
-home=$(mktemp -d /tmp/sorae-wallpaper.XXXXXXXX)
+home=$(mktemp -d /tmp/hoshira-wallpaper.XXXXXXXX)
 trap 'rm -rf -- "$home"' EXIT
 export HOME=$home XDG_RUNTIME_DIR=$home/run XDG_CONFIG_HOME=$home/config
 export XDG_CACHE_HOME=$home/cache XDG_STATE_HOME=$home/state XDG_DATA_HOME=$home/data

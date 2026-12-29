@@ -1,0 +1,4 @@
+binds {
+    Alt+Tab repeat=false { spawn "~/.local/lib/hoshira/alt-tab" "next"; }
+    Alt+Shift+Tab repeat=false { spawn "~/.local/lib/hoshira/alt-tab" "previous"; }
+}

@@ -10,7 +10,7 @@ for page in open clipboard widgets;do
         desktop_call revert
         desktop_call repeatEdit
     fi
-    if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture "desktop-$page";fi
+    if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then capture "desktop-$page";fi
 done
 desktop_call commit
 until_ok desktop_ready ""
@@ -21,7 +21,7 @@ desktop_call populate
 desktop_call abandon
 until_ok desktop_ready ""
 saved_widgets
-if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture desktop-saved;fi
+if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then capture desktop-saved;fi
 context_ready(){ [[ $(quickshell ipc --pid "$shell_pid" call context-winit ready) == true ]]; }
 context_call(){
     # WidgetWindow remaps when edit mode ends. Wait for Qt to own a surface.
@@ -38,7 +38,7 @@ desktop_call openGallery
 until_ok desktop_ready wallpapers
 can_choose(){ [[ $(desktop_call canChoose) == true ]]; }
 until_ok can_choose
-if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture wallpaper-strip; fi
+if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then capture wallpaper-strip; fi
 desktop_call pick
 until_ok desktop_ready ""
 "$bin" config get | jq -e --arg path "$HOME/photos/Горы #1/1.png" '.config.wallpapers=={"*":$path}'
@@ -47,11 +47,11 @@ until_ok desktop_ready ""
 echo 'Desktop: wallpaper strip from context menu OK'
 context_call card
 until_ok menu_ready widget
-if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture widget-menu;fi
+if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then capture widget-menu;fi
 desktop_call editCard
 until_ok desktop_ready widgets
 [[ $(desktop_call selectedCard) == 0 ]]
-if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture widget-clock;fi
+if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then capture widget-clock;fi
 desktop_call abandon
 context_call card
 until_ok menu_ready widget

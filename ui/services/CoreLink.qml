@@ -62,7 +62,7 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 29
+    readonly property int requiredApi: 30
     property bool gameActive: false
     property var gameSources: []
     property var gameOutputs: []
@@ -164,7 +164,7 @@ Scope {
 
     Socket {
         id: socket
-        path: Quickshell.env("XDG_RUNTIME_DIR") + "/sorae.sock"
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/hoshira.sock"
         Component.onCompleted: connected = true
         onError: {
             if (!connected)

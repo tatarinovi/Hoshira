@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Offscreen settings client, private Rust Core and no connections to the desktop.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-home.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-home.XXXXXXXX)
 cleanup(){
     if [[ -n ${core:-} ]]; then kill "$core" 2>/dev/null || true; wait "$core" || true; fi
     rm -rf -- "$tmp"
@@ -38,7 +38,7 @@ QtObject {
     function layoutLabel(name) {return name.slice(0,2).toUpperCase()}
 }
 QML
-"${CARGO_TARGET_DIR:-target}/debug/sorae" core >"$tmp/core.log" 2>&1 & core=$!
+"${CARGO_TARGET_DIR:-target}/debug/hoshira" core >"$tmp/core.log" 2>&1 & core=$!
 timeout 18 quickshell -p "$tmp/ui/test.qml" 2>&1 |tee "$tmp/log"
 grep -q HOME_PASS "$tmp/log"
 ! grep -E 'ERROR|WARN scene|TypeError|Binding loop|Unable to assign' "$tmp/log"

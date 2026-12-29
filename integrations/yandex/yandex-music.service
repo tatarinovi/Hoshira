@@ -5,8 +5,8 @@ PartOf=graphical-session.target
 
 [Service]
 Type=exec
-ExecStart=%h/.local/share/sorae/yandex-music/venv/bin/python -EsB %h/.local/share/sorae/yandex-music/backend.py
-WorkingDirectory=%h/.local/share/sorae/yandex-music
+ExecStart=%h/.local/share/hoshira/yandex-music/venv/bin/python -EsB %h/.local/share/hoshira/yandex-music/backend.py
+WorkingDirectory=%h/.local/share/hoshira/yandex-music
 Restart=on-failure
 RestartSec=5
 UMask=0077
@@ -14,10 +14,10 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=tmpfs
-BindReadOnlyPaths=%h/.local/share/sorae/yandex-music
+BindReadOnlyPaths=%h/.local/share/hoshira/yandex-music
 BindReadOnlyPaths=-%t/pipewire-0 -%t/pulse/native
-BindPaths=%h/.config/sorae/yandex-music %h/.cache/sorae/yandex-music
-RuntimeDirectory=sorae-yandex-music
+BindPaths=%h/.config/hoshira/yandex-music %h/.cache/hoshira/yandex-music
+RuntimeDirectory=hoshira-yandex-music
 RuntimeDirectoryMode=0700
 Environment=XDG_CACHE_HOME=%h/.cache
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK

@@ -17,7 +17,7 @@ def request(url, user, password, method, body):
         stamp = lambda offset: (today + dt.timedelta(days=offset)).strftime('%Y%m%d')
         item = f'''<c:calendar-data>BEGIN:VCALENDAR
 VERSION:2.0
-PRODID:-//Sorae//Test//RU
+PRODID:-//Hoshira//Test//RU
 BEGIN:VEVENT
 UID:all-day
 DTSTART;VALUE=DATE:{stamp(0)}

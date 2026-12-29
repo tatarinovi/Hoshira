@@ -1,0 +1,15 @@
+[Unit]
+Description=Hoshira Shell
+PartOf=graphical-session.target
+After=hoshira-core.service
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=exec
+Environment=HOSHIRA_DEV_RELOAD=1
+WorkingDirectory=%h/.local/lib/hoshira/ui
+ExecStartPre=%h/.local/lib/hoshira/quickshell --private-check-compat
+ExecStart=%h/.local/lib/hoshira/quickshell --no-duplicate -p .
+ExecReload=%h/.local/lib/hoshira/quickshell ipc --pid $MAINPID call hoshiraDev reload
+Restart=on-failure
+RestartSec=2

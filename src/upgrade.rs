@@ -119,7 +119,7 @@ fn shell(gui: bool, json_output: bool) -> Result<Value> {
             "--release",
             "--locked",
             "--bin",
-            "sorae",
+            "hoshira",
             "--target-dir",
         ])
         .arg(&target)
@@ -133,8 +133,8 @@ fn shell(gui: bool, json_output: bool) -> Result<Value> {
     let local = crate::config::absolute("HOME")
         .ok_or_else(|| Error::new("session", "Не задан HOME"))?
         .join(".local");
-    let bin = local.join("bin/sorae");
-    let lock = File::open(local.join("lib/sorae"))?;
+    let bin = local.join("bin/hoshira");
+    let lock = File::open(local.join("lib/hoshira"))?;
     lock.try_lock().map_err(|e| Error::new("busy", e))?;
     if !bin.is_file()
         || bin.is_symlink()
@@ -147,7 +147,7 @@ fn shell(gui: bool, json_output: bool) -> Result<Value> {
         ));
     }
     git(&repo, &["merge", "--ff-only", &next])?;
-    let result = rebuild::publish(&bin, &target.join("release/sorae")).map_err(|e| {
+    let result = rebuild::publish(&bin, &target.join("release/hoshira")).map_err(|e| {
         Error::new(
             "upgrade",
             format!(
@@ -164,7 +164,7 @@ fn graphical(target: &str) -> Result<Value> {
     // Fixed command strings only. A private PTY enables pacman progress without
     // a visible terminal, log file, or an interactive password fallback.
     let command = match target {
-        "sorae" => return shell(true, true),
+        "hoshira" => return shell(true, true),
         "system" => "exec pkexec --disable-internal-agent /usr/bin/pacman -Syu --noconfirm",
         // Paru's combined mode runs -Sy and -Su separately. Let pacman do
         // both in one authorization. The AUR build still runs as the user.
@@ -215,7 +215,7 @@ fn graphical(target: &str) -> Result<Value> {
 
 pub fn run(args: &[&str], json_output: bool) -> Result<Value> {
     let target = match args {
-        [target @ ("sorae" | "system"), "--gui"] => return graphical(target),
+        [target @ ("hoshira" | "system"), "--gui"] => return graphical(target),
         ["all", "--gui", "--allow-aur-builds"] => return graphical("all"),
         ["all", "--gui"] => {
             return Err(Error::new(
@@ -227,7 +227,7 @@ pub fn run(args: &[&str], json_output: bool) -> Result<Value> {
         _ => {
             return Err(Error::new(
                 "usage",
-                "upgrade sorae|system|all [--gui [--allow-aur-builds]]",
+                "upgrade hoshira|system|all [--gui [--allow-aur-builds]]",
             ));
         }
     };
@@ -245,7 +245,7 @@ pub fn run(args: &[&str], json_output: bool) -> Result<Value> {
         cmd
     };
     let status = match target {
-        "sorae" => return shell(false, json_output),
+        "hoshira" => return shell(false, json_output),
         "system" => interactive("sudo").args(["pacman", "-Syu"]).status()?,
         "all" => match interactive("paru").arg("-Syu").status() {
             Err(e) if e.kind() == io::ErrorKind::NotFound => interactive("yay")
@@ -254,7 +254,7 @@ pub fn run(args: &[&str], json_output: bool) -> Result<Value> {
                 .map_err(|_| Error::new("helper", "Не найден paru или yay."))?,
             other => other?,
         },
-        _ => return Err(Error::new("usage", "upgrade sorae|system|all")),
+        _ => return Err(Error::new("usage", "upgrade hoshira|system|all")),
     };
     if !status.success() {
         return Err(Error::new(

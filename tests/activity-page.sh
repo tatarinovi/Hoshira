@@ -13,14 +13,14 @@ cat >"$tmp/ui/services/CoreLink.qml" <<'QML'
 import QtQuick
 import Quickshell
 QtObject {
-    readonly property string executable: Quickshell.env("HOME") + "/sorae"
+    readonly property string executable: Quickshell.env("HOME") + "/hoshira"
     property bool activityTracking: false
     function setOption(key: string, value: bool): void {
         if (key === "activity_tracking") activityTracking = value;
     }
 }
 QML
-cat >"$tmp/sorae" <<'SH'
+cat >"$tmp/hoshira" <<'SH'
 #!/usr/bin/env bash
 echo "$*" >>"$HOME/calls"
 case "$*" in
@@ -31,7 +31,7 @@ case "$*" in
     *) exit 1 ;;
 esac
 SH
-chmod +x "$tmp/sorae"
+chmod +x "$tmp/hoshira"
 timeout 10 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
 grep -q ACTIVITY_PAGE_PASS "$tmp/log"
 [[ $(wc -l <"$HOME/calls") == 2 ]]

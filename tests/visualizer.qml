@@ -7,7 +7,7 @@ import "design"
 import "modules/desktop"
 
 ShellRoot {
-    Binding { target: AudioHistory; property: "executable"; value: Quickshell.env("SORAE_TEST_BINARY") }
+    Binding { target: AudioHistory; property: "executable"; value: Quickshell.env("HOSHIRA_TEST_BINARY") }
     Window {
         id: win
         property bool suspended: false

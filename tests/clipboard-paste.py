@@ -10,7 +10,7 @@ import tempfile
 import time
 import unittest
 
-BIN = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / "debug/sorae"
+BIN = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / "debug/hoshira"
 DISPLAY, REGISTRY, DISCOVER, DEVICE, INITIAL = 1, 2, 3, 6, 7
 OFFER = 0xff000001
 CTRL_V = ((29, 1), (47, 1), (47, 0), (29, 0))
@@ -50,7 +50,7 @@ class Paste(unittest.TestCase):
         wl = listen("wayland")
         self.focus = listen("niri")
         self.worker = subprocess.Popen(
-            [os.environ.get("SORAE_TEST_BIN", BIN), "clipboard", "watch"],
+            [os.environ.get("HOSHIRA_TEST_BIN", BIN), "clipboard", "watch"],
             env=dict(HOME=tmp.name, XDG_RUNTIME_DIR=tmp.name,
                      WAYLAND_DISPLAY=wl.getsockname(), NIRI_SOCKET=self.focus.getsockname()),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
@@ -179,13 +179,13 @@ class Paste(unittest.TestCase):
 
     def test_later_private_selection_is_not_our_echo(self):
         self.conn.sendall(self.sync() + frame(DEVICE, 0, OFFER)
-                          + frame(OFFER, 0, "application/x-sorae-selection")
+                          + frame(OFFER, 0, "application/x-hoshira-selection")
                           + frame(DEVICE, 1, OFFER))
         self.outcome()
 
     def test_replay_echo_and_primary_are_not_replacements(self):
         self.conn.sendall(frame(DEVICE, 0, OFFER)
-                          + frame(OFFER, 0, "application/x-sorae-selection")
+                          + frame(OFFER, 0, "application/x-hoshira-selection")
                           + frame(DEVICE, 1, OFFER) + frame(DEVICE, 3, 0) + self.sync())
         self.outcome(app="kitty", keys=((29, 1), (42, 1), (47, 1), (47, 0), (42, 0), (29, 0)))
 

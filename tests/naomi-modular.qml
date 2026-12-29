@@ -10,7 +10,7 @@ ShellRoot {
         flags: Qt.FramelessWindowHint
         width: 1260
         height: 1044
-        readonly property string dir: Quickshell.env("SORAE_TEST_SHOTS")
+        readonly property string dir: Quickshell.env("HOSHIRA_TEST_SHOTS")
         property int frame: 0
         property bool showEars: true
         readonly property var times: [0.63, 1.38, 3.57, 8.63, 0.63, 0.63, 0.63, 0.63, 0.63, 0.63, 0.63, 0.63]

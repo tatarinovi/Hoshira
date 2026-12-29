@@ -11,7 +11,7 @@ ShellRoot {
     property string primary: "A"
     CoreLink { id: core }
     Binding { target: Tokens; property: "wallpaperLuma"; value: Tone.average(core.luminanceMaps[suite.primary], 0, 0, 1, 1) }
-    CoreLink { id: second }
+    ConfigObserver { id: second }
     Binding { target: Tokens; property: "prefs"; value: core.preferences }
     Binding { target: Tokens; property: "fonts"; value: core.fonts }
     WallpaperPalette { id: colors; source: Qt.resolvedUrl("assets/dusk.png") }

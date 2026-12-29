@@ -12,7 +12,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-const SOURCES: [&str; 3] = ["sorae", "pacman", "aur"];
+const SOURCES: [&str; 3] = ["hoshira", "pacman", "aur"];
 const TTL: u64 = 6 * 3600;
 const RETRY: u64 = 900;
 
@@ -142,7 +142,7 @@ pub(crate) fn project() -> Result<PathBuf> {
     };
     let link = absolute("HOME")
         .ok_or_else(missing)?
-        .join(".local/lib/sorae/ui");
+        .join(".local/lib/hoshira/ui");
     if !link.is_symlink() {
         return Err(missing());
     }
@@ -186,14 +186,14 @@ pub fn run(args: &[&str]) -> Result<Value> {
         _ => {
             return Err(Error::new(
                 "usage",
-                "hoshira updates status [HOURS] | due [HOURS [all]] | check [sorae|pacman|aur|all]",
+                "hoshira updates status [HOURS] | due [HOURS [all]] | check [hoshira|pacman|aur|all]",
             ));
         }
     };
     let dir = absolute("XDG_CACHE_HOME")
         .or_else(|| absolute("HOME").map(|h| h.join(".cache")))
         .ok_or_else(|| Error::new("cache", "Нет каталога кэша"))?
-        .join("sorae/updates");
+        .join("hoshira/updates");
     let path = dir.join("v1.json");
     let _guard = if !requested.is_empty() {
         fs::DirBuilder::new()
@@ -214,7 +214,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
             continue;
         }
         let result = match name {
-            "sorae" => sources::sorae(),
+            "hoshira" => sources::hoshira(),
             "pacman" => sources::pacman(&dir),
             "aur" => sources::aur(),
             _ => unreachable!(),

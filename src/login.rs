@@ -69,7 +69,7 @@ fn publish(root: &Path, path: &Path, accent: &str, tint: &str) -> Result<Value> 
 }
 
 pub fn sync(path: &str, accent: &str, tint: &str) -> Result<Value> {
-    let root = Path::new("/var/lib/sorae-login/share");
+    let root = Path::new("/var/lib/hoshira-login/share");
     if !root.exists() {
         return Ok(json!({"ok":true,"v":1,"published":false}));
     }
@@ -78,7 +78,7 @@ pub fn sync(path: &str, accent: &str, tint: &str) -> Result<Value> {
 
 #[test]
 fn export_is_data_only() -> Result<()> {
-    let dir = std::env::temp_dir().join(format!("sorae-login-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("hoshira-login-{}", std::process::id()));
     fs::create_dir(&dir)?;
     fs::set_permissions(&dir, fs::Permissions::from_mode(0o750))?;
     let image = std::env::current_dir()?.join("ui/assets/dusk.png");

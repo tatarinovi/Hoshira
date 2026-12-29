@@ -131,7 +131,7 @@ static void done(void *d, Session *s) {
       height > 8192 || width * height > 4096 * 4096)
     exit(3);
   size_t bytes = width * height * 4;
-  int fd = memfd_create("sorae-preview", MFD_CLOEXEC);
+  int fd = memfd_create("hoshira-preview", MFD_CLOEXEC);
   if (fd < 0 || ftruncate(fd, bytes))
     exit(3);
   pixels = mmap(NULL, bytes, PROT_READ, MAP_SHARED, fd, 0);

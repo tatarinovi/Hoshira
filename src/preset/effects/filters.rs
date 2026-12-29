@@ -2,8 +2,8 @@
 use super::{Error, Result, Value, parse, unsupported};
 use serde::{Deserialize, Serialize};
 
-const START: &str = "// Sorae filters ";
-const END: &str = "// End Sorae filters\n";
+const START: &str = "// Hoshira filters ";
+const END: &str = "// End Hoshira filters\n";
 
 #[derive(Default, Debug, PartialEq, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

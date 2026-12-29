@@ -7,7 +7,7 @@ use std::{
 };
 
 const KEYS: [&str; 2] = ["mode", "theme"];
-const ACTIVE: [Option<&str>; 2] = [Some("\"theme\""), Some("\"sorae\"")];
+const ACTIVE: [Option<&str>; 2] = [Some("\"theme\""), Some("\"hoshira\"")];
 
 fn theme(p: &Palette) -> String {
     let blend = |color: &str, percent: u16| {
@@ -20,7 +20,7 @@ fn theme(p: &Palette) -> String {
         value
     };
     format!(
-        "name = \"Sorae\"\nbackground = \"{}\"\nsurface = \"{}\"\ntext = \"{}\"\naccent = \"{}\"\ndanger = \"{}\"\nmuted = \"{}\"\nhighlight = \"{}\"\nborder = \"{}\"\ndim_text = \"{}\"\n",
+        "name = \"Hoshira\"\nbackground = \"{}\"\nsurface = \"{}\"\ntext = \"{}\"\naccent = \"{}\"\ndanger = \"{}\"\nmuted = \"{}\"\nhighlight = \"{}\"\nborder = \"{}\"\ndim_text = \"{}\"\n",
         p.background,
         blend(&p.foreground, 6),
         p.foreground,
@@ -103,11 +103,11 @@ pub fn plan(
     read: &dyn Fn(&Path) -> Result<Option<String>>,
 ) -> Result<Vec<(PathBuf, String)>> {
     let path = config.join("strata/settings.toml");
-    let colors = config.join("strata/themes/sorae.toml");
+    let colors = config.join("strata/themes/hoshira.toml");
     if read(&colors)?.is_some() {
         return Err(Error::new(
             "conflict",
-            "В Strata уже есть пользовательская тема sorae.toml",
+            "В Strata уже есть пользовательская тема hoshira.toml",
         ));
     }
     let original = read(&path)?.unwrap_or_default();
@@ -129,7 +129,7 @@ mod tests {
         let p = super::super::palette(&crate::config::Config::default(), None).unwrap();
         let config = Path::new("/test");
         let files = plan(config, &p, &|_| Ok(None)).unwrap();
-        assert_eq!(files[0].0, config.join("strata/themes/sorae.toml"));
+        assert_eq!(files[0].0, config.join("strata/themes/hoshira.toml"));
         assert_eq!(files[0].1.lines().count(), 10);
         assert!(files[0].1.contains(&format!("accent = \"{}\"", p.accent)));
         assert!(plan(config, &p, &|_| Ok(Some(String::new()))).is_err());
@@ -139,14 +139,14 @@ mod tests {
     fn preserve_settings_across_strata_changes() {
         let base = "browser_mode = \"list\"\nmode = \"system\"\nsidebar_order = [\n \"home\",\n]\ntheme='nord' # saved\n[extra]\ntheme = \"x\"\n";
         let applied = edit(base, ACTIVE).unwrap().0;
-        assert!(applied.contains("theme=\"sorae\" # saved"));
+        assert!(applied.contains("theme=\"hoshira\" # saved"));
         assert!(applied.ends_with("[extra]\ntheme = \"x\"\n"));
         let changed = applied.replace("list", "grid");
         assert_eq!(
             rebase(base, &applied, &changed),
             Some(base.replace("list", "grid"))
         );
-        assert!(rebase(base, &applied, &applied.replace("sorae", "other")).is_none());
+        assert!(rebase(base, &applied, &applied.replace("hoshira", "other")).is_none());
         assert!(edit("theme = 'one'\ntheme = 'two'", ACTIVE).is_none());
         let initial = edit("", ACTIVE).unwrap().0;
         assert_eq!(

@@ -619,7 +619,11 @@ fn processes(out: &mut View, r: &Value) {
 
 fn updates(out: &mut View, r: &Value) {
     out.section("Обновления");
-    for (key, name) in [("sorae", "Hoshira"), ("pacman", "Система"), ("aur", "AUR")] {
+    for (key, name) in [
+        ("hoshira", "Hoshira"),
+        ("pacman", "Система"),
+        ("aur", "AUR"),
+    ] {
         let source = &r["sources"][key];
         let mut state = match source["state"].as_str() {
             Some("current") => "актуально",
@@ -642,7 +646,7 @@ fn updates(out: &mut View, r: &Value) {
         if let Some(error) = source["error"]["message"].as_str() {
             out.line(format!("  {error}"));
         }
-        if key == "sorae" && source["current"].as_str().is_some_and(|s| !s.is_empty()) {
+        if key == "hoshira" && source["current"].as_str().is_some_and(|s| !s.is_empty()) {
             out.field(
                 "  Коммиты",
                 format!(
@@ -818,10 +822,10 @@ pub fn render(args: &[&str], r: &Value) -> Option<String> {
             }
             core_result(&mut out, r);
         }
-        ["upgrade", "sorae", ..] if r["changed"] == false => {
+        ["upgrade", "hoshira", ..] if r["changed"] == false => {
             out.section("Hoshira уже обновлена до последней версии")
         }
-        ["upgrade", "sorae", ..] => {
+        ["upgrade", "hoshira", ..] => {
             out.section("Hoshira обновлена");
             out.field("Коммит", text(&r["commit"]));
             core_result(&mut out, &r["core"]);

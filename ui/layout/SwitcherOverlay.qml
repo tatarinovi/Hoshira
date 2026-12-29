@@ -19,7 +19,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property bool overflow: count > slotsShown
     screen: controller.monitor
     visible: controller.revealed
-    WlrLayershell.namespace: "sorae-switcher"
+    WlrLayershell.namespace: "hoshira-switcher"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore

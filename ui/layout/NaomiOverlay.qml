@@ -67,7 +67,7 @@ PanelWindow { // qmllint disable uncreatable-type
     anchors { top: true; left: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: "sorae-naomi"
+    WlrLayershell.namespace: "hoshira-naomi"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     implicitHeight: Math.max(1, Math.round(Math.min(sh * 0.8, sw * 0.9,
         (preferences.naomi_fit_area ? (sh - 2 * (Tokens.islandHeight + 2 * Tokens.gap)) / 2

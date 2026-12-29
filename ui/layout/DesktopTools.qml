@@ -116,7 +116,7 @@ Scope {
             anchors { left: true; right: true; top: true; bottom: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "sorae-clipboard-locate"
+            WlrLayershell.namespace: "hoshira-clipboard-locate"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             color: "transparent"
             MouseArea {
@@ -215,7 +215,7 @@ Scope {
         screen: tools.display ?? Quickshell.screens[0] ?? null
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "sorae-countdown"
+        WlrLayershell.namespace: "hoshira-countdown"
         color: "transparent"
         implicitWidth: 120
         implicitHeight: 120
@@ -243,7 +243,7 @@ Scope {
         anchors {left:true;right:true;top:true;bottom:true}
         exclusionMode:ExclusionMode.Ignore
         WlrLayershell.layer:WlrLayer.Overlay
-        WlrLayershell.namespace:"sorae-tools"
+        WlrLayershell.namespace:"hoshira-tools"
         WlrLayershell.keyboardFocus:visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         color:"transparent"
         MouseArea {

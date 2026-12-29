@@ -1,6 +1,6 @@
 ---
-name: sorae-development
-description: Разработка Sorae Shell на Rust и Quickshell. Используй для изменений конфигурации, CLI, IPC, QML-модулей, экранов и диагностики синхронизации.
+name: hoshira-development
+description: Разработка Hoshira Shell на Rust и Quickshell. Используй для изменений конфигурации, CLI, IPC, QML-модулей, экранов и диагностики синхронизации.
 ---
 
 Пути ниже отсчитывай от корня проекта. Выбери строки по задаче.
@@ -23,8 +23,8 @@ description: Разработка Sorae Shell на Rust и Quickshell. Испо�
 | Уведомления | docs/ipc.md, src/ipc.rs, ui/settings/Alerts.qml, Notices.qml, NotificationCenter.qml, PanelPopup.qml и DynamicIsland.qml | tests/core.rs и tests/ui.sh с notify-send |
 | Скрытые значки и история запусков | ui/settings/Applications.qml, ui/services/{TrayService,CoreLink}.qml, src/launcher.rs | tests/core.rs, tests/ui.sh |
 | Окно настроек | README.md → Настройки, ui/settings/{SettingsWindow.qml,Navigation.js} и страницы по имени раздела, src/preferences.rs | tests/ui.sh, tests/personalization.sh |
-| Экраны и режимы Niri | docs/displays.md, src/displays.rs, ui/settings/Displays.qml | SORAE_TEST_HOTPLUG=1 SORAE_TEST_DISPLAY_TIMEOUT=1 tests/displays.sh |
-| KDL, горячие клавиши и Biri | docs/preset.md, src/preset.rs, src/preset/, ui/settings/{Shortcuts,Geometry,InputDevices,WindowRules,Workspaces,Autostart,Effects,BiriFilters}.qml | cargo test --bin sorae preset, niri validate на копии |
+| Экраны и режимы Niri | docs/displays.md, src/displays.rs, ui/settings/Displays.qml | HOSHIRA_TEST_HOTPLUG=1 HOSHIRA_TEST_DISPLAY_TIMEOUT=1 tests/displays.sh |
+| KDL, горячие клавиши и Biri | docs/preset.md, src/preset.rs, src/preset/, ui/settings/{Shortcuts,Geometry,InputDevices,WindowRules,Workspaces,Autostart,Effects,BiriFilters}.qml | cargo test --bin hoshira preset, niri validate на копии |
 | Оформление и шрифты | docs/design-system.md, ui/design/Tokens.qml, ui/services/WallpaperPalette.qml, ui/settings/ResetButton.qml, ui/modules/Appearance.qml, fonts в src/config.rs | tests/theme.sh, tests/core.rs, tests/ui.sh с tests/appearance.inc |
 | Зоны и мониторы | src/layout.rs, ui/layout/PanelLayout.js и EdgePanel.qml, выбор выхода в ui/shell.qml | node tests/layout.cjs, оба выхода в tests/ui.sh |
 | Обои и Overview | Раздел «Фон и Overview» в docs/architecture.md, src/wallpaper.rs, src/niri.rs, ui/layout/DesktopWindow.qml, ui/modules/Wallpaper.qml, ui/services/WallpaperGallery.qml | tests/wallpaper.sh, tests/personalization.sh, tests/ui.sh с ffmpeg |

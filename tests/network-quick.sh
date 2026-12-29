@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-quick-net.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-quick-net.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp XDG_CONFIG_HOME=$tmp/config XDG_CACHE_HOME=$tmp/cache
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software

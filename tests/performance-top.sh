@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Only synthetic task names and loads. No process listing from the host.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-top.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-top.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config XDG_STATE_HOME=$tmp/state
 export XDG_DATA_HOME=$tmp/data XDG_CACHE_HOME=$tmp/cache PIPEWIRE_RUNTIME_DIR=$tmp/run

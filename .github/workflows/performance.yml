@@ -34,7 +34,7 @@ jobs:
       - name: Measure core resources and IPC
         run: |
           mkdir -p performance-results
-          python tests/benchmark.py --binary target/release/sorae --output performance-results/core.json
+          python tests/benchmark.py --binary target/release/hoshira --output performance-results/core.json
           python tests/benchmark.py --summary performance-results/core.json >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload benchmark results

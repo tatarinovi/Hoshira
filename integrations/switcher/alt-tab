@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -eu
 case ${1:-} in next|previous) ;; *) exit 2 ;; esac
-lib=$HOME/.local/lib/sorae
-if [[ -x $lib/sorae-alt-gate && -x $lib/quickshell ]]; then
+lib=$HOME/.local/lib/hoshira
+if [[ -x $lib/hoshira-alt-gate && -x $lib/quickshell ]]; then
     if reply=$(timeout 1 "$lib/quickshell" ipc -p "$(realpath "$lib/ui")" call switcher "$1") && [[ $reply == true ]]; then
         exit 0
     fi

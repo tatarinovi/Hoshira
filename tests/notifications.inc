@@ -32,7 +32,7 @@ until_ok game_icon false
 "$bin" config set do_not_disturb false | jq -e .ok
 "$bin" notifications clear
 echo "Game: preserved history, critical alerts, independent presentation and DND OK"
-notify-send -a "Sorae" -t 15000 --action=read=Открыть "Сборка завершена" "Все проверки пройдены" >"$HOME/action.log" &
+notify-send -a "Hoshira" -t 15000 --action=read=Открыть "Сборка завершена" "Все проверки пройдены" >"$HOME/action.log" &
 has_notice() { "$bin" notifications list | jq -e '.unread and .notifications[0].summary=="Сборка завершена"' >/dev/null; }
 until_ok has_notice
 launcher_call panel-winit-top banner | grep -q "Сборка завершена"
@@ -68,19 +68,19 @@ echo 'Notifications: banner, history, actions, quiet mode and clear OK'
 minute=$((10#$(date +%H)*60 + 10#$(date +%M)))
 "$bin" config set preferences "{\"quiet_schedule\":true,\"quiet_start\":$(((minute+1430)%1440)),\"quiet_end\":$(((minute+10)%1440))}" | jq -e .ok
 sleep 0.25
-notify-send -a Sorae -t 800 Schedule
+notify-send -a Hoshira -t 800 Schedule
 received_schedule() { "$bin" notifications list | jq -e '.notifications[0].summary=="Schedule"' >/dev/null; }
 until_ok received_schedule
 [[ -z $(launcher_call panel-winit-top banner) ]]
-"$bin" config set preferences '{"quiet_schedule":false,"notice_rules":{"Sorae":{"banner":false,"sound":false,"history":false}}}' | jq -e .ok
+"$bin" config set preferences '{"quiet_schedule":false,"notice_rules":{"Hoshira":{"banner":false,"sound":false,"history":false}}}' | jq -e .ok
 sleep 0.2
-notify-send -a Sorae -t 500 Private
+notify-send -a Hoshira -t 500 Private
 sleep 0.2
 [[ -z $(launcher_call panel-winit-top banner) ]]
 "$bin" notifications list | jq -e '.notifications|length==1'
 "$bin" notifications clear
 echo 'Notifications: schedule and sender exclusions OK'
-launcher_call soraeDev reload
+launcher_call hoshiraDev reload
 reloaded_inbox(){ [[ $(grep -c "Configuration Loaded" "$HOME/inbox.log") -ge 2 ]] && [[ $(launcher_call noticeTest available) == true ]]; }
 until_ok reloaded_inbox
 notify-send -a Reload -t 1000 Reloaded

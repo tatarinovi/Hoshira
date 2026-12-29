@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Adapted from Nayori for Sorae on 2026-12-27. See LICENSES/Nayori.md.
+// Adapted from Nayori for Hoshira on 2026-12-27. See LICENSES/Nayori.md.
 const fs = require('fs'), vm = require('vm'), assert = require('assert')
 function moduleAt(file) { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(file, 'utf8'), c); return c }
 const b = moduleAt('ui/services/island/Behavior.js')

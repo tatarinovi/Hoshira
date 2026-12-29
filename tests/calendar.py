@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Adapted from Nayori for Sorae. See LICENSES/Nayori.md.
+# Adapted from Nayori for Hoshira. See LICENSES/Nayori.md.
 """CalDAV discovery and failure checks; no real network or credential store."""
 import importlib.util
 from pathlib import Path

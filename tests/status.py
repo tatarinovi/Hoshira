@@ -5,7 +5,7 @@ import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
-if not os.environ["HOME"].startswith("/tmp/sorae-ui.") or os.environ["DBUS_SESSION_BUS_ADDRESS"] != os.environ["DBUS_SYSTEM_BUS_ADDRESS"]:
+if not os.environ["HOME"].startswith("/tmp/hoshira-ui.") or os.environ["DBUS_SESSION_BUS_ADDRESS"] != os.environ["DBUS_SYSTEM_BUS_ADDRESS"]:
     raise SystemExit(2)
 DBusGMainLoop(set_as_default=True)
 bus = dbus.SessionBus()
@@ -13,7 +13,7 @@ nm = "org.freedesktop.NetworkManager"
 power = "org.freedesktop.UPower"
 notif = "org.freedesktop.Notifications"
 props = "org.freedesktop.DBus.Properties"
-names = [dbus.service.BusName(name, bus=bus) for name in ((nm, power) if os.getenv("SORAE_TEST_INBOX") else (nm, power, "org.bluez", notif))]
+names = [dbus.service.BusName(name, bus=bus) for name in ((nm, power) if os.getenv("HOSHIRA_TEST_INBOX") else (nm, power, "org.bluez", notif))]
 wired = "/org/freedesktop/NetworkManager/Devices/1"
 battery = "/org/freedesktop/UPower/devices/DisplayDevice"
 adapter = "/org/bluez/hci0"

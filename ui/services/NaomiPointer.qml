@@ -9,8 +9,8 @@ Scope {
     id: pointer
     required property string outputName
     required property bool active
-    readonly property string helper: Quickshell.env("SORAE_MOTION_HELPER")
-        || Quickshell.env("HOME") + "/.local/lib/sorae/sorae-motion"
+    readonly property string helper: Quickshell.env("HOSHIRA_MOTION_HELPER")
+        || Quickshell.env("HOME") + "/.local/lib/hoshira/hoshira-motion"
     readonly property var stream: readers.instances[0] ?? null
     readonly property bool present: active && !!stream?.running && stream.present && stream.modelData === outputName
     readonly property point position: present ? stream.position : Qt.point(-1, -1)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Полный обратимый жест «Ириса» в отдельном профиле на виртуальном выходе.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-naomi-sleeves.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-naomi-sleeves.XXXXXXXX)
 cleanup() {
     if (( $? )); then tail -n 20 "$tmp"/*.log || true; fi
     if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi

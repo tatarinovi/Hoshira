@@ -63,13 +63,13 @@ Scope {
     // Avoid inheriting THRONE_KEY or sending a request to an address from the environment.
     readonly property string invoke: `
         unset THRONE_KEY
-        client="$HOME/.local/lib/sorae/rawlinectl"
+        client="$HOME/.local/lib/hoshira/rawlinectl"
         if ! test -x "$client"; then
             client=$(command -v rawlinectl) || exit 70
         fi
         dir="$XDG_CONFIG_HOME"
         case "$dir" in /*) ;; *) dir="$HOME/.config";; esac
-        export THRONE_KEY_FILE="$dir/sorae/throne.key"
+        export THRONE_KEY_FILE="$dir/hoshira/throne.key"
         test -f "$THRONE_KEY_FILE" && test -s "$THRONE_KEY_FILE" || exit 71
         test ! -L "$THRONE_KEY_FILE" && test -O "$THRONE_KEY_FILE" || exit 72
         case "$(stat -c %a "$THRONE_KEY_FILE")" in 600|400) ;; *) exit 72;; esac
@@ -109,7 +109,7 @@ Scope {
         run(args);
     }
     function run(args: var): void {
-        task.command = ["sh", "-c", invoke, "sorae-rawline", "--timeout", args[0] === "status" ? "3s" : "15s"].concat(args);
+        task.command = ["sh", "-c", invoke, "hoshira-rawline", "--timeout", args[0] === "status" ? "3s" : "15s"].concat(args);
         task.running = true;
     }
     function fail(message: string): void {

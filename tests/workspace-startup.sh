@@ -2,12 +2,12 @@
 # Run after cargo build. Only private, synthetic workspaces and windows are used.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-project=${SORAE_TEST_PROJECT:-$PWD}
-bin=$(realpath "${CARGO_TARGET_DIR:-$project/target}/debug/sorae")
+project=${HOSHIRA_TEST_PROJECT:-$PWD}
+bin=$(realpath "${CARGO_TARGET_DIR:-$project/target}/debug/hoshira")
 test -x "$bin"
 command -v quickshell >/dev/null
 command -v gtk-launch >/dev/null
-dir=$(mktemp -d /tmp/sorae-workspace.XXXXXXXX)
+dir=$(mktemp -d /tmp/hoshira-workspace.XXXXXXXX)
 cleanup() {
     local status=$?
     if (( status )); then
@@ -22,7 +22,7 @@ cleanup() {
     rm -rf -- "$dir"
 }
 export HOME=$dir XDG_RUNTIME_DIR=$dir/run XDG_CONFIG_HOME=$dir/config XDG_CACHE_HOME=$dir/cache
-export XDG_DATA_HOME=$dir/data XDG_STATE_HOME=$dir/state XDG_CURRENT_DESKTOP=sorae XDG_SESSION_TYPE=wayland
+export XDG_DATA_HOME=$dir/data XDG_STATE_HOME=$dir/state XDG_CURRENT_DESKTOP=hoshira XDG_SESSION_TYPE=wayland
 unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY NIRI_SOCKET NIRI_CONFIG DBUS_STARTER_ADDRESS SESSION_MANAGER
 unset KDE_FULL_SESSION QT_QPA_PLATFORMTHEME CODEX_HOME OPENROUTER_API_KEY
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$dir/no-bus DBUS_SESSION_BUS_ADDRESS=unix:path=$dir/no-bus
@@ -30,8 +30,8 @@ export NIRI_BACKEND=headless LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=wayland QT_
 trap cleanup EXIT
 cfg=$XDG_CONFIG_HOME/niri
 mkdir -pm700 "$XDG_RUNTIME_DIR" "$cfg/cfg" "$HOME/.local/bin" "$XDG_DATA_HOME/applications"
-cp "$bin" "$HOME/.local/bin/sorae"
-install -Dm644 "$project/integrations/switcher/sorae-switcher.kdl" "$HOME/.local/lib/sorae/sorae-switcher.kdl"
+cp "$bin" "$HOME/.local/bin/hoshira"
+install -Dm644 "$project/integrations/switcher/hoshira-switcher.kdl" "$HOME/.local/lib/hoshira/hoshira-switcher.kdl"
 export PATH="$HOME/.local/bin:$PATH"
 
 cat >"$cfg/config.kdl" <<'KDL'
@@ -39,7 +39,7 @@ xwayland-satellite { off; }
 hotkey-overlay { skip-at-startup; }
 animations { off; }
 include "cfg/autostart.kdl"
-include "~/.local/lib/sorae/sorae-switcher.kdl"
+include "~/.local/lib/hoshira/hoshira-switcher.kdl"
 KDL
 for name in Initial Assigned Direct Manual; do
     cat >"$dir/$name.qml" <<QML
@@ -53,13 +53,13 @@ printf 'spawn-at-startup "quickshell" "-p" "%s/Initial.qml"\n' "$dir" >"$cfg/cfg
 cat >"$XDG_DATA_HOME/applications/org.quickshell.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Sorae test
+Name=Hoshira test
 Exec=quickshell -p $dir/Assigned.qml
 DESKTOP
 save() {
     local revision
-    revision=$(sorae --json preset "$1" | jq -er .revision)
-    sorae --json preset "$1" "$revision" "$2" | jq -e '.ok and .changed' >/dev/null
+    revision=$(hoshira --json preset "$1" | jq -er .revision)
+    hoshira --json preset "$1" "$revision" "$2" | jq -e '.ok and .changed' >/dev/null
 }
 save workspaces '{"index":-1,"name":"Main"}'
 save workspaces '{"index":-1,"name":"Мой код"}'
@@ -69,7 +69,7 @@ save autostart '{"index":-1,"workspace":"Мой код","enabled":false,"command
 save autostart "$(jq -cn --arg path "$dir/Direct.qml" '{
     index:-1, workspace:"Third", shell:false, command:(["quickshell","-p",$path] | tojson)
 }')"
-sorae --json preset autostart | jq -e '
+hoshira --json preset autostart | jq -e '
     .value[1].workspace == "Мой код" and .value[1].delay == 1
     and .value[1].app_id == "org.quickshell" and (.value[2].enabled | not)' >/dev/null
 until_ok() {
@@ -104,12 +104,12 @@ placed Direct "$third"
 test ! -e "$HOME/unexpected"
 app=$(niri msg -j windows | jq -er '.[] | select(.title=="Manual") | .app_id')
 niri msg -j windows | jq -e 'length == 4' >/dev/null
-sorae --json open-app "$app" --workspace Third --focus | jq -e '.ok and .focused' >/dev/null
+hoshira --json open-app "$app" --workspace Third --focus | jq -e '.ok and .focused' >/dev/null
 niri msg -j windows | jq -e 'length == 4' >/dev/null
 placed Manual "$main"
 sed 's/Assigned/Shortcut/g' "$dir/Assigned.qml" > "$dir/Shortcut.qml"
 sed 's/Assigned/Shortcut/g' "$XDG_DATA_HOME/applications/org.quickshell.desktop" > "$XDG_DATA_HOME/applications/org.test.shortcut.desktop"
-sorae --json open-app org.test.shortcut --focus --workspace "Мой код" | jq -e '.ok and (.focused|not) and .window' >/dev/null
+hoshira --json open-app org.test.shortcut --focus --workspace "Мой код" | jq -e '.ok and (.focused|not) and .window' >/dev/null
 until_ok placed Shortcut "$other"
 placed Manual "$main"
 echo WORKSPACE_STARTUP_PASS
