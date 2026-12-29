@@ -302,9 +302,16 @@ fn read(path: &Path) -> Result<Option<Config>> {
                 raw["ai_usage_percent"] = true.into();
                 raw["ai_usage_minutes"] = 5.into();
             }
-            // Older builds stored a character selector. Accept it only on disk.
+            // Retired Naomi controls are tolerated only in saved profiles.
             if let Some(prefs) = raw["preferences"].as_object_mut() {
-                prefs.remove("naomi_model");
+                for key in [
+                    "naomi_model",
+                    "naomi_tracking",
+                    "naomi_glance_seconds",
+                    "naomi_accent",
+                ] {
+                    prefs.remove(key);
+                }
             }
             // Older profiles used a single switch for banners and sound.
             if raw["preferences"].get("game_pause_sound").is_none()

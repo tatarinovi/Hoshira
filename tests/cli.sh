@@ -131,7 +131,7 @@ grep -q 'API ядра' "$root/tty"
 tty_run sorae config get
 grep -q 'Секунды' "$root/tty"
 grep -q 'Масштаб Наоми.*100 %' "$root/tty"
-grep -q 'Между взглядами.*15 с' "$root/tty"
+grep -q 'Верх Наоми.*Топ' "$root/tty"
 ! grep -Eq 'game_active|version =|revision' "$root/tty"
 tty_run sorae --json config get
 jq -e '.ok and .config.version' "$root/tty" >/dev/null

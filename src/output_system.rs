@@ -113,8 +113,8 @@ fn label(key: &str) -> &str {
         "naomi_enabled" => "Показывать Наоми",
         "naomi_output" => "Монитор Наоми",
         "naomi_scale" => "Масштаб Наоми",
-        "naomi_tracking" => "Следить за курсором",
-        "naomi_glance_seconds" => "Между взглядами",
+        "naomi_base" => "Базовый образ Наоми",
+        "naomi_upper" => "Верх Наоми",
         "naomi_hide_fullscreen" => "Скрывать в полном экране",
         "wireguard_uuid" => "Профиль WireGuard",
         "cursor_motion_blur" => "Шлейф курсора",
@@ -225,6 +225,8 @@ fn setting(key: &str, v: &Value) -> String {
             ("url" | "user", _) => "задано",
             ("primary_output", "") => "по фокусу",
             ("naomi_output", "") => "активный при запуске",
+            ("naomi_upper", "top") => "Топ",
+            ("naomi_upper", "tank") => "Майка",
             ("date_format", "short") => "короткая",
             ("date_format", "numeric") => "числовая",
             ("date_format", "weekday") => "с днём недели",
@@ -241,7 +243,7 @@ fn setting(key: &str, v: &Value) -> String {
             "surface_opacity" | "opacity" | "motion" | "naomi_scale" | "zoom"
             | "thumbnail_scale" => format!("{n} %"),
             "hover_ms" => format!("{n} мс"),
-            "banner_seconds" | "naomi_glance_seconds" | "cycle_seconds" | "pause_seconds" => {
+            "banner_seconds" | "cycle_seconds" | "pause_seconds" => {
                 format!("{n} с")
             }
             "attachment_limit_mb" => format!("{n} МБ"),

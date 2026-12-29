@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 24);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 24\n"));
+        assert_eq!(initial["ui_api"], 25);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 25\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -166,7 +166,7 @@ fn subscriptions() {
 }
 
 #[test]
-fn naomi_legacy_model_does_not_reset_preferences() {
+fn naomi_legacy_controls_do_not_reset_preferences() {
     let mut s = Session::new();
     s.start();
     let mut expected = s.call(&["config", "get"])["config"].clone();
@@ -174,15 +174,35 @@ fn naomi_legacy_model_does_not_reset_preferences() {
     expected["preferences"]["naomi_enabled"] = json!(true);
     expected["preferences"]["naomi_scale"] = json!(125);
     expected["preferences"]["primary_output"] = json!("DP-2");
+    for key in [
+        "naomi_model",
+        "naomi_tracking",
+        "naomi_glance_seconds",
+        "naomi_accent",
+    ] {
+        assert!(expected["preferences"].get(key).is_none());
+    }
     for model in ["pulse", "mist"] {
         let mut old = expected.clone();
+        let prefs = old["preferences"].as_object_mut().unwrap();
+        prefs.remove("naomi_base");
+        prefs.remove("naomi_upper");
+        old["preferences"]["naomi_accent"] = json!(true);
         old["preferences"]["naomi_model"] = json!(model);
+        old["preferences"]["naomi_tracking"] = json!(false);
+        old["preferences"]["naomi_glance_seconds"] = json!(15);
         fs::write(s.path(), old.to_string()).unwrap();
         s.start();
         assert_eq!(s.call(&["config", "get"])["config"], expected);
-        let patch = json!({"naomi_model":model});
-        let reply = s.call(&["config", "set", "preferences", &patch.to_string()]);
-        assert_eq!(reply["error"]["code"], "invalid_value");
+        for patch in [
+            json!({"naomi_model":model}),
+            json!({"naomi_tracking":false}),
+            json!({"naomi_glance_seconds":15,"naomi_upper":"tank"}),
+            json!({"naomi_accent":false,"naomi_base":true}),
+        ] {
+            let reply = s.call(&["config", "set", "preferences", &patch.to_string()]);
+            assert_eq!(reply["error"]["code"], "invalid_value");
+        }
         assert_eq!(fs::read_to_string(s.path()).unwrap(), old.to_string());
         assert_eq!(
             s.call(&["config", "set", "show_seconds", "true"])["ok"],
@@ -190,8 +210,10 @@ fn naomi_legacy_model_does_not_reset_preferences() {
         );
         s.stop();
         let saved: Value = serde_json::from_slice(&fs::read(s.path()).unwrap()).unwrap();
-        assert!(saved["preferences"].get("naomi_model").is_none());
         assert_eq!(saved["preferences"], expected["preferences"]);
+        let backup: Value =
+            serde_json::from_slice(&fs::read(s.path().with_extension("bak")).unwrap()).unwrap();
+        assert_eq!(backup, expected);
     }
 }
 
@@ -205,8 +227,8 @@ fn naomi_preferences() {
         "naomi_enabled": false,
         "naomi_output": "",
         "naomi_scale": 100,
-        "naomi_tracking": true,
-        "naomi_glance_seconds": 15,
+        "naomi_base": false,
+        "naomi_upper": "top",
         "naomi_hide_fullscreen": true
     });
     let prefs = old["preferences"].as_object_mut().unwrap();
@@ -231,11 +253,15 @@ fn naomi_preferences() {
         json!({"naomi_scale":59, "naomi_enabled":true}),
         json!({"naomi_scale":151}),
         json!({"naomi_scale":90.5}),
-        json!({"naomi_glance_seconds":7}),
-        json!({"naomi_glance_seconds":61}),
-        json!({"naomi_glance_seconds":10.5}),
+        json!({"naomi_base":"true","naomi_upper":"tank"}),
+        json!({"naomi_base":1}),
+        json!({"naomi_base":null}),
+        json!({"naomi_upper":"Tank","naomi_enabled":true}),
+        json!({"naomi_upper":"mist"}),
+        json!({"naomi_upper":""}),
+        json!({"naomi_upper":null}),
+        json!({"naomi_upper":{"top":null}}),
         json!({"naomi_enabled":1}),
-        json!({"naomi_tracking":"false"}),
         json!({"naomi_hide_fullscreen":null}),
     ] {
         assert_eq!(patch(invalid)["error"]["code"], "invalid_value");
@@ -245,7 +271,7 @@ fn naomi_preferences() {
 
     let options = json!({
         "naomi_enabled": true, "naomi_output": "DP-3", "naomi_scale": 60,
-        "naomi_tracking": false, "naomi_glance_seconds": 8, "naomi_hide_fullscreen": false
+        "naomi_upper": "tank", "naomi_hide_fullscreen": false
     });
     assert_eq!(patch(options.clone())["changed"], true);
     let event = recv(&mut client);
@@ -254,12 +280,55 @@ fn naomi_preferences() {
         assert_eq!(&event["config"]["preferences"][key], value);
     }
     assert_eq!(event["config"]["preferences"]["primary_output"], "DP-1");
-    let next = patch(json!({"naomi_scale":150,"naomi_glance_seconds":60}));
+    assert_eq!(patch(json!({"naomi_upper":"tank"}))["changed"], false);
+    assert_eq!(patch(json!({"naomi_base":true}))["changed"], true);
+    let mut expected = event["config"].clone();
+    expected["preferences"]["naomi_base"] = json!(true);
+    assert_eq!(recv(&mut client)["config"], expected);
+    assert_eq!(patch(json!({"naomi_base":true}))["changed"], false);
+    let next = patch(json!({"naomi_scale":150}));
     assert_eq!(next["changed"], true);
     assert_eq!(next["config"]["preferences"]["naomi_output"], "DP-3");
+    assert_eq!(next["config"]["preferences"]["naomi_base"], true);
+    assert_eq!(next["config"]["preferences"]["naomi_upper"], "tank");
+    assert_eq!(
+        next["config"]["preferences"]["accent"],
+        old["preferences"]["accent"]
+    );
     s.stop();
     s.start();
     assert_eq!(s.call(&["config", "get"])["config"], next["config"]);
+    let restored = s.call(&["config", "set", "preferences", r#"{"naomi_base":false}"#]);
+    let mut dressed = next["config"].clone();
+    dressed["preferences"]["naomi_base"] = json!(false);
+    assert_eq!(restored["config"], dressed);
+    for (upper, label) in [("top", "Топ"), ("tank", "Майка")] {
+        let patch = json!({"naomi_upper":upper}).to_string();
+        let out = s
+            .cmd()
+            .args(["--human", "config", "set", "preferences", &patch])
+            .output()
+            .unwrap();
+        assert!(out.status.success());
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(
+            text.contains("Верх Наоми") && text.contains(label),
+            "{text}"
+        );
+        let current = s.call(&["config", "get"]);
+        let prefs = &current["config"]["preferences"];
+        assert_eq!(prefs["naomi_upper"], upper);
+        assert_eq!(prefs["naomi_base"], false);
+    }
+    let out = s.cmd().args(["--human", "config", "get"]).output().unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(
+        out.status.success()
+            && text
+                .lines()
+                .any(|line| line.contains("Базовый образ Наоми") && line.contains("нет")),
+        "{text}"
+    );
 }
 
 #[test]

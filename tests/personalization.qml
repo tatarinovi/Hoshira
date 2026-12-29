@@ -272,15 +272,30 @@ ShellRoot {
                 compare(core.preferences.fox_tracking, true);
                 island.visible = false;
                 naomi.visible = true;
-                compare(findChild(naomi, "naomiModelCaption").text, "Pulse");
-                const preview = findChild(naomi, "naomiModelPreview");
-                tryVerify(() => preview.status === Image.Ready && preview.source.toString().endsWith("/naomi/street/lean.png"));
                 verify(!findChild(naomi, "naomiModel"));
+                verify(!find(naomi, obj => obj.text === "Следить за курсором" || obj.title === "Интервал между поворотами"));
+                for (const upper of ["top", "tank"]) {
+                    const preview = findChild(naomi, "naomiPreview-" + upper);
+                    tryVerify(() => preview.status === Image.Ready && preview.source.toString().endsWith("/naomi/modular/" + upper + ".png"));
+                }
+                const top = button(naomi, "Топ");
+                const tank = button(naomi, "Майка");
+                verify(core.preferences.naomi_upper === "top" && top.selected && !tank.selected);
+                mouseClick(tank);
+                tryVerify(() => core.preferences.naomi_upper === "tank" && tank.selected && !top.selected);
+                const base = find(naomi, obj => obj.text === "Базовый образ" && !!obj.edited);
+                verify(!base.current && !find(naomi, obj => obj.text === "Акцент Sorae"));
+                find(base, obj => !!obj.click).click();
+                tryVerify(() => core.preferences.naomi_base && !top.enabled && !tank.enabled);
+                const portrait = findChild(naomi, "naomiPreview-base");
+                tryVerify(() => portrait.visible && portrait.status === Image.Ready && !top.visible && !tank.visible);
+                verify(core.preferences.naomi_upper === "tank");
+                reset(naomi, "Базовый образ");
+                verify(!core.preferences.naomi_base && !portrait.visible && tank.selected && top.enabled && tank.enabled);
                 reset(naomi, "Скрывать при демонстрации экрана");
                 tryVerify(() => core.preferences.privacy.naomi);
                 for (const [key, label, initial] of [
                     ["naomi_enabled", "Показывать Наоми", false],
-                    ["naomi_tracking", "Следить за курсором", true],
                     ["naomi_hide_fullscreen", "Скрывать в полноэкранном режиме", true]
                 ]) {
                     const row = find(naomi, obj => obj.text === label && !!obj.edited);
@@ -290,17 +305,15 @@ ShellRoot {
                     reset(naomi, label);
                     compare(core.preferences[key], initial);
                 }
-                for (const [key, title, initial] of [
-                    ["naomi_scale", "Размер Наоми", 100],
-                    ["naomi_glance_seconds", "Интервал между поворотами", 15]
-                ]) {
-                    const row = find(naomi, obj => obj.title === title);
-                    const slider = find(row, obj => !!obj.moved);
-                    mouseClick(slider, slider.width * 0.8, slider.height / 2);
-                    tryVerify(() => core.preferences[key] > initial);
-                    reset(naomi, title);
-                    compare(core.preferences[key], initial);
-                }
+                verify(tank.selected);
+                reset(naomi, "Одежда");
+                verify(core.preferences.naomi_upper === "top" && top.selected && !tank.selected);
+                const sizeRow = find(naomi, obj => obj.title === "Размер Наоми");
+                const sizeSlider = find(sizeRow, obj => !!obj.moved);
+                mouseClick(sizeSlider, sizeSlider.width * 0.8, sizeSlider.height / 2);
+                tryVerify(() => core.preferences.naomi_scale > 100);
+                reset(naomi, "Размер Наоми");
+                compare(core.preferences.naomi_scale, 100);
                 core.setOption("naomi_output","DP-Test");
                 tryCompare(naomi, "output", "DP-Test");
                 verify(naomi.missing && button(naomi,"DP-Test · отключён").selected);

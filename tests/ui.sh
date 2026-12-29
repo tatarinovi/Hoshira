@@ -407,11 +407,14 @@ two_panels() { [[ $(niri msg layers | grep -c 'Namespace: "quickshell"') -eq 2 ]
 until_ok two_panels
 naomi_visible() {
     niri msg -j layers | jq -e --argjson count "$1" \
-        '[.[] | select(.namespace == "sorae-street-lean")] | length == $count' >/dev/null
+        '[.[] | select(.namespace == "sorae-naomi")] | length == $count' >/dev/null
 }
 until_ok naomi_visible 0
-"$bin" config set preferences '{"naomi_enabled":true,"naomi_tracking":false}' | jq -e .ok
+"$bin" config set preferences '{"naomi_enabled":true,"naomi_upper":"tank"}' | jq -e .ok
 until_ok naomi_visible 1
+"$bin" config set preferences '{"naomi_base":true}' | jq -e '.ok and .config.preferences.naomi_base and .config.preferences.naomi_upper == "tank"'
+until_ok naomi_visible 1
+"$bin" config set preferences '{"naomi_base":false}' | jq -e .ok
 cast_count() { quickshell ipc --pid "$shell_pid" call castTest count "$1"; }
 cast_count 2
 until_ok naomi_visible 0
@@ -438,7 +441,7 @@ if command -v ffmpeg >/dev/null; then
 fi
 "$bin" config set preferences '{"naomi_hide_fullscreen":false}' | jq -e .ok
 until_ok naomi_visible 1
-"$bin" config set preferences '{"naomi_enabled":false,"naomi_tracking":true,"naomi_scale":100,"naomi_hide_fullscreen":true}' | jq -e .ok
+"$bin" config set preferences '{"naomi_enabled":false,"naomi_upper":"top","naomi_base":false,"naomi_scale":100,"naomi_hide_fullscreen":true}' | jq -e .ok
 until_ok naomi_visible 0
 echo 'Niri: Naomi enable, missing display, fullscreen and disable OK'
 niri msg action fullscreen-window

@@ -3,42 +3,55 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Only the current position within the selected output, in buffer pixels.
+// A single event stream per visible output. Changing outputs destroys the
+// previous reader, so a late position cannot reach the next figure.
 Scope {
     id: pointer
     required property string outputName
     required property bool active
-    property string helper: Quickshell.env("HOME") + "/.local/lib/sorae/sorae-motion"
-    readonly property bool tracking: client.running && client.present
-    readonly property point position: client.position
-    onOutputNameChanged: {
-        client.present = false;
-        if (client.running) client.running = false;
-        Qt.callLater(sync);
+    readonly property string helper: Quickshell.env("SORAE_MOTION_HELPER")
+        || Quickshell.env("HOME") + "/.local/lib/sorae/sorae-motion"
+    readonly property var stream: readers.instances[0] ?? null
+    readonly property bool present: active && !!stream?.running && stream.present && stream.modelData === outputName
+    readonly property point position: present ? stream.position : Qt.point(-1, -1)
+
+    // A layer can be remapped while its output and visibility are changing.
+    // Stop immediately and only start once the new bindings have settled.
+    readonly property string target: active && Quickshell.env("WAYLAND_DISPLAY") ? outputName : ""
+    function start(): void {
+        if (target) readers.model = [target];
     }
-    onActiveChanged: Qt.callLater(sync)
-    function sync(): void {
-        const wanted = active && !!outputName && !!Quickshell.env("WAYLAND_DISPLAY");
-        if (!wanted) client.present = false;
-        client.running = wanted;
+    onTargetChanged: {
+        readers.model = [];
+        if (target) Qt.callLater(start);
     }
-    Component.onCompleted: sync()
-    Process {
-        id: client
-        property bool present: false
-        property point position
-        command: ["sh", "-c", 'test -x "$1" && exec "$1" --position "$2"',
-                  "naomi", pointer.helper, pointer.outputName]
-        onExited: present = false
-        stdout: SplitParser {
-            onRead: line => {
-                if (!pointer.active || line === "leave") { client.present = false; return; }
-                const pair = line.split(" ");
-                if (pair.length !== 2) return;
-                const x = Number(pair[0]), y = Number(pair[1]);
-                if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-                client.position = Qt.point(x, y);
-                client.present = true;
+
+    Variants {
+        id: readers
+        model: []
+        Process {
+            id: reader
+            required property string modelData
+            property bool present: false
+            property point position
+            // Optional helper. Never request cursor images or restart on failure.
+            command: ["sh", "-c", 'test -x "$1" && exec "$1" --position "$2"',
+                "naomi", pointer.helper, modelData]
+            running: true
+            onExited: present = false
+            stdout: SplitParser {
+                onRead: line => {
+                    if (line === "leave") {
+                        reader.present = false;
+                        return;
+                    }
+                    const pair = line.split(" ");
+                    if (pair.length !== 2 || !pair[0] || !pair[1]) return;
+                    const x = Number(pair[0]), y = Number(pair[1]);
+                    if (!Number.isInteger(x) || !Number.isInteger(y)) return;
+                    reader.position = Qt.point(x, y);
+                    reader.present = true;
+                }
             }
         }
     }

@@ -140,8 +140,8 @@ fn dark_start() -> u16 {
 fn naomi_scale() -> u8 {
     100
 }
-fn naomi_glance_seconds() -> u8 {
-    15
+fn naomi_upper() -> String {
+    "top".into()
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
@@ -240,10 +240,10 @@ pub struct Preferences {
     pub naomi_output: String,
     #[serde(default = "naomi_scale")]
     pub naomi_scale: u8,
-    #[serde(default = "default_enabled")]
-    pub naomi_tracking: bool,
-    #[serde(default = "naomi_glance_seconds")]
-    pub naomi_glance_seconds: u8,
+    #[serde(default)]
+    pub naomi_base: bool,
+    #[serde(default = "naomi_upper")]
+    pub naomi_upper: String,
     #[serde(default = "default_enabled")]
     pub naomi_hide_fullscreen: bool,
     #[serde(default)]
@@ -370,8 +370,8 @@ impl Default for Preferences {
             naomi_enabled: false,
             naomi_output: String::new(),
             naomi_scale: naomi_scale(),
-            naomi_tracking: true,
-            naomi_glance_seconds: naomi_glance_seconds(),
+            naomi_base: false,
+            naomi_upper: naomi_upper(),
             naomi_hide_fullscreen: true,
             wireguard_uuid: String::new(),
             cursor_motion_blur: default_enabled(),
@@ -492,10 +492,10 @@ impl Preferences {
                 "Масштаб Наоми должен быть от 60 до 150 %",
             ));
         }
-        if !(8..=60).contains(&self.naomi_glance_seconds) {
+        if !matches!(self.naomi_upper.as_str(), "top" | "tank") {
             return Err(Error::new(
                 "invalid_value",
-                "Интервал между взглядами Наоми должен быть от 8 до 60 секунд",
+                "Выберите для Наоми топ (top) или майку (tank)",
             ));
         }
         if !self.opencode_model.is_empty()

@@ -100,6 +100,8 @@ ShellRoot {
             tryVerify(() => core.preferences.motion===100);
             tryVerify(() => list.visible && !!button("Обновления") && !!button("Диагностика"));
             settings.movePage(1);
+            compare(settings.section, Nav.activity);
+            settings.movePage(1);
             compare(settings.section,19);
             core.openSettings();
             tryCompare(settings,"section",Nav.home);
@@ -179,19 +181,38 @@ ShellRoot {
             tryCompare(rail, "width", rail.fullWidth);
             verify(!list.visible && search.visible && !settings.results.length);
             tryCompare(active, "y", naomi.mapToItem(active.parent,0,0).y);
+            tryVerify(() => button("Топ")?.selected && !!button("Майка"));
+            verify(!Nav.find("Наоми курсор", false).length);
+            verify(!Nav.find("Наоми взгляд", false).length);
+            compare(Nav.find("Верх Наоми", false)[0][1], "Одежда");
+            compare(Nav.find("Naomi топ", false)[0][1], "Одежда");
             if (dir) {
                 for (const [theme,w,h] of [["dark",800,510],["light",1240,860]]) {
                     core.setOption("theme",theme);
                     tryVerify(() => core.preferences.theme===theme);
                     settings.width=w;
                     settings.height=h;
+                    const upper = theme === "light" ? "Майка" : "Топ";
+                    button(upper).click();
+                    tryVerify(() => button(upper)?.selected);
                     wait(250);
                     grabImage(settings.contentItem).save(dir+"/naomi-"+theme+"-"+w+".png");
                 }
+                core.setOption("naomi_base", true);
+                tryVerify(() => core.preferences.naomi_base && !button("Топ") && !button("Майка"));
+                wait(250);
+                grabImage(settings.contentItem).save(dir+"/naomi-base.png");
+                core.setOption("naomi_base", false);
+                tryVerify(() => button("Майка")?.selected);
             }
-            search.text="Наоми курсор";
-            search.accepted();
-            tryCompare(settings,"lastTarget","Следить за курсором");
+            for (const [query, target] of [["Наоми майка", "Одежда"],
+                                           ["Наоми снять комплект", "Базовый образ"]]) {
+                search.text = query;
+                compare(settings.results[0][0], 30);
+                compare(settings.results[0][1], target);
+                search.accepted();
+                tryCompare(settings, "lastTarget", target);
+            }
             findChild(settings.contentItem,"category-1").click();
             tryCompare(settings,"section",0);
             button("Шрифты").click();
