@@ -12,7 +12,7 @@ Item {
     property bool held: false
     property real turn: 0
     readonly property real angle: turn - 12 * Math.round(turn / 12)
-    readonly property real blend: projection.item?.ready ? stroke.ease(.05, .48, Math.abs(angle)) : 0
+    readonly property bool projected: angle !== 0 && ((projection.item as TurnMesh)?.ready ?? false)
     property bool headphones: false
     property bool listening: false
     // One reversible gesture. Hands approach first, carry the earcups
@@ -102,7 +102,8 @@ Item {
     }
     Loader {
         id: projection
-        active: !figure.software && Math.abs(figure.angle) > .001
+        active: !figure.software && figure.turn !== 0
+        visible: figure.projected
         width: canvas.width
         height: canvas.height
         scale: canvas.scale
@@ -110,11 +111,10 @@ Item {
         y: canvas.y
         z: 1
         transformOrigin: Item.TopLeft
-        opacity: Math.min(1, 2 * figure.blend)
-        layer.enabled: opacity > 0 && opacity < 1
         sourceComponent: TurnMesh {
             garment: figure.garment
             angle: figure.angle
+            blink: figure.blink
             phase: figure.phase
             wear: figure.wear
             headphones: figure.headphones
@@ -122,9 +122,7 @@ Item {
     }
     Item {
         id: canvas
-        visible: opacity > 0
-        opacity: Math.min(1, 2 * (1 - figure.blend))
-        layer.enabled: opacity > 0 && opacity < 1
+        visible: !figure.projected
         width: 420
         height: 1044
         scale: Math.min(figure.width / width, figure.height / height)

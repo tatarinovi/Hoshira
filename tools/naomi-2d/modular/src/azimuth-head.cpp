@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <stdexcept>
 
 namespace {
 struct View {
@@ -132,18 +133,89 @@ void clearClips(QImage &head) {
     }
 }
 
-// Возвращаем оригинальные ромбы на один и тот же физический висок.
-// Проекция укорачивает их по горизонтали ближе к силуэту.
-void clips(QImage &head, const QImage &front, int i) {
+// Уши имеют собственные корни. У дальней стороны видна только часть
+// треугольника над чёлкой. Продолжаем цвет волос под кромкой меха.
+void ears(QImage &head, int k, const QDir &out) {
+    struct Pair {
+        QPolygonF left, right;
+    };
+    static const Pair ears[5] = {
+        {{{128, 18}, {191, 18}, {188, 49}, {174, 58}, {160, 70}, {147, 92}, {129, 85}},
+         {{232, 18}, {287, 18}, {289, 93}, {272, 88}, {261, 69}, {250, 57}, {231, 49}}},
+        {{{138, 18}, {207, 18}, {208, 49}, {192, 60}, {170, 94}, {161, 84}, {160, 67}, {143, 65}},
+         {{228, 18}, {294, 18}, {291, 84}, {273, 79}, {263, 62}, {247, 52}, {234, 49}}},
+        {{{176, 18}, {230, 18}, {229, 57}, {218, 78}, {203, 82}, {198, 92}, {188, 78}, {188, 64}, {198, 45}},
+         {{231, 18}, {272, 18}, {268, 68}, {250, 60}, {238, 54}, {230, 52}}},
+        {{{155, 18}, {218, 18}, {209, 48}, {193, 54}, {178, 65}, {162, 65}},
+         {{222, 18}, {280, 18}, {288, 85}, {271, 75}, {260, 86}, {247, 65}, {231, 55}, {229, 48}}},
+        {{{128, 18}, {191, 18}, {191, 47}, {175, 55}, {162, 66}, {150, 83}, {136, 86}},
+         {{231, 18}, {288, 18}, {288, 86}, {270, 83}, {257, 66}, {245, 55}, {229, 47}}}};
+    int view = std::min(k, 8 - k);
+    auto pix = head;
+    QImage parts[2];
+    for (int j = 0; j < 2; j++) {
+        auto &part = parts[j];
+        part = QImage(head.size(), head.format());
+        part.fill(0);
+        const auto &path = j ? ears[view].right : ears[view].left;
+        for (int x = 115; x < 310; x++) {
+            for (int y = 18; y <= 95; y++) {
+                if (!path.containsPoint({x + .5, y + .5}, Qt::OddEvenFill))
+                    continue;
+                auto c = pix.pixel(x, y);
+                part.setPixel(x, y, c);
+                head.setPixel(x, y, 0);
+            }
+        }
+        bool left = (j == 0) != (view > 2);
+        if (k > 4) {
+            part = part.flipped(Qt::Horizontal);
+            left = !left;
+        }
+        if (!part.save(out.filePath(QString(left ? "earL_%1.png" : "earR_%1.png").arg(k))))
+            throw std::runtime_error("Не удалось сохранить ухо");
+    }
+    // Продолжаем свод черепа под ушами по касательным к прядям.
+    // На краю свода лежит сплошной непрозрачный тёмный штрих.
+    const int axis[] = {209, 216, 219, 218, 210};
+    const double top[] = {43, 43, 47, 46, 44};
+    auto copy = head;
+    for (int x = 140; x < 290; x++) {
+        double dx = x - axis[view];
+        double edge = top[view] + .0085 * dx * dx;
+        if (edge > 88)
+            continue;
+        for (int y = int(edge); y < 91; y++) {
+            if (qAlpha(copy.pixel(x, y)) > 180 || qAlpha(pix.pixel(x, y)) < 80)
+                continue;
+            auto c = copy.pixel(x, 91);
+            auto ink = QColor::fromRgba(c);
+            if (qAlpha(c) < 180 || ink.green() > 107)
+                c = qRgb(106, 74, 110);
+            if (y - edge < .75)
+                c = qRgb(66, 41, 69);
+            head.setPixel(x, y, c);
+        }
+    }
+}
+
+// Одна пара заколок на правом виске во всех проекциях.
+QImage pins(const QImage &front, int i) {
+    QImage head(front.size(), front.format());
+    head.fill(0);
     QPainter painter(&head);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     struct Mount {
         double scale;
         QPointF spots[2];
     };
-    const Mount anchors[] = {
-        {.47, {{151, 96}, {147, 115}}}, {.88, {{175, 98}, {174, 117}}}, {1.12, {{213, 97}, {210, 117}}}};
-    const auto &[scale, spots] = anchors[i - 5];
+    const Mount anchors[] = {{1., {{260, 97.5}, {263, 117.5}}}, {.53, {{278, 97}, {280, 117}}},
+                             {0., {{285, 97}, {285, 117}}},     {0., {{274, 97}, {274, 117}}},
+                             {0., {{154, 97}, {151, 117}}},     {.47, {{151, 96}, {147, 115}}},
+                             {.88, {{175, 98}, {174, 117}}},    {1.12, {{213, 97}, {210, 117}}}};
+    const auto &[scale, spots] = anchors[i];
+    if (!scale)
+        return head;
     for (int j = 0; j < 2; ++j) {
         const auto piece = front.copy(j ? 252 : 249, j ? 106 : 86, 22, 23);
         QImage clip(piece.size(), QImage::Format_ARGB32);
@@ -158,6 +230,22 @@ void clips(QImage &head, const QImage &front, int i) {
             }
         painter.drawImage(QRectF(spots[j].x() - 11 * scale, spots[j].y() - 11.5, 22 * scale, 23), clip);
     }
+    painter.end();
+    return head;
+}
+
+void removePins(QImage &head) {
+    const auto src = head;
+    for (int y = 85; y <= 130; ++y) {
+        int a = y <= 106 ? 250 : 254, b = y <= 106 ? 269 : 271;
+        for (int x = a; x <= b; ++x) {
+            auto l = src.pixel(a - 1, y), r = src.pixel(b + 1, y);
+            auto f = [&](int v, int u) {
+                return qRound(std::lerp(double(v), double(u), double(x - a + 1) / (b - a + 2)));
+            };
+            head.setPixel(x, y, qRgb(f(qRed(l), qRed(r)), f(qGreen(l), qGreen(r)), f(qBlue(l), qBlue(r))));
+        }
+    }
 }
 } // namespace
 
@@ -170,12 +258,15 @@ int main(int argc, char **argv) {
     auto front = extract(sheet, 0);
     for (int i = 0; i < 8; ++i) {
         auto head = i == 0 ? front : extract(sheet, std::min(i, 8 - i));
-        if (i > 4) {
-            if (i == 7)
-                clearClips(head);
-            head = head.transformed(QTransform::fromScale(-1., 1.));
-            clips(head, front, i);
-        }
+        ears(head, i, QDir(argv[2]));
+        if (!i)
+            removePins(head);
+        if (i == 1 || i == 7)
+            clearClips(head);
+        if (i > 4)
+            head = head.flipped(Qt::Horizontal);
+        if (!pins(front, i).save(QDir(argv[2]).filePath(QString("pins_%1.png").arg(i))))
+            return 1;
         if (!head.save(QDir(argv[2]).filePath(QString("head_%1.png").arg(i))))
             return 1;
     }
