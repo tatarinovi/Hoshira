@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 26);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 26\n"));
+        assert_eq!(initial["ui_api"], 27);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 27\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -1140,6 +1140,59 @@ fn fonts() {
         s.call(&["config", "set", "fonts", &inherited.to_string()])["changed"],
         false
     );
+}
+
+#[test]
+fn recording_defaults_merge_validate_and_persist() {
+    let mut s = Session::new();
+    s.start();
+    let mut config = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    let defaults = json!({"format":"mkv","fps":30});
+    let prefs = config["preferences"].as_object_mut().unwrap();
+    assert_eq!(prefs.remove("recording"), Some(defaults.clone()));
+    prefs.insert("attachment_limit_mb".into(), json!(42));
+    fs::write(s.path(), config.to_string()).unwrap();
+    s.start();
+    let read = |s: &Session| s.call(&["config", "get"])["config"].clone();
+    let set = |s: &Session, recording: Value| {
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            &json!({"recording":recording}).to_string(),
+        ])
+    };
+    config["preferences"]["recording"] = defaults.clone();
+    assert_eq!(read(&s), config);
+    assert_eq!(set(&s, json!({"format":"mp4","fps":24}))["changed"], true);
+    assert_eq!(
+        set(&s, json!({"fps":60}))["config"]["preferences"]["recording"],
+        json!({"format":"mp4","fps":60})
+    );
+    assert_eq!(set(&s, json!({"format":"webm"}))["changed"], true);
+    s.stop();
+    s.start();
+    let mut saved = config.clone();
+    saved["preferences"]["recording"] = json!({"format":"webm","fps":60});
+    assert_eq!(read(&s), saved);
+    for invalid in [
+        json!({"fps":25,"format":"mkv"}),
+        json!({"fps":"30"}),
+        json!({"fps":24.5}),
+        json!({"fps":0}),
+        json!({"format":"avi"}),
+        json!({"format":null}),
+        json!({"codec":"vp9"}),
+        json!(["mp4", 24]),
+        json!([]),
+        Value::Null,
+    ] {
+        assert_eq!(set(&s, invalid)["error"]["code"], "invalid_value");
+    }
+    assert_eq!(read(&s), saved);
+    assert_eq!(set(&s, defaults)["changed"], true);
+    assert_eq!(read(&s), config);
 }
 
 #[test]

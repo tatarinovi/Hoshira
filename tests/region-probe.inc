@@ -61,6 +61,9 @@
         function cancel():void {dragTest.mouseClick(pickerLoader.item,80,80,Qt.RightButton);}
         function state():string {return tools.page==="screenshot" && !pickerLoader.item ? "waiting" : tools.page;}
         function saved():string {return recorder.savedPath;}
+        function offer():string {return feedback.actionText;}
+        function compress():void {feedback.activated();}
+        function message():string {return feedback.message;}
         function active():bool {return recorder.recording;}
         function accept():void {pickerLoader.item.confirm();}
     }

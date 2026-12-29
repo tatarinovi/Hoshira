@@ -250,6 +250,24 @@ ShellRoot {
                 reset(toolsPage,"Цвет разметки");
                 compare(core.preferences.shot_weight,3);
                 compare(core.preferences.shot_color,"");
+                compare(Nav.find("WebM", false)[0][1], "Формат видео");
+                compare(Nav.find("FPS", false)[0][1], "Частота кадров (FPS)");
+                verify(button(toolsPage, "MKV").selected && button(toolsPage, "30").selected);
+                button(toolsPage, "MP4").click();
+                tryVerify(() => core.preferences.recording.format === "mp4");
+                button(toolsPage, "60").click();
+                tryVerify(() => core.preferences.recording.fps === 60);
+                button(toolsPage, "WebM").click();
+                tryVerify(() => core.preferences.recording.format === "webm");
+                verify(button(toolsPage, "60").selected);
+                reset(toolsPage, "Формат видео");
+                compare(core.preferences.recording.format, "mkv");
+                compare(core.preferences.recording.fps, 60);
+                button(toolsPage, "24").click();
+                tryVerify(() => core.preferences.recording.fps === 24);
+                reset(toolsPage, "Частота кадров (FPS)");
+                compare(core.preferences.recording.fps, 30);
+                compare(core.preferences.attachment_limit_mb, 20);
                 const privacy = findChild(toolsPage, "sharingPrivacy");
                 core.desktop = {active_casts:2, casts_ready:true};
                 for (const field of ["calendar", "clipboard", "notes", "notifications", "naomi"])

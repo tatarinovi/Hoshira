@@ -32,16 +32,27 @@ reject unavailable env PATH="$tmp/bin" "${compress[@]}" 1
 # Reproduce a filesystem denying further writes without filling the disk.
 (ulimit -c 0; ulimit -f 64; reject encode_failed "${compress[@]}" 1)
 [[ ! $(find "$tmp" -name '*.mp4' -print -quit) ]]
+ffmpeg -v error -i "$source" -c:v copy -c:a aac "$tmp/Запись.mp4"
+ffmpeg -v error -i "$source" -c:v libvpx -deadline realtime -cpu-used 8 -threads 2 -b:v 6M -c:a copy "$tmp/Запись.webm"
+videos=("$source" "$tmp/silent.mkv" "$tmp/Запись.mp4" "$tmp/Запись.webm")
+sha256sum "$tmp/Запись.mp4" "$tmp/Запись.webm" >>"$tmp/before"
+ln -s "$source" "$tmp/link.mp4"
+reject invalid_value "$bin" capture compress "$tmp/link.mp4" 1
+reject invalid_value "$bin" capture compress "$tmp/Запись.avi" 1
+cp "$source" "$tmp/wrong.mp4"
+reject invalid_video "$bin" capture compress "$tmp/wrong.mp4" 1
 printf 'existing' >"$tmp/Тест 1-1MB.mp4"
-for video in "$source" "$tmp/silent.mkv"; do
+for video in "${videos[@]}"; do
+    "$bin" capture compress "$video" 20 | jq -e --arg path "$video" '.event == "fits" and .path == $path'
     reply=$("$bin" capture compress "$video" 1)
     copy=$(jq -er 'select(.event == "compressed" and .bytes <= 1000000) | .path' <<<"$reply")
-    [[ $(stat -c %a "$copy") == 600 && $(stat -c %s "$copy") -le 1000000 ]]
+    [[ $copy != "$video" && $copy == *.mp4 && $(stat -c %a "$copy") == 600 && $(stat -c %s "$copy") -le 1000000 ]]
     types=$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 "$copy")
-    if [[ $video == "$source" ]]; then
-        [[ $copy == "$tmp/Тест 1-1MB-2.mp4" && $types == $'h264\naac' ]]
-    else
+    if [[ $video == "$source" ]]; then [[ $copy == "$tmp/Тест 1-1MB-2.mp4" ]]; fi
+    if [[ $video == "$tmp/silent.mkv" ]]; then
         [[ $types == h264 ]]
+    else
+        [[ $types == $'h264\naac' ]]
     fi
     ffmpeg -v error -xerror -i "$copy" -f null -
 done

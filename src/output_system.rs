@@ -145,6 +145,9 @@ fn label(key: &str) -> &str {
         "update_interval_hours" => "Проверка обновлений",
         "update_aur" => "Проверять AUR",
         "attachment_limit_mb" => "Размер вложения",
+        "recording" => "Запись экрана",
+        "format" => "Формат видео",
+        "fps" => "Частота кадров",
         "shot_weight" => "Толщина линии",
         "shot_color" => "Цвет разметки",
         "theme" => "Тема",
@@ -231,6 +234,9 @@ fn setting(key: &str, v: &Value) -> String {
             ("naomi_outfit", "iris") => "Ирис",
             ("naomi_upper", "top") => "Топ",
             ("naomi_upper", "tank") => "Майка",
+            ("format", "mkv") => "MKV",
+            ("format", "mp4") => "MP4",
+            ("format", "webm") => "WebM",
             ("date_format", "short") => "короткая",
             ("date_format", "numeric") => "числовая",
             ("date_format", "weekday") => "с днём недели",
@@ -251,6 +257,7 @@ fn setting(key: &str, v: &Value) -> String {
                 format!("{n} с")
             }
             "attachment_limit_mb" => format!("{n} МБ"),
+            "fps" => format!("{n} кадров/с"),
             "update_interval_hours" if n == 0 => "вручную".into(),
             "update_interval_hours" => format!("каждые {n} ч"),
             "retention_minutes" if n == 0 => "без ограничения времени".into(),
@@ -310,9 +317,12 @@ fn category(key: &str) -> &'static str {
         | "retention_minutes" | "banner_seconds" => "Уведомления",
         "opencode_model" | "opencode_activity" | "recent_models" | "pinned_models"
         | "pinned_sessions" => "OpenCode",
-        "shot_color" | "shot_weight" | "attachment_limit_mb" | "clipboard_history" | "privacy" => {
-            "Снимки и буфер обмена"
-        }
+        "shot_color"
+        | "shot_weight"
+        | "recording"
+        | "attachment_limit_mb"
+        | "clipboard_history"
+        | "privacy" => "Снимки и буфер обмена",
         k if k.starts_with("game_") => "Игры",
         k if k.starts_with("naomi_") => "Наоми",
         k if k.starts_with("idle_")

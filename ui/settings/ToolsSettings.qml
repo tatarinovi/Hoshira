@@ -31,7 +31,27 @@ ColumnLayout {
     SettingsGroup {
         heading: "Запись экрана"
         icon: "record"
-        description: "Сжатие создаёт отдельную копию. Оригинал остаётся на диске."
+        description: "Сжатие создаёт отдельную копию в MP4. Оригинал остаётся на диске."
+        GridLayout {
+            Layout.fillWidth: true
+            enabled: page.link.ready && !page.link.needsUpdate
+            columns: width >= 500 + 20 * Tokens.delta ? 2 : 1
+            columnSpacing: 24
+            rowSpacing: Tokens.gap
+            SettingChoices {
+                title: "Формат видео"
+                current: page.prefs.recording?.format ?? "mkv"
+                options: [["mkv","MKV"],["mp4","MP4"],["webm","WebM"]]
+                onChosen: value => page.link.setOption("recording", {format: value})
+            }
+            SettingChoices {
+                title: "Частота кадров (FPS)"
+                current: page.prefs.recording?.fps ?? 30
+                initial: 30
+                options: [[24,"24"],[30,"30"],[60,"60"]]
+                onChosen: value => page.link.setOption("recording", {fps: value})
+            }
+        }
         RowLayout {
             Layout.fillWidth: true
             PageText { Layout.fillWidth: true; text: "Лимит вложения, МБ" }

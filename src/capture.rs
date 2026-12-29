@@ -3,7 +3,9 @@ mod audio;
 mod compress;
 mod freeze;
 mod region;
+mod video;
 use crate::config::{Error, Result, absolute};
+use crate::preferences::RecordingOptions;
 use audio::Audio;
 use region::Region;
 use serde_json::{Value, json};
@@ -230,11 +232,10 @@ fn node(socket: &Path, session: u64, stream: u64) -> Result<u32> {
     ))
 }
 
-fn destination(picture: bool) -> Result<PathBuf> {
-    let (kind, fallback, folder, extension) = if picture {
-        ("PICTURES", "Pictures", "Screenshots", "png")
-    } else {
-        ("VIDEOS", "Videos", "Sorae", "mkv")
+fn destination(encoding: &Encoding) -> Result<PathBuf> {
+    let (kind, fallback, folder, extension) = match encoding {
+        Encoding::Video(options, _) => ("VIDEOS", "Videos", "Sorae", options.format.extension()),
+        Encoding::Png | Encoding::EditorFrame => ("PICTURES", "Pictures", "Screenshots", "png"),
     };
     let dir = Command::new("xdg-user-dir")
         .arg(kind)
@@ -243,7 +244,10 @@ fn destination(picture: bool) -> Result<PathBuf> {
         .filter(|o| o.status.success())
         .and_then(|o| String::from_utf8(o.stdout).ok())
         .map(|s| PathBuf::from(s.trim_end_matches('\n')))
-        .filter(|p| p.is_absolute() && (!picture || absolute("HOME").as_ref() != Some(p)))
+        .filter(|p| {
+            p.is_absolute()
+                && (matches!(encoding, Encoding::Video(..)) || absolute("HOME").as_ref() != Some(p))
+        })
         .or_else(|| absolute("HOME").map(|p| p.join(fallback)))
         .ok_or_else(|| failure("Не найдена папка для сохранения"))?
         .join(folder);
@@ -258,7 +262,7 @@ fn destination(picture: bool) -> Result<PathBuf> {
 enum Encoding {
     EditorFrame,
     Png,
-    Video,
+    Video(RecordingOptions, Audio),
 }
 
 // Pass the file directly as stdout so that no user-controlled path can become
@@ -269,9 +273,8 @@ fn encode(
     path: &Path,
     crop: Option<&Region>,
     encoding: Encoding,
-    audio: Audio,
 ) -> Result<()> {
-    let picture = !matches!(encoding, Encoding::Video);
+    let picture = !matches!(encoding, Encoding::Video(..));
     let mut command = Command::new("setpriv");
     command.arg("--pdeathsig=INT");
     if picture {
@@ -293,7 +296,7 @@ fn encode(
     if let Some(region) = crop {
         region.apply(&mut command);
     }
-    if picture {
+    let Encoding::Video(options, audio) = encoding else {
         command.args(["!", "pngenc", "snapshot=true"]);
         // The private editor frame lives in XDG_RUNTIME_DIR. Save CPU here,
         // keep normal compression for exported PNGs.
@@ -311,30 +314,8 @@ fn encode(
             ));
         }
         return Ok(());
-    }
-    command.args([
-        "!",
-        "videoconvertscale",
-        "!",
-        "videorate",
-        "!",
-        "video/x-raw,framerate=30/1,format=I420,width=(int)[2,16384,2],height=(int)[2,16384,2]",
-        "!",
-        "x264enc",
-        "speed-preset=ultrafast",
-        "tune=zerolatency",
-        "bitrate=8000",
-        "key-int-max=60",
-        "!",
-        "queue",
-        "!",
-        "matroskamux",
-        "name=mux",
-        "!",
-        "fdsink",
-        "fd=1",
-    ]);
-    audio.attach(&mut command);
+    };
+    video::pipeline(&mut command, options, &audio);
     let mut child = command
         .stdin(Stdio::null())
         .stdout(file)
@@ -367,25 +348,13 @@ fn encode(
         }
     }
     if !child.wait()?.success() {
-        return Err(failure(
-            "Ошибка записи. Проверьте PipeWire, GStreamer (pipewiresrc, x264enc, matroskamux) и место на диске.",
-        ));
+        return Err(options.format.recording_error(&audio));
     }
-    let probe = Command::new("ffprobe")
-        .args([
-            "-v",
-            "error",
-            "-select_streams",
-            "v:0",
-            "-show_entries",
-            "stream=codec_name",
-            "-of",
-            "csv=p=0",
-        ])
-        .arg(path)
-        .output()?;
-    if !probe.status.success() || !probe.stdout.starts_with(b"h264") {
-        return Err(failure("Не удалось получить видеокадры от композитора"));
+    let clip = video::probe(path, options.format).map_err(|e| failure(e.message))?;
+    if !clip.matches(options.format, audio.enabled()) {
+        return Err(failure(
+            "Не удалось проверить видео и звуковую дорожку записи",
+        ));
     }
     Ok(())
 }
@@ -398,7 +367,12 @@ fn capture(
     audio: Audio,
 ) -> Result<Value> {
     let socket = absolute("NIRI_SOCKET").ok_or_else(|| failure("Нет подключения к Niri"))?;
-    let path = destination(picture)?;
+    let encoding = if picture {
+        Encoding::Png
+    } else {
+        Encoding::Video(video::options()?, audio)
+    };
+    let path = destination(&encoding)?;
     let mut cast = Cast::create(&socket)?;
     let stream = cast.start(target, pointer, picture.then_some(&socket))?;
     let node = node(&socket, cast.id, stream)?;
@@ -415,12 +389,7 @@ fn capture(
         .write(true)
         .mode(0o600)
         .open(&path)?;
-    let encoding = if picture {
-        Encoding::Png
-    } else {
-        Encoding::Video
-    };
-    let result = encode(source, file, &path, crop.as_ref(), encoding, audio);
+    let result = encode(source, file, &path, crop.as_ref(), encoding);
     drop(cast);
     if let Err(mut err) = result {
         if picture || path.metadata().is_ok_and(|meta| meta.len() < 1024) {
