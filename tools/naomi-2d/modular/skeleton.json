@@ -1,0 +1,32 @@
+{
+    "version": 1,
+    "canvas": [640,1080],
+    "bones": [
+        ["pelvis","",319,486], ["waist","pelvis",319,391], ["chest","waist",319,294],
+        ["neck","chest",320,221], ["head","neck",320,191], ["crown","head",320,69],
+        ["ear_l","head",273,76], ["ear_r","head",366,76],
+        ["eye_l","head",296,143], ["eye_r","head",344,143],
+        ["shoulder_l","chest",241,255], ["elbow_l","shoulder_l",184,361], ["wrist_l","elbow_l",105,476],
+        ["shoulder_r","chest",396,255], ["elbow_r","shoulder_r",453,361], ["wrist_r","elbow_r",531,476],
+        ["hip_l","pelvis",266,515], ["knee_l","hip_l",277,720], ["ankle_l","knee_l",263,931],
+        ["hip_r","pelvis",372,515], ["knee_r","hip_r",360,720], ["ankle_r","knee_r",372,931]
+    ],
+    "hands": {
+        "bind": [[8,"hand_l","arm_l",4,["body/hand_l"]], [9,"hand_r","arm_r",4,["body/hand_r"]]],
+        "idle": [[8,"hand_l","arm_l",4,["body/hand_rest_l"]], [9,"hand_r","arm_r",4,["body/hand_rest_r"]]]
+    },
+    "surfaces": [
+        [0,"hair_back","back",4,["head/hair_back"]],
+        [1,"ear_l","ear_l",3,["head/ear_l"]],
+        [2,"ear_r","ear_r",3,["head/ear_r"]],
+        [10,"arm_l","arm_l",4,["body/upper_l","body/lower_l"]],
+        [11,"arm_r","arm_r",4,["body/upper_r","body/lower_r"]],
+        [20,"body","body",5,["body/neck","body/chest","body/hips","body/thigh_l","body/thigh_r","body/calf_l","body/calf_r","body/foot_l","body/foot_r"]],
+        [60,"face","head",4,["head/face"]],
+        [61,"nose","head",4,["body/nose"]],
+        [62,"eyes","head",4,["head/eyes"]],
+        [63,"hair_l","lock_l",4,["head/hair_l"]],
+        [64,"hair_r","lock_r",4,["head/hair_r"]],
+        [65,"fringe","fringe",4,["head/fringe"]]
+    ]
+}

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ $# != 1 || ( $1 != --check && $1 != --video ) ]]; then
+    echo "Использование: $0 --check | --video" >&2
+    exit 2
+fi
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+out=${NAOMI_BUILD_DIR:-"$root/../../../target/naomi-modular"}
+mkdir -p -- "$out"
+out=$(cd -- "$out" && pwd -P)
+tmp=$(mktemp -d "$out/.proof-XXXXXXXX")
+trap 'rm -f -- "$tmp/proof" "$tmp/Naomi.mp4"; rmdir -- "$tmp"' EXIT
+"${CXX:-c++}" -std=c++20 -O3 -fPIC -Wall -Wextra "$root/src/proof.cpp" \
+    -o "$tmp/proof" $(pkg-config --cflags --libs Qt6Gui)
+
+if [[ $1 == --check ]]; then
+    "$tmp/proof" "$root" "$out" --check
+else
+    "$tmp/proof" "$root" "$out" --video | \
+        ffmpeg -nostdin -loglevel error -f rawvideo -pix_fmt rgba -s 1600x1120 -r 30 -i pipe:0 \
+            -an -vf 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p' \
+            -colorspace bt709 -color_primaries bt709 -color_trc bt709 \
+            -c:v libx264 -preset medium -crf 14 -movflags +faststart "$tmp/Naomi.mp4"
+    mv -- "$tmp/Naomi.mp4" "$out/Naomi.mp4"
+    echo "$out/Naomi.mp4"
+fi

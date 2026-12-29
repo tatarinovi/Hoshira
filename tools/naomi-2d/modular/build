@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Подготовка исходных слоёв и упакованного рига для Quickshell.
+set -euo pipefail
+mode=${1:---check}
+if [[ $mode != --write && $mode != --check ]]; then
+    echo "Использование: $0 [--check | --write]" >&2
+    exit 2
+fi
+root=$(cd -- "$(dirname -- "$0")" && pwd -P)
+target=${NAOMI_BUILD_DIR:-"$root/../../../target/naomi-modular"}
+runtime=$root/../../../ui/assets/naomi/modular
+mkdir -p "$target"
+tmp=$(mktemp -d "$target/.build-XXXXXXXX")
+trap 'rm -rf -- "$tmp"' EXIT
+source_art=$root/reference
+qt=${QT_TOOLS:-/usr/lib/qt6/bin}
+for program in matte body hands head outfit pack; do
+    "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Wpedantic -fPIC "$root/src/$program.cpp" \
+        -o "$tmp/$program" $(pkg-config --cflags --libs Qt6Gui)
+done
+cp "$root"/*.json "$tmp/"
+"$tmp/matte" "$source_art/views.png" "$tmp/base.png"
+"$tmp/body" "$tmp/base.png" "$source_art/cargo.png" "$tmp/art"
+"$tmp/hands" "$source_art/cargo.png" "$tmp/art/body"
+"$tmp/head" "$tmp/base.png" "$tmp/art/head"
+"$tmp/outfit" "$source_art/cargo-final.png" "$tmp/base.png" "$tmp/art/suit" "$source_art/tank.png"
+"$tmp/pack" "$tmp" "$tmp/runtime"
+sed -e '/^#include "expression.glsl"/r '"$root/src/expression.glsl" \
+    -e '/^#include "expression.glsl"/d' "$root/src/skin.frag" > "$tmp/skin.frag"
+"$qt/qsb" --qt6 -b -o "$tmp/runtime/skin.vert.qsb" "$root/src/skin.vert"
+"$qt/qsb" --qt6 -b -o "$tmp/runtime/skin.frag.qsb" "$tmp/skin.frag"
+if [[ $mode == --write ]]; then
+    mkdir -p "$root/art" "$runtime"
+    cp -R "$tmp/art/." "$root/art/"
+    cp -R "$tmp/runtime/." "$runtime/"
+fi
+diff -qr "$root/art" "$tmp/art"
+diff -qr "$runtime" "$tmp/runtime"
+echo NAOMI_ASSETS_PASS

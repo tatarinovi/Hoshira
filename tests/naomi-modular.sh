@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# The same QML rigs as the interactive prototype, rendered by Mesa on a private output.
+set -euo pipefail
+tmp=$(mktemp -d /tmp/sorae-naomi.XXXXXXXX)
+cleanup() {
+    if (( $? )); then tail -n 24 "$tmp"/*.log || true; fi
+    if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
+    rm -rf -- "$tmp"
+}
+trap cleanup EXIT
+export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET NIRI_CONFIG SESSION_MANAGER QT_QUICK_BACKEND
+export DBUS_SESSION_BUS_ADDRESS="unix:path=$tmp/none" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$tmp/none"
+export LIBGL_ALWAYS_SOFTWARE=1 QSG_RHI_BACKEND=opengl
+export SORAE_TEST_SHOTS=${SORAE_TEST_SHOTS:-$tmp/shots}
+mkdir -m700 "$tmp/run"
+mkdir -p "$SORAE_TEST_SHOTS"
+cp -a ui "$tmp/"
+cp tests/naomi-modular.qml "$tmp/ui/check.qml"
+printf 'output "HEADLESS-1" { mode "1920x1200"; }\nhotkey-overlay { skip-at-startup; }\nanimations { off; }\nwindow-rule { open-floating true; }\n' > "$tmp/test.kdl"
+NIRI_BACKEND=headless niri -c "$tmp/test.kdl" >"$tmp/niri.log" 2>&1 & pid=$!
+export WAYLAND_DISPLAY=wayland-1 NIRI_SOCKET=$tmp/run/niri.wayland-1.$pid.sock
+for i in {1..100}; do [[ -S "$NIRI_SOCKET" ]] && break; sleep .05; done
+[[ -S "$NIRI_SOCKET" ]]
+timeout 30 quickshell -p "$tmp/ui/check.qml" >"$tmp/check.log" 2>&1
+grep NAOMI_MODULAR_PASS "$tmp/check.log"
+if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/check.log"; then exit 1; fi
+cp tests/naomi-stroke.qml "$tmp/ui/stroke.qml"
+timeout 120 quickshell -p "$tmp/ui/stroke.qml" >"$tmp/stroke.log" 2>&1
+grep NAOMI_STROKE_PASS "$tmp/stroke.log"
+if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/stroke.log"; then exit 1; fi
+cd "$SORAE_TEST_SHOTS"
+if [[ ${SORAE_NAOMI_VIDEO:-0} == 1 ]]; then
+    ffmpeg -loglevel error -y -framerate 30 -i stroke-%03d.png -an -c:v libx264 -crf 14 \
+        -pix_fmt yuv420p -preset fast -movflags +faststart stroke.mp4
+fi
+cmp 0.png 3.png
+cmp 0.png 6.png
+if cmp -s 0.png 1.png; then exit 1; fi
+if cmp -s 0.png 2.png; then exit 1; fi
+hash_region() {
+    ffmpeg -v error -i "$1.png" -vf "crop=$2" -f md5 -
+}
+[[ $(hash_region 0 420:1020:420:0) != "$(hash_region 4 420:1020:420:0)" ]]
+[[ $(hash_region 0 1260:184:0:0) == "$(hash_region 4 1260:184:0:0)" ]]
+[[ $(hash_region 0 420:1020:840:0) == "$(hash_region 4 420:1020:840:0)" ]]
+# Local origins can change rounding by a code point in the GPU sampler.
+# Compare both bare figures in the same viewport at the same phase.
+ffmpeg -v error -i 5.png -filter_complex \
+    'split[l][r];[l]crop=420:1020:0:0[a];[r]crop=420:1020:840:0[b];[a][b]psnr=stats_file=-' \
+    -f null - | awk '{ok = ($2 == "mse_avg:0.00")} END {exit !ok}'
