@@ -3,6 +3,7 @@ layout(location=0) in vec2 uv;
 layout(location=1) in vec2 nextUV;
 layout(location=2) in vec2 rest;
 layout(location=0) out vec4 fragColor;
+layout(location=3) in float pocket;
 layout(std140,binding=0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
@@ -12,6 +13,10 @@ layout(std140,binding=0) uniform buf {
     float blink;
     float depth;
     float overlap;
+    vec4 support;
+    vec4 anchor;
+    vec4 stride;
+    vec4 response;
 };
 layout(binding=1) uniform sampler2D source;
 vec4 lid(vec2 pos,float phase,float lod){
@@ -19,6 +24,14 @@ vec4 lid(vec2 pos,float phase,float lod){
     return textureLod(source,pos+vec2(0.,(1040.-116.+40.*(phase-1.))/1400.),lod);
 }
 vec4 pigment(vec2 pos,float lod){
+    // При опоре зрачок следует за головой с малой амплитудой.
+    // Уголки глаза и веки остаются на исходной проекции.
+    if(support.x!=0. && sector.y==1400. && sector.x==0. && blink<1.){
+        float x=(rest.x-210.)*support.x;
+        float iris=1.-smoothstep(3.,8.,abs(x-46.));
+        float lidMask=smoothstep(129.,135.,rest.y)*(1.-smoothstep(141.,146.,rest.y));
+        pos.y-=clamp(16.*response.x,-1.6,1.6)*iris*lidMask*(1.-blink)*support.z/1400.;
+    }
     float y=pos.y*sector.y;
     if(blink>0. && sector.y==1400. && y>120. && y<152.){
         float phase=6.*blink;
@@ -117,12 +130,18 @@ void main(){
         float edge=arc==2.?.0085*(x-25.)+.025:
             arc==1.?.69-.001*x:.56+.001*x;
         float range=mix(.36,.12,detail);
+        // Когда голова поворачивается отдельно от корпуса, видимый
+        // глаз остаётся на сетке лица, дальний раньше уходит за чёлку.
+        if(support.x!=0. && arc==1.){
+            edge=.61-.0026*x;
+            range=mix(.36,.17,detail);
+        }
         if(arc==2.)range=mix(.18,.032,detail);
         edge=clamp(edge,range,1.-range);
         float hide=smoothstep(edge-range,edge+range,fract(back));
         t=f==0.?0.:(motion.x<4.?hide:1.-hide);
     }
-    float fade=1.;
+    float fade=1.-smoothstep(-.7,.7,pocket);
     if(depth<1.){
         // The arm crosses the coat along a moving line of occlusion,
         // without fading the whole cuff through the torso.
@@ -143,6 +162,14 @@ void main(){
         vec4 hi=mix(textureLod(source,uv+offset,lod),textureLod(source,nextUV+offset,lod),t);
         float gain=2.6*t*(1.-t)*smoothstep(.8,1.,min(lo.a,hi.a));
         ink.rgb+=gain*clamp(ink.rgb-.5*(lo.rgb+hi.rgb),vec3(-.09),vec3(.07));
+    }
+    if(support.x!=0.){
+        if(sector.y>2000. && sector.x==(support.x>0.?1904.:1376.))
+            ink.rgb*=1.-.11*support.y;
+        if(sector.y==1400. && sector.x==0. && response.w>0.){
+            vec2 cheek=vec2((rest.x-210.)*support.x-34.,rest.y-153.)/vec2(17.,8.);
+            ink.rgb=mix(ink.rgb,vec3(1.,.36,.42)*ink.a,.36*response.w*exp(-dot(cheek,cheek)));
+        }
     }
     float coverage=smoothstep(.29,.71,ink.a);
     float alpha=mix(ink.a,coverage,smoothstep(0.,.26,min(t,1.-t)));

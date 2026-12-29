@@ -42,6 +42,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int sw: output?.width ?? 0
     readonly property int sh: output?.height ?? 0
     readonly property ModularFigure actor: scene.item as ModularFigure
+    readonly property EdgeLean lean: actor?.lean ?? null
     function pin(): void {
         if (!requested || selected) initialOutput = "";
         else if (!initialOutput && perch.outputName) initialOutput = perch.outputName;
@@ -87,25 +88,34 @@ PanelWindow { // qmllint disable uncreatable-type
     component Hit: Region {
         required property rect box
         readonly property real scale: surface.implicitHeight / 1044
-        x: Math.round(scene.x + box.x * scale)
+        // Сужаем область ввода вместе с силуэтом. Вне поворота сохраняем
+        // исходные прямоугольники, в том числе при переносе.
+        required property real profileWidth
+        property real shift: 0
+        readonly property real yaw: surface.lean?.turn ?? 0
+        readonly property real span: box.width + (profileWidth - box.width) * yaw
+        readonly property real center: (box.x + .5 * box.width) * (1 - yaw) + 210 * yaw + shift
+        x: Math.round(scene.x + (center - span / 2) * scale)
         y: Math.round(scene.y + box.y * scale)
-        width: carry.enabled && !carry.returning ? Math.round(box.width * scale) : 0
+        width: carry.enabled && !carry.returning ? Math.round(span * scale) : 0
         height: Math.round(box.height * scale)
         radius: Math.round(Math.min(width, height) * .35)
     }
     mask: Region {
         Hit {
+            profileWidth: 108
+            shift: surface.lean?.headX ?? 0
             readonly property var stroke: surface.actor?.stroke
             box: Qt.rect(150 + (stroke?.tilt ?? 0) * 87 + (stroke?.reach ?? 0) * 12, 58, 120, 120)
         }
-        Hit { box: Qt.rect(192, 165, 36, 87) }
-        Hit { box: Qt.rect(120, 230, 180, 79) }
-        Hit { box: Qt.rect(166, 287, 88, 155) }
-        Hit { box: Qt.rect(133, 428, 154, 98) }
-        Hit { box: Qt.rect(140, 502, 51, 206) }
-        Hit { box: Qt.rect(228, 502, 51, 206) }
-        Hit { box: Qt.rect(143, 696, 25, 329) }
-        Hit { box: Qt.rect(251, 696, 25, 329) }
+        Hit { box: Qt.rect(192, 165, 36, 87); profileWidth: 30; shift: surface.lean?.headX ?? 0 }
+        Hit { box: Qt.rect(120, 230, 180, 79); profileWidth: 89; shift: surface.lean?.ribX ?? 0 }
+        Hit { box: Qt.rect(166, 287, 88, 155); profileWidth: 72; shift: surface.lean?.waistX ?? 0 }
+        Hit { box: Qt.rect(133, 428, 154, 98); profileWidth: 100; shift: surface.lean?.hipX ?? 0 }
+        Hit { box: Qt.rect(140, 502, 51, 206); profileWidth: 48; shift: surface.lean?.hipX ?? 0 }
+        Hit { box: Qt.rect(228, 502, 51, 206); profileWidth: 48; shift: surface.lean?.hipX ?? 0 }
+        Hit { box: Qt.rect(143, 696, 25, 329); profileWidth: 28; shift: surface.lean?.legX ?? 0 }
+        Hit { box: Qt.rect(251, 696, 25, 329); profileWidth: 28; shift: surface.lean?.legX ?? 0 }
     }
 
     NaomiListening {
@@ -133,6 +143,13 @@ PanelWindow { // qmllint disable uncreatable-type
             held: carry.held
             swing: carry.swing
             turn: carry.turn
+            lean.bounds: surface.figure
+            lean.output: Qt.size(surface.sw, surface.sh)
+            lean.focus: perch.windowRect
+            lean.blocked: carry.busy || carry.pressed || !!surface.chat?.view
+            lean.moving: carry.dragging || carry.returning || carry.turn !== 0
+                || (carry.turning && carry.target.x !== carry.press.x)
+            lean.addressed: (surface.chat?.reaction ?? "Idle") !== "Idle"
             playing: surface.animate
             base: surface.preferences.naomi_base ?? false
             outfit: surface.preferences.naomi_outfit ?? "cargo"
@@ -183,6 +200,7 @@ PanelWindow { // qmllint disable uncreatable-type
         readonly property real ratio: Window.window?.devicePixelRatio || Screen.devicePixelRatio
         absolute: pointer.present ? Qt.point(pointer.position.x / ratio,
             pointer.position.y / ratio) : Qt.point(-1, -1)
+        deferPose: surface.lean?.active ?? false
         figureWidth: surface.figureWidth
         rightX: Math.max(0, surface.sw - figureWidth)
         homeY: Math.max(0, surface.sh - surface.implicitHeight - surface.bottomInset)
