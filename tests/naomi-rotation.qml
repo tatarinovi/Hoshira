@@ -111,6 +111,52 @@ ShellRoot {
                 const restored = capture(name + "-restored");
                 compare(difference(original, restored, 0, 0, 840, 522), 0);
             }
+            // Поворот не должен сбрасывать движение рук или оставлять
+            // вторую кисть у бедра. Проверяем кожу на чашке и внизу.
+            function skin(shot, x, y, w, h) {
+                let n = 0;
+                for (let j = y; j < y + h; ++j)
+                    for (let i = baseView.x + x; i < baseView.x + x + w; ++i)
+                        if (shot.red(i,j) > 185 && shot.red(i,j) - shot.blue(i,j) > 25)
+                            n++;
+                return n;
+            }
+            function checkHands() {
+                baseView.still = false;
+                baseView.headphones = true;
+                for (const side of [1, -1]) {
+                    const name = side === 1 ? "right-" : "left-";
+                    baseView.turn = side * 1.5;
+                    baseView.musicPhase = 0;
+                    tryVerify(() => baseView.projected);
+                    const rest = capture(name + "neck");
+                    baseView.musicPhase = .72;
+                    const grip = capture(name + "hands-up");
+                    const x = side === 1 ? 78 : 129;
+                    verify(skin(grip, x - 14, 62, 27, 27) > 90, "Кисть у чашки " + name);
+                    const lowX = side === 1 ? 44 : 149;
+                    verify(skin(rest, lowX, 245, 17, 37) - skin(grip, lowX, 245, 17, 37) > 65,
+                           "Кисть осталась у бедра " + name);
+                    baseView.turn = side * 3;
+                    const profile = capture(name + "hold-profile");
+                    baseView.musicPhase = 1;
+                    const released = capture(name + "let-go");
+                    verify(difference(profile, released, baseView.x + 86, 58, 38, 42) > 12,
+                           "Рука не отпустила чашку " + name);
+                    baseView.musicPhase = .51;
+                    baseView.turn = side * 12;
+                    tryVerify(() => baseView.projected);
+                    const full = capture(name + "hands-lap");
+                    baseView.turn = side * 12.001;
+                    const next = capture(name + "hands-seam");
+                    verify(difference(full, next, baseView.x, 45, 210, 250) < 2,
+                           "Рывок у нуля " + name);
+                    baseView.musicPhase = 0;
+                    baseView.turn = side * 1.5;
+                    const returned = capture(name + "hands-rest");
+                    compare(difference(rest, returned, baseView.x, 0, 210, 522), 0);
+                }
+            }
             function runAll() {
                 tryVerify(() => views.every(v => v.ready && !v.software && !v.projected));
                 const idle = capture("idle");
@@ -160,6 +206,7 @@ ShellRoot {
                     tryVerify(() => !input.busy && !tankView.projected);
                     capture(tag + "rest");
                 }
+                checkHands();
             }
         }
     }

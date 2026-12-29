@@ -136,6 +136,7 @@ Item {
             blink: figure.lean.active ? 1 - (1 - figure.blink) * (1 - figure.stroke.close) : figure.blink
             phase: figure.phase
             wear: figure.wear
+            take: figure.take
             bandOpacity: figure.bandOpacity
             cupOpacity: figure.cupOpacity
             headphones: figure.headphones

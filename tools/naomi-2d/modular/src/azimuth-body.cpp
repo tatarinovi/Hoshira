@@ -102,6 +102,13 @@ QImage extract(const QImage &raw, int angle) {
             }
             im.setPixel(x, y, c);
         }
+    // Одиночная точка фона в просвете между коленями расширяет
+    // контур на одну строку. Убираем её до построения узлов сетки.
+    if (angle == 1 || angle == 3)
+        for (int y = 680; y < 742; ++y)
+            for (int x = 184; x < 219; ++x)
+                if (!qAlpha(im.pixel(x, y - 1)) && !qAlpha(im.pixel(x, y + 1)))
+                    im.setPixel(x, y, 0);
     int yEnd = angle == 1 ? 210 : angle == 2 ? 211 : angle == 3 ? 213 : 214;
     const int left[]{0, 174, 186, 179, 182}, right[]{0, 219, 233, 226, 238};
     for (int y = 177; y < yEnd; ++y) {
@@ -269,8 +276,14 @@ void torso(QImage &im, int angle) {
                            smooth(251, 279, y) * smooth(382, 373, y);
                 auto skin = mixColor(qRgb(255, 215, 197), qRgb(239, 177, 152), smooth(246, 298, x) * .50);
                 auto cloth = mixColor(qRgb(127, 95, 126), qRgb(73, 54, 79), smooth(273, 340, y));
-                double d = std::min(x - 292. + .87 * (y - 290.), 342. - y - .011 * (x - 270.) * (x - 270.));
-                skin = mixColor(skin, cloth, smooth(-.8, .9, d) * smooth(260, 272, x));
+                // Под поднятым локтем виден изгиб бокового края.
+                // Верхний срез и нижний кант соединяются по дуге.
+                double top = x - 292. + .87 * (y - 290.);
+                double rim = 341. - y - .011 * (x - 280.) * (x - 280.);
+                double arc = 14. - std::hypot(std::min(0., x - 284.), std::max(0., y - 327.));
+                double d = std::min({top, rim, arc});
+                cloth = mixColor(qRgb(69, 43, 69), cloth, smooth(-.3, 1.8, d));
+                skin = mixColor(skin, cloth, smooth(-.8, .9, d));
                 if (y > 329)
                     skin = mixColor(qRgb(104, 59, 57), skin, smooth(.4, 2., hi - x));
                 c = mixColor(c, skin, w);
@@ -480,7 +493,25 @@ QImage intermediate(const QImage &raw, const std::array<QImage, 5> &views, int k
             auto base = mixColor(at(k, b), at(k + 1, c), .5);
             if ((k == 0 || k == 3) && (x > 234 || x < 186))
                 base = mixColor(base, qRgb(254, 212, 193), smooth(215, 221, y) * smooth(239, 231, y));
+            // Ниже пояса у двух соседних проекций разные границы
+            // ближней ноги. Продлеваем единственную линию с рисунка
+            // в три четверти и совмещаем её с серединой выреза.
+            constexpr double joint[]{.545, .70, .31, .46};
+            auto align = [&](double seam) {
+                double t = joint[k];
+                return u < t ? u * seam / t : std::lerp(seam, 1., (u - t) / (1. - t));
+            };
+            if (y >= 541) {
+                int view = k < 2 ? 1 : 3;
+                auto bounds = k == view ? b : c;
+                double crease = k < 2 ? 227. - .04 * (y - 541) : 195. - .05 * (y - 541);
+                double v = align((crease - bounds.first) / (bounds.second - bounds.first));
+                base = sample(views[view], std::lerp(bounds.first, bounds.second, v), y);
+            }
             double sx = std::lerp(left, right, u);
+            if (k == 2)
+                sx = std::lerp(sx, std::lerp(left, right, align((504. - left) / (right - left))),
+                               smooth(455, 514, y));
             double edge = std::min(x - l, r - x);
             double weight = smooth(226, 264, y) * smooth(568, 541, y);
             double backFill = k == 3 ? smooth(end - 17., end - 10., sx) * smooth(377, 346, sy) : 0.;

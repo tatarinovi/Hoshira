@@ -20,7 +20,7 @@ vec2 leanPose(vec2 p, vec2 origin, float k, float t) {
     float side=support.x, yaw=support.y, relax=support.z, iris=max(0.,support.w);
     float shoulder=anchor.x, hip=anchor.y, head=anchor.z, contact=anchor.w;
     float y=origin.y;
-    bool portrait=sector.y==1400.;
+    bool portrait=sector.y==1624.;
     bool leg=!portrait && sector.x>=1376.;
     bool arm=!portrait && (sector.x==512. || sector.x==944.);
     float drop=8.*relax+3.*sin(3.141593*contact);

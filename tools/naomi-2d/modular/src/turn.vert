@@ -4,7 +4,8 @@ layout(location=1) in vec2 qt_MultiTexCoord0;
 layout(location=0) out vec2 uv;
 layout(location=1) out vec2 nextUV;
 layout(location=2) out vec2 rest;
-layout(location=3) out float pocket;
+layout(location=3) out vec2 limb;
+layout(location=4) out float pocket;
 layout(std140,binding=0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
@@ -18,6 +19,8 @@ layout(std140,binding=0) uniform buf {
     vec4 anchor;
     vec4 stride;
     vec4 response;
+    vec4 joints;
+    vec4 gesture;
 };
 layout(binding=1) uniform sampler2D source;
 
@@ -41,15 +44,54 @@ float sectionUV(float u, vec2 span, vec2 target) {
     if (u<span.y) return mix(target.x,target.y,(u-span.x)/(span.y-span.x));
     return 1.-(1.-target.y)*(1.-u)/(1.-span.y);
 }
+vec2 spline(float k,float t,float u,float row) {
+    vec2 a=pointAt(k-1.,u,row), b=pointAt(k,u,row);
+    vec2 c=pointAt(k+1.,u,row), d=pointAt(k+2.,u,row);
+    return mix(b,c,t)+.5*t*(1.-t)*((2.*b-a-c)*(1.-t)-(d-2.*c+b)*t);
+}
+// The elbow and wrist belong to both adjacent patches. Keep their
+// centres coincident even when the forearm points towards the camera.
+vec2 reach(vec2 p, float k, float t, float shift) {
+    float bend=gesture.x;
+    vec2 e=vec2(spline(k,t,6.,sector.x+176.5).x+shift,368.);
+    vec2 w=vec2(spline(k,t,6.,sector.x+304.5).x+shift,496.);
+    float weight=smoothstep(0.,.28,bend);
+    vec2 elbow=mix(e,joints.xy,weight);
+    vec2 wrist=mix(w,joints.zw,weight);
+    float across=(qt_MultiTexCoord0.x-.5)*48.;
+    if(gesture.y==1.){
+        vec2 q=p+(elbow-e)*smoothstep(248.,369.,p.y);
+        q.x=mix(q.x,elbow.x+across,weight*smoothstep(300.,368.,p.y));
+        return q;
+    }
+    vec2 axis=wrist-elbow;
+    vec2 dir=axis/max(.01,length(axis));
+    vec2 tangent=vec2(dir.y,-dir.x);
+    float r=(p.y-368.)/128.;
+    float along=clamp(r,0.,1.);
+    float extra=p.y-mix(368.,496.,along);
+    float arc=sin(bend*3.14159);
+    float roll=smoothstep(.28,.48,bend);
+    vec2 palm=vec2(-gesture.z*sin(gesture.w),cos(gesture.w));
+    float scale=1.-(.26+.4*abs(sin(motion.x*.785398)))*arc;
+    vec2 hand=wrist+palm*(p.y-496.)*scale
+        +vec2(palm.y,-palm.x)*(p.x-w.x)*(1.-.42*roll);
+    float fraction=smoothstep(451.,500.,p.y)*.42;
+    vec2 acrossWrist=normalize(mix(tangent,vec2(palm.y,-palm.x),fraction));
+    vec2 q=mix(elbow,wrist,along)+dir*extra+acrossWrist*across;
+    if(bend<.5)q=mix(q,hand,smoothstep(487.,501.,p.y));
+    // Rotate about the actual joint rather than swinging out from the
+    // original chart origin. The forearm retains its transverse width.
+    return mix(p,q,weight);
+}
 void main() {
     float phase=baseTorso()?2.*motion.x:motion.x;
     float k=floor(phase), t=fract(phase);
     float row=sector.x+min(floor(qt_Vertex.y+.5)+.5,sector.z-.5);
     float u=floor(qt_MultiTexCoord0.x*12.+.5);
-    vec2 a=pointAt(k-1.,u,row), b=pointAt(k,u,row);
-    vec2 c=pointAt(k+1.,u,row), d=pointAt(k+2.,u,row);
     // Cyclic Catmull-Rom. The derivatives at 0 and 360 are identical.
-    vec2 p=mix(b,c,t)+.5*t*(1.-t)*((2.*b-a-c)*(1.-t)-(d-2.*c+b)*t);
+    vec2 p=spline(k,t,u,row);
+    float shift=0.;
     p.y+=qt_Vertex.y+sector.w;
     if(sector.y>2000.){
         // At a profile the two thighs trade sides. Remove the extra
@@ -69,7 +111,8 @@ void main() {
         if(sector.x==(side>0.?944.:512.)){
             float rear=2.-side*profile;
             float cover=smoothstep(1.72,2.23,rear)*(1.-smoothstep(2.57,3.02,rear));
-            p.x+=side*19.*cover*smoothstep(202.,249.,p.y);
+            shift=side*19.*cover;
+            p.x+=shift*smoothstep(202.,249.,p.y);
         }
     }
     rest=p;
@@ -81,7 +124,7 @@ void main() {
     vec2 chest=vec2(motion.w,pelvis.y-3.45*motion.y);
     vec2 move=mix(pelvis,chest,rib)*(1.-smoothstep(498.,873.,y));
     move.x+=dx*motion.y*(.021*volume-.009*smoothstep(331.,395.,y)*(1.-smoothstep(395.,465.,y)));
-    if(sector.y==1400. && (sector.x<784. || sector.x>=1280.)){
+    if(sector.y==1624. && (sector.x<784. || sector.x>=1280.)){
         float s=sin(idle.z), c0=cos(idle.z);
         vec2 pivot=vec2(210.,185.);
         p=pivot+mat2(c0,s,-s,c0)*(p-pivot);
@@ -90,6 +133,8 @@ void main() {
     }
     if(sector.y>2000. && (sector.x==512. || sector.x==944.))
         move=mix(move,chest,smoothstep(243.,325.,y));
+    if(gesture.x>0.)p=reach(p,k,t,shift);
+    limb=p;
     pocket=-1.;
     p+=move;
     if(support.x!=0.) p=leanPose(p,rest,k,t);
