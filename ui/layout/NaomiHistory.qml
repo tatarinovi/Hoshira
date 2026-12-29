@@ -1,0 +1,165 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import "../design"
+import "../services"
+import "../modules/naomi"
+
+Window {
+    id: window
+    required property NaomiChat chat
+    title: "Наоми · Hoshira"
+    width: Math.min(820, Math.round(Screen.width * 0.7))
+    height: Math.min(880, Math.round(Screen.height * 0.78))
+    minimumWidth: 440
+    minimumHeight: 340
+    color: Tokens.panel
+    visible: chat.full && !chat.masked
+    onClosing: event => { event.accepted = false; chat.close(); }
+    onVisibleChanged: {
+        if (visible) {
+            search.clear();
+            feed.follow = true;
+            Qt.callLater(composer.focusEditor);
+        } else delay.stop();
+    }
+    Shortcut { sequence: "Ctrl+W"; onActivated: window.chat.close() }
+    Shortcut { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
+    Connections {
+        target: window.chat
+        function onOpened() {
+            if (window.chat.full) { window.raise(); window.requestActivate(); }
+        }
+        function onPageReady(older) {
+            if (!older && feed.follow) Qt.callLater(feed.scrollToBottom);
+        }
+        function onChanged() { if (feed.follow) Qt.callLater(feed.scrollToBottom); }
+    }
+    Timer {
+        id: delay
+        interval: 230
+        onTriggered: {
+            feed.follow = true;
+            window.chat.query = search.text.trim();
+            window.chat.page(false);
+        }
+    }
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: Tokens.gap * 2
+        spacing: Tokens.gap
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                text: "Вся история"
+                color: Tokens.text; font.family: Tokens.headingFont
+                font.weight: Font.DemiBold; font.pixelSize: Tokens.title
+            }
+            Item { Layout.fillWidth: true }
+            ActionButton { text: "Настройки"; leadingGlyph: "settings"; onClicked: window.chat.settings(false) }
+            ActionButton { text: "Закрыть"; leadingGlyph: "close"; onClicked: window.chat.close() }
+        }
+        RowLayout {
+            Field {
+                id: search
+                Accessible.name: "Поиск по сообщениям"
+                placeholderText: "Поиск по сообщениям"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 80
+                onTextEdited: delay.restart()
+                Keys.onEscapePressed: { clear(); delay.restart(); }
+            }
+            ActionButton {
+                id: dates
+                text: window.chat.date || "Все даты"
+                leadingGlyph: "clock"
+                trailingGlyph: "down"
+                onClicked: picker.open()
+                Popup {
+                    id: picker
+                    y: dates.height + 4
+                    x: dates.width - width
+                    width: 158
+                    height: Math.min(260, days.contentHeight + 14)
+                    padding: 7
+                    background: PopupSurface {}
+                    contentItem: ListView {
+                        id: days
+                        model: [""].concat(window.chat.dates)
+                        clip: true
+                        delegate: ActionButton {
+                            required property string modelData
+                            width: days.width
+                            text: modelData || "Все даты"
+                            selected: window.chat.date === modelData
+                            onClicked: {
+                                window.chat.date = modelData;
+                                delay.restart();
+                                picker.close();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        ListView {
+            id: feed
+            objectName: "naomi-feed"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            spacing: Tokens.gap
+            boundsBehavior: Flickable.StopAtBounds
+            model: window.chat.messages
+            property bool follow: true
+            function scrollToBottom(): void { if (follow) positionViewAtEnd(); }
+            onMovementEnded: follow = atYEnd
+            onContentYChanged: if (moving || bar.pressed) follow = atYEnd
+            onContentHeightChanged: if (follow) Qt.callLater(scrollToBottom)
+            ScrollBar.vertical: ScrollBar { id: bar }
+            header: Item {
+                width: feed.width
+                height: window.chat.more ? earlier.height + Tokens.gap : 0
+                visible: window.chat.more
+                ActionButton {
+                    id: earlier
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "Раньше"
+                    enabled: !window.chat.paging
+                    onClicked: { feed.follow = false; window.chat.page(true); }
+                }
+            }
+            delegate: Column {
+                id: entry
+                readonly property var record: index >= 0 ? window.chat.messages.get(index) ?? ({}) : ({})
+                required property int index
+                readonly property string day: Qt.formatDate(new Date(record.time ?? 0), "dd.MM.yyyy")
+                width: feed.width - 14
+                spacing: Tokens.gap
+                Text {
+                    visible: entry.index === 0 || (entry.index > 0 &&
+                        Qt.formatDate(new Date(window.chat.messages.get(entry.index - 1)?.time ?? 0), "dd.MM.yyyy") !== entry.day)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: entry.day
+                    color: Tokens.muted
+                    font.family: Tokens.numberFont; font.pixelSize: Tokens.caption
+                }
+                ChatBubble {
+                    row: entry.record
+                    objectName: "naomi-message-" + entry.index
+                    chat: window.chat
+                    span: entry.width * 0.86
+                    x: mine ? entry.width - width : 0
+                }
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: !feed.count && window.chat.loaded && !window.chat.paging
+                text: window.chat.query || window.chat.date ? "Ничего не найдено" : "Сообщений пока нет"
+                color: Tokens.muted; font.family: Tokens.uiFont; font.pixelSize: Tokens.body
+            }
+        }
+        ChatComposer { id: composer; Layout.fillWidth: true; chat: window.chat }
+    }
+}

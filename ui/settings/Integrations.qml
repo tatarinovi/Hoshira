@@ -276,4 +276,5 @@ ColumnLayout {
             summary: "Цвета файлового менеджера. При первом включении перезапустите Strata"
         }
     }
+    AiIntegration { link: page.link }
 }

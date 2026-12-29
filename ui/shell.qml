@@ -28,7 +28,13 @@ ShellRoot {
     SwitcherOverlay { controller: switcher }
     IdleService { link: core; awake: statusService.awake; secured: sessionLock.secured }
     PolkitService { id: polkit; displayName: shell.activeOutput; locked: sessionLock.locking }
+    Binding { target: core.naomiChat; property: "secured"; value: sessionLock.locking || polkit.pending }
+    Binding { target: core.naomiChat; property: "onDesktop"; value: naomi.visible }
+    NaomiDialogue { chat: core.naomiChat; display: naomi.output; figure: naomi.figure }
+    NaomiHistory { chat: core.naomiChat }
     NaomiOverlay {
+        id: naomi
+        chat: core.naomiChat
         preferences: core.preferences
         musicPlaying: sharedMedia.playing || !!sharedMedia.activeExternal
         paused: !core.ready || core.conceals("naomi", pinned) || sessionLock.locking || polkit.pending

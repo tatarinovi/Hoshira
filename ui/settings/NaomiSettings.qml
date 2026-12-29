@@ -45,6 +45,12 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: "Наоми надевает наушники под музыку и снимает через 1,8 с паузы."
         }
+        ActionButton {
+            visible: !!page.prefs.naomi_hidden_until
+            text: "Вернуть Наоми"
+            leadingGlyph: "reset"
+            onClicked: page.link.naomiChat.restore()
+        }
     }
 
     SettingsGroup {
@@ -245,4 +251,5 @@ ColumnLayout {
             onEdited: value => page.link.setOption("naomi_hide_fullscreen", value)
         }
     }
+    NaomiCommunication { link: page.link }
 }

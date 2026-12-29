@@ -37,6 +37,8 @@ Scope {
     signal previewOsd(string kind)
     readonly property IntegrationSync integrations: IntegrationSync { link: root }
     readonly property CalendarService calendar: CalendarService { link: root }
+    readonly property AiService ai: AiService { link: root }
+    readonly property NaomiChat naomiChat: NaomiChat { link: root }
     readonly property UpdateService updates: UpdateService { link: root }
     readonly property LanguageModelService languageModels: LanguageModelService { executable: root.executable }
     readonly property UserAccount account: UserAccount {}
