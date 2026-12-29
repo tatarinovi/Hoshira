@@ -42,6 +42,92 @@ ShellRoot {
         function button(label) {
             return find(settings.contentItem, obj => obj.text === label && !!obj.click && obj.enabled);
         }
+        function checkBack(search) {
+            const back = findChild(settings.contentItem, "settingsBack");
+            const scroll = find(settings.contentItem, obj => obj instanceof Flickable && !!obj.ensureVisible);
+            settings.width = 800;
+            settings.height = 510;
+            core.setOption("motion", 0);
+            tryVerify(() => Tokens.reducedMotion);
+
+            core.openKeyboardSettings();
+            tryCompare(settings, "section", 11);
+            core.openNetworkSettings();
+            tryCompare(settings, "section", 16);
+            keyClick(Qt.Key_Left, Qt.AltModifier);
+            tryCompare(settings, "section", 11);
+            button("Мышь").click();
+            core.openSettingField(0, "Моноширинный", -1);
+            tryCompare(settings, "lastTarget", "Моноширинный");
+            compare(settings.stylePart, 2);
+            keyClick(Qt.Key_F, Qt.ControlModifier);
+            keyClick(Qt.Key_A);
+            keyClick(Qt.Key_B);
+            keyClick(Qt.Key_Backspace);
+            compare(search.text.length, 1);
+            keyClick(Qt.Key_Escape);
+            compare(search.text, "");
+            compare(settings.stylePart, 2);
+            search.text = "Размер текста";
+            keyClick(Qt.Key_Return);
+            tryCompare(settings, "stylePart", 3);
+            button("Масштаб и форма").click();
+            mouseClick(back);
+            tryCompare(settings, "stylePart", 2);
+            verify(button("Шрифты").selected);
+
+            // Revisiting a page moves it to the front of the history, without a loop.
+            const account = findChild(settings.contentItem, "accountButton");
+            account.click();
+            settings.openPage(0, "", 2);
+            back.forceActiveFocus();
+            keyClick(Qt.Key_Space);
+            tryCompare(settings, "section", Nav.account);
+            search.text = "Тема";
+            tryVerify(() => settings.searching && back.visible);
+            mouseClick(back);
+            tryCompare(settings, "section", 11);
+            verify(button("Мышь").selected);
+            compare(search.text, "");
+
+            const input = find(settings.contentItem, obj => obj instanceof InputDevices);
+            input.draft = {mouse_speed: 0.4};
+            back.click();
+            tryVerify(() => !!button("Остаться"));
+            button("Остаться").click();
+            verify(input.dirty && back.enabled);
+            compare(settings.section, 11);
+            keyClick(Qt.Key_Left, Qt.AltModifier);
+            tryVerify(() => !!button("Отменить изменения"));
+            button("Отменить изменения").click();
+            tryCompare(settings, "section", Nav.home);
+            verify(!back.visible);
+            keyClick(Qt.Key_Left, Qt.AltModifier);
+            compare(settings.section, Nav.home);
+
+            tryVerify(() => scroll.contentHeight - scroll.height > 80);
+            scroll.contentY = 80;
+            const link = find(settings.contentItem, obj => obj.text === "Сеть" && !!obj.click && !obj.iconPath);
+            link.click();
+            compare(settings.section, 16);
+            back.click();
+            tryCompare(settings, "section", Nav.home);
+            tryVerify(() => scroll.contentHeight - scroll.height > 80);
+            compare(scroll.contentY, 80);
+            verify(!back.visible);
+            account.click();
+            settings.height = 860;
+            tryVerify(() => scroll.height > 700);
+            back.click();
+            tryVerify(() => scroll.contentHeight <= scroll.height);
+            tryCompare(scroll, "contentY", 0);
+            keyClick(Qt.Key_PageDown, Qt.ControlModifier);
+            tryCompare(settings, "section", 0);
+            compare(settings.stylePart, 0);
+            keyClick(Qt.Key_Left, Qt.AltModifier);
+            tryCompare(settings, "section", Nav.home);
+            verify(!back.visible);
+        }
         function checkPage() {
             tryCompare(core, "ready", true);
             compare(Nav.pages[0][3], "StylePage");
@@ -254,10 +340,7 @@ ShellRoot {
             }
             settings.close();
             tryCompare(settings,"visible",false);
-            core.openKeyboardSettings();
-            tryCompare(settings,"section",11);
-            core.openNetworkSettings();
-            tryCompare(settings,"section",16);
+            checkBack(search);
             console.log("HOME_PASS");
         }
     }
