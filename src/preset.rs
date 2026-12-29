@@ -134,7 +134,7 @@ fn validate_files(root: &Path, files: BTreeMap<String, String>) -> Result<()> {
     }
     Ok(())
 }
-fn write_atomic(path: &Path, data: &str) -> Result<()> {
+pub(crate) fn write_atomic(path: &Path, data: &str) -> Result<()> {
     let parent = path.parent().ok_or_else(unsupported)?;
     let temp = parent.join(format!(".hoshira-write-{}", std::process::id()));
     let mut f = OpenOptions::new()

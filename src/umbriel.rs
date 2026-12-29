@@ -1,5 +1,6 @@
 //! Нативные ID и полные снимки Umbriel остаются внутри адаптера.
 //! Публичная модель v1 использует десятичные строки, как и в Niri.
+pub(crate) mod settings;
 use crate::{
     compositor::umbriel_socket,
     config::{Error, Result},

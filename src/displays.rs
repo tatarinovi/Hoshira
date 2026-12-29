@@ -380,7 +380,7 @@ struct Change {
     next: Plan,
 }
 
-fn confirm() -> Result<bool> {
+pub(crate) fn confirm() -> Result<bool> {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
         let mut line = String::new();

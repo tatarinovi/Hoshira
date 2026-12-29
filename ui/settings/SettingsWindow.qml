@@ -52,9 +52,12 @@ Window {
     }
     property int section: Nav.home
     readonly property bool biri: link.biriDetected
-    readonly property bool umbriel: link.umbriel
+    readonly property bool umbriel: !!link.umbriel
     onBiriChanged: if (!biri) pruneHistory()
-    onUmbrielChanged: if (umbriel) pruneHistory()
+    onUmbrielChanged: {
+        pruneHistory();
+        if (visible && pageLoader) pageLoader.load();
+    }
     function pruneHistory(): void {
         if (pending && !Nav.supportsPage(pending.index, biri, umbriel)) discard.close();
         const returnHome = !Nav.supportsPage(section, biri, umbriel);
@@ -194,7 +197,7 @@ Window {
             window.present(Nav.pages.findIndex(p => p[3] === "Shortcuts"), "", -1, key);
         }
         function onOpenKeyboardSettings() {
-            window.present(Nav.pages.findIndex(p => p[3] === "InputDevices"), window.umbriel ? "Настройки Umbriel" : "Раскладки XKB", 0);
+            window.present(Nav.pages.findIndex(p => p[3] === "InputDevices"), "Раскладки XKB", 0);
         }
         function onOpenSettings() {window.present();}
     }
@@ -444,6 +447,12 @@ Window {
             color: Tokens.warning
             text: window.link.needsUpdate ? "Обновите ядро Hoshira командой hoshira rebuild" : window.link.ready ? "Не удалось применить изменение. " + window.link.errorMessage : "Нет связи с ядром. Ожидаем подключения…"
         }
+        Loader {
+            Layout.fillWidth: true
+            active: pageLoader.item instanceof UmbrielPane
+            visible: active
+            sourceComponent: UmbrielActions { pane: pageLoader.item as UmbrielPane }
+        }
         Flickable {
             id: scroll
             function ensureVisible(control: Item): void {
@@ -477,6 +486,10 @@ Window {
                     if (!window.visible || !window.link.executable) return;
                     const idx=window.section;
                     if (!Nav.supportsPage(idx, window.biri, window.umbriel)) return;
+                    if (window.umbriel && [4,5,6,7,11,12,13,14,20,Nav.umbrielOverview,Nav.umbrielAdvanced].includes(idx)) {
+                        setSource(Qt.resolvedUrl("UmbrielPane.qml"), {section:idx, link:window.link});
+                        return;
+                    }
                     const props = idx === Nav.home ? {link: window.link, indicators: window.indicators}
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
                         : idx<4 || idx===12 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 || idx>=23 ? {link:window.link} : {executable:window.link.executable};
@@ -488,9 +501,9 @@ Window {
                 }
                 onLoaded: {
                     if (window.section === Nav.home) (item as Home).navigate.connect(window.openPage);
-                    if (window.section === 6) (item as Shortcuts).openRule.connect(window.showRule);
-                    if (window.section === 14) (item as Autostart).openRule.connect(window.showRule);
-                    if (window.section === 12 && window.ruleTarget) {
+                    if (!window.umbriel && window.section === 6) (item as Shortcuts).openRule.connect(window.showRule);
+                    if (!window.umbriel && window.section === 14) (item as Autostart).openRule.connect(window.showRule);
+                    if (!window.umbriel && window.section === 12 && window.ruleTarget) {
                         (item as WindowRules).openApp(window.ruleTarget);
                         window.ruleTarget = "";
                     }
@@ -498,18 +511,24 @@ Window {
                     reveal();
                 }
                 function reveal(): void {
-                    if (window.shortcutTarget && loadedPage && window.pages[window.section][3] === "Shortcuts") {
+                    if (item instanceof UmbrielPane) {
+                        (item as UmbrielPane).shortcutTarget = window.shortcutTarget;
+                        (item as UmbrielPane).ruleTarget = window.ruleTarget;
+                        (item as UmbrielPane).query = window.targetLabel;
+                        window.shortcutTarget = "";
+                        window.ruleTarget = "";
+                    } else if (window.shortcutTarget && loadedPage && window.pages[window.section][3] === "Shortcuts") {
                         (item as Shortcuts).requestEdit(window.shortcutTarget);
                         window.shortcutTarget = "";
                     }
-                    if (!window.umbriel && window.targetTab>=0 && window.section===11 && loadedPage) loadedPage.tab=window.targetTab;
+                    if (window.targetTab>=0 && window.section===11 && loadedPage) loadedPage.tab=window.targetTab;
                     window.lastTarget="";
                     locating.attempts=0;
                     if (window.targetLabel) locating.restart();
                 }
                 function locate(node: var, label: string): var {
                     if (!node || !node.visible) return null;
-                    const candidate=node.title || node.text || node.field || "";
+                    const candidate=node.title || node.text || node.field || (typeof node.heading === "string" ? node.heading : "");
                     if (candidate && Nav.normal(candidate).includes(Nav.normal(label))) return node;
                     for(const child of node.children) {
                         const found=locate(child,label);

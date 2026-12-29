@@ -69,6 +69,7 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
         ["shelf", "preview", path] => return shelf::preview(path),
         ["clipboard", "image", path] => return clipboard::image(path),
         ["clipboard", "watch"] => return clipboard::run(),
+        ["umbriel", rest @ ..] => return umbriel::settings::run(rest),
         ["effects", "detect"] if compositor::umbriel() => {
             return Ok(json!({"v":1,"ok":true,"biri":false}));
         }
@@ -197,6 +198,7 @@ fn run() -> io::Result<ExitCode> {
         ["assistant"] | ["assistant", "resume"] => return Ok(assistant::run(words.len() == 2)),
         ["clipboard", "watch"]
         | ["displays", "preview" | "guard", ..]
+        | ["umbriel", "apply" | "guard", ..]
         | ["capture", "freeze" | "record" | "record-region", ..] => human = false,
         ["help" | "--help" | "-h", "--json"] => human = false,
         ["help" | "--help" | "-h"] if human => {

@@ -107,6 +107,16 @@ const COMMANDS: &[(&str, &str, &str)] = &[
         "Открыть или скрыть OpenCode в острове",
     ),
     ("Общее", "assistant", "Поток JSONL для OpenCode через ACP"),
+    (
+        "Общее",
+        "umbriel get",
+        "Прочитать настройки Umbriel и версию файлов",
+    ),
+    (
+        "Общее",
+        "umbriel apply REV",
+        "Проверить и сохранить изменения Umbriel из строки JSON на stdin",
+    ),
     ("Общее", "config get", "Прочитать настройки"),
     (
         "Общее",

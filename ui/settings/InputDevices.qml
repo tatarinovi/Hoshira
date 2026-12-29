@@ -34,12 +34,6 @@ ColumnLayout {
         executable: page.link.umbriel ? "" : page.executable
         onAccepted: page.draft = ({})
     }
-    SettingsGroup {
-        visible: page.link.umbriel
-        heading: "Настройки Umbriel"
-        icon: "keyboard"
-        description: "Раскладки, мышь, жесты, сочетания клавиш и правила окон задаются в config.toml Umbriel. Hoshira не редактирует этот файл. Настройки оболочки доступны ниже."
-    }
     RowLayout {
         visible: !page.link.umbriel
         PageText {
@@ -68,7 +62,7 @@ ColumnLayout {
     }
     SettingsGroup {
         objectName: "switcherSettings"
-        visible: page.link.umbriel || page.tab === 0
+        visible: page.tab === 0
         heading: "Переключатель окон Alt+Tab"
         icon: "keyboard"
         enabled: page.writable
@@ -90,7 +84,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        visible: page.link.umbriel || page.tab === 1
+        visible: page.tab === 1
         heading: "Курсор Hoshira"
         icon: "mouse"
         SettingToggle {
