@@ -14,7 +14,15 @@ unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET
 mkdir "$root/bin"
 cp "${CARGO_TARGET_DIR:-target}/debug/sorae" "$root/bin/sorae"
 export PATH=$root/bin:$PATH
-printf '#!/bin/sh\necho "b false"\n' >"$root/bin/busctl"
+cat >"$root/bin/busctl" <<'MOCK'
+#!/bin/sh
+case "$*" in
+    "--user --timeout=1s --auto-start=no --json=short call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.DBus.Introspectable Introspect")
+        printf '{"type":"s","data":["<node><interface name=\\"org.freedesktop.portal.%s\\"></interface></node>"]}\n' "${PORTAL:-FileChooser}" ;;
+    *"NameHasOwner s org.gnome.Mutter.ScreenCast") echo "b true" ;;
+    *) echo "b false" ;;
+esac
+MOCK
 printf '#!/bin/sh\necho "Quickshell: fixture"\necho "Qt: 6.12 (built against 6.12)"\n' >"$root/bin/quickshell"
 printf '#!/bin/sh\necho "child stdout"\n' >"$root/bin/sudo"
 chmod +x "$root"/bin/*
@@ -105,6 +113,7 @@ jq -e '.error.code=="invalid_json"' "$root/failure" >/dev/null
 failure sorae --human doctor
 grep -q 'hoshira status core' "$root/failure"
 grep -q 'Quickshell.*fixture' "$root/failure"
+grep -q 'ScreenCast.*xdg-desktop-portal-gnome' "$root/failure"
 sorae --human updates status | grep 'Система.*нет данных' >/dev/null
 sorae --human models list | grep 'Языковые модели' >/dev/null
 sorae models list | jq -e '.models|length > 0' >/dev/null
@@ -119,7 +128,9 @@ for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
 sorae --json activity get | jq -e '.ok and .days==[]' >/dev/null
 sorae --human activity get | grep -q 'Пока нет данных'
 sorae --json activity clear | jq -e .ok >/dev/null
-sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 28' >/dev/null
+sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 28 and
+    .environment.services["org.gnome.Mutter.ScreenCast"] and .environment.screencast_portal == false' >/dev/null
+PORTAL=ScreenCast sorae doctor | jq -e '.environment.screencast_portal == true' >/dev/null
 sorae --human config set preferences '{"magnifier":{"zoom":300,"size":320,"shape":"square"}}' >"$root/lens"
 grep -q 'Лупа' "$root/lens"
 grep -q 'Увеличение .*300 %' "$root/lens"

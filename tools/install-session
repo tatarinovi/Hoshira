@@ -45,3 +45,12 @@ for service in sorae-core.service sorae-ui.service; do
 done
 systemctl --user daemon-reload
 systemd-analyze --user verify "$units"/sorae-{core,ui}.service
+
+# The default Niri/Biri portal needs the GNOME backend even with another file picker.
+desktop=${XDG_CURRENT_DESKTOP:-}
+if [[ -n ${NIRI_SOCKET:-} || :${desktop,,}: =~ :(niri|biri): ]] &&
+    names=$(busctl --user --timeout=1s call org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus ListActivatableNames 2>/dev/null) &&
+    [[ $names != *'"org.freedesktop.impl.portal.desktop.gnome"'* ]]; then
+    echo 'Для демонстрации экрана в Niri/Biri проверьте установку xdg-desktop-portal-gnome. Диагностика — hoshira doctor.' >&2
+fi

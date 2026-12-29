@@ -39,6 +39,28 @@ fn version(binary: &str) -> Value {
     json!({"binary":binary,"version":data.lines().find_map(|s|s.strip_prefix("Quickshell: ")).and_then(|v|v.split_whitespace().next()),"qt":data.lines().find_map(qt_version)})
 }
 
+// Inspect the application's portal without activating it or requesting a stream.
+fn screencast_portal() -> Option<bool> {
+    let data = run(
+        "busctl",
+        &[
+            "--user",
+            "--timeout=1s",
+            "--auto-start=no",
+            "--json=short",
+            "call",
+            "org.freedesktop.portal.Desktop",
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.DBus.Introspectable",
+            "Introspect",
+        ],
+    )
+    .ok()?;
+    let reply: Value = serde_json::from_str(&data).ok()?;
+    let xml = reply["data"][0].as_str()?;
+    Some(xml.contains(r#"<interface name="org.freedesktop.portal.ScreenCast""#))
+}
+
 pub fn doctor() -> Value {
     let mut reply = ipc::call(json!({"v":1,"op":"doctor"})).unwrap_or_else(ipc::failure);
     let managed = absolute("HOME")
@@ -69,6 +91,7 @@ pub fn doctor() -> Value {
         ("--system", "org.freedesktop.NetworkManager"),
         ("--system", "org.freedesktop.UPower"),
         ("--user", "org.freedesktop.Notifications"),
+        ("--user", "org.gnome.Mutter.ScreenCast"),
     ] {
         services[name] = json!(
             run(
@@ -95,6 +118,7 @@ pub fn doctor() -> Value {
             "matched":api==u64::from(ipc::UI_API)});
     }
     reply["environment"] = json!({"wayland":std::env::var("WAYLAND_DISPLAY").ok(),"tools":tools,"services":services,
+       "screencast_portal":screencast_portal(),
        "quickshell":version("quickshell"),"managed_quickshell":managed.as_ref().and_then(|p|p.to_str()).map(version)});
     reply
 }

@@ -77,8 +77,21 @@ echo '{"counts":{"fixture":3},"recent":["fixture"]}' >"$XDG_STATE_HOME/sorae/lau
 sha256sum "$XDG_CONFIG_HOME/sorae/config.json" "$XDG_STATE_HOME/sorae/"{activity,launcher}.json >"$root/sums"
 cp -a "$HOME/.local" "$root/previous"
 cp -a "$units" "$root/units"
+cat >"$root/mock/busctl" <<'EOF'
+#!/bin/sh
+test "$*" = "--user --timeout=1s call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ListActivatableNames" || exit 1
+printf 'as 1 "org.freedesktop.impl.portal.desktop.%s"\n' "$PORTAL"
+EOF
+chmod +x "$root/mock/busctl"
 for pass in 1 2; do
-    tools/install-session "$lib/quickshell"
+    portal=gtk
+    if [[ $pass == 2 ]]; then portal=gnome; fi
+    XDG_CURRENT_DESKTOP=niri PORTAL=$portal tools/install-session "$lib/quickshell" 2>"$root/warnings"
+    if [[ $pass == 1 ]]; then
+        grep -Fq xdg-desktop-portal-gnome "$root/warnings"
+    elif grep -Fq xdg-desktop-portal-gnome "$root/warnings"; then
+        exit 1
+    fi
     [[ -f $bin/sorae && ! -L $bin/sorae && $bin/hoshira -ef $bin/sorae ]]
     [[ $(readlink "$lib/ui") == "$project/ui" ]]
     hoshira --human help | grep 'Hoshira Shell' >/dev/null

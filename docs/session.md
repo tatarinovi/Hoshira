@@ -22,6 +22,14 @@ tools/install-session "$(command -v quickshell)"
 
 Выполняй команды из терминала текущей Wayland-сессии. Сопоставь `WAYLAND_DISPLAY` и `NIRI_SOCKET` с выводом `systemctl --user show-environment`. Если менеджер запущен с устаревшими значениями, после проверки сессии импортируй их через `systemctl --user import-environment WAYLAND_DISPLAY NIRI_SOCKET` и перезапусти службы. Останови прежний `./dev run` перед переходом. Для ручного запуска из исходников сначала останови обе службы. Виртуальная машина и системная установка независимы.
 
+## Демонстрация экрана в приложениях
+
+Для Discord и браузеров в [штатной сессии Niri](https://niri-wm.github.io/niri/Screencasting.html) и Biri нужны PipeWire, пользовательская шина D-Bus, `xdg-desktop-portal` и `xdg-desktop-portal-gnome`. Установщик Hoshira предупреждает, если в Niri/Biri шина не предлагает запуск портала GNOME. Системные пакеты и настройки порталов он не меняет.
+
+Если по нажатию «Поделиться экраном» не открывается выбор источника, выполните `hoshira doctor`. Когда у `org.gnome.Mutter.ScreenCast` есть владелец, а у «Портал ScreenCast» нет интерфейса, проверьте пакет `xdg-desktop-portal-gnome` и профиль `xdg-desktop-portal/niri-portals.conf`. Для стандартного `default=gnome;gtk;` одного GTK недостаточно. Строку `org.freedesktop.impl.portal.FileChooser=strata;gnome;gtk;` можно оставить. Запись через Shift+Print обращается к композитору напрямую и работает независимо от этого портала.
+
+В Arch Linux и CachyOS недостающий пакет устанавливается командой `sudo pacman -S --needed xdg-desktop-portal-gnome`. Завершите активные демонстрации, затем заново войдите в сеанс или выполните `systemctl --user restart xdg-desktop-portal.service`. Снова проверьте `hoshira doctor` и откройте выбор экрана в приложении. Если в диагностике «нет данных», убедитесь, что портал запущен и доступна утилита `busctl`.
+
 ## Управление
 
 ```sh
