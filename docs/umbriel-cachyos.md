@@ -2,19 +2,23 @@
 
 Проверено 29 декабря 2026 года · CachyOS · Fish · SDDM
 
-**Короткий маршрут.** На полностью обновлённой системе установи `umbriel`, проверь файлы и выйди из Biri. В SDDM слева внизу выбери **Umbriel**. Открой kitty через **Super+Enter**. Чтобы вернуться, нажми **Super+Esc → Enter** и в SDDM выбери **Niri**. Это твой Biri с Hoshira. Запасной вариант — **Plasma (Wayland)**.
+**Umbriel уже установлен.** Пропусти обновление и установку. Начни с [проверки перед входом](#проверка-перед-входом) или сразу открой [откат после пробы](#как-убрать-umbriel-после-пробы).
+
+**Короткий маршрут.** Сохрани работу и выйди из Biri. В SDDM слева внизу выбери **Umbriel**. Открой kitty через **Super+Enter**. Чтобы вернуться, нажми **Super+Esc → Enter** и в SDDM выбери **Niri**. Это твой Biri с Hoshira. Запасной вариант — **Plasma (Wayland)**.
 
 **Пропусти `cachyos-umbriel-settings`.** Профиль с Noctalia и Luciole конфликтует с установленным `cachyos-kde-settings`. Оба объявляют `cachyos-desktop-settings` в `provides` и `conflicts`. См. рецепты CachyOS для [Umbriel](https://github.com/CachyOS/CachyOS-PKGBUILDS/blob/master/cachyos-umbriel-settings/PKGBUILD) и [KDE](https://github.com/CachyOS/CachyOS-PKGBUILDS/blob/master/cachyos-kde-settings/PKGBUILD). Откажись от операции, если предлагают удалить или заменить настройки KDE, Biri, Plasma, SDDM, Quickshell или действующие порталы.
 
 ## Первый вход и возврат
 
-### 1. Подготовь систему в обычном сеансе
+### 1. Перед сменой сеанса
 
 Сохрани работу. Держи под рукой [инструкцию для чёрного экрана](#если-экран-чёрный-или-нет-терминала) и запомни **Ctrl+Alt+F3** для аварийной консоли. Super — клавиша с логотипом Windows.
 
 В конфигурации [SDDM](https://man.archlinux.org/man/sddm.conf.5.en) автовход выключен. В `[Autologin]` пусты `User` и `Session`, задано `Relogin=false`. Ничего менять не нужно. Если позднее включишь автовход, перед пробой убедись, что сможешь выбрать сеанс. При пустом `Session` возможен вход в последний сеанс, а с `Relogin=true` — повторный вход сразу после выхода.
 
-Если только что полностью обновила CachyOS, переходи к проверке пакетов. Иначе сначала выполни обычное [полное обновление CachyOS](https://wiki.cachyos.org/configuration/post_install_setup/#updating-the-system) отдельно от эксперимента.
+### 2. Только для новой установки
+
+Если система уже полностью обновлена, переходи к проверке пакетов. Иначе сначала выполни обычное [полное обновление CachyOS](https://wiki.cachyos.org/configuration/post_install_setup/#updating-the-system) отдельно от эксперимента.
 
 ```fish
 sudo pacman -Syu
@@ -23,19 +27,19 @@ sudo pacman -Syu
 Дождись успешного завершения. После обновления ядра или драйвера NVIDIA перезагрузись, выбери Niri и убедись, что Biri и Hoshira по-прежнему работают. После обновления Qt проверь также [совместимость Quickshell](session.md#установка-и-обновление). При ошибках остановись здесь. Не используй `pacman -Sy` отдельно от полного обновления.
 
 ```fish
-pacman -Qq | grep -Ex 'umbriel|xdg-desktop-portal-umbriel'
+pacman -Qq | grep -Ex 'umbriel|xdg-desktop-portal-umbriel|libliftoff|sdbus-cpp|tomlplusplus|wayland-protocols|wlroots0[.]20'
 pacman -Sp --needed --print-format '%r/%n %v' umbriel
 ```
 
-Первый список должен быть пуст — сейчас оба пакета отсутствуют. Если появилось имя, запиши его, чтобы при откате сохранить этот пакет. Вторая команда [показывает план без установки](https://man.archlinux.org/man/pacman.8.en). Сейчас в нём семь пакетов, включая `umbriel`, `xdg-desktop-portal-umbriel` и `wlroots0.20`. Состав может измениться.
-
-### 2. Установи и проверь до выхода из Niri
+Первая команда показывает, что из семи пакетов уже есть. Вторая [показывает план без установки](https://man.archlinux.org/man/pacman.8.en). Сохрани оба списка. Для этой пробы все семь пакетов установлены впервые. Если при повторной установке что-то уже было, сохрани его при откате.
 
 ```fish
 sudo pacman -S --needed umbriel
 ```
 
 Перед подтверждением сравни список с планом. [Портал установится как зависимость](https://archlinux.org/packages/extra/x86_64/umbriel/). [Запись для SDDM](https://archlinux.org/packages/extra/x86_64/umbriel/files/) уже входит в пакет по пути `/usr/share/wayland-sessions/umbriel.desktop`. Это проверено и в [сборке CachyOS](#на-чём-основана-инструкция). Отдельный пакет сеанса, AUR, включение служб и настройка SDDM не нужны.
+
+### Проверка перед входом
 
 ```fish
 pacman -Q umbriel xdg-desktop-portal-umbriel
@@ -56,7 +60,7 @@ grep -E '^"Mod\+(Return|Escape)"' /usr/share/umbriel/config.toml
 
 После установки Umbriel перезагрузка не нужна. Сохрани документы и **заверши сеанс**. В твоём Biri это **Ctrl+Alt+Delete** с подтверждением. Блокировка экрана оставит сеанс открытым.
 
-В SDDM открой список **слева внизу**, выбери **Umbriel** и войди как обычно. Если пункта нет, вернись в Niri и повтори проверки шага 2. Не запускай второй композитор из терминала Biri. [Сценарий входа](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/data/start-umbriel.in) поддерживает Fish и сам запускает пользовательскую службу.
+В SDDM открой список **слева внизу**, выбери **Umbriel** и войди как обычно. Если пункта нет, вернись в Niri и повтори проверку перед входом. Не запускай второй композитор из терминала Biri. [Сценарий входа](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/data/start-umbriel.in) поддерживает Fish и сам запускает пользовательскую службу.
 
 Если открылась [памятка клавиш](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/docs/user/getting-started.md#first-keys), закрой её любой клавишей. Пустой фон без панели допустим. Нажми **Super+Enter** для kitty. По [настройкам версии 1.1.0](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/examples/config.toml#L215-L231) одиночная Super и часть мультимедийных клавиш вызывают Noctalia, которой здесь нет.
 
@@ -149,21 +153,61 @@ umbriel config validate
 
 Сохрани установленные порталы GNOME, GTK, KDE и личный `~/.config/xdg-desktop-portal/niri-portals.conf`. В [пакет портала](https://archlinux.org/packages/extra/x86_64/xdg-desktop-portal-umbriel/files/) входит `/usr/share/xdg-desktop-portal/umbriel-portals.conf`. [Выбор зависит от рабочего стола](https://man.archlinux.org/man/portals.conf.5.en). В [профиле Umbriel](https://github.com/noctalia-dev/xdg-desktop-portal-umbriel/blob/v1.1.0/data/umbriel-portals.conf) для выбора файлов без Luciole предусмотрен GTK. Проверь открытие файла и демонстрацию экрана из браузера, затем повтори в Niri. При сбое смотри [диагностику порталов](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/docs/user/troubleshooting.md#screen-sharing-picker-missing-after-login).
 
-## Необязательное удаление
+## Как убрать Umbriel после пробы
 
-Можно просто продолжать выбирать Niri. Для удаления сначала вернись в него. Шаги ниже рассчитаны на случай, когда **оба** пакета появились только при этой установке. Если портал был раньше, исключи его из обеих команд. Если сам Umbriel уже был, пропусти удаление.
+**Сначала вернись в Niri и убедись, что Hoshira работает.** Если ты ещё не выходила из Niri, переходи сразу к проверке. Удалять что-либо из работающего сеанса Umbriel не нужно.
+
+### Сверь семь новых пакетов
+
+До установки их не было. В журнале pacman все семь отмечены как новые. Только `umbriel` установлен явно, остальные шесть — зависимости.
+
+| Пакет | Версия при установке | Зачем появился |
+|---|---|---|
+| `umbriel` | `1.1.0-2.1` | Композитор и сеанс SDDM |
+| `xdg-desktop-portal-umbriel` | `1.1.0-1.1` | Портал Umbriel |
+| `wlroots0.20` | `0.20.3-2.1` | Библиотека композитора |
+| `libliftoff` | `0.5.0-1.1` | Нужна wlroots |
+| `wayland-protocols` | `1.50-1` | Нужен wlroots |
+| `sdbus-cpp` | `2.4.0-1.1` | Нужна порталу |
+| `tomlplusplus` | `3.5.2-1.1` | Нужна композитору и порталу |
+
+Проверь [план удаления без изменений](https://man.archlinux.org/man/pacman.8.en) ещё раз перед откатом.
 
 ```fish
-pacman -Rp umbriel xdg-desktop-portal-umbriel
+pacman -Rsp --print-format '%n %v' umbriel xdg-desktop-portal-umbriel
 ```
 
-Убедись, что в списке только пакеты, добавленные на шаге 2.
+При проверке pacman показал ровно семь пакетов из таблицы. Если указать только `umbriel`, останутся портал, `sdbus-cpp` и `tomlplusplus`. Установленные ранее порталы GNOME, GTK и KDE тоже предоставляют `xdg-desktop-portal-impl` и остаются в системе.
+
+### Удали только лишнее
+
+Если в плане **только имена из таблицы**, все они добавлены этой установкой и тебе больше не нужны, запусти команду ниже. Ещё раз сравни список на экране перед подтверждением. Если появился посторонний пакет, ответь отрицательно.
 
 ```fish
-sudo pacman -R umbriel xdg-desktop-portal-umbriel
+sudo pacman -Rs umbriel xdg-desktop-portal-umbriel
 ```
 
-[Обычный `-R`](https://man.archlinux.org/man/pacman.8.en) удаляет только названные пакеты. Если от них зависят другие программы, откажись от удаления. Общие библиотеки, личный каталог и полное обновление системы останутся. Пункт Umbriel должен исчезнуть при следующем открытии SDDM.
+Один флаг [`-s`](https://man.archlinux.org/man/pacman.8.en) добавляет к двум целям зависимости, которые больше не требуются другим пакетам и не были установлены явно. Если список стал короче, оставь пропущенные библиотеки. Не удаляй их принудительно. Если с момента пробы портал понадобился другой программе или список стал шире, ограничься `sudo pacman -R umbriel` после проверки списка. Не удаляй все осиротевшие пакеты системы.
+
+Проверь результат.
+
+```fish
+pacman -Qq | grep -Ex 'umbriel|xdg-desktop-portal-umbriel|libliftoff|sdbus-cpp|tomlplusplus|wayland-protocols|wlroots0[.]20'
+ls /usr/share/wayland-sessions/
+~/.local/bin/hoshira status
+```
+
+После удаления всех семи первая команда ничего не выведет. Ожидаются `niri.desktop`, `plasma.desktop` и работающие службы Hoshira. В следующий раз в SDDM выбери Niri. Перезагрузка не нужна.
+
+### Проверь личные файлы
+
+Pacman не удаляет личные файлы. До первого входа перечисленных каталогов на этой машине не было. После выхода и удаления пакетов проверь в файловом менеджере, какие из них появились.
+
+- В `~/.cache/umbriel` могут остаться [журналы](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/docs/user/troubleshooting.md#logs).
+- В `~/.config/umbriel` и `~/.config/xdg-desktop-portal-umbriel` могут быть твои настройки.
+- В `~/.local/state/umbriel` и `~/.local/state/xdg-desktop-portal-umbriel` могут храниться [разрешения Umbriel](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/docs/user/security.md) и [данные портала](https://github.com/noctalia-dev/xdg-desktop-portal-umbriel/blob/v1.1.0/README.md). Не публикуй их содержимое.
+
+Если оставила пакет портала, сохрани и его данные. Перемести в корзину только ненужные каталоги из этого списка. Когда убедишься, что всё работает, удали из корзины только эти элементы. Не трогай общий каталог `~/.config/xdg-desktop-portal`, кеш всех пакетов pacman, настройки Biri и Hoshira. Системные журналы и обычные обновления CachyOS сохранятся.
 
 ## На чём основана инструкция
 
@@ -171,4 +215,4 @@ sudo pacman -R umbriel xdg-desktop-portal-umbriel
 
 Файл `/usr/share/umbriel/config.toml` побайтно совпал с [примером](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/examples/config.toml) из [релиза v1.1.0](https://github.com/noctalia-dev/umbriel/releases/tag/v1.1.0). В [ветке main на момент проверки](https://github.com/noctalia-dev/umbriel/blob/14b09b8e8231be075804a789e670290c999ccb80/meson.build#L1226-L1230) добавлена ссылка `start-umbriel-desktop`, которой нет в проверенном пакете. [В примере main](https://github.com/noctalia-dev/umbriel/blob/14b09b8e8231be075804a789e670290c999ccb80/examples/config.toml#L301-L317) также появились сочетания для снимков экрана. Для первого запуска ориентируйся на установленный файл и [документацию своей версии](https://github.com/noctalia-dev/umbriel/blob/v1.1.0/docs/user/installation.md#arch-linux).
 
-Локально проверены файлы сеансов, тема и настройки SDDM, автозапуск Hoshira, наличие терминала, порталы и план зависимостей. Umbriel не устанавливался и не запускался. Реальный вход, работа клавиш и двух экранов на NVIDIA, демонстрация экрана, возврат через SDDM и восстановление через TTY требуют проверки на машине.
+Локально проверены файлы сеансов, тема и настройки SDDM, автозапуск Hoshira, наличие терминала, порталы и план зависимостей. После установки дополнительно сверены журнал pacman и причины установки семи пакетов. Проверка pacman показала, что все их файлы на месте. Откат проверен только в режиме предпросмотра. Вход, работа клавиш и двух экранов на NVIDIA, демонстрация экрана, возврат через SDDM и восстановление через TTY не тестировались в рамках подготовки инструкции.
