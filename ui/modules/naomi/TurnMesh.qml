@@ -8,6 +8,8 @@ Item {
     required property real blink
     required property real phase
     required property real wear
+    required property real bandOpacity
+    required property real cupOpacity
     required property bool headphones
     readonly property url assets: Qt.resolvedUrl("../../assets/naomi/modular/")
     readonly property bool ready: portrait.status === Image.Ready && cloth.status === Image.Ready
@@ -75,13 +77,33 @@ Item {
     Surface { row: 416; y: 72; height: 72; head: true; z: 6 }
     component Moon: Surface {
         head: true
-        opacity: rig.headphones ? rig.wear : 0
+        opacity: rig.headphones ? rig.bandOpacity : 0
         z: 6
     }
     Moon { row: 488; y: 20; height: 104 }
     Moon { row: 1280; y: 20; height: 104 }
-    Moon { row: 592; y: 92; height: 96 }
-    Moon { row: 688; y: 92; height: 96 }
-    Moon { row: 784; y: 184; height: 128; opacity: rig.headphones ? 1 - rig.wear : 0 }
-    Moon { row: 912; y: 184; height: 128; opacity: rig.headphones ? 1 - rig.wear : 0 }
+    // Project the same 28 → 68 px spread and 117 px lift as carry.glsl.
+    // In profile the cups also travel 56 px back from the chest to the ears.
+    readonly property real yaw: sectorIndex * Math.PI / 4
+    readonly property real facing: Math.cos(yaw)
+    readonly property real recession: (56 - 36 * Math.abs(facing)) * Math.sin(yaw)
+    component Cup: Moon {
+        id: cup
+        required property int side
+        readonly property bool neck: row >= 784
+        readonly property real travel: rig.wear - (neck ? 0 : 1)
+        // Only the fixed nape of the band is visible at the rear.
+        readonly property real shift: neck ? Math.min(1, Math.max(0, 1 + 1.5 * rig.facing)) : 1
+        // Keep one shell opaque throughout the handoff between textures.
+        opacity: rig.headphones ? Math.min(1, 2 * (neck ? 1 - rig.cupOpacity : rig.cupOpacity)) : 0
+        transform: Translate {
+            x: cup.shift * (cup.side * rig.facing * (40 * cup.travel + 18 * Math.sin(Math.PI * rig.wear))
+                - rig.recession * cup.travel)
+            y: -117 * cup.travel * cup.shift
+        }
+    }
+    Cup { row: 784; side: -1; y: 184; height: 128 }
+    Cup { row: 912; side: 1; y: 184; height: 128 }
+    Cup { row: 592; side: -1; y: 92; height: 96 }
+    Cup { row: 688; side: 1; y: 92; height: 96 }
 }

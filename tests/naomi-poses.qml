@@ -64,6 +64,37 @@ ShellRoot {
             function changed(before, after, view, box) {
                 return count(view, box, (x, y) => Math.abs(before.red(x, y) - after.red(x, y)) > 8);
             }
+            function turnedHeadset(direction) {
+                const side = direction > 0 ? "right" : "left";
+                for (const v of views) {
+                    v.turn = direction * 1.5;
+                    v.headphones = false;
+                }
+                const plain = capture(side + "-plain");
+                for (const v of views) {
+                    v.headphones = true;
+                    v.listening = true;
+                    v.advance(.51 * 1.46);
+                    v.phase = .63;
+                }
+                const halfway = capture(side + "-lifting");
+                // На половине пути ближняя чашка у челюсти. На виске
+                // и воротнике не должно остаться её полупрозрачных копий.
+                for (const v of views) {
+                    const ear = 210 - direction * 51;
+                    const jaw = 210 - direction * 39;
+                    verify(changed(plain, halfway, v, [ear - 18, 120, ear + 18, 157]) === 0, v.garment + " temple " + side);
+                    verify(changed(plain, halfway, v, [190, 245, 230, 275]) === 0, v.garment + " collar " + side);
+                    verify(changed(plain, halfway, v, [jaw - 16, 183, jaw + 16, 217]) > 60, v.garment + " jaw " + side);
+                    v.turn = direction * 12;
+                    verify(v.projected);
+                    v.listening = false;
+                    v.advance(.51 * 1.46);
+                    compare(v.musicPhase, 0);
+                    v.phase = .63;
+                    v.turn = 0;
+                }
+            }
             function exercise() {
                 tryVerify(() => views.every(v => v.ready && !v.software));
                 const idle = capture("idle");
@@ -188,6 +219,8 @@ ShellRoot {
                     v.phase = .63;
                 }
                 capture("removed");
+                turnedHeadset(1);
+                turnedHeadset(-1);
             }
         }
     }
