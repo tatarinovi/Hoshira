@@ -9,19 +9,19 @@ ShellRoot {
         visible: true
         flags: Qt.FramelessWindowHint
         width: 1260
-        height: 1020
+        height: 1044
         readonly property string dir: Quickshell.env("SORAE_TEST_SHOTS")
         property int frame: 0
-        readonly property var times: [0.63, 1.38, 3.57, 8.63, 0.63, 0.63, 0.63]
+        readonly property var times: [0.63, 1.38, 3.57, 8.63, 0.63, 0.63, 0.63, 0.63, 0.63, 0.63, 0.63, 0.63]
         Rectangle { anchors.fill: parent; color: "#252435" }
         Rectangle { x: 420; width: 420; height: parent.height; color: "#f1eef6" }
         component View: ModularFigure {
-            height: 1020
+            height: 1044
             width: 420
             phase: win.times[win.frame]
             playing: false
         }
-        View { id: first; upper: "top"; base: win.frame === 5 }
+        View { id: first; upper: "top"; base: win.frame === 5; outfit: win.frame === 9 || win.frame === 10 ? "iris" : "cargo" }
         View { x: 420; id: second; upper: win.frame === 4 ? "top" : "tank" }
         View { x: 840; id: third; base: true }
         Timer {
@@ -45,6 +45,26 @@ ShellRoot {
                         Qt.quit();
                         return;
                     }
+                    if (win.frame === 6 || win.frame === 7) {
+                        const begin = win.frame === 6 ? 0 : 21;
+                        const end = win.frame === 6 ? 21 : 64;
+                        for (const view of [first, second, third]) {
+                            for (let f = begin; f < end; ++f) {
+                                view.stroke.sample(291 + 36 * Math.cos(f / 3), 78 + 9 * Math.sin(f / 3));
+                                view.stroke.advance(1 / 30);
+                            }
+                            if ((win.frame === 6 && view.stroke.shy < .5) ||
+                                (win.frame === 7 && view.stroke.hug < .95)) {
+                                console.error("Incomplete gesture", view.stroke.shy, view.stroke.hug);
+                                Qt.exit(1); return;
+                            }
+                        }
+                    }
+                    if (win.frame === 9)
+                        for (const view of [first, second, third]) {
+                            view.stroke.leave();
+                            for (let f = 0; f < 120; ++f) view.stroke.advance(1 / 30);
+                        }
                     win.frame++;
                     clock.restart();
                 });

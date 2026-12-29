@@ -16,7 +16,7 @@ for index in "${!pages[@]}"; do
     if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture "settings-$index"; fi
 done
 field_ready() { [[ $(settings_call field) == "$1" ]]; }
-for label in "Моноширинный" "Starship" "Размер текста" "Фокус следует за указателем" "Хранение в памяти" "Проводная сеть" "Сила размытия" "Базовый образ" "Смена карточек"; do
+for label in "Моноширинный" "Starship" "Размер текста" "Фокус следует за указателем" "Хранение в памяти" "Проводная сеть" "Сила размытия" "Одежда" "Базовый образ" "Наушники" "Смена карточек"; do
     settings_call find "$label"
     until_ok field_ready "$label" || { echo "Не найдено поле $label"; tail -20 "$HOME/shell.log"; exit 1; }
     if [[ $label == "Проводная сеть" ]]; then

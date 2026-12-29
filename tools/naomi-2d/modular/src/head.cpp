@@ -134,7 +134,7 @@ void split(const QImage &source, const QDir &out) {
             const bool isLeftEar = earL.contains(p), isRightEar = earR.contains(p);
             const bool chin = y >= 187 && y <= 199 && x >= 301 && x <= 338 && qRed(pixel) < 190;
             const bool onFace = jaw.contains(p) || chin;
-            const bool inBack = back.contains(p) || (y >= 83 && y < 100 && x >= 254 && x <= 386);
+            const bool inBack = back.contains(p) || (y >= 91 && y < 100 && x >= 256 && x <= 383);
             const bool left = leftLock.contains(p), right = rightLock.contains(p);
             // Несколько кончиков касаются ресниц. Они двигаются вместе
             // с чёлкой, в том числе поверх закрытых век.
@@ -196,6 +196,10 @@ void split(const QImage &source, const QDir &out) {
             if (inBack && part != Back && qAlpha(pixel) == 255) {
                 const auto shade = qRgb(84, 57, 82);
                 auto color = part == LockL || part == LockR ? pixel : shade;
+                if (part == Face && y > 131 && std::abs(x - 320) > 29) {
+                    int edge = x < 320 ? 259 + (y - 131) / 6 : 383 - (y - 131) / 6;
+                    color = eyelids::paint(shade, source.pixel(edge + x % 5 - 2, y), .60);
+                }
                 if (part == Bangs && x < 272 && y > 87)
                     color = pixel;
                 if (part == Bangs && x > 376 && y > 128)
@@ -209,6 +213,25 @@ void split(const QImage &source, const QDir &out) {
                     plates[i ? EarR : EarL].setPixel(x, y, i ? qRgb(101, 70, 98) : qRgb(99, 65, 91));
             }
         }
+    // Прижатые ушки открывают дугу пробора. Продолжаем штрихи чёлки
+    // под их основаниями и сводим контур к внешней части висков.
+    for (int x = 256; x <= 383; ++x) {
+        const double u = std::abs(x - 319.5) / 65.;
+        double outline = 51.7 + 48 * (1 - std::sqrt(1 - u * u));
+        for (int y = int(outline); y < 91; ++y) {
+            if (qAlpha(plates[Bangs].pixel(x, y)) > 0) {
+                if (y > 55 && y < 90 && std::abs(x-320) > 23)
+                    plates[Back].setPixel(x, y, qRgb(78, 52, 80));
+                continue;
+            }
+            auto v = plates[Bangs].pixel(x, std::min(90, y + 8));
+            auto base = qAlpha(v) == 255 ? v : qRgb(92, 62, 89);
+            if (y > 84 && qAlpha(plates[Back].pixel(x, y)) == 255)
+                continue;
+            const double t = std::clamp((y - outline) / 2., 0., 1.);
+            plates[Back].setPixel(x, y, eyelids::paint(qRgb(45, 27, 54), base, t));
+        }
+    }
     for (int i = 0; i < Count; i++) {
         auto path = out.filePath(QString::fromLatin1(names[i]) + ".png");
         if (!plates[i].save(path))

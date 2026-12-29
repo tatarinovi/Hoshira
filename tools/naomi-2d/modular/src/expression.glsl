@@ -7,7 +7,9 @@ vec2 expressionUV(vec2 p, int layer, vec4 mood) {
         float iris = p.x < 320.0 ? 297.0 : 344.5;
         float core = 1.0 - smoothstep(4.4, 9.3, abs(p.x - iris));
         float opening = smoothstep(137.4, 141.5, p.y) * (1.0 - smoothstep(146.5, 152.1, p.y));
-        p.y += 1.55 * mood.x * core * opening;
+        float shy = 1. - smoothstep(8., 14., lid);
+        p.y += (1.75 * mood.x - 1.45 * glance.y * shy) * core * opening;
+        p.x -= 2.5 * glance.x * shy * core * opening;
     }
 
     if (layer == 1 || layer == 3) {
@@ -38,8 +40,10 @@ vec4 cheeks(vec4 premul, vec2 p, float blush) {
     cheek.y += 0.105 * cheek.x;
     cheek /= vec2(14.3, 7.4);
     vec2 bridge = vec2(x, p.y - 159.2) / vec2(26.0, 6.3);
-    float warmth = 0.47 * exp(-dot(cheek, cheek)) + 0.18 * exp(-dot(bridge, bridge));
+    float warmth = 0.47 * exp(-dot(cheek, cheek)) + 0.265 * exp(-dot(bridge, bridge));
     float edge = (1.0 - smoothstep(29.5, 36.0, x)) * (1.0 - smoothstep(10.0, 15.0, abs(p.y - 159.0)));
+    float strokes = smoothstep(.74, 1., cos(2.23 * (p.x + .42 * p.y)));
+    warmth += .105 * strokes * exp(-1.6 * dot(cheek, cheek));
     vec3 rose = vec3(1.0, 0.32, 0.39) * premul.a;
     return vec4(mix(premul.rgb, rose, blush * warmth * edge), premul.a);
 }

@@ -181,32 +181,44 @@ ShellRoot {
             tryCompare(rail, "width", rail.fullWidth);
             verify(!list.visible && search.visible && !settings.results.length);
             tryCompare(active, "y", naomi.mapToItem(active.parent,0,0).y);
-            tryVerify(() => button("Топ")?.selected && !!button("Майка"));
+            tryVerify(() => button("Карго")?.selected && !!button("Ирис") && button("Топ")?.selected && !!button("Майка"));
             verify(!Nav.find("Наоми курсор", false).length);
             verify(!Nav.find("Наоми взгляд", false).length);
             compare(Nav.find("Верх Наоми", false)[0][1], "Одежда");
             compare(Nav.find("Naomi топ", false)[0][1], "Одежда");
+            compare(Nav.find("Наоми карго", false)[0][1], "Одежда");
+            compare(Nav.find("Naomi iris", false)[0][1], "Одежда");
             if (dir) {
-                for (const [theme,w,h] of [["dark",800,510],["light",1240,860]]) {
-                    core.setOption("theme",theme);
-                    tryVerify(() => core.preferences.theme===theme);
-                    settings.width=w;
-                    settings.height=h;
-                    const upper = theme === "light" ? "Майка" : "Топ";
+                for (const [theme,w,h,size] of [["dark",800,510,14],["light",1240,860,14],
+                                                ["dark",800,510,17],["light",1240,860,17]]) {
+                    core.send({v:1,op:"set",key:"preferences",value:{theme:theme,text_size:size,naomi_headphones:size === 17}});
+                    tryVerify(() => core.preferences.theme === theme && Tokens.body === size && core.preferences.naomi_headphones === (size === 17));
+                    settings.width = w;
+                    settings.height = h;
+                    button("Карго").click();
+                    tryVerify(() => !!button("Майка"));
+                    const upper = size === 17 || theme === "light" ? "Майка" : "Топ";
                     button(upper).click();
                     tryVerify(() => button(upper)?.selected);
                     wait(250);
-                    grabImage(settings.contentItem).save(dir+"/naomi-"+theme+"-"+w+".png");
+                    const suffix = theme + "-" + w + (size === 17 ? "-large" : "") + ".png";
+                    grabImage(settings.contentItem).save(dir + "/naomi-" + suffix);
+                    button("Ирис").click();
+                    tryVerify(() => button("Ирис")?.selected && !button("Топ") && !button("Майка"));
+                    wait(200);
+                    grabImage(settings.contentItem).save(dir + "/naomi-iris-" + suffix);
                 }
-                core.setOption("naomi_base", true);
-                tryVerify(() => core.preferences.naomi_base && !button("Топ") && !button("Майка"));
+                core.send({v:1,op:"set",key:"preferences",value:{naomi_base:true,text_size:14}});
+                tryVerify(() => core.preferences.naomi_base && !button("Карго") && !button("Ирис"));
                 wait(250);
                 grabImage(settings.contentItem).save(dir+"/naomi-base.png");
-                core.setOption("naomi_base", false);
+                core.send({v:1,op:"set",key:"preferences",value:{naomi_base:false,naomi_headphones:false}});
+                tryVerify(() => button("Ирис")?.selected);
+                button("Карго").click();
                 tryVerify(() => button("Майка")?.selected);
             }
-            for (const [query, target] of [["Наоми майка", "Одежда"],
-                                           ["Наоми снять комплект", "Базовый образ"]]) {
+            for (const [query, target] of [["Наоми майка", "Одежда"], ["Наоми снять комплект", "Базовый образ"],
+                                           ["Наоми ирис", "Одежда"], ["Наоми музыка", "Наушники"]]) {
                 search.text = query;
                 compare(settings.results[0][0], 30);
                 compare(settings.results[0][1], target);

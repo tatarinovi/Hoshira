@@ -3,6 +3,7 @@ import Quickshell
 import QtTest
 import "services"
 import "modules/desktop"
+import "modules/naomi"
 import "settings"
 import "settings/Navigation.js" as Nav
 
@@ -20,6 +21,8 @@ ShellRoot {
     OsdEvents { id: osd; media: mediaMock; keyboard: "Russian" }
     SignalSpy { id: changes; target: osd; signalName: "changed" }
     SignalSpy { id: previews; target: core; signalName: "previewOsd" }
+    NaomiListening { id: music; active: false; playing: false }
+    SignalSpy { id: listening; target: music; signalName: "listeningChanged" }
 
     Window {
         visible: true
@@ -73,6 +76,26 @@ ShellRoot {
                 const item = find(root, obj => obj.text === label && !!obj.click);
                 verify(!!item, label);
                 return item;
+            }
+            function checkListening() {
+                // No animation frames or player polling needed in reduced motion.
+                compare(music.interval, 1800);
+                music.playing = true;
+                verify(!music.running && !music.listening);
+                music.active = true;
+                verify(music.listening && !music.running);
+                listening.clear();
+                music.playing = false;
+                verify(music.running && music.listening);
+                music.playing = true;
+                verify(!music.running && music.listening);
+                compare(listening.count, 0);
+                music.playing = false;
+                verify(music.running);
+                music.active = false;
+                verify(!music.running && !music.listening);
+                music.active = true;
+                verify(!music.running && !music.listening);
             }
             function exercise() {
                 tryCompare(core, "ready", true);
@@ -274,24 +297,53 @@ ShellRoot {
                 naomi.visible = true;
                 verify(!findChild(naomi, "naomiModel"));
                 verify(!find(naomi, obj => obj.text === "Следить за курсором" || obj.title === "Интервал между поворотами"));
-                for (const upper of ["top", "tank"]) {
-                    const preview = findChild(naomi, "naomiPreview-" + upper);
-                    tryVerify(() => preview.status === Image.Ready && preview.source.toString().endsWith("/naomi/modular/" + upper + ".png"));
+                const cargo = button(naomi, "Карго");
+                const iris = button(naomi, "Ирис");
+                const cargoView = findChild(naomi, "naomiPreview-cargo");
+                const irisView = findChild(naomi, "naomiPreview-iris");
+                function checkLook(preview, garment) {
+                    tryVerify(() => preview.status === Image.Ready && preview.garment === garment
+                        && preview.source.toString().endsWith("/naomi/modular/" + garment + ".png"));
                 }
+                verify(core.preferences.naomi_outfit === "cargo" && cargo.selected && !iris.selected);
+                checkLook(cargoView, "top");
+                checkLook(irisView, "iris");
                 const top = button(naomi, "Топ");
                 const tank = button(naomi, "Майка");
                 verify(core.preferences.naomi_upper === "top" && top.selected && !tank.selected);
                 mouseClick(tank);
                 tryVerify(() => core.preferences.naomi_upper === "tank" && tank.selected && !top.selected);
+                checkLook(cargoView, "tank");
+                mouseClick(iris);
+                tryVerify(() => core.preferences.naomi_outfit === "iris" && iris.selected && !cargo.selected);
+                verify(!tank.visible && !top.visible && core.preferences.naomi_upper === "tank");
                 const base = find(naomi, obj => obj.text === "Базовый образ" && !!obj.edited);
                 verify(!base.current && !find(naomi, obj => obj.text === "Акцент Sorae"));
                 find(base, obj => !!obj.click).click();
-                tryVerify(() => core.preferences.naomi_base && !top.enabled && !tank.enabled);
+                tryVerify(() => core.preferences.naomi_base && !iris.enabled && !cargo.enabled);
                 const portrait = findChild(naomi, "naomiPreview-base");
-                tryVerify(() => portrait.visible && portrait.status === Image.Ready && !top.visible && !tank.visible);
-                verify(core.preferences.naomi_upper === "tank");
+                tryVerify(() => portrait.visible && portrait.status === Image.Ready && !iris.visible && !cargo.visible);
+                const headphones = find(naomi, obj => obj.text === "Наушники" && !!obj.edited);
+                verify(headphones.enabled && !headphones.current);
+                find(headphones, obj => !!obj.click).click();
+                tryVerify(() => core.preferences.naomi_headphones && headphones.current);
+                tryVerify(() => portrait.headphones && portrait.status === Image.Ready);
+                verify(core.preferences.naomi_outfit === "iris" && core.preferences.naomi_upper === "tank");
                 reset(naomi, "Базовый образ");
-                verify(!core.preferences.naomi_base && !portrait.visible && tank.selected && top.enabled && tank.enabled);
+                verify(!core.preferences.naomi_base && !portrait.visible && iris.visible && iris.selected && !top.visible);
+                mouseClick(cargo);
+                tryVerify(() => cargo.selected && tank.visible && tank.selected && !top.selected);
+                find(base, obj => !!obj.click).click();
+                tryVerify(() => core.preferences.naomi_base && !top.enabled && !tank.enabled);
+                reset(naomi, "Базовый образ");
+                verify(tank.selected && top.enabled && tank.enabled);
+                mouseClick(iris);
+                tryVerify(() => iris.selected);
+                reset(naomi, "Комплект");
+                verify(core.preferences.naomi_outfit === "cargo" && cargo.selected && tank.selected);
+                verify(headphones.current && cargoView.headphones && irisView.headphones);
+                reset(naomi, "Наушники");
+                verify(!core.preferences.naomi_headphones && !cargoView.headphones && !irisView.headphones);
                 reset(naomi, "Скрывать при демонстрации экрана");
                 tryVerify(() => core.preferences.privacy.naomi);
                 for (const [key, label, initial] of [
@@ -306,7 +358,7 @@ ShellRoot {
                     compare(core.preferences[key], initial);
                 }
                 verify(tank.selected);
-                reset(naomi, "Одежда");
+                reset(naomi, "Верх");
                 verify(core.preferences.naomi_upper === "top" && top.selected && !tank.selected);
                 const sizeRow = find(naomi, obj => obj.title === "Размер Наоми");
                 const sizeSlider = find(sizeRow, obj => !!obj.moved);
@@ -320,6 +372,7 @@ ShellRoot {
                 reset(naomi,"Экран Наоми");
                 tryCompare(naomi, "output", "");
                 verify(button(naomi,"Активный при включении").selected);
+                checkListening();
                 naomi.visible = false;
                 gamesPage.visible = true;
                 const gameId = () => find(gamesPage, obj => obj.placeholderText === "app_id игры");

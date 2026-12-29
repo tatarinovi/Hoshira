@@ -14,7 +14,7 @@ tmp=$(mktemp -d "$target/.build-XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 source_art=$root/reference
 qt=${QT_TOOLS:-/usr/lib/qt6/bin}
-for program in matte body hands head outfit pack; do
+for program in matte body hands grips headset head outfit iris pack; do
     "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Wpedantic -fPIC "$root/src/$program.cpp" \
         -o "$tmp/$program" $(pkg-config --cflags --libs Qt6Gui)
 done
@@ -22,12 +22,17 @@ cp "$root"/*.json "$tmp/"
 "$tmp/matte" "$source_art/views.png" "$tmp/base.png"
 "$tmp/body" "$tmp/base.png" "$source_art/cargo.png" "$tmp/art"
 "$tmp/hands" "$source_art/cargo.png" "$tmp/art/body"
+"$tmp/grips" "$tmp/art/body"
+"$tmp/headset" "$source_art/headset.png" "$tmp/art/headset"
 "$tmp/head" "$tmp/base.png" "$tmp/art/head"
 "$tmp/outfit" "$source_art/cargo-final.png" "$tmp/base.png" "$tmp/art/suit" "$source_art/tank.png"
+"$tmp/iris" "$source_art/iris.png" "$tmp/art/iris"
 "$tmp/pack" "$tmp" "$tmp/runtime"
 sed -e '/^#include "expression.glsl"/r '"$root/src/expression.glsl" \
     -e '/^#include "expression.glsl"/d' "$root/src/skin.frag" > "$tmp/skin.frag"
-"$qt/qsb" --qt6 -b -o "$tmp/runtime/skin.vert.qsb" "$root/src/skin.vert"
+sed -e '/^#include "carry.glsl"/r '"$root/src/carry.glsl" \
+    -e '/^#include "carry.glsl"/d' "$root/src/skin.vert" > "$tmp/skin.vert"
+"$qt/qsb" --qt6 -b -o "$tmp/runtime/skin.vert.qsb" "$tmp/skin.vert"
 "$qt/qsb" --qt6 -b -o "$tmp/runtime/skin.frag.qsb" "$tmp/skin.frag"
 if [[ $mode == --write ]]; then
     mkdir -p "$root/art" "$runtime"

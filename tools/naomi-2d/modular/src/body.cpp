@@ -57,12 +57,12 @@ Plates sections(const QImage &front) {
             if (y < 570 && u < edge + (y < 301 ? 6 : 0)) {
                 double a = (left ? 184. - x : x - 453.) * .55 + (y - 360.) * .835;
                 double w = (left ? 105. - x : x - 531.) * .59 + (y - 476.) * .807;
-                if (a < 0)
+                // The distal forearm crosses in front of the coat. Keep
+                // the elbow behind it, with a shared strip for filtering.
+                if (a < 93.5)
                     put(left ? "upper_l" : "upper_r");
-                else if (w < 0)
-                    put(left ? "lower_l" : "lower_r");
-                else
-                    put(left ? "hand_l" : "hand_r");
+                if (a >= 91)
+                    put(w < 0 ? (left ? "lower_l" : "lower_r") : (left ? "hand_l" : "hand_r"));
                 if (u < edge)
                     continue;
             }

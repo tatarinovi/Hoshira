@@ -11,7 +11,7 @@
         "tank": [30,"tank","body",5,["suit/tank"],"suit/tank-mask"]
     },
     "surfaces": [
-        [15,"bracelet","arm_r",4,["suit/bracelet"],"suit/bracelet-mask"],
+        [46,"bracelet","arm_r",4,["suit/bracelet"],"suit/bracelet-mask"],
         [25,"shoe_l","body",5,["suit/shoe_l"],"suit/shoe_l-mask"],
         [26,"shoe_r","body",5,["suit/shoe_r"],"suit/shoe_r-mask"],
         [31,"shorts","body",5,["suit/shorts"],"suit/shorts-mask"],

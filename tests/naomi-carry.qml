@@ -1,0 +1,138 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import Quickshell
+import "layout"
+
+ShellRoot {
+    NaomiOverlay {
+        id: surface
+        preferences: ({naomi_enabled: true, naomi_output: "HEADLESS-1"})
+    }
+    Timer {
+        interval: 650
+        running: true
+        onTriggered: {
+            try {
+                gestures.runAll();
+                console.log("NAOMI_CARRY_PASS");
+                Qt.quit();
+            } catch (error) {
+                console.error(error, error.stack);
+                Qt.exit(1);
+            }
+        }
+    }
+    TestCase {
+        id: gestures
+        when: false
+        function runAll() {
+            tryVerify(() => !!surface.actor?.ready);
+            const actor = surface.actor;
+            const input = findChild(surface.contentItem, "naomi-carry");
+            verify(!!input && !actor.software);
+            const x = Math.round(actor.width / 2), y = Math.round(actor.height * .12);
+            const homeX = surface.sw - actor.width, homeY = surface.sh - actor.height;
+            function resting() {
+                tryVerify(() => !input.busy && !actor.held && actor.swing === 0 && actor.turn === 0);
+                compare(input.figureX, homeX);
+                compare(input.figureY, homeY);
+                compare(actor.stroke.intensity, 0);
+            }
+            resting();
+            // Right drag turns in place, independent of vertical travel.
+            mousePress(actor, x, y, Qt.RightButton);
+            mouseMove(actor, x, y + 51, 5, Qt.RightButton);
+            verify(input.turning && !actor.held && actor.turn === 0);
+            mouseMove(actor, x - 43, y, 5, Qt.RightButton);
+            tryVerify(() => actor.turn < -.97);
+            mouseMove(actor, x + 42, y, 5, Qt.RightButton);
+            tryVerify(() => actor.turn > .97);
+            compare(input.figureX, homeX);
+            compare(input.figureY, homeY);
+            verify(actor.swing === 0 && actor.stroke.intensity === 0 && !actor.cursorHere);
+            mouseRelease(actor, x + 42, y, Qt.RightButton);
+            verify(!input.turning && actor.turn > 0);
+            tryVerify(() => actor.turn < .8 && actor.turn > 0);
+            resting();
+
+            mousePress(actor, x, y, Qt.RightButton);
+            mousePress(actor, x, y, Qt.LeftButton);
+            verify(input.turning && !actor.held);
+            mouseMove(actor, x - 43, y, 5, Qt.LeftButton | Qt.RightButton);
+            tryVerify(() => actor.turn < -.8);
+            verify(input.turning && !input.dragging && !actor.held);
+            mouseRelease(actor, x - 43, y, Qt.RightButton);
+            mouseRelease(actor, x - 43, y, Qt.LeftButton);
+            resting();
+            mousePress(actor, x, y);
+            mouseMove(actor, x - 2, y, 5, Qt.LeftButton);
+            mouseRelease(actor, x - 2, y);
+            verify(!input.busy);
+            mousePress(actor, x, y);
+            mouseMove(actor, x - 49, y - 85, 5, Qt.LeftButton);
+            tryVerify(() => actor.held && actor.swing > .02);
+            tryVerify(() => input.elapsed > .36);
+            verify(Math.abs(input.figureX - homeX + 49) <= 1);
+            verify(Math.abs(input.figureY + actor.height * (24/1044) - (homeY + y - 85)) <= 1);
+            compare(actor.stroke.intensity, 0);
+            // Without a helper Niri's grab still references the layer origin
+            // from the initial press. Do not count the window move twice.
+            mouseMove(input, homeX + x - 87 - input.grabOrigin.x, y - 106, 5, Qt.LeftButton);
+            tryVerify(() => Math.abs(input.figureX - homeX + 87) <= 1);
+            verify(Math.abs(input.figureY + actor.height * (24/1044) - (homeY + y - 106)) <= 1);
+            const releaseX = input.figureX;
+            mouseRelease(actor, x, 7);
+            verify(input.returning && actor.held);
+            tryVerify(() => input.figureX > releaseX && input.figureX < homeX && !actor.held);
+            verify(surface.mask.regions.every(r => r.width === 0));
+            resting();
+
+            // Hold low on screen. An absolute sample must win over a delayed
+            // motion event from the previous layer-shell origin.
+            mousePress(actor, x, 74);
+            mouseMove(actor, x - 28, 80, 5, Qt.LeftButton);
+            tryVerify(() => actor.held);
+            const grip = Qt.point(surface.sw / 2, homeY + 92);
+            input.absolute = grip;
+            tryVerify(() => input.elapsed > .36);
+            const atGrip = () => Math.abs(input.figureX + actor.width / 2 - grip.x) <= 1
+                && Math.abs(input.figureY + actor.height * (24/1044) - grip.y) <= 1;
+            verify(atGrip());
+            compare(input.windowY, homeY);
+            mouseMove(actor, x + 12, 35, 5, Qt.LeftButton);
+            wait(100);
+            verify(atGrip());
+            mouseRelease(actor, x, 7);
+            input.absolute = Qt.point(-1, -1);
+            resting();
+
+            // Release before the hands finish rising, with the garment changed.
+            surface.preferences = {naomi_enabled: true, naomi_output: "HEADLESS-1", naomi_outfit: "iris"};
+            tryCompare(actor, "garment", "iris");
+            mousePress(actor, x, 84);
+            mouseMove(actor, x - 30, 36, 5, Qt.LeftButton);
+            tryVerify(() => actor.held && input.figureX < homeX);
+            verify(input.elapsed < .34);
+            mouseRelease(actor, x - 30, 36);
+            verify(input.returning);
+            resting();
+
+            surface.animate = false;
+            mousePress(actor, x, y);
+            mouseMove(actor, x - 19, y - 20, 5, Qt.LeftButton);
+            tryCompare(input, "figureX", homeX - 19);
+            verify(!actor.held && actor.swing === 0);
+            mouseRelease(actor, x, y);
+            resting();
+
+            surface.animate = true;
+            mousePress(actor, x, y);
+            mouseMove(actor, x - 24, y, 5, Qt.LeftButton);
+            tryVerify(() => actor.held);
+            surface.paused = true;
+            tryVerify(() => !input.busy && !surface.visible);
+            compare(input.figureX, homeX);
+        }
+    }
+}

@@ -8,6 +8,7 @@ import "../services"
 PanelWindow { // qmllint disable uncreatable-type
     id: surface
     required property var preferences
+    property bool musicPlaying: false
     property bool paused: false
     property bool animate: true
     readonly property bool requested: !!preferences.naomi_enabled
@@ -40,16 +41,54 @@ PanelWindow { // qmllint disable uncreatable-type
     visible: requested && !!output && !paused && !perch.overview
         && !(perch.fullscreen && (preferences.naomi_hide_fullscreen ?? true))
     color: "transparent"
-    anchors { bottom: true; right: true }
+    anchors { top: true; left: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "sorae-naomi"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    mask: Region {}
     implicitHeight: Math.max(1, Math.round(Math.min(sh * 0.8, sw * 0.9,
         Math.max(246, Math.min(sh * 0.29, 440)) * (preferences.naomi_scale ?? 100) / 100)))
-    implicitWidth: Math.ceil(implicitHeight * 420 / 1020)
+    // Room for the arms' arc without resizing a grabbed Wayland surface.
+    readonly property int figureWidth: Math.ceil(implicitHeight * 420 / 1044)
+    readonly property int padding: Math.ceil(implicitHeight * 130 / 1044)
+    implicitWidth: figureWidth + 2 * padding
+    // qmllint disable missing-property
+    margins.left: carry.windowX
+    margins.top: carry.windowY
+    // qmllint enable missing-property
+    onOutputChanged: carry.reset()
 
+    // Only pressable areas inside the silhouette. A moving return flight
+    // must not intercept clicks in the windows it crosses.
+    component Hit: Region {
+        required property rect box
+        readonly property real scale: surface.implicitHeight / 1044
+        x: Math.round(scene.x + box.x * scale)
+        y: Math.round(scene.y + box.y * scale)
+        width: carry.enabled && !carry.returning ? Math.round(box.width * scale) : 0
+        height: Math.round(box.height * scale)
+        radius: Math.round(Math.min(width, height) * .35)
+    }
+    mask: Region {
+        Hit {
+            readonly property var stroke: surface.actor?.stroke
+            box: Qt.rect(150 + (stroke?.tilt ?? 0) * 87 + (stroke?.reach ?? 0) * 12, 58, 120, 120)
+        }
+        Hit { box: Qt.rect(192, 165, 36, 87) }
+        Hit { box: Qt.rect(120, 230, 180, 79) }
+        Hit { box: Qt.rect(166, 287, 88, 155) }
+        Hit { box: Qt.rect(133, 428, 154, 98) }
+        Hit { box: Qt.rect(140, 502, 51, 206) }
+        Hit { box: Qt.rect(228, 502, 51, 206) }
+        Hit { box: Qt.rect(143, 696, 25, 329) }
+        Hit { box: Qt.rect(251, 696, 25, 329) }
+    }
+
+    NaomiListening {
+        id: music
+        active: surface.visible && !!surface.preferences.naomi_headphones
+        playing: surface.musicPlaying
+    }
     NaomiPointer {
         id: pointer
         outputName: surface.output?.name ?? ""
@@ -57,18 +96,42 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     Loader {
         id: scene
-        anchors.fill: parent
+        width: surface.figureWidth
+        height: surface.implicitHeight
+        x: carry.figureX - carry.windowX
+        y: carry.figureY - carry.windowY
         active: surface.visible
         sourceComponent: ModularFigure {
-            // The helper reports output-local buffer pixels. The actual window
-            // ratio can be fractional even when wl_output.scale is an integer.
-            readonly property real ratio: Window.window?.devicePixelRatio || Screen.devicePixelRatio
-            cursor: pointer.present ? Qt.point(pointer.position.x / ratio - (surface.sw - width),
-                pointer.position.y / ratio - (surface.sh - height)) : Qt.point(-1, -1)
-            cursorHere: pointer.present && cursor.x >= 0 && cursor.x < width && cursor.y >= 0 && cursor.y < height
+            cursor: pointer.present ? Qt.point(carry.absolute.x - carry.figureX,
+                carry.absolute.y - carry.figureY) : Qt.point(-1, -1)
+            cursorHere: !carry.pressed && !carry.busy && pointer.present
+                && cursor.x >= 0 && cursor.x < width && cursor.y >= 0 && cursor.y < height
+            held: carry.held
+            swing: carry.swing
+            turn: carry.turn
             playing: surface.animate
             base: surface.preferences.naomi_base ?? false
+            outfit: surface.preferences.naomi_outfit ?? "cargo"
             upper: surface.preferences.naomi_upper ?? "top"
+            headphones: surface.preferences.naomi_headphones ?? false
+            listening: music.listening
         }
+    }
+    CarryGesture {
+        id: carry
+        objectName: "naomi-carry"
+        anchors.fill: parent
+        enabled: surface.visible && !!surface.actor?.ready
+        animated: surface.animate && !!surface.actor && !surface.actor.software
+        // The helper reports output-local buffer pixels. The actual window
+        // ratio can be fractional even when wl_output.scale is an integer.
+        readonly property real ratio: Window.window?.devicePixelRatio || Screen.devicePixelRatio
+        absolute: pointer.present ? Qt.point(pointer.position.x / ratio,
+            pointer.position.y / ratio) : Qt.point(-1, -1)
+        figureWidth: surface.figureWidth
+        homeX: Math.max(0, surface.sw - figureWidth)
+        homeY: Math.max(0, surface.sh - surface.implicitHeight)
+        windowX: Math.max(0, Math.min(surface.sw - surface.implicitWidth, figureX - surface.padding))
+        windowY: Math.max(0, Math.min(homeY, figureY))
     }
 }
