@@ -165,7 +165,7 @@ Scope {
         property int limitMb: 20
         function offer(path: string): void {
             const fileName = path.split("/").pop();
-            if (!path.endsWith(".mkv") || recorder.compressing) {
+            if (!/\.(mkv|mp4|webm)$/.test(path) || recorder.compressing) {
                 present("Сохранено · " + fileName);
                 return;
             }

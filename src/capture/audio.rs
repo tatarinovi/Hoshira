@@ -51,8 +51,12 @@ impl Audio {
         }
         Ok(Self(ids))
     }
-    pub(super) fn attach(&self, cmd: &mut Command) {
-        if self.0.is_empty() {
+    pub(super) fn enabled(&self) -> bool {
+        !self.0.is_empty()
+    }
+
+    pub(super) fn attach(&self, cmd: &mut Command, encoder: &str) {
+        if !self.enabled() {
             return;
         }
         cmd.args([
@@ -61,7 +65,9 @@ impl Audio {
             "!",
             "audioconvert",
             "!",
-            "opusenc",
+            "audio/x-raw,rate=48000,channels=2",
+            "!",
+            encoder,
             "bitrate=128000",
             "!",
             "queue",

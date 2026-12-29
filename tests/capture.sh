@@ -47,6 +47,8 @@ until_ok test -S "$XDG_RUNTIME_DIR/pulse/native"
 pactl load-module module-remap-source master=sorae_test.monitor source_name=sorae_mic
 until_ok pactl set-default-source sorae_mic
 until_ok pactl set-default-sink sorae_test
+# Feed only the private null sink and its remapped microphone.
+gst-launch-1.0 -q audiotestsrc is-live=true volume=0.1 ! audioconvert ! pulsesink device=sorae_test >"$HOME/tone.log" 2>&1 &
 kwin_wayland --virtual --width 1024 --height 768 --socket virtual >"$HOME/kwin.log" 2>&1 &
 until_ok test -S "$XDG_RUNTIME_DIR/virtual"
 export WAYLAND_DISPLAY=virtual
@@ -110,7 +112,8 @@ for source in winit @window area mic system both; do
     echo stop >&3
     wait "$recording"
     video=$(tail -1 "$HOME/record.log" | jq -er 'select(.event=="saved").path')
-    ffprobe -v error -show_entries stream=codec_name,width,height -of json "$video" |jq -e '.streams[0] | .codec_name=="h264" and .width>0 and .height>0'
+    [[ $video == *.mkv ]]
+    ffprobe -v error -show_entries stream=codec_name,width,height,avg_frame_rate -of json "$video" |jq -e '.streams[0] | .codec_name=="h264" and .width>0 and .height>0 and .avg_frame_rate=="30/1"'
     if [[ $source == area ]]; then
         ffprobe -v error -show_entries stream=width,height -of json "$video" |jq -e '.streams[0] | .width==350 and .height==140'
     fi
@@ -150,7 +153,7 @@ until_ok normal_scale
 "$bin" core >"$HOME/core.log" 2>&1 &
 until_ok test -S "$XDG_RUNTIME_DIR/sorae.sock"
 # Observe all transitions, including transient ones, on the private compositor.
-python3 - "$bin" <<'PYTEST'
+python3 - "$bin" "$cw" "$ch" <<'PYTEST'
 import json, os, socket, subprocess, sys, time
 with socket.socket(socket.AF_UNIX) as sock:
     sock.settimeout(4)
@@ -186,6 +189,55 @@ with socket.socket(socket.AF_UNIX) as sock:
     except TimeoutError:
         pass
 print("CAPTURE_INDICATOR_PASS")
+
+def settings(ext, fps):
+    patch = json.dumps({"recording":{"format":ext, "fps":fps}})
+    subprocess.check_call([sys.argv[1], "config", "set", "preferences", patch], stdout=subprocess.DEVNULL)
+
+def check_video(ext, fps, audio):
+    settings(ext, fps)
+    args = ["record", "@window", "false"] if fps == 24 else [
+        "record-region", "winit", "false", "31", "280", "351", "141", *sys.argv[2:]]
+    with subprocess.Popen([sys.argv[1], "capture", *args, audio],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as video:
+        started = json.loads(video.stdout.readline())
+        assert started["event"] == "recording", started
+        if fps == 24:
+            settings("mkv", 30)  # Changes apply only to the next recording.
+        time.sleep(1.1)
+        result, _ = video.communicate(None if fps == 24 else b"stop\n", timeout=10)
+        assert video.returncode == 0, result
+    saved = json.loads(result)
+    path = saved["path"]
+    assert saved["event"] == "saved" and path == started["path"] and path.endswith("." + ext)
+    assert os.stat(path).st_mode & 0o777 == 0o600
+    data = json.loads(subprocess.check_output(["ffprobe", "-v", "error", "-of", "json",
+        "-show_entries", "format=format_name,duration:stream=codec_type,codec_name,avg_frame_rate,channels,sample_rate", path]))
+    print(ext, fps, audio, data, flush=True)
+    container = data["format"]
+    name = "matroska" if ext == "mkv" else ext
+    assert name in container["format_name"].split(",")
+    # ffprobe lists both EBML formats for either one. Check the actual DocType.
+    if ext != "mp4":
+        with open(path, "rb") as f:
+            assert name.encode() in f.read(128)
+    assert 0.4 < float(container["duration"]) < 3
+    streams = data["streams"]
+    assert len(streams) == (1 if audio == "silent" else 2)
+    v = next(s for s in streams if s["codec_type"] == "video")
+    assert v["codec_name"] == ("vp8" if ext == "webm" else "h264")
+    assert v["avg_frame_rate"] == f"{fps}/1"
+    if audio != "silent":
+        a = next(s for s in streams if s["codec_type"] == "audio")
+        assert a["codec_name"] == ("aac" if ext == "mp4" else "opus")
+        assert (a["channels"], a["sample_rate"]) == (2, "48000")
+        pcm = subprocess.check_output(["ffmpeg", "-v", "error", "-xerror", "-i", path, "-f", "s16le", "-"])
+        assert any(pcm), "silent audio track"
+
+for ext in ("mkv", "mp4", "webm"):
+    for fps, audio in [(24, "silent"), (30, "system"), (60, "both")]:
+        check_video(ext, fps, audio)
+settings("webm", 24)
 PYTEST
 kill "$ui"
 wait "$ui" || true
@@ -204,6 +256,7 @@ capture(){
 }
 sleep .6
 source tests/region.inc
+"$bin" config set preferences '{"recording":{"format":"mp4","fps":60}}' >/dev/null
 action record
 until_ok state record
 sleep .25
@@ -220,7 +273,11 @@ ticking(){ [[ $(island_timer label) == *00:01* ]]; }
 until_ok ticking
 if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture island-timer;fi
 island_timer stop
-until_ok saved mkv
-ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$(probe saved)" |grep -qx opus
+until_ok saved mp4
+[[ $(probe offer) == 'Копия до 20 МБ' ]]
+ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 "$(probe saved)" |grep -qx aac
+probe compress
+fits(){ [[ $(probe message) == 'Оригинал уже укладывается в лимит' ]]; }
+until_ok fits
 echo 'Capture: countdown, island timer, stop by click and mixed audio OK' 
 if grep -E "TypeError|ReferenceError|Unable to assign|Binding loop|ERROR scene|recursive rearrange" "$HOME/shell.log"; then exit 1;fi

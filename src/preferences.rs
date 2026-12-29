@@ -3,6 +3,30 @@ use crate::magnifier_options::MagnifierOptions;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum RecordingFormat {
+    Mkv,
+    Mp4,
+    Webm,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct RecordingOptions {
+    pub format: RecordingFormat,
+    pub fps: u8,
+}
+
+impl Default for RecordingOptions {
+    fn default() -> Self {
+        Self {
+            format: RecordingFormat::Mkv,
+            fps: 30,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct SwitcherOptions {
@@ -299,6 +323,8 @@ pub struct Preferences {
     pub theme: Theme,
     #[serde(default = "attachment_limit_mb")]
     pub attachment_limit_mb: u16,
+    #[serde(default)]
+    pub recording: RecordingOptions,
     #[serde(default = "default_shot_weight")]
     pub shot_weight: u8,
     #[serde(default)]
@@ -424,6 +450,7 @@ impl Default for Preferences {
             quiet_end: 480,
             theme: Theme::default(),
             attachment_limit_mb: attachment_limit_mb(),
+            recording: RecordingOptions::default(),
             shot_weight: default_shot_weight(),
             shot_color: String::new(),
             theme_mode: ThemeMode::default(),
@@ -626,6 +653,12 @@ impl Preferences {
                 "Для разметки снимков выберите толщину 3, 5 или 8 и цвет #RRGGBB или пустую строку",
             ));
         }
+        if !matches!(self.recording.fps, 24 | 30 | 60) {
+            return Err(Error::new(
+                "invalid_value",
+                "Выберите частоту записи 24, 30 или 60 кадров/с",
+            ));
+        }
         if !(1..=2000).contains(&self.attachment_limit_mb) {
             return Err(Error::new(
                 "invalid_value",
@@ -755,6 +788,12 @@ impl Preferences {
             .as_object()
             .ok_or_else(|| Error::new("invalid_value", "Expected preferences object"))?;
         for (k, v) in entries {
+            if k == "recording" && !v.is_object() {
+                return Err(Error::new(
+                    "invalid_value",
+                    "Настройки записи должны быть объектом",
+                ));
+            }
             if matches!(
                 k.as_str(),
                 "integrations"
@@ -765,6 +804,7 @@ impl Preferences {
                     | "switcher"
                     | "ai"
                     | "naomi_chat"
+                    | "recording"
             ) && let Some(options) = v.as_object()
             {
                 for (key, value) in options {

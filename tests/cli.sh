@@ -128,7 +128,7 @@ for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
 sorae --json activity get | jq -e '.ok and .days==[]' >/dev/null
 sorae --human activity get | grep -q 'Пока нет данных'
 sorae --json activity clear | jq -e .ok >/dev/null
-sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 28 and
+sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 29 and
     .environment.services["org.gnome.Mutter.ScreenCast"] and .environment.screencast_portal == false' >/dev/null
 PORTAL=ScreenCast sorae doctor | jq -e '.environment.screencast_portal == true' >/dev/null
 sorae --human config set preferences '{"magnifier":{"zoom":300,"size":320,"shape":"square"}}' >"$root/lens"
@@ -141,6 +141,8 @@ tty_run sorae doctor
 grep -q 'API ядра' "$root/tty"
 tty_run sorae config get
 grep -q 'Секунды' "$root/tty"
+grep -q 'Формат видео.*MKV' "$root/tty"
+grep -q 'Частота кадров.*30 кадров/с' "$root/tty"
 grep -q 'Масштаб Наоми.*100 %' "$root/tty"
 grep -q 'Комплект Наоми.*Карго' "$root/tty"
 grep -q 'Верх Наоми.*Топ' "$root/tty"

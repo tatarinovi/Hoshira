@@ -19,9 +19,11 @@ for operation in screenshot record;do
         until_ok recording
         sleep 1.8
         action record
-        until_ok saved mkv
+        until_ok saved webm
+        [[ $(probe offer) == 'Копия до 20 МБ' ]]
     else
         until_ok saved png
+        [[ -z $(probe offer) ]]
         original=$(probe saved)
     fi
     file=$(probe saved)
