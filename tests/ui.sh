@@ -446,10 +446,13 @@ if command -v ffmpeg >/dev/null; then
 fi
 "$bin" config set preferences '{"naomi_hide_fullscreen":false}' | jq -e .ok
 until_ok naomi_visible 1
+"$bin" config set preferences '{"naomi_hide_fullscreen":true}' | jq -e .ok
+until_ok naomi_visible 0
+niri msg action fullscreen-window
+until_ok naomi_visible 1
 "$bin" config set preferences '{"naomi_enabled":false,"naomi_upper":"top","naomi_base":false,"naomi_scale":100,"naomi_hide_fullscreen":true}' | jq -e .ok
 until_ok naomi_visible 0
 echo 'Niri: Naomi enable, missing display, fullscreen and disable OK'
-niri msg action fullscreen-window
 until_ok two_panels
 echo 'Niri: fullscreen and panel return OK'
 "$bin" desktop get

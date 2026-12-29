@@ -15,10 +15,13 @@ Scope {
     readonly property bool overview: enabled && state.overview
     readonly property var display: Quickshell.screens.find(s => s.name === (pinned || outputName))
     // Niri has no explicit fullscreen field. Allow for fractional scale rounding.
-    readonly property bool fullscreen: !!display && state.rect.width > 0
-        && state.rect.x <= 1 && state.rect.y <= 1
-        && state.rect.x + state.rect.width >= display.width - 1
-        && state.rect.y + state.rect.height >= display.height - 1
+    readonly property bool fullscreen: enabled && !!display && (state.rect.width > 0
+        ? state.rect.x <= 1 && state.rect.y <= 1
+            && state.rect.x + state.rect.width >= display.width - 1
+            && state.rect.y + state.rect.height >= display.height - 1
+        : state.unplaced.width > 0 && state.unplaced.height > 0
+            && Math.abs(state.unplaced.width - display.width) <= 1
+            && Math.abs(state.unplaced.height - display.height) <= 1)
     readonly property rect windowRect: enabled && !overview && !fullscreen ? state.rect : Qt.rect(0, 0, 0, 0)
 
     QtObject {
@@ -32,6 +35,9 @@ Scope {
         property bool overview: false
         property string output: ""
         property rect rect
+        // Niri can omit the tile position in fullscreen. Never invent a perch
+        // for an unplaced window, even when its size matches the output.
+        property size unplaced: Qt.size(0, 0)
 
         function clear(): void {
             workspaces = {};
@@ -42,6 +48,7 @@ Scope {
             overview = false;
             output = "";
             rect = Qt.rect(0, 0, 0, 0);
+            unplaced = Qt.size(0, 0);
         }
         function update(): void {
             output = workspaces[workspaceId] ?? "";
@@ -51,8 +58,9 @@ Scope {
             const pos = layout?.tile_pos_in_workspace_view;
             const size = layout?.window_size;
             const offset = layout?.window_offset_in_tile ?? [0, 0];
-            rect = ws != null && win?.workspace === ws && pos && size
-                && size[0] > 0 && size[1] > 0
+            const valid = ws != null && win?.workspace === ws && size && size[0] > 0 && size[1] > 0;
+            unplaced = valid && !pos ? Qt.size(size[0], size[1]) : Qt.size(0, 0);
+            rect = valid && pos
                 ? Qt.rect(pos[0] + offset[0], pos[1] + offset[1], size[0], size[1])
                 : Qt.rect(0, 0, 0, 0);
         }
