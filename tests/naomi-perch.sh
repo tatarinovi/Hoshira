@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Isolated Niri with a single client. No user sockets, titles or configuration.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-perch.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-perch.XXXXXXXX)
 cleanup() {
     if (( $? )); then tail -n 25 "$tmp"/*.log || true; fi
     for pid in $(jobs -pr); do kill "$pid" 2>/dev/null || true; done

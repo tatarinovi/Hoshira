@@ -2,7 +2,7 @@
 # Private bus only. Never ask the host logind to change the user's session.
 set -euo pipefail
 if [[ ${1:-} != --private ]]; then
-    tmp=$(mktemp -d /tmp/sorae-awake.XXXXXXXX)
+    tmp=$(mktemp -d /tmp/hoshira-awake.XXXXXXXX)
     trap 'rm -rf -- "$tmp"' EXIT
     export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
     export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data

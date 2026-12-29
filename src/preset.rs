@@ -1,4 +1,4 @@
-//! File-preserving edits for Sorae's split Niri preset.
+//! File-preserving edits for Hoshira's split Niri preset.
 mod conditions;
 pub(crate) mod effects;
 mod entries;
@@ -65,11 +65,11 @@ pub(crate) fn snapshot(root: &Path, file: &str) -> Result<BTreeMap<String, Strin
             return Err(unsupported());
         };
         let path = config[arg.clone()].trim_matches('"');
-        if path == "~/.local/lib/sorae/sorae-switcher.kdl" {
+        if path == "~/.local/lib/hoshira/hoshira-switcher.kdl" {
             // Permit only our own installed, unmodified optional Alt+Tab include.
             let dir = absolute("HOME").ok_or_else(unsupported)?;
             if read(&dir.join(&path[2..]))?
-                != include_str!("../integrations/switcher/sorae-switcher.kdl")
+                != include_str!("../integrations/switcher/hoshira-switcher.kdl")
             {
                 return Err(unsupported());
             }
@@ -110,7 +110,7 @@ pub(crate) fn validate(root: &Path, file: &str, text: &str) -> Result<()> {
 }
 
 fn validate_files(root: &Path, files: BTreeMap<String, String>) -> Result<()> {
-    let path = root.join(format!(".sorae-validate-{}", std::process::id()));
+    let path = root.join(format!(".hoshira-validate-{}", std::process::id()));
     fs::DirBuilder::new().mode(0o700).create(&path)?;
     let stage = Stage(path);
     fs::create_dir(stage.0.join("cfg"))?;
@@ -134,9 +134,9 @@ fn validate_files(root: &Path, files: BTreeMap<String, String>) -> Result<()> {
     }
     Ok(())
 }
-fn write_atomic(path: &Path, data: &str) -> Result<()> {
+pub(crate) fn write_atomic(path: &Path, data: &str) -> Result<()> {
     let parent = path.parent().ok_or_else(unsupported)?;
-    let temp = parent.join(format!(".sorae-write-{}", std::process::id()));
+    let temp = parent.join(format!(".hoshira-write-{}", std::process::id()));
     let mut f = OpenOptions::new()
         .create_new(true)
         .write(true)
@@ -186,16 +186,18 @@ fn all_bindings(text: &str, config: &str, modifier: &str) -> Result<Value> {
     let switcher = parse(config)?.children.iter().any(|node| {
         node.name == "include"
             && node.args.first().is_some_and(|arg| {
-                config[arg.clone()].trim_matches('"') == "~/.local/lib/sorae/sorae-switcher.kdl"
+                config[arg.clone()].trim_matches('"') == "~/.local/lib/hoshira/hoshira-switcher.kdl"
             })
     });
     if switcher {
         let items = entries.as_array_mut().ok_or_else(unsupported)?;
-        for mut row in bindings(include_str!("../integrations/switcher/sorae-switcher.kdl"))?
-            .as_array()
-            .ok_or_else(unsupported)?
-            .iter()
-            .cloned()
+        for mut row in bindings(include_str!(
+            "../integrations/switcher/hoshira-switcher.kdl"
+        ))?
+        .as_array()
+        .ok_or_else(unsupported)?
+        .iter()
+        .cloned()
         {
             let key = chord_id(row["key"].as_str().ok_or_else(unsupported)?, modifier);
             if items
@@ -351,7 +353,7 @@ pub(crate) fn commit(root: &Path, file: &str, old: &str, new: &str) -> Result<()
 }
 
 // Named desks can be referenced by an inline or included rule, or by an
-// older Sorae launcher binding. Check under the same lock as the write.
+// older Hoshira launcher binding. Check under the same lock as the write.
 fn check_placement(files: &BTreeMap<String, String>, file: &str, new: &str) -> Result<()> {
     if !matches!(file, CONFIG | RULES | BINDS) {
         return Ok(());
@@ -471,7 +473,7 @@ pub(crate) fn commit_locked(root: &Path, file: &str, old: &str, new: &str) -> Re
         return Err(conflict());
     }
     let path = root.join(file);
-    write_atomic(&path.with_extension("kdl.sorae-backup"), old)?;
+    write_atomic(&path.with_extension("kdl.hoshira-backup"), old)?;
     if read(&path)? != old {
         return Err(conflict());
     }
@@ -664,7 +666,7 @@ fn migrate_rules(root: &Path) -> Result<Value> {
     file.write_all(rules.as_bytes())?;
     file.sync_all()?;
     File::open(root.join("cfg"))?.sync_all()?;
-    write_atomic(&root.join("config.kdl.sorae-backup"), old)?;
+    write_atomic(&root.join("config.kdl.hoshira-backup"), old)?;
     if snapshot(root, CONFIG)? != initial || read(&root.join(RULES))? != rules {
         return Err(conflict());
     }
@@ -755,11 +757,11 @@ mod tests {
         focus-ring { width 2; }
         shadow { on; softness 20; spread 2; offset x=0 y=4; }
     }
-    layer-rule { match namespace="^sorae-wallpaper$"; place-within-backdrop true; }
+    layer-rule { match namespace="^hoshira-wallpaper$"; place-within-backdrop true; }
 "#;
     #[test]
     fn switcher_bindings_are_visible_and_reserved() {
-        let config = r#"include "~/.local/lib/sorae/sorae-switcher.kdl""#;
+        let config = r#"include "~/.local/lib/hoshira/hoshira-switcher.kdl""#;
         let entries = all_bindings(KEYS, config, "Super").unwrap();
         assert_eq!(entries[2]["readonly"], true);
         assert_eq!(entries[3]["key"], "Alt+Shift+Tab");
@@ -816,7 +818,7 @@ mod tests {
         if Command::new("niri").arg("--version").output().is_err() {
             return;
         }
-        let path = std::env::temp_dir().join(format!("sorae-preset-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("hoshira-preset-{}", std::process::id()));
         fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
         let _dir = Stage(path.clone());
         fs::create_dir(path.join("cfg")).unwrap();
@@ -837,7 +839,7 @@ mod tests {
         let next = update_geometry(WINDOWS, &json!({"border":true,"border_width":3})).unwrap();
         commit(&path, LAYOUT, WINDOWS, &next).unwrap();
         assert_eq!(
-            read(&path.join("cfg/layout.kdl.sorae-backup")).unwrap(),
+            read(&path.join("cfg/layout.kdl.hoshira-backup")).unwrap(),
             WINDOWS
         );
         assert_eq!(

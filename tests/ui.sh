@@ -2,13 +2,13 @@
 # Run from the project root after cargo build. No access to the live display.
 set -euo pipefail
 if [[ ${1-} != --session ]]; then
-    root=$(mktemp -d /tmp/sorae-ui.XXXXXXXX)
+    root=$(mktemp -d /tmp/hoshira-ui.XXXXXXXX)
     trap 'rm -rf -- "$root"' EXIT
     export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config
     export XDG_CACHE_HOME=$root/cache XDG_DATA_HOME=$root/data XDG_STATE_HOME=$root/state
     mkdir -m700 "$XDG_RUNTIME_DIR"
     unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION CODEX_HOME OPENROUTER_API_KEY
-    export XDG_CURRENT_DESKTOP=sorae LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software
+    export XDG_CURRENT_DESKTOP=hoshira LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software
     # The nested compositor needs an EGL-capable parent and frame callbacks.
     # Pin software GL for the virtual job, including runners without DRM nodes.
     export XDG_SESSION_TYPE=wayland KWIN_COMPOSE=O2 GALLIUM_DRIVER=llvmpipe LP_NUM_THREADS=2
@@ -22,7 +22,7 @@ BUS
     exit
 fi
 
-[[ "$HOME" == /tmp/sorae-ui.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
+[[ "$HOME" == /tmp/hoshira-ui.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
 export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
 mkdir "$HOME/bin"
 export PATH="$HOME/bin:$PATH"
@@ -40,7 +40,7 @@ echo '{"jsonrpc":"2.0","id":2,"result":{"sessionId":"test"}}'
 cat >/dev/null
 STUB
 chmod +x "$HOME/bin/"*
-bin=${CARGO_TARGET_DIR:-target}/debug/sorae
+bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
 cleanup() {
     local status=$?
     if (( status )); then tail -n 20 "$HOME"/*.log; fi
@@ -73,16 +73,16 @@ unset PIPEWIRE_REMOTE PIPEWIRE_CORE PIPEWIRE_CONFIG_DIR PIPEWIRE_CONFIG_NAME
 export PIPEWIRE_RUNTIME_DIR="$HOME/audio"
 mkdir -m700 "$PIPEWIRE_RUNTIME_DIR"
 mkdir -p "$XDG_CONFIG_HOME/pipewire/pipewire.conf.d"
-cat > "$XDG_CONFIG_HOME/pipewire/pipewire.conf.d/sorae-test.conf" <<'PW'
+cat > "$XDG_CONFIG_HOME/pipewire/pipewire.conf.d/hoshira-test.conf" <<'PW'
 context.spa-libs = { audiotestsrc = audiotestsrc/libspa-audiotestsrc }
 context.objects = [
     { factory = adapter args = {
         factory.name = support.null-audio-sink
-        node.name = sorae_test
+        node.name = hoshira_test
         media.class = Audio/Sink
         audio.position = "FL,FR"
     } }
-    { factory = adapter args = { factory.name = audiotestsrc node.name = sorae_mic media.class = Audio/Source audio.position = "FL,FR" } }
+    { factory = adapter args = { factory.name = audiotestsrc node.name = hoshira_mic media.class = Audio/Source audio.position = "FL,FR" } }
 ]
 PW
 pipewire >"$HOME/audio.log" 2>&1 &
@@ -94,14 +94,14 @@ until_ok test -S "$XDG_RUNTIME_DIR/virtual"
 export WAYLAND_DISPLAY=virtual
 # Inject a driver only into the temporary copy. Exercise the actual AbstractButton.
 mkdir -p "$XDG_DATA_HOME/applications"
-cat > "$XDG_DATA_HOME/applications/sorae-test.desktop" <<EOF
+cat > "$XDG_DATA_HOME/applications/hoshira-test.desktop" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Sorae Test
+Name=Hoshira Test
 Keywords=изолированный;
 Exec=/usr/bin/touch $HOME/launched
 EOF
-cat > "$XDG_DATA_HOME/applications/sorae-probe.desktop.desktop" <<EOF
+cat > "$XDG_DATA_HOME/applications/hoshira-probe.desktop.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=DoubleSuffixProbe
@@ -113,7 +113,7 @@ test "$#" -eq 1 && test -f "$XDG_DATA_HOME/applications/$1" && echo "$1" > "$HOM
 MOCK
 chmod +x "$HOME/bin/gtk-launch"
 cp -r ui "$HOME/probe"
-if [[ ${SORAE_BENCHMARK:-0} == 1 ]]; then
+if [[ ${HOSHIRA_BENCHMARK:-0} == 1 ]]; then
     source tests/performance.inc
     exit
 fi
@@ -200,7 +200,7 @@ until_ok grep -q CALENDAR_OK "$HOME/a.log"
 quickshell ipc --pid "$first" call Virtual-0-top_1 collapse
 until_ok grep -q "ISLAND Virtual-0 0" "$HOME/a.log"
 "$bin" config set show_seconds true
-until_ok grep -q '"show_seconds": true' "$XDG_CONFIG_HOME/sorae/config.json"
+until_ok grep -q '"show_seconds": true' "$XDG_CONFIG_HOME/hoshira/config.json"
 check_views 'true true 8'
 stop "$core"
 check_views 'false true 8'
@@ -292,7 +292,7 @@ echo 'KWin: two outputs, two clients, island hover, restart, CLI OK'
 
 # Force the VirtioFS path on a local copy. Verify repeated reloads in one UI.
 cp -r ui dev "$HOME/"
-SORAE_POLL_QML=1 "$HOME/dev" ui >"$HOME/dev.log" 2>&1 & runner=$!
+HOSHIRA_POLL_QML=1 "$HOME/dev" ui >"$HOME/dev.log" 2>&1 & runner=$!
 loaded() { [[ $(grep -c 'Configuration Loaded' "$HOME/dev.log") -ge $1 ]]; }
 until_ok loaded 1
 for count in 2 3; do
@@ -303,11 +303,11 @@ grep -q 'QML изменён' "$HOME/dev.log"
 stop "$runner"
 echo 'dev: two QML reloads OK'
 
-printf 'include "%s/integrations/niri/sorae.kdl"\nhotkey-overlay { skip-at-startup; }\ninput { keyboard { xkb { layout "us,ru"; }; }; }\n' "$PWD" > "$HOME/config.kdl"
+printf 'include "%s/integrations/niri/hoshira.kdl"\nhotkey-overlay { skip-at-startup; }\ninput { keyboard { xkb { layout "us,ru"; }; }; }\n' "$PWD" > "$HOME/config.kdl"
 niri validate -c "$HOME/config.kdl"
 # In the container, give nested Niri its own presenting output. KWin's
 # virtual outputs can stop sending frames after the preceding hotplug test.
-if [[ ${SORAE_UI_SWAY_PARENT:-0} == 1 ]]; then
+if [[ ${HOSHIRA_UI_SWAY_PARENT:-0} == 1 ]]; then
     printf 'swaybg_command -\nxwayland disable\noutput * mode 1600x1000\n' >"$HOME/sway.conf"
     WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=pixman \
         sway -c "$HOME/sway.conf" >"$HOME/sway.log" 2>&1 &
@@ -348,7 +348,7 @@ layer() { timeout 2 niri msg layers | grep -q 'Namespace: "quickshell"' >/dev/nu
 until_ok layer
 niri msg layers
 grep 'Configuration Loaded' "$HOME/shell.log"
-wallpaper_layer() { timeout 2 niri msg layers | grep -q 'Namespace: "sorae-wallpaper"'; }
+wallpaper_layer() { timeout 2 niri msg layers | grep -q 'Namespace: "hoshira-wallpaper"'; }
 until_ok wallpaper_layer
 overview() { "$bin" desktop get | jq -e ".desktop.overview == $1" >/dev/null; }
 capture() {
@@ -356,7 +356,7 @@ capture() {
     local file="$HOME/$1.png"
     niri msg action screenshot-screen --show-pointer false --path "$file"
     until_ok test -s "$file"
-    if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then cp "$file" "$SORAE_TEST_SHOTS/"; fi
+    if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then cp "$file" "$HOSHIRA_TEST_SHOTS/"; fi
 }
 until_ok overview false
 capture desktop
@@ -396,7 +396,7 @@ if grep -E "TypeError|ReferenceError|Unable to assign|Binding loop|ERROR|recursi
 
 cat > "$HOME/client.qml" <<'QML'
 import QtQuick
-Window { visible: true; width: 320; height: 200; title: "Sorae client" }
+Window { visible: true; width: 320; height: 200; title: "Hoshira client" }
 QML
 qmlbin=/usr/lib/qt6/bin/qml
 [[ -x $qmlbin ]] || qmlbin=$(command -v qml6 || command -v qml)
@@ -407,7 +407,7 @@ two_panels() { [[ $(niri msg layers | grep -c 'Namespace: "quickshell"') -eq 2 ]
 until_ok two_panels
 naomi_visible() {
     niri msg -j layers | jq -e --argjson count "$1" \
-        '[.[] | select(.namespace == "sorae-naomi")] | length == $count' >/dev/null
+        '[.[] | select(.namespace == "hoshira-naomi")] | length == $count' >/dev/null
 }
 until_ok naomi_visible 0
 "$bin" config set preferences '{"naomi_enabled":true,"naomi_upper":"tank"}' | jq -e '.ok and .config.preferences.naomi_outfit == "cargo"'
@@ -441,7 +441,7 @@ if ! until_ok naomi_visible 0; then
     niri msg -j windows | jq 'map({id,workspace_id,is_focused,layout})'
     niri msg -j workspaces | jq 'map({id,output,is_active,is_focused})'
     niri msg -j outputs | jq 'map_values(.logical)'
-    niri msg -j layers | jq 'map(select(.namespace == "sorae-naomi"))'
+    niri msg -j layers | jq 'map(select(.namespace == "hoshira-naomi"))'
     exit 1
 fi
 capture fullscreen
@@ -475,7 +475,7 @@ stop "$shell_pid"
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: overlay$/a IpcHandler {target:"osdTest"; function size():string {return overlay.width+"x"+overlay.height} function sound():void {overlay.present("sound", 64, false, "", true)}}' "$HOME/probe/layout/KeyboardOverlay.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
-/id: surface$/a IpcHandler {target:"naomiMusic"; function state(): string {return [surface.actor?.headphones, surface.actor?.listening, surface.musicPlaying].join(":")}}' "$HOME/probe/layout/NaomiOverlay.qml"
+/id: surface$/a IpcHandler {target:"naomiMusic"; function state(): string {return [surface.actor?.headphones, surface.actor?.listening, surface.musicPlaying].join(":")} function ears(): string {return String(surface.actor?.ears)}}' "$HOME/probe/layout/NaomiOverlay.qml"
 quickshell -p "$HOME/probe" >"$HOME/buttons.log" 2>&1 & buttons=$!
 until_ok grep -q "Configuration Loaded" "$HOME/buttons.log"
 until_ok two_panels
@@ -512,42 +512,39 @@ island_call() { quickshell ipc --pid "$buttons" call winit-top_1 "$@"; }
 island_state() { island_call "$1" | grep -q "$2"; }
 launcher_call() { quickshell ipc --pid "$buttons" call "$@"; }
 # Simulate the installer moving the UI from the previous checkout.
-lib=$HOME/.local/lib/sorae
+lib=$HOME/.local/lib/hoshira
 mkdir -p "$lib" "$HOME/.local/bin"
 ln -s "$(command -v quickshell)" "$lib/quickshell"
 ln -s "$HOME/desktop-test" "$lib/ui"
 ln -sfnT "$HOME/probe" "$lib/ui"
-cp "$bin" "$HOME/.local/bin/sorae"
-ln -s sorae "$HOME/.local/bin/hoshira"
-for name in sorae hoshira; do
-    "$HOME/.local/bin/$name" --json settings | jq -e .ok
-    until_ok settings_ready Home
-    until_ok settings_title
-    launcher_call settings close
-    until_ok settings_ready ""
-done
+cp "$bin" "$HOME/.local/bin/hoshira"
+"$HOME/.local/bin/hoshira" --json settings | jq -e .ok
+until_ok settings_ready Home
+until_ok settings_title
+launcher_call settings close
+until_ok settings_ready ""
 # Niri's -p argument must match the path of the active Quickshell instance.
 binding_call() { "$lib/quickshell" ipc -p "$(readlink -f "$lib/ui")" call "$@"; }
 binding_call launcher toggle
 capture applications
-empty_search() { launcher_call searchTest search "sorae-absent-329519" | grep -q true:0; }
+empty_search() { launcher_call searchTest search "hoshira-absent-329519" | grep -q true:0; }
 until_ok empty_search
-fuzzy_search() { launcher_call searchTest search "srae изолированный" | grep -q true:1; }
+fuzzy_search() { launcher_call searchTest search "hsra изолированный" | grep -q true:1; }
 until_ok fuzzy_search
-search_ready() { launcher_call searchTest search "изолированный sor" | grep -q true:1; }
+search_ready() { launcher_call searchTest search "изолированный hos" | grep -q true:1; }
 until_ok search_ready
 capture launcher
 launcher_call searchTest submit
 until_ok test -f "$HOME/launched"
-recorded() { "$bin" launcher history | jq -e '.history.counts["sorae-test"] == 1' >/dev/null; }
+recorded() { "$bin" launcher history | jq -e '.history.counts["hoshira-test"] == 1' >/dev/null; }
 until_ok recorded
 until_ok grep -q "ISLAND winit 0" "$HOME/buttons.log"
 
 launcher_call launcher toggle
 first_result() { launcher_call searchTest first | grep -q "^$1$"; }
-until_ok first_result sorae-test
+until_ok first_result hoshira-test
 launcher_call searchTest recent
-until_ok first_result sorae-test
+until_ok first_result hoshira-test
 capture recent
 "$bin" launcher clear
 until_ok first_result empty
@@ -558,10 +555,10 @@ before_suffix=$(grep -c "ISLAND winit 0" "$HOME/buttons.log")
 launcher_call launcher toggle
 double_suffix() { launcher_call searchTest search "DoubleSuffixProbe" | grep -q true:1; }
 until_ok double_suffix
-until_ok first_result sorae-probe.desktop
+until_ok first_result hoshira-probe.desktop
 launcher_call searchTest submitGtk
 until_ok test -f "$HOME/gtk-entry"
-grep -Fxq sorae-probe.desktop.desktop "$HOME/gtk-entry"
+grep -Fxq hoshira-probe.desktop.desktop "$HOME/gtk-entry"
 suffix_closed() { [[ $(grep -c "ISLAND winit 0" "$HOME/buttons.log") -gt $before_suffix ]]; }
 until_ok suffix_closed
 "$bin" launcher clear >/dev/null
@@ -631,12 +628,12 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
         mic_visible(){ launcher_call panel-winit-top visibleIcons | grep -qw mic; }
         mic_idle(){ ! mic_visible; }
         until_ok mic_idle
-        pw-record --raw --target sorae_mic --format s16 - >/dev/null & recording=$!
+        pw-record --raw --target hoshira_mic --format s16 - >/dev/null & recording=$!
         until_ok mic_visible
         launcher_call panel-winit-top shortcut mic
         until_ok check_page 4
         for i in 1 2; do
-            pw-play --raw --target sorae_test --format s16 -P '{ application.name = "Demo" }' - </dev/zero & players[$i]=$!
+            pw-play --raw --target hoshira_test --format s16 -P '{ application.name = "Demo" }' - </dev/zero & players[$i]=$!
         done
         streams_match(){ launcher_call panel-winit-top audioStreams | jq -e "$1" >/dev/null; }
         until_ok streams_match '.users == ["pw-record"] and .groups[0][0:2] == ["Demo",2]'
@@ -648,7 +645,7 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
         stop "${players[2]}"
         until_ok mic_idle
         until_ok streams_match '.groups == []'
-        pw-record --raw --target sorae_mic --format s16 -P '{ application.id = "anomaly.hex" }' - >/dev/null & recording=$!
+        pw-record --raw --target hoshira_mic --format s16 -P '{ application.id = "anomaly.hex" }' - >/dev/null & recording=$!
         until_ok mic_visible
         if launcher_call panel-winit-top visibleIcons | grep -qw hex; then exit 1; fi
         "$bin" config set preferences '{"hidden_indicators":["mic"]}' >/dev/null
@@ -699,6 +696,7 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     launcher_call panel-winit-top page 4
     capture devices
     launcher_call panel-winit-top page 5
+    until_ok panel_fits
     capture session
     launcher_call panel-winit-top page 0
     launcher_call panel-winit-top openSettings
@@ -766,10 +764,15 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     until_ok tray_removed
     echo "Tray: status, activation, scroll, menu, placement and removal OK"
     naomi_music() { [[ $(launcher_call naomiMusic state) == "$1" ]]; }
+    naomi_ears() { [[ $(launcher_call naomiMusic ears) == "$1" ]]; }
     "$bin" config set preferences '{"naomi_enabled":true,"naomi_headphones":true}' | jq -e .ok
     until_ok naomi_music true:false:false
+    until_ok naomi_ears true
     python3 tests/mpris.py >"$HOME/mpris.log" 2>&1 & player=$!
     until_ok island_state mediaState 'Трек 1:true'
+    until_ok naomi_music true:true:true
+    "$bin" config set preferences '{"naomi_ears":false}' | jq -e .changed
+    until_ok naomi_ears false
     until_ok naomi_music true:true:true
     sleep 1.9
     capture music
@@ -817,6 +820,9 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     stop "$player"
     until_ok island_state mediaState '^:false'
     until_ok naomi_music true:false:false
+    until_ok naomi_ears false
+    "$bin" config set preferences '{"naomi_ears":true}' | jq -e .changed
+    until_ok naomi_ears true
     "$bin" config set preferences '{"naomi_enabled":false,"naomi_headphones":false}' | jq -e .ok
     echo 'Naomi: MPRIS playback, pause hold and disconnect OK'
     echo 'Island: MPRIS playback, pause hold and disconnect OK'
@@ -836,9 +842,9 @@ echo 'Niri: last window closed, empty panel removed'
 stop "$buttons"
 if [[ -n ${status_pid:-} ]] && command -v notify-send >/dev/null; then
     stop "$status_pid"
-    SORAE_TEST_INBOX=1 python3 tests/status.py >"$HOME/inbox-services.log" 2>&1 &
+    HOSHIRA_TEST_INBOX=1 python3 tests/status.py >"$HOME/inbox-services.log" 2>&1 &
     until_ok grep -q ready "$HOME/inbox-services.log"
-    SORAE_DEV_RELOAD=1 quickshell -p "$HOME/probe" >"$HOME/inbox.log" 2>&1 & buttons=$!
+    HOSHIRA_DEV_RELOAD=1 quickshell -p "$HOME/probe" >"$HOME/inbox.log" 2>&1 & buttons=$!
     until_ok grep -q "Configuration Loaded" "$HOME/inbox.log"
     "$bin" config set layouts '{"*":{"top_center":["island"],"bottom_left":["notifications"]}}' | jq -e .changed
     source tests/notifications.inc

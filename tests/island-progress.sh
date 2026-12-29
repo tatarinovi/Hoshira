@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ ${1:-} != --session ]]; then
-    home=$(mktemp -d /tmp/sorae-progress.XXXXXXXX)
+    home=$(mktemp -d /tmp/hoshira-progress.XXXXXXXX)
     trap 'rm -rf -- "$home"' EXIT
     export HOME=$home XDG_RUNTIME_DIR=$home/run XDG_CONFIG_HOME=$home/config XDG_CACHE_HOME=$home/cache
     export XDG_DATA_HOME=$home/data XDG_STATE_HOME=$home/state QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
@@ -12,9 +12,9 @@ if [[ ${1:-} != --session ]]; then
     timeout 30 dbus-run-session -- bash "$0" --session
     exit
 fi
-[[ "$HOME" == /tmp/sorae-progress.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]]
+[[ "$HOME" == /tmp/hoshira-progress.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]]
 export DBUS_SYSTEM_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS
-bin=${CARGO_TARGET_DIR:-target}/debug/sorae
+bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
 "$bin" core >"$HOME/core.log" 2>&1 & core=$!
 quickshell -p "$HOME/ui/test.qml" >"$HOME/ui.log" 2>&1 & shell=$!
 trap 'kill "$shell" "$core" 2>/dev/null || true; wait || true; tail -20 "$HOME/ui.log"' EXIT

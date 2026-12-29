@@ -9,8 +9,8 @@ results="$base/target/naomi-psd-results"
 die() { echo "$*" >&2; exit 1; }
 
 [[ ! -L $base/target && ! -L $root && ! -L $results ]] || die 'Символьные ссылки на каталоги не допускаются'
-[[ -d $root && -O $root && -f $root/.sorae-isolated && ! -L $root/.sorae-isolated &&
-   $(<"$root/.sorae-isolated") == 'sorae-see-through:1' ]] || die 'Отдельная установка See-through не найдена'
+[[ -d $root && -O $root && -f $root/.hoshira-isolated && ! -L $root/.hoshira-isolated &&
+   $(<"$root/.hoshira-isolated") == 'hoshira-see-through:1' ]] || die 'Отдельная установка See-through не найдена'
 
 case ${1:-status} in
     status)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Check the IPC and Quickshell prerequisites on synthetic windows only.
 set -euo pipefail
-dir=$(mktemp -d /tmp/sorae-alt-tab.XXXXXXXX)
+dir=$(mktemp -d /tmp/hoshira-alt-tab.XXXXXXXX)
 cleanup() {
     local code=$?
     if (( code )); then tail -n 12 "$dir"/*.log || true; fi

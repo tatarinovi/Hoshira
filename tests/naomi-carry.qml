@@ -40,9 +40,11 @@ ShellRoot {
                 compare(actor.stroke.intensity, 0);
             }
             function dragTo(center, expectedX) {
+                const lag = Math.sign(input.figureX + actor.width / 2 - center);
                 mousePress(actor, x, y);
                 const localX = center - input.grabOrigin.x;
                 mouseMove(input, localX, y - 80, 5, Qt.LeftButton);
+                tryVerify(() => input.dragging && actor.held && actor.swing * lag > .02);
                 tryVerify(() => input.dragging && input.elapsed > .36);
                 verify(Math.abs(input.figureX + actor.width / 2 - center) < 1);
                 mouseRelease(input, localX, y - 80);
@@ -66,6 +68,13 @@ ShellRoot {
                 tryVerify(() => Math.abs(actor.turn) < 2 && Math.abs(actor.turn) > 0);
                 resting(expectedX);
             }
+            resting();
+            // The actor clears the panel when docked, but the grip can
+            // still travel to the edge of the physical output.
+            surface.bottomInset = 54;
+            compare(input.figureY + actor.height, surface.sh - 54);
+            compare(input.windowY, input.figureY);
+            surface.bottomInset = 0;
             resting();
             // Right drag turns in place, independent of vertical travel.
             mousePress(actor, x, y, Qt.RightButton);

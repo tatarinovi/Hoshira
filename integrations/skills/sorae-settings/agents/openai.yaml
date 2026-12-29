@@ -1,4 +1,0 @@
-interface:
-  display_name: "Настройки Hoshira"
-  short_description: "Изменить параметры оболочки через установленную CLI"
-  default_prompt: "Используй $sorae-settings, чтобы найти параметр, изменить его и проверить результат."

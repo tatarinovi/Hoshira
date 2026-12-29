@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # No hardware access. A delayed response models DDC on a pair of displays.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-brightness.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-brightness.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp XDG_CONFIG_HOME=$tmp XDG_CACHE_HOME=$tmp
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS
 sed 's/readonly property string topology:.*/readonly property string topology: "DP-3\\nDP-4"/' ui/services/DisplayLevels.qml > "$tmp/DisplayLevels.qml"
-mkdir "$tmp/sorae"
-echo '[{"id":"card2-DP-3","level":51},{"id":"card2-DP-4","level":72},{"id":"card2-DP-5","level":10}]' > "$tmp/sorae/brightness.json"
+mkdir "$tmp/hoshira"
+echo '[{"id":"card2-DP-3","level":51},{"id":"card2-DP-4","level":72},{"id":"card2-DP-5","level":10}]' > "$tmp/hoshira/brightness.json"
 cat >"$tmp/fake" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >>"$HOME/requests"
 echo "$EPOCHREALTIME" >> "$HOME/start"
 if [[ ${BURST:-0} == 1 ]]; then
-    echo "$EPOCHREALTIME $SORAE_BRIGHTNESS_DRAG $3" >>"$HOME/frames"
-    if [[ $SORAE_BRIGHTNESS_DRAG == 1 ]]; then
+    echo "$EPOCHREALTIME $HOSHIRA_BRIGHTNESS_DRAG $3" >>"$HOME/frames"
+    if [[ $HOSHIRA_BRIGHTNESS_DRAG == 1 ]]; then
         sleep .012
         printf '{"ok":true,"id":"card2-DP-3","level":%s,"preview":true}\n' "$3"
         exit 0
@@ -102,11 +102,11 @@ timeout 5 quickshell -p "$tmp" 2>&1 |tee "$tmp/log"
 grep -q BRIGHTNESS_CACHE_PASS "$tmp/log"
 diff -u <(printf 'brightness\nbrightness DP-4 60\n') "$tmp/requests"
 mv "$tmp/requests" "$tmp/first"
-mv "$tmp/sorae/brightness.json" "$tmp/saved"
+mv "$tmp/hoshira/brightness.json" "$tmp/saved"
 export EMPTY_CACHE=1
 timeout 5 quickshell -p "$tmp"
 test ! -e "$tmp/requests"
-echo 'invalid' > "$tmp/sorae/brightness.json"
+echo 'invalid' > "$tmp/hoshira/brightness.json"
 timeout 5 quickshell -p "$tmp"
 test ! -e "$tmp/requests"
 echo BRIGHTNESS_NO_PROBE_PASS

@@ -35,9 +35,9 @@ QtObject {
         case 3: return "Часы и погода";
         case 31: return "Смена карточек · " + (prefs.island?.cycle_seconds ?? 5) + " с";
         case 4: return Quickshell.screens.map(screen => screen.name).filter(Boolean).join(" · ") || "Разрешение и частота";
-        case 5: return "Рамки и интервалы";
+        case 5: return link.umbriel ? "Раскладка и рамки" : "Рамки и интервалы";
         case 6: return "Сочетания и действия";
-        case 7: return "Размытие фона";
+        case 7: return link.umbriel ? "Размытие и шейдеры" : "Размытие фона";
         case 8: return "Физика и фильтры";
         case 9: return link.quiet ? "Не беспокоить" : "Баннеры и звуки";
         case 10: return "Трей и история";
@@ -53,11 +53,13 @@ QtObject {
         case 22: return prefs.idle_lock_minutes ? "Блокировка · " + prefs.idle_lock_minutes + " мин" : "Экран, блокировка и сон";
         case 24: return link.calendar.url ? "CalDAV подключён" : "Подключить CalDAV";
         case 25: return "Лаунчер, трей и задачи";
-        case 26: return "Захват и буфер обмена";
+        case 26: return link.umbriel ? Nav.pageInfo(26, true)[1] : "Захват и буфер обмена";
         case 27: return link.gameActive ? "Игровой режим активен" : "Игровой режим";
         case 28: return prefs.ai_usage_enabled === false ? "Выключены" : "ChatGPT и OpenRouter";
         case 29: return prefs.opencode_model || "Модель по умолчанию";
         case 23: return prefs.update_interval_hours ? "Проверка · " + prefs.update_interval_hours + " ч" : "Проверка вручную";
+        case Nav.umbrielOverview: return "Обзор и горячие углы";
+        case Nav.umbrielAdvanced: return "Поиск по config.toml";
         }
         return "";
     }

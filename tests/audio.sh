@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # No real audio devices or services are accessed.
 set -euo pipefail
-bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug/sorae")
+bin=$(realpath "${CARGO_TARGET_DIR:-target}/debug/hoshira")
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
@@ -10,7 +10,7 @@ mkdir -m700 "$XDG_RUNTIME_DIR"
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION DBUS_SESSION_BUS_ADDRESS
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 export PATH="$tmp:$PATH"
-export conf=$XDG_CONFIG_HOME/wireplumber/wireplumber.conf.d/90-sorae-audio.conf
+export conf=$XDG_CONFIG_HOME/wireplumber/wireplumber.conf.d/90-hoshira-audio.conf
 cat > "$tmp/pw-dump" <<'SH'
 #!/usr/bin/env bash
 set -eu
@@ -34,7 +34,7 @@ if [[ -e $conf ]]; then
 else echo '[]' > "$HOME/hidden"; fi
 SH
 chmod +x "$tmp/systemctl" "$tmp/pw-dump"
-ln -s "$bin" "$tmp/sorae"
+ln -s "$bin" "$tmp/hoshira"
 audio(){ "$bin" --json audio "$@"; }
 audio list | jq -e '.ok and (.devices|length)==2'
 if audio apply '{"unknown":false}'; then exit 1; fi
@@ -63,7 +63,7 @@ cp tests/audio.qml "$tmp/ui/test.qml"
 cat >"$tmp/ui/services/CoreLink.qml" <<'QML'
 import QtQuick
 import Quickshell
-QtObject { readonly property string executable: Quickshell.env("HOME") + "/sorae" }
+QtObject { readonly property string executable: Quickshell.env("HOME") + "/hoshira" }
 QML
 timeout 12 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
 grep -q AUDIO_PAGE_PASS "$tmp/log"

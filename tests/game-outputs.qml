@@ -9,7 +9,7 @@ import "modules/desktop"
 ShellRoot {
     CoreLink { id: core }
     Notices { id: inbox; link: core; bannerOutput: "DP-1" }
-    Binding { target: AudioHistory; property: "executable"; value: Quickshell.env("SORAE_TEST_BINARY") }
+    Binding { target: AudioHistory; property: "executable"; value: Quickshell.env("HOSHIRA_TEST_BINARY") }
     Window {
         id: win
         visible: true

@@ -10,7 +10,7 @@ pub fn plan(
     read: &dyn Fn(&Path) -> Result<Option<String>>,
 ) -> Result<Vec<(PathBuf, String)>> {
     let (name, settings) = match app {
-        "fish" => ("fish/conf.d/sorae-colors.fish", fish(p)),
+        "fish" => ("fish/conf.d/hoshira-colors.fish", fish(p)),
         // bat gives the last --theme precedence, even over quoted options.
         // No need to parse its shell-like config or rebuild the theme cache.
         "bat" => ("bat/config", "--theme=ansi\n".to_owned()),
@@ -26,7 +26,7 @@ pub fn plan(
     if !body.is_empty() && !body.ends_with('\n') {
         body.push('\n');
     }
-    body.push_str("# Sorae\n");
+    body.push_str("# Hoshira\n");
     body.push_str(&settings);
     Ok(vec![(target, body)])
 }
@@ -84,8 +84,8 @@ mod tests {
         let files = plan("fish", config, &p, &|_| Ok(None)).unwrap();
         assert_eq!(files.len(), 1);
         let (path, script) = &files[0];
-        assert_eq!(path, &config.join("fish/conf.d/sorae-colors.fish"));
-        assert!(script.starts_with("# Sorae\nif status is-interactive\n"));
+        assert_eq!(path, &config.join("fish/conf.d/hoshira-colors.fish"));
+        assert!(script.starts_with("# Hoshira\nif status is-interactive\n"));
         assert!(script.contains("set -g fish_color_command 12abcd --bold"));
         assert!(script.contains("--background=12abcd"));
         assert!(!script.contains("set -U"));
@@ -104,7 +104,7 @@ mod tests {
             files,
             vec![(
                 PathBuf::from("/test/bat/config"),
-                format!("{original}\n# Sorae\n--theme=ansi\n")
+                format!("{original}\n# Hoshira\n--theme=ansi\n")
             )]
         );
     }

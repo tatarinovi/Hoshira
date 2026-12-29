@@ -131,7 +131,7 @@ static void done(void *d, Session *s) {
       height > 8192 || width * height > 4096 * 4096)
     exit(3);
   size_t bytes = width * height * 4;
-  int fd = memfd_create("sorae-preview", MFD_CLOEXEC);
+  int fd = memfd_create("hoshira-preview", MFD_CLOEXEC);
   if (fd < 0 || ftruncate(fd, bytes))
     exit(3);
   pixels = mmap(NULL, bytes, PROT_READ, MAP_SHARED, fd, 0);
@@ -192,9 +192,12 @@ static void add(void *d, struct wl_registry *reg, uint32_t id, const char *name,
 }
 static void del(void *d, struct wl_registry *r, uint32_t i) {}
 int main(int argc, char **argv) {
-  if (argc != 2 || !*argv[1] ||
-      strspn(argv[1], "0123456789") != strlen(argv[1]) || strlen(argv[1]) > 20)
+  // ext_foreign_toplevel_handle_v1 identifiers are opaque printable ASCII.
+  if (argc != 2 || !*argv[1] || strlen(argv[1]) > 32)
     return 2;
+  for (const unsigned char *p = (const unsigned char *)argv[1]; *p; ++p)
+    if (*p < 0x20 || *p > 0x7e)
+      return 2;
   wanted = argv[1];
   alarm(2);
   struct wl_display *d = wl_display_connect(NULL);

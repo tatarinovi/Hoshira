@@ -3,12 +3,12 @@ use serde_json::{Value, json};
 const COMMANDS: &[(&str, &str, &str)] = &[
     (
         "Общее",
-        "upgrade sorae|system|all",
+        "upgrade hoshira|system|all",
         "В терминале обновить Hoshira, систему или систему вместе с AUR",
     ),
     (
         "Общее",
-        "upgrade sorae|system --gui",
+        "upgrade hoshira|system --gui",
         "После подтверждения в настройках. Для системных пакетов используется polkit",
     ),
     (
@@ -45,7 +45,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ),
     (
         "Общее",
-        "updates check [sorae|pacman|aur|all]",
+        "updates check [hoshira|pacman|aur|all]",
         "Без аргумента Hoshira и pacman. aur и all отправляют названия сторонних пакетов в AUR",
     ),
     (
@@ -107,6 +107,16 @@ const COMMANDS: &[(&str, &str, &str)] = &[
         "Открыть или скрыть OpenCode в острове",
     ),
     ("Общее", "assistant", "Поток JSONL для OpenCode через ACP"),
+    (
+        "Общее",
+        "umbriel get",
+        "Прочитать настройки Umbriel и версию файлов",
+    ),
+    (
+        "Общее",
+        "umbriel apply REV",
+        "Проверить и сохранить изменения Umbriel из строки JSON на stdin",
+    ),
     ("Общее", "config get", "Прочитать настройки"),
     (
         "Общее",

@@ -31,10 +31,11 @@ ColumnLayout {
     PresetFile {
         id: source
         section: "input"
-        executable: page.executable
+        executable: page.link.umbriel ? "" : page.executable
         onAccepted: page.draft = ({})
     }
     RowLayout {
+        visible: !page.link.umbriel
         PageText {
             Layout.fillWidth: true
             text: page.dirty ? "Есть несохранённые изменения" : source.feedback || "cfg/input.kdl"
@@ -43,8 +44,9 @@ ColumnLayout {
         ActionButton { text: page.dirty ? "Сбросить" : "Обновить"; enabled: !source.busy; onClicked: source.refresh() }
         ActionButton { text: "Применить"; enabled: page.dirty && !source.busy; selected: true; onClicked: source.save(page.draft) }
     }
-    PageText { visible: !!text; Layout.fillWidth: true; text: source.issue; color: Tokens.warning; wrapMode: Text.Wrap }
+    PageText { visible: !page.link.umbriel && !!text; Layout.fillWidth: true; text: source.issue; color: Tokens.warning; wrapMode: Text.Wrap }
     RowLayout {
+        visible: !page.link.umbriel
         Layout.fillWidth: true
         Repeater {
             model: ["Клавиатура","Мышь","Тачпад","Жесты"]
@@ -64,8 +66,10 @@ ColumnLayout {
         heading: "Переключатель окон Alt+Tab"
         icon: "keyboard"
         enabled: page.writable
-        description: "Для переключателя Hoshira. Изменения применяются сразу."
+        description: page.link.umbriel ? "Переключатель Hoshira в Umbriel работает без миниатюр."
+            : "Для переключателя Hoshira. Изменения применяются сразу."
         SettingChoices {
+            visible: !page.link.umbriel
             title: "Размер миниатюр"
             options: [[75, "Маленькие"], [100, "Обычные"], [125, "Крупные"]]
             current: page.link.preferences.switcher?.thumbnail_scale ?? 100
@@ -92,6 +96,7 @@ ColumnLayout {
             onEdited: state => page.link.setOption("cursor_motion_blur", state)
         }
         Note {
+            visible: !page.link.umbriel
             text: "Применяется сразу. Захват только курсора не включает приватность."
             color: Tokens.muted
         }
@@ -99,7 +104,7 @@ ColumnLayout {
     Process {
         id: lensCheck
         property bool missing: false
-        command: ["test", "-x", Quickshell.env("HOME") + "/.local/lib/sorae/sorae-magnifier"]
+        command: ["test", "-x", Quickshell.env("HOME") + "/.local/lib/hoshira/hoshira-magnifier"]
         onExited: code => missing = code !== 0
     }
     SettingsGroup {
@@ -185,7 +190,7 @@ ColumnLayout {
     }
     component Note: PageText { Layout.fillWidth: true; wrapMode: Text.Wrap }
     ColumnLayout {
-        visible: !!source.value
+        visible: !page.link.umbriel && !!source.value
         enabled: !source.busy
         spacing: 10
         ColumnLayout {

@@ -3,6 +3,30 @@ use crate::magnifier_options::MagnifierOptions;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum RecordingFormat {
+    Mkv,
+    Mp4,
+    Webm,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct RecordingOptions {
+    pub format: RecordingFormat,
+    pub fps: u8,
+}
+
+impl Default for RecordingOptions {
+    fn default() -> Self {
+        Self {
+            format: RecordingFormat::Mkv,
+            fps: 30,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct SwitcherOptions {
@@ -238,6 +262,15 @@ pub struct Preferences {
     pub weather_city: String,
     pub primary_output: String,
     #[serde(default)]
+    pub ai: crate::ai_options::Integration,
+    #[serde(default)]
+    pub naomi_chat: crate::ai_options::Conversation,
+    #[serde(default)]
+    pub naomi_hidden_until: i64,
+    // Existing profiles keep the original screen-to-scale mapping.
+    #[serde(default)]
+    pub naomi_fit_area: bool,
+    #[serde(default)]
     pub naomi_enabled: bool,
     #[serde(default)]
     pub naomi_output: String,
@@ -249,6 +282,8 @@ pub struct Preferences {
     pub naomi_outfit: String,
     #[serde(default = "naomi_upper")]
     pub naomi_upper: String,
+    #[serde(default = "default_enabled")]
+    pub naomi_ears: bool,
     #[serde(default)]
     pub naomi_headphones: bool,
     #[serde(default = "default_enabled")]
@@ -288,6 +323,8 @@ pub struct Preferences {
     pub theme: Theme,
     #[serde(default = "attachment_limit_mb")]
     pub attachment_limit_mb: u16,
+    #[serde(default)]
+    pub recording: RecordingOptions,
     #[serde(default = "default_shot_weight")]
     pub shot_weight: u8,
     #[serde(default)]
@@ -374,12 +411,17 @@ impl Default for Preferences {
             lyrics_lrclib: false,
             weather_city: String::new(),
             primary_output: String::new(),
+            ai: Default::default(),
+            naomi_chat: Default::default(),
+            naomi_hidden_until: 0,
+            naomi_fit_area: true,
             naomi_enabled: false,
             naomi_output: String::new(),
             naomi_scale: naomi_scale(),
             naomi_base: false,
             naomi_outfit: naomi_outfit(),
             naomi_upper: naomi_upper(),
+            naomi_ears: true,
             naomi_headphones: false,
             naomi_hide_fullscreen: true,
             wireguard_uuid: String::new(),
@@ -408,6 +450,7 @@ impl Default for Preferences {
             quiet_end: 480,
             theme: Theme::default(),
             attachment_limit_mb: attachment_limit_mb(),
+            recording: RecordingOptions::default(),
             shot_weight: default_shot_weight(),
             shot_color: String::new(),
             theme_mode: ThemeMode::default(),
@@ -492,6 +535,14 @@ impl Preferences {
         };
         let valid_name =
             |s: &str| !s.trim().is_empty() && s.len() <= 320 && !s.chars().any(char::is_control);
+        self.ai.validate()?;
+        self.naomi_chat.validate()?;
+        if !(-1..=253402300799).contains(&self.naomi_hidden_until) {
+            return Err(Error::new(
+                "invalid_value",
+                "Некорректный срок скрытия Наоми",
+            ));
+        }
         if !self.naomi_output.is_empty() && !valid_name(&self.naomi_output) {
             return Err(Error::new("invalid_value", "Проверьте имя монитора Наоми"));
         }
@@ -600,6 +651,12 @@ impl Preferences {
             return Err(Error::new(
                 "invalid_value",
                 "Для разметки снимков выберите толщину 3, 5 или 8 и цвет #RRGGBB или пустую строку",
+            ));
+        }
+        if !matches!(self.recording.fps, 24 | 30 | 60) {
+            return Err(Error::new(
+                "invalid_value",
+                "Выберите частоту записи 24, 30 или 60 кадров/с",
             ));
         }
         if !(1..=2000).contains(&self.attachment_limit_mb) {
@@ -731,9 +788,23 @@ impl Preferences {
             .as_object()
             .ok_or_else(|| Error::new("invalid_value", "Expected preferences object"))?;
         for (k, v) in entries {
+            if k == "recording" && !v.is_object() {
+                return Err(Error::new(
+                    "invalid_value",
+                    "Настройки записи должны быть объектом",
+                ));
+            }
             if matches!(
                 k.as_str(),
-                "integrations" | "magnifier" | "privacy" | "island" | "osd" | "switcher"
+                "integrations"
+                    | "magnifier"
+                    | "privacy"
+                    | "island"
+                    | "osd"
+                    | "switcher"
+                    | "ai"
+                    | "naomi_chat"
+                    | "recording"
             ) && let Some(options) = v.as_object()
             {
                 for (key, value) in options {
@@ -742,6 +813,13 @@ impl Preferences {
             } else {
                 current[k] = v.clone();
             }
+        }
+        if let Some(ai) = entries.get("ai")
+            && ai.get("thinking").is_none()
+            && (current["ai"]["model"] != self.ai.model
+                || current["ai"]["base_url"] != self.ai.base_url)
+        {
+            current["ai"]["thinking"] = Value::String("auto".into());
         }
         // A manual colour selection takes effect in the same transaction.
         for (color, mode) in [("accent", "auto_accent"), ("tint", "auto_tint")] {

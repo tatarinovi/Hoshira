@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Synthetic RGB pixels. Use only an offscreen Qt clipboard.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-color.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-color.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
@@ -19,7 +19,7 @@ with open(sys.argv[1],"wb") as f:
     for y in range(h):
         f.write(bytes(c for x in range(w) for c in (x%256,y%256,19)))
 PY
-    QT_SCALE_FACTOR=$(awk -v n="$scale" 'BEGIN{print n/100}') SORAE_SCALE=$scale timeout 14 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
+    QT_SCALE_FACTOR=$(awk -v n="$scale" 'BEGIN{print n/100}') HOSHIRA_SCALE=$scale timeout 14 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
     grep -q "COLOR_PASS $scale" "$tmp/log"
     if grep -E 'ERROR|TypeError|ReferenceError|Unable to assign|Binding loop|WARN scene' "$tmp/log"; then exit 1; fi
 done

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Приложения Hoshira"
+  short_description: "Настроить оформление приложений и диалоги выбора файлов"
+  default_prompt: "Используй $hoshira-apps, чтобы найти параметр, изменить его и проверить результат."

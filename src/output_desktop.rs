@@ -34,18 +34,19 @@ fn fields(out: &mut String, v: &Value, labels: &[(&str, &str)]) {
 
 fn desktop(d: &Value) -> String {
     if !d.is_object() {
-        return "Нет данных рабочего стола · проверьте подключение к Niri".into();
+        return "Нет данных рабочего стола · проверьте подключение к композитору".into();
     }
     let mut out = "Рабочий стол".to_owned();
     fields(
         &mut out,
         d,
-        &[
-            ("keyboard", "Раскладка"),
-            ("overview", "Открыт обзор"),
-            ("active_casts", "Активных трансляций"),
-        ],
+        &[("keyboard", "Раскладка"), ("overview", "Открыт обзор")],
     );
+    if d["casts_ready"] == false {
+        line(&mut out, "Активных трансляций", "нет данных");
+    } else {
+        fields(&mut out, d, &[("active_casts", "Активных трансляций")]);
+    }
     let spaces = list(&d["workspaces"]);
     let windows = list(&d["windows"]);
     out.push_str(&format!("\n\nРабочие столы · {}", spaces.len()));

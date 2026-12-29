@@ -20,7 +20,7 @@ fn cache_dir() -> Option<PathBuf> {
         .or_else(|| config::absolute("HOME").map(|home| home.join(".cache")))
 }
 fn cache_path() -> Option<PathBuf> {
-    Some(cache_dir()?.join("sorae/brightness.json"))
+    Some(cache_dir()?.join("hoshira/brightness.json"))
 }
 
 // Informational only. Never use a cached bus or level to address a monitor.
@@ -405,7 +405,7 @@ fn open_lock(dir: &Path) -> Result<fs::File> {
         .create(true)
         .truncate(false)
         .write(true)
-        .open(dir.join("sorae-brightness.lock"))?)
+        .open(dir.join("hoshira-brightness.lock"))?)
 }
 
 pub fn run(change: Option<(&str, &str)>) -> Result<Value> {
@@ -432,7 +432,7 @@ fn run_at(root: &Path, change: Option<(&str, &str)>) -> Result<Value> {
         let max = match key.and_then(|k| cached_max(name, k)) {
             Some(max) => {
                 if let Device::Ddc(address) = device
-                    && std::env::var("SORAE_BRIGHTNESS_DRAG").as_deref() == Ok("1")
+                    && std::env::var("HOSHIRA_BRIGHTNESS_DRAG").as_deref() == Ok("1")
                 {
                     let value = native_level(percent, max);
                     // A preview never updates the cache. Reduce the post-write
@@ -488,7 +488,7 @@ mod tests {
     use super::*;
     #[test]
     fn cache_preserves_other_displays() {
-        let dir = std::env::temp_dir().join(format!("sorae-brightness-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hoshira-brightness-{}", std::process::id()));
         let path = dir.join("levels.json");
         remember(&path, "card2-DP-3", 45, None).unwrap();
         remember(&path, "card2-DP-4", 60, None).unwrap();
@@ -542,7 +542,7 @@ mod tests {
     }
     #[test]
     fn active_output_and_duplicate_edids() {
-        let dir = std::env::temp_dir().join(format!("sorae-edid-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("hoshira-edid-{}", std::process::id()));
         let a = dir.join("drm/card2-DP-3");
         let b = dir.join("drm/card2-DP-4");
         for connector in [&a, &b] {
@@ -565,8 +565,8 @@ mod tests {
     fn drag_preserves_verified_cache_and_matches_edid() {
         use std::os::unix::fs::PermissionsExt;
         // Only the child has a synthetic cache and a PATH with no real ddcutil.
-        let root = std::env::temp_dir().join(format!("sorae-ddc-{}", std::process::id()));
-        if std::env::var("SORAE_TEST_DDC_CHILD").as_deref() != Ok("1") {
+        let root = std::env::temp_dir().join(format!("hoshira-ddc-{}", std::process::id()));
+        if std::env::var("HOSHIRA_TEST_DDC_CHILD").as_deref() != Ok("1") {
             fs::create_dir(&root).unwrap();
             let bin = root.join("bin");
             fs::create_dir(&bin).unwrap();
@@ -579,8 +579,8 @@ mod tests {
                 .env_clear()
                 .env("PATH", &bin)
                 .env("XDG_CACHE_HOME", &root)
-                .env("SORAE_TEST_DDC_CHILD", "1")
-                .env("SORAE_BRIGHTNESS_DRAG", "1")
+                .env("HOSHIRA_TEST_DDC_CHILD", "1")
+                .env("HOSHIRA_BRIGHTNESS_DRAG", "1")
                 .status()
                 .unwrap();
             fs::remove_dir_all(root).unwrap();
@@ -642,7 +642,7 @@ esac
     fn levels() {
         assert_eq!(parse_vcp("VCP 10 C 35 100\n").unwrap(), (35, 100));
         assert!(parse_vcp("VCP 10 ERR").is_err());
-        let path = std::env::temp_dir().join(format!("sorae-light-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("hoshira-light-{}", std::process::id()));
         fs::create_dir(&path).unwrap();
         fs::write(path.join("brightness"), "40").unwrap();
         fs::write(path.join("max_brightness"), "200").unwrap();

@@ -43,7 +43,7 @@ ShellRoot {
                 mouseRelease(handle,6,84);
             }
             function check() {
-                board.openApp("test.sorae");
+                board.openApp("test.hoshira");
                 tryVerify(() => board.indexEditing === 0 && board.spaces.length === 2);
                 compare(board.values.workspace,"Связь");
                 button(board,"Отмена").click();
@@ -67,18 +67,18 @@ ShellRoot {
                 tryVerify(() => board.rows[0].workspace === "Код");
                 moveFirst();
                 tryVerify(() => board.rows[0].workspace === "Связь");
-                board.openApp("test.sorae");
+                board.openApp("test.hoshira");
                 button(board,"Уточнить").click();
                 button(board,"Добавить условие").click();
                 verify(!button(board,"Сохранить").enabled);
                 board.pickerIndex = 1;
-                board.choose("Test.Sorae","");
+                board.choose("Test.Hoshira","");
                 button(board,"Добавить исключение").click();
                 verify(!button(board,"Сохранить").enabled);
                 board.apply({excludes:[{app:"",title:"^Dialog$"}]});
                 button(board,"Сохранить").click();
                 tryVerify(() => !board.dirty && board.rows[0].matches.length === 2);
-                board.openApp("Test.Sorae");
+                board.openApp("Test.Hoshira");
                 compare(board.indexEditing,0);
                 compare(board.values.excludes[0].title,"^Dialog$");
                 findChild(board,"remove-matches1").click();

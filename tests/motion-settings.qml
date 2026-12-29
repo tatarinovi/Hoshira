@@ -8,7 +8,7 @@ import "design/Motion.js" as Motion
 
 ShellRoot {
     CoreLink { id: core }
-    CoreLink { id: other }
+    ConfigObserver { id: other }
     Binding { target: Tokens; property: "prefs"; value: core.preferences }
     Window {
         visible: true

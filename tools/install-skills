@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../integrations/skills"
 dest=${HOME:?}/.agents/skills
 mkdir -p "$dest"
-for name in sorae-settings biri-settings sorae-apps; do
+for name in hoshira-settings biri-settings hoshira-apps; do
     if [[ -e "$dest/$name" || -L "$dest/$name" ]]; then
         printf 'Пропущен существующий путь %s\n' "$dest/$name"
         continue

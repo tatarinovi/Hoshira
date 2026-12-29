@@ -4,7 +4,7 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo build --locked
 if [[ ${1:-all} == fast ]]; then
-    cargo test --locked --bin sorae
+    cargo test --locked --bin hoshira
 else
     cargo test --locked
 fi
@@ -22,6 +22,7 @@ if command -v node >/dev/null; then
     node tests/layout.cjs
     node tests/task-names.cjs
     node tests/shortcut-names.cjs
+    node tests/umbriel-navigation.cjs
     node tests/banner-placement.cjs
 else
     echo "Пропущены проверки анимации лисы и раскладки (нет Node.js)" >&2

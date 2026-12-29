@@ -109,6 +109,11 @@ fn local(args: &[&str], r: &Value) -> Option<String> {
             view
         }
         ["ai-usage"] | ["ai-usage", "--codex-only" | "--openrouter-only"] => ai_usage(r),
+        ["umbriel", ..] => format!(
+            "Настройки Umbriel · {}\nВерсия файлов · {}",
+            r["file"].as_str().unwrap_or_default(),
+            r["revision"].as_str().unwrap_or_default()
+        ),
         ["settings"] => "Запрошено окно настроек Hoshira".into(),
         ["lock"] => "Запрошена блокировка сеанса".into(),
         ["assistant", "toggle"] => "Команда переключения передана Quake Console".into(),

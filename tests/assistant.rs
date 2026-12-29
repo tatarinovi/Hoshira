@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 
 #[test]
 fn isolated_acp_roundtrip() {
-    let dir = std::env::temp_dir().join(format!("sorae-assistant-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("hoshira-assistant-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
     let script = dir.join("opencode");
     // Pure sh. The child has an empty environment and no real opencode in PATH.
@@ -54,7 +54,7 @@ IFS= read -r line || :
 "#).unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
     let mut child = Command::new("/usr/bin/timeout")
-        .args(["10", env!("CARGO_BIN_EXE_sorae"), "assistant"])
+        .args(["10", env!("CARGO_BIN_EXE_hoshira"), "assistant"])
         .env_clear()
         .env("PATH", &dir)
         .env("HOME", &dir)
@@ -143,7 +143,7 @@ IFS= read -r line || :
         .collect();
     assert_eq!(
         wire[1]["params"]["cwd"],
-        json!(dir.join(".local/share/sorae/assistant"))
+        json!(dir.join(".local/share/hoshira/assistant"))
     );
     assert_eq!(wire[2]["method"], "session/set_mode");
     assert_eq!(wire[3]["params"]["configId"], "provider");
@@ -160,7 +160,7 @@ IFS= read -r line || :
 
 #[test]
 fn isolated_acp_resume_without_creating_a_session() {
-    let dir = std::env::temp_dir().join(format!("sorae-resume-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("hoshira-resume-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();
     let script = dir.join("opencode");
     fs::write(&script,r#"#!/bin/sh
@@ -175,7 +175,7 @@ IFS= read -r line || :
 "#).unwrap();
     fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
     let mut child = Command::new("/usr/bin/timeout")
-        .args(["10", env!("CARGO_BIN_EXE_sorae"), "assistant", "resume"])
+        .args(["10", env!("CARGO_BIN_EXE_hoshira"), "assistant", "resume"])
         .env_clear()
         .env("PATH", &dir)
         .env("HOME", &dir)

@@ -84,11 +84,11 @@ ShellRoot {
             function runChecks() {
                 tryVerify(() => !!service.sources.pacman && !service.busy);
                 verify(!service.canUpgrade("system"));
-                verify(!service.canUpgrade("sorae"));
+                verify(!service.canUpgrade("hoshira"));
                 check();
                 verify(!service.aur && !service.canUpgrade("all"));
-                verify(service.canUpgrade("system") && service.canUpgrade("sorae"));
-                const shot = Quickshell.env("SORAE_TEST_SHOTS");
+                verify(service.canUpgrade("system") && service.canUpgrade("hoshira"));
+                const shot = Quickshell.env("HOSHIRA_TEST_SHOTS");
                 if (shot) {
                     wait(150);
                     let done = false;
@@ -97,10 +97,10 @@ ShellRoot {
                 }
                 click("showAll-pacman");
                 click("showAll-pacman");
-                click("upgradeSorae");
+                click("upgradeHoshira");
                 click("cancelUpgrade");
                 verify(!service.note);
-                click("upgradeSorae");
+                click("upgradeHoshira");
                 click("confirmUpgrade");
                 tryVerify(() => service.canUpgrade("system") && service.note.includes("завершено"));
                 const card = findChild(page,"packageProgress");

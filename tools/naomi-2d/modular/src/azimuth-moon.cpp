@@ -87,11 +87,11 @@ void arch(QPainter &p, bool rear) {
     band.moveTo(151, 102);
     band.cubicTo(150, 60, 179, 37, 209, 37);
     if (rear)
-        band.cubicTo(219, 37, 231, 43, 234, 46);
+        band.cubicTo(222, 37, 231, 45, 235, 57);
     else
-        band.cubicTo(225, 37, 239, 42, 247, 53);
+        band.cubicTo(225, 37, 239, 43, 247, 55);
     if (rear)
-        band.cubicTo(224, 47, 212, 49, 200, 53);
+        band.cubicTo(223, 48, 213, 49, 200, 53);
     else
         band.cubicTo(231, 43, 214, 42, 200, 47);
     band.cubicTo(179, 54, 169, 76, 169, 102);
@@ -129,32 +129,6 @@ void profile(QPainter &p) {
     hinge(p, {205, 103}, -3, 21);
 }
 
-// Оголовье проходит за ближним ушком. Контуры в системе head_1…3.
-void exposeEar(QPainter &p, int k) {
-    QPainterPath ear;
-    if (k == 1) {
-        ear.moveTo(171, 29);
-        ear.quadTo(189, 36, 208, 58);
-        ear.quadTo(184, 69, 169, 93);
-        ear.quadTo(153, 73, 171, 29);
-    } else if (k == 2) {
-        ear.moveTo(222, 26);
-        ear.quadTo(235, 45, 227, 68);
-        ear.lineTo(221, 80);
-        ear.lineTo(209, 79);
-        ear.lineTo(198, 94);
-        ear.cubicTo(180, 76, 185, 50, 222, 26);
-    } else {
-        ear.moveTo(270, 28);
-        ear.quadTo(280, 55, 258, 86);
-        ear.quadTo(247, 65, 231, 54);
-        ear.quadTo(243, 40, 270, 28);
-    }
-    p.save();
-    p.setCompositionMode(QPainter::CompositionMode_DestinationOut);
-    p.fillPath(ear, Qt::white);
-    p.restore();
-}
 
 void worn(QPainter &p, const Moon &moon, int k) {
     if (k == 0 || k == 4) {
@@ -169,7 +143,6 @@ void worn(QPainter &p, const Moon &moon, int k) {
     }
     if (k == 2) {
         profile(p);
-        exposeEar(p, k);
         disk(p, moon, {205, 143}, 61, 0, 0, 0);
         return;
     }
@@ -191,7 +164,6 @@ void worn(QPainter &p, const Moon &moon, int k) {
     }
     arch(p, k == 3);
     p.restore();
-    exposeEar(p, k);
     disk(p, moon, {k == 3 ? 261. : 159., 143}, 52, k == 3 ? -9 : 9, k == 3 ? 6 : -6, k == 3);
 }
 

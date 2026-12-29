@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Offline launcher and settings with a private keybinds.kdl. Only the preset CLI runs.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-keys.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-keys.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config XDG_STATE_HOME=$tmp/state
 export XDG_DATA_HOME=$tmp/data XDG_CACHE_HOME=$tmp/cache PIPEWIRE_RUNTIME_DIR=$tmp/run
@@ -13,7 +13,7 @@ cp -r ui "$tmp/"
 cp tests/launcher-shortcuts.qml "$tmp/ui/test.qml"
 cp integrations/niri/desktop-keys.kdl "$XDG_CONFIG_HOME/niri/cfg/keybinds.kdl"
 printf 'include "cfg/keybinds.kdl"\n' >"$XDG_CONFIG_HOME/niri/config.kdl"
-export SORAE_PRESET="$(realpath "${CARGO_TARGET_DIR:-target}/debug/sorae")"
+export HOSHIRA_PRESET="$(realpath "${CARGO_TARGET_DIR:-target}/debug/hoshira")"
 cat >"$tmp/test-cli" <<'SH'
 #!/bin/sh
 if [ "$1 $2" = "displays list" ]; then
@@ -21,7 +21,7 @@ if [ "$1 $2" = "displays list" ]; then
     exit 0
 fi
 [ "$1" = preset ] && [ "$#" -eq 2 ] || exit 1
-exec "$SORAE_PRESET" "$@"
+exec "$HOSHIRA_PRESET" "$@"
 SH
 chmod +x "$tmp/test-cli"
 printf 'import QtQuick\nQtObject { required property var connectors; function identify() {} }\n' >"$tmp/ui/settings/DisplayNumbers.qml"

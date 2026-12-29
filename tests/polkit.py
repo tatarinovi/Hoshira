@@ -5,7 +5,7 @@ import dbus.service
 from dbus.mainloop.glib import DBusGMainLoop
 from gi.repository import GLib
 
-if not os.environ['HOME'].startswith('/tmp/sorae-polkit.') or os.environ['DBUS_SYSTEM_BUS_ADDRESS'] != os.environ['DBUS_SESSION_BUS_ADDRESS']:
+if not os.environ['HOME'].startswith('/tmp/hoshira-polkit.') or os.environ['DBUS_SYSTEM_BUS_ADDRESS'] != os.environ['DBUS_SESSION_BUS_ADDRESS']:
     raise SystemExit(2)
 DBusGMainLoop(set_as_default=True)
 bus = dbus.SessionBus()
@@ -20,7 +20,7 @@ class Authority(dbus.service.Object):
 
     @dbus.service.method(api, in_signature='(sa{sv})ss', out_signature='')
     def RegisterAuthenticationAgent(self, subject, locale, path):
-        assert path == '/org/sorae/PolkitAgent'
+        assert path == '/org/hoshira/PolkitAgent'
         print('register', flush=True)
         if os.path.exists(os.environ['HOME'] + '/busy'):
             raise dbus.DBusException('Busy', name='org.freedesktop.PolicyKit1.Error.Failed')

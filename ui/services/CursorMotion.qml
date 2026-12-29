@@ -23,8 +23,8 @@ Scope {
             path(outputs[id], parts.slice(2).map(Number));
     }
     Process {
-        running: service.enabled && !!Quickshell.env("WAYLAND_DISPLAY") && Quickshell.env("SORAE_MOTION") !== "0"
-        command: ["sh", "-c", 'bin="$HOME/.local/lib/sorae/sorae-motion"; test -x "$bin" && exec "$bin"']
+        running: service.enabled && !!Quickshell.env("WAYLAND_DISPLAY") && Quickshell.env("HOSHIRA_MOTION") !== "0"
+        command: ["sh", "-c", 'bin="$HOME/.local/lib/hoshira/hoshira-motion"; test -x "$bin" && exec "$bin"']
         stdout: SplitParser { onRead: line => service.receive(line) }
     }
 }

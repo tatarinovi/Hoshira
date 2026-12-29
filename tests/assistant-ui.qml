@@ -86,7 +86,7 @@ ShellRoot {
                 mouseClick(button);
             }
             function capture(name) {
-                const dir = Quickshell.env("SORAE_TEST_SHOTS");
+                const dir = Quickshell.env("HOSHIRA_TEST_SHOTS");
                 if (!dir) return;
                 wait(160);
                 let ok=false;
@@ -461,7 +461,7 @@ ShellRoot {
             function checkLinks() {
                 service.messages.clear();
                 service.append("user","Как проверить обновления без установки пакетов?");
-                const opening = "## Проверка обновлений\n\nНачни с `sorae updates status`. Команда читает **локальный кэш** и не обращается к сети.";
+                const opening = "## Проверка обновлений\n\nНачни с `hoshira updates status`. Команда читает **локальный кэш** и не обращается к сети.";
                 service.append("assistant",opening);
                 tryVerify(()=>!!findChild(win.contentItem,"assistantBody-assistant-0"));
                 const body = get("assistantBody-assistant-0");
@@ -470,7 +470,7 @@ ShellRoot {
                 const links = [];
                 const message = get("assistantMarkdown-assistant");
                 message.openLink = url => links.push(url);
-                const more = "\n\nЧтобы получить свежие данные, выбери источник:\n\n- **Sorae** — сравнивает текущую версию с веткой `main`.\n- **Система** — проверяет пакеты из репозиториев.\n- **AUR** — выполняет проверку только по явному запросу.\n\nПодробнее в [документации проекта](http://example.com/docs) и на https://archlinux.org/\n\nДля проверки репозиториев выполни `sorae updates check`. Установка потребует отдельного подтверждения.";
+                const more = "\n\nЧтобы получить свежие данные, выбери источник:\n\n- **Hoshira** — сравнивает текущую версию с веткой `main`.\n- **Система** — проверяет пакеты из репозиториев.\n- **AUR** — выполняет проверку только по явному запросу.\n\nПодробнее в [документации проекта](http://example.com/docs) и на https://archlinux.org/\n\nДля проверки репозиториев выполни `hoshira updates check`. Установка потребует отдельного подтверждения.";
                 service.append("assistant",more);
                 tryVerify(()=>body.length > 300);
                 compare(service.messages.get(1).body,opening+more);

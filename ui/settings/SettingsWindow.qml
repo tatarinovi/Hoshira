@@ -52,22 +52,33 @@ Window {
     }
     property int section: Nav.home
     readonly property bool biri: link.biriDetected
-    onBiriChanged: if (!biri && section === 8) section = Nav.home
-    property int pending: -1
-    readonly property var pages: Nav.pages
+    readonly property bool umbriel: !!link.umbriel
+    onBiriChanged: if (!biri) pruneHistory()
+    onUmbrielChanged: {
+        pruneHistory();
+        if (visible && pageLoader) pageLoader.load();
+    }
+    function pruneHistory(): void {
+        if (pending && !Nav.supportsPage(pending.index, biri, umbriel)) discard.close();
+        const returnHome = !Nav.supportsPage(section, biri, umbriel);
+        history = (history ?? []).filter(page => Nav.supportsPage(page.index, biri, umbriel) && !(returnHome && page.index === Nav.home));
+        if (returnHome) section = Nav.home;
+    }
+    property var history: []
+    property var pending: null
+    readonly property var pages: umbriel ? Nav.pages.map((_, i) => Nav.pageInfo(i, true)) : Nav.pages
     readonly property int category: Nav.category(section)
     readonly property bool standalone: section === Nav.account || Nav.categories[category]?.[2].length === 1
     readonly property int gutter: narrow ? 14 : 25
     property int stylePart: 1
     readonly property bool searching: !!search.text.trim()
     readonly property bool narrow: width < 960
-    readonly property var results: searching ? Nav.find(search.text, biri) : standalone ? [] : Nav.entries(category, biri)
+    readonly property var results: searching ? Nav.find(search.text, biri, umbriel) : standalone ? [] : Nav.entries(category, biri, umbriel)
     SectionSummary {id: summaries; link: window.link; indicators: window.indicators}
     property int cursor: 0
     property string ruleTarget: ""
     function showRule(appId: string): void {
-        ruleTarget = appId;
-        openPage(12);
+        requestPage({index: 12, appId});
     }
     property string shortcutTarget: ""
     property string targetLabel: ""
@@ -78,25 +89,50 @@ Window {
         if (result) openPage(result[0],result[1],result[3] ?? -1);
     }
     function openPage(index: int, label = "", tab = -1, key = ""): void {
-        if (discard.visible || leaving || index < 0 || index >= pages.length || (index === 8 && !biri)) return;
-        shortcutTarget=key;
-        targetLabel=label;
-        targetTab=tab;
-        if ((index !== section || key) && dirty()) {pending=index; discard.open(); return;}
-        activatePage(index);
+        if (index === 0 && (tab < 0 || tab >= Nav.styleViews.length)) tab = Nav.stylePart(label);
+        requestPage({index, label, tab, key});
     }
-    function activatePage(index: int): void {
-        const same = section===index;
+    function requestPage(page: var): void {
+        const index = page.index;
+        if (discard.visible || leaving || index < 0 || index >= pages.length || !Nav.supportsPage(index, biri, umbriel)) return;
+        if ((index !== section || page.key) && dirty()) {
+            pending = page;
+            discard.open();
+            return;
+        }
+        activatePage(page);
+    }
+    function updateHistory(page: var): void {
+        const index = page.index;
+        if (!visible) {
+            history = index === Nav.home ? [] : [{index: Nav.home, back: true, y: 0}];
+        } else if (page.back) {
+            history = history.slice(0, -1);
+        } else if (index !== section || (index === 0 && stylePart !== page.tab)) {
+            // Style views are separate navigation entries. Input tabs belong to one page.
+            const tab = section === 0 ? stylePart : section === 11 ? pageLoader.loadedPage?.tab ?? 0 : -1;
+            history = history.filter(p => p.index !== index || (index === 0 && p.tab !== page.tab))
+                .concat({index: section, tab, back: true, y: scroll.contentY});
+        }
+    }
+    function activatePage(page: var): void {
+        const index = page.index;
+        const same = section === index;
+        updateHistory(page);
+        shortcutTarget = page.key ?? "";
+        ruleTarget = page.appId ?? "";
+        targetLabel = page.label ?? "";
+        targetTab = page.tab ?? -1;
         if (index === 0) {
-            const nextPart = targetTab >= 0 && targetTab < Nav.styleViews.length ? targetTab : Nav.stylePart(targetLabel);
-            if (stylePart !== nextPart) scroll.contentY = 0;
-            stylePart = nextPart;
+            if (stylePart !== targetTab) scroll.contentY = 0;
+            stylePart = targetTab;
         }
         section=index;
         search.clear();
         scroll.forceActiveFocus();
         if (same && shortcutTarget && dirty()) pageLoader.load();
         else if (same) pageLoader.reveal();
+        if (page.back) scroll.contentY = page.y;
         Qt.callLater(ensureSelection);
     }
     function ensureSelection(): void {
@@ -104,7 +140,7 @@ Window {
         if (entry && !search.text) navScroll.contentY=Math.max(0,Math.min(entry.y,Math.max(navScroll.contentY,entry.y+entry.height-navScroll.height)));
     }
     function movePage(direction: int): void {
-        const all=Nav.categories.reduce((rows,_,i) => rows.concat(Nav.entries(i,biri)),[]);
+        const all=Nav.categories.reduce((rows,_,i) => rows.concat(Nav.entries(i,biri,umbriel)),[]);
         const current=all.findIndex(row => row[0]===section && (section!==0 || row[3]===stylePart));
         const next=current<0 ? all[direction>0 ? 0 : all.length-1] : all[(current+direction+all.length)%all.length];
         openPage(next[0],"",next[3] ?? -1);
@@ -115,6 +151,7 @@ Window {
         return !!current && (!!current["dirty"] || !!current["editing"]);
     }
     function present(index = Nav.home, label = "", tab = -1, key = ""): void {
+        if (umbriel && !Nav.supportsPage(index, biri, umbriel)) return;
         if (visible && leaving) animateWindow(false);
         openPage(index, label, tab, key);
         if (index === Nav.home && section === index) scroll.contentY = 0;
@@ -126,12 +163,12 @@ Window {
         event.accepted = false;
         if (leaving || discard.visible) return;
         if (dirty()) {
-            pending = -1;
+            pending = null;
             discard.open();
         } else animateWindow(true);
     }
     onVisibleChanged: {
-        if (visible && link.executable) {
+        if (visible && link.executable && !umbriel) {
             link.detectBiri(true);
         }
         if (visible) {
@@ -143,6 +180,7 @@ Window {
         } else {
             transition.stop();
             leaving = false;
+            history = [];
             lastTarget = "";
             search.clear();
         }
@@ -170,7 +208,7 @@ Window {
         function current(): string {return window.visible && pageLoader.status === Loader.Ready ? window.pages[window.section][3] : ""}
         function find(query: string): void {
             if (discard.visible) return;
-            const match = Nav.find(query, window.biri)[0];
+            const match = Nav.find(query, window.biri, window.umbriel)[0];
             if (match) window.present(match[0], match[1], match[3] ?? -1);
             else {
                 window.present();
@@ -183,6 +221,7 @@ Window {
     }
     Shortcut {sequence: "Ctrl+PgDown"; onActivated:window.movePage(1)}
     Shortcut {sequence: "Ctrl+PgUp"; onActivated:window.movePage(-1)}
+    Shortcut {sequence: "Alt+Left"; enabled: backButton.enabled; onActivated: backButton.click()}
     Shortcut {sequence: "Ctrl+F"; enabled: !discard.visible && !window.leaving; onActivated: {search.forceActiveFocus();search.selectAll();}}
     Shortcut {sequence: "Ctrl+W"; onActivated: window.close()}
     Shortcut {sequence: "Escape"; enabled: !discard.visible && search.text.length>0; onActivated: search.clear()}
@@ -195,6 +234,7 @@ Window {
     }
     SettingsRail {
         id: rail
+        umbriel: window.umbriel
         parent: surface
         anchors {top: parent.top; bottom: parent.bottom; left: parent.left}
         objectName: "settingsRail"
@@ -211,6 +251,7 @@ Window {
     MouseArea {
         parent: surface
         anchors.fill: parent
+        anchors.topMargin: window.gutter + header.height
         visible: window.standalone && window.searching
         z: 1
         onPressed: search.clear()
@@ -365,6 +406,19 @@ Window {
         anchors {left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom; margins: window.gutter; leftMargin: window.gutter + rail.width + side.occupied}
         spacing: 10
         RowLayout {
+            id: header
+            ActionButton {
+                id: backButton
+                objectName: "settingsBack"
+                text: "Назад"
+                visible: window.history.length > 0
+                enabled: visible && !discard.visible
+                implicitWidth: implicitHeight
+                Layout.rightMargin: 5
+                contentItem: Item { Glyph { anchors.centerIn: parent; kind: "back" } }
+                Hint { showing: backButton.hovered || backButton.visualFocus; text: "Назад (Alt+←)" }
+                onClicked: window.requestPage(window.history[window.history.length - 1])
+            }
             PageText {
                 text: window.section===0 ? Nav.styleViews[window.stylePart][0] : window.pages[window.section][0]; heading:true; font.pixelSize: (window.narrow ? 22 : 26) + Tokens.delta; Layout.fillWidth:true
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
@@ -392,6 +446,12 @@ Window {
             Layout.fillWidth:true
             color: Tokens.warning
             text: window.link.needsUpdate ? "Обновите ядро Hoshira командой hoshira rebuild" : window.link.ready ? "Не удалось применить изменение. " + window.link.errorMessage : "Нет связи с ядром. Ожидаем подключения…"
+        }
+        Loader {
+            Layout.fillWidth: true
+            active: pageLoader.item instanceof UmbrielPane
+            visible: active
+            sourceComponent: UmbrielActions { pane: pageLoader.item as UmbrielPane }
         }
         Flickable {
             id: scroll
@@ -425,6 +485,11 @@ Window {
                     scroll.contentY=0;
                     if (!window.visible || !window.link.executable) return;
                     const idx=window.section;
+                    if (!Nav.supportsPage(idx, window.biri, window.umbriel)) return;
+                    if (window.umbriel && [4,5,6,7,11,12,13,14,20,Nav.umbrielOverview,Nav.umbrielAdvanced].includes(idx)) {
+                        setSource(Qt.resolvedUrl("UmbrielPane.qml"), {section:idx, link:window.link});
+                        return;
+                    }
                     const props = idx === Nav.home ? {link: window.link, indicators: window.indicators}
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
                         : idx<4 || idx===12 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 || idx>=23 ? {link:window.link} : {executable:window.link.executable};
@@ -436,9 +501,9 @@ Window {
                 }
                 onLoaded: {
                     if (window.section === Nav.home) (item as Home).navigate.connect(window.openPage);
-                    if (window.section === 6) (item as Shortcuts).openRule.connect(window.showRule);
-                    if (window.section === 14) (item as Autostart).openRule.connect(window.showRule);
-                    if (window.section === 12 && window.ruleTarget) {
+                    if (!window.umbriel && window.section === 6) (item as Shortcuts).openRule.connect(window.showRule);
+                    if (!window.umbriel && window.section === 14) (item as Autostart).openRule.connect(window.showRule);
+                    if (!window.umbriel && window.section === 12 && window.ruleTarget) {
                         (item as WindowRules).openApp(window.ruleTarget);
                         window.ruleTarget = "";
                     }
@@ -446,7 +511,13 @@ Window {
                     reveal();
                 }
                 function reveal(): void {
-                    if (window.shortcutTarget && loadedPage && window.pages[window.section][3] === "Shortcuts") {
+                    if (item instanceof UmbrielPane) {
+                        (item as UmbrielPane).shortcutTarget = window.shortcutTarget;
+                        (item as UmbrielPane).ruleTarget = window.ruleTarget;
+                        (item as UmbrielPane).query = window.targetLabel;
+                        window.shortcutTarget = "";
+                        window.ruleTarget = "";
+                    } else if (window.shortcutTarget && loadedPage && window.pages[window.section][3] === "Shortcuts") {
                         (item as Shortcuts).requestEdit(window.shortcutTarget);
                         window.shortcutTarget = "";
                     }
@@ -457,7 +528,7 @@ Window {
                 }
                 function locate(node: var, label: string): var {
                     if (!node || !node.visible) return null;
-                    const candidate=node.title || node.text || node.field || "";
+                    const candidate=node.title || node.text || node.field || (typeof node.heading === "string" ? node.heading : "");
                     if (candidate && Nav.normal(candidate).includes(Nav.normal(label))) return node;
                     for(const child of node.children) {
                         const found=locate(child,label);
@@ -536,14 +607,7 @@ Window {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Tokens.settingsFade; easing.type: Easing.OutCubic }
         }
         onOpened: stay.forceActiveFocus()
-        onClosed: {
-            if (window.pending >= 0) {
-                window.targetLabel = "";
-                window.ruleTarget = "";
-                window.shortcutTarget = "";
-            }
-            window.pending = -1;
-        }
+        onClosed: window.pending = null
         padding: 22
         background: PopupSurface {}
         Overlay.modal: Rectangle {color:Tokens.scrim}
@@ -556,9 +620,8 @@ Window {
                     text:"Отменить изменения"
                     onClicked:{
                         const next = window.pending;
-                        window.pending = -1;
                         discard.close();
-                        if (next < 0) window.animateWindow(true);
+                        if (!next) window.animateWindow(true);
                         else window.activatePage(next);
                     }
                 }

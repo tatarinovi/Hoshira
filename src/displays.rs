@@ -32,6 +32,7 @@ const ROTATIONS: [&str; 8] = [
 struct Mode {
     width: u32,
     height: u32,
+    #[serde(alias = "refresh_mhz")]
     refresh_rate: u32,
 }
 impl Mode {
@@ -60,6 +61,8 @@ struct Setting {
 type Plan = BTreeMap<String, Setting>;
 #[derive(Deserialize, Serialize)]
 struct Output {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    powered: Option<bool>,
     model: String,
     #[serde(default)]
     vrr_supported: bool,
@@ -90,8 +93,62 @@ fn msg(args: &[&str]) -> Result<Vec<u8>> {
     Ok(output.stdout)
 }
 
+// В Umbriel DPMS не меняет расположение выхода. Только enabled определяет,
+// нужно ли показывать экран в схеме. adaptive_sync может быть неизвестен.
+fn umbriel_outputs() -> Result<Outputs> {
+    #[derive(Deserialize)]
+    struct Entry {
+        name: String,
+        model: String,
+        enabled: bool,
+        powered: bool,
+        adaptive_sync: Option<bool>,
+        position: Position,
+        scale: f64,
+        transform: String,
+        modes: Vec<Choice>,
+    }
+    #[derive(Deserialize)]
+    struct Position {
+        x: i32,
+        y: i32,
+    }
+    #[derive(Deserialize)]
+    struct Choice {
+        #[serde(flatten)]
+        mode: Mode,
+        current: bool,
+    }
+    let entries: Vec<Entry> =
+        serde_json::from_value(crate::umbriel::query("outputs")?).map_err(reject)?;
+    let mut outputs = Outputs::new();
+    for entry in entries {
+        let current_mode = entry.modes.iter().position(|m| m.current);
+        let output = Output {
+            model: entry.model,
+            powered: Some(entry.powered),
+            vrr_supported: entry.adaptive_sync.is_some(),
+            vrr_enabled: entry.adaptive_sync.unwrap_or(false),
+            modes: entry.modes.into_iter().map(|m| m.mode).collect(),
+            current_mode: current_mode.filter(|_| entry.enabled),
+            logical: entry.enabled.then_some(Logical {
+                x: entry.position.x,
+                y: entry.position.y,
+                scale: entry.scale,
+                transform: entry.transform,
+            }),
+        };
+        outputs.insert(entry.name, output);
+    }
+    Ok(outputs)
+}
+
 fn snapshot() -> Result<(Outputs, Plan)> {
-    let outputs: Outputs = serde_json::from_slice(&msg(&["-j", "outputs"])?).map_err(reject)?;
+    let outputs = if crate::compositor::umbriel() {
+        umbriel_outputs()?
+    } else {
+        serde_json::from_slice(&msg(&["-j", "outputs"])?).map_err(reject)?
+    };
     let mut plan = Plan::new();
     for (name, output) in &outputs {
         if let (Some(mode), Some(logical)) = (output.current_mode, &output.logical) {
@@ -188,8 +245,8 @@ fn render(original: &str, before: &Plan, plan: &Plan) -> Result<String> {
         .keys()
         .chain(before.keys().filter(|n| !plan.contains_key(*n)))
     {
-        let start = format!("// Sorae display {name}\n");
-        let end = format!("// End Sorae display {name}\n");
+        let start = format!("// Hoshira display {name}\n");
+        let end = format!("// End Hoshira display {name}\n");
         let body = if let Some(s) = plan.get(name) {
             let vrr = if s.vrr {
                 "    variable-refresh-rate\n"
@@ -323,7 +380,7 @@ struct Change {
     next: Plan,
 }
 
-fn confirm() -> Result<bool> {
+pub(crate) fn confirm() -> Result<bool> {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
         let mut line = String::new();
@@ -400,6 +457,12 @@ fn guard(raw: &str) -> Result<Value> {
 }
 
 pub fn run(args: &[&str]) -> Result<Value> {
+    if crate::compositor::umbriel() && args != ["list"] {
+        return Err(Error::new(
+            "unsupported",
+            "В Umbriel доступен только просмотр экранов",
+        ));
+    }
     match args {
         ["profiles", rest @ ..] => profiles::run(rest),
         ["list"] => {
@@ -434,6 +497,7 @@ mod tests {
             refresh_rate: 144000,
         };
         let make_output = || Output {
+            powered: None,
             model: "test".into(),
             vrr_supported: false,
             vrr_enabled: false,

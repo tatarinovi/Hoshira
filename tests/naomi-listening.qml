@@ -34,6 +34,21 @@ ShellRoot {
             const actor = surface.actor;
             verify(!actor.playing && actor.listening && actor.headphones && actor.outfit === "iris");
             const phase = actor.phase;
+            const layers = actor.software ? ["naomi-ears"] : ["naomi-ear_l", "naomi-ear_r"];
+            function checkEars(shown) {
+                tryVerify(() => actor.ears === shown && layers.every(name => findChild(actor, name)?.visible === shown));
+                compare(surface.actor, actor);
+                compare(actor.phase, phase);
+                actor.stroke.sample(261, 41);
+                compare(actor.stroke.inside, shown);
+                actor.stroke.leave();
+                actor.stroke.sample(320, 60);
+                verify(actor.stroke.inside);
+                actor.stroke.leave();
+            }
+            checkEars(true);
+            surface.preferences = Object.assign({}, surface.preferences, {naomi_ears: false});
+            checkEars(false);
             compare(actor.musicPhase, 1);
             changes.clear();
             surface.musicPlaying = false;
@@ -51,13 +66,16 @@ ShellRoot {
             compare(actor.musicPhase, 0);
             surface.preferences = Object.assign({}, surface.preferences, {naomi_headphones: true, naomi_base: true});
             tryVerify(() => actor.listening && actor.headphones && actor.base);
+            checkEars(false);
             compare(actor.musicPhase, 1);
             const pause = Date.now();
             surface.musicPlaying = false;
             tryCompare(actor, "listening", false, 3000);
             verify(Date.now() - pause >= 1700);
             compare(actor.musicPhase, 0);
-            compare(actor.phase, phase);
+            checkEars(false);
+            surface.preferences = Object.assign({}, surface.preferences, {naomi_ears: true});
+            checkEars(true);
 
             surface.musicPlaying = true;
             tryVerify(() => actor.listening);
@@ -67,6 +85,26 @@ ShellRoot {
             tryVerify(() => !surface.actor);
             surface.paused = false;
             tryVerify(() => surface.actor?.ready && !surface.actor.listening && surface.actor.headphones);
+
+            const live = surface.actor;
+            if (live.software) return;
+            surface.animate = true;
+            surface.musicPlaying = true;
+            tryVerify(() => live.take > .5 && live.wear < .5);
+            tryCompare(live, "musicPhase", 1);
+            const stopped = Date.now();
+            surface.musicPlaying = false;
+            wait(1500);
+            verify(live.listening && live.musicPhase === 1);
+            tryCompare(live, "listening", false, 900);
+            const elapsed = Date.now() - stopped;
+            console.log("NAOMI_REMOVAL_DELAY_MS", elapsed);
+            verify(elapsed >= 1700 && elapsed <= 2300);
+            // Снятие начинается после паузы, затем продолжается движение рук.
+            tryVerify(() => live.take > .5 && live.wear > .5);
+            tryCompare(live, "musicPhase", 0);
+            compare(live.take, 0);
+            compare(live.wear, 0);
         }
     }
 }

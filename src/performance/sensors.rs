@@ -64,7 +64,7 @@ mod tests {
 
     #[test]
     fn package_sensor_ignores_disks_and_individual_cores() {
-        let root = std::env::temp_dir().join(format!("sorae-sensors-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("hoshira-sensors-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
         let cpu = root.join("hwmon4");
         fs::create_dir(&cpu).unwrap();

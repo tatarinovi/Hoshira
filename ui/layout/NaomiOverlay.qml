@@ -4,13 +4,37 @@ import Quickshell
 import Quickshell.Wayland
 import "../modules/naomi"
 import "../services"
+import "../design"
 
 PanelWindow { // qmllint disable uncreatable-type
     id: surface
     required property var preferences
+    property CoreLink link: null
+    property NaomiChat chat: null
+    readonly property rect figure: Qt.rect(carry.figureX, carry.figureY, figureWidth, implicitHeight)
+    readonly property real until: preferences.naomi_hidden_until ?? 0
+    property real now: Date.now() / 1000
+    readonly property bool hidden: until < 0 || until > now
+    function refreshDeadline(): void {
+        now = Date.now() / 1000;
+        if (until > 0 && until <= now && chat?.available) chat.restore();
+    }
+    onUntilChanged: refreshDeadline()
+    Timer {
+        // Absolute time, including sleep. The minute clock also catches resume.
+        running: surface.until > surface.now
+        interval: Math.min(2147483647, Math.max(1, Math.ceil(1000 * (surface.until - surface.now))))
+        onTriggered: surface.refreshDeadline()
+    }
+    SystemClock {
+        enabled: surface.until > surface.now
+        precision: SystemClock.Minutes
+        onDateChanged: Qt.callLater(surface.refreshDeadline)
+    }
     property bool musicPlaying: false
     property bool paused: false
     property bool animate: true
+    property int bottomInset: 0
     readonly property bool requested: !!preferences.naomi_enabled
     readonly property string selected: preferences.naomi_output ?? ""
     property string initialOutput: ""
@@ -19,6 +43,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int sw: output?.width ?? 0
     readonly property int sh: output?.height ?? 0
     readonly property ModularFigure actor: scene.item as ModularFigure
+    readonly property EdgeLean lean: actor?.lean ?? null
     function pin(): void {
         if (!requested || selected) initialOutput = "";
         else if (!initialOutput && perch.outputName) initialOutput = perch.outputName;
@@ -27,27 +52,29 @@ PanelWindow { // qmllint disable uncreatable-type
     onRequestedChanged: Qt.callLater(pin)
     NaomiPerch {
         id: perch
+        link: surface.link
         enabled: surface.requested
         pinned: surface.pinned
         onOutputNameChanged: surface.pin()
     }
     Timer {
-        // Without Niri the first display is pinned just once.
+        // Pin the first display only once if the compositor has no focus data.
         running: surface.requested && !surface.pinned && Quickshell.screens.length > 0
         interval: 500
         onTriggered: surface.initialOutput = Quickshell.screens[0].name
     }
     screen: output
-    visible: requested && !!output && !paused && !perch.overview
+    visible: requested && !hidden && !!output && !paused && !perch.overview
         && !(perch.fullscreen && (preferences.naomi_hide_fullscreen ?? true))
     color: "transparent"
     anchors { top: true; left: true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.namespace: "sorae-naomi"
+    WlrLayershell.namespace: "hoshira-naomi"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     implicitHeight: Math.max(1, Math.round(Math.min(sh * 0.8, sw * 0.9,
-        Math.max(246, Math.min(sh * 0.29, 440)) * (preferences.naomi_scale ?? 100) / 100)))
+        (preferences.naomi_fit_area ? (sh - 2 * (Tokens.islandHeight + 2 * Tokens.gap)) / 2
+            : Math.max(246, Math.min(sh * 0.29, 440))) * (preferences.naomi_scale ?? 100) / 100)))
     // Room for the arms' arc without resizing a grabbed Wayland surface.
     readonly property int figureWidth: Math.ceil(implicitHeight * 420 / 1044)
     readonly property int padding: Math.ceil(implicitHeight * 130 / 1044)
@@ -63,25 +90,34 @@ PanelWindow { // qmllint disable uncreatable-type
     component Hit: Region {
         required property rect box
         readonly property real scale: surface.implicitHeight / 1044
-        x: Math.round(scene.x + box.x * scale)
+        // Сужаем область ввода вместе с силуэтом. Вне поворота сохраняем
+        // исходные прямоугольники, в том числе при переносе.
+        required property real profileWidth
+        property real shift: 0
+        readonly property real yaw: surface.lean?.turn ?? 0
+        readonly property real span: box.width + (profileWidth - box.width) * yaw
+        readonly property real center: (box.x + .5 * box.width) * (1 - yaw) + 210 * yaw + shift
+        x: Math.round(scene.x + (center - span / 2) * scale)
         y: Math.round(scene.y + box.y * scale)
-        width: carry.enabled && !carry.returning ? Math.round(box.width * scale) : 0
+        width: carry.enabled && !carry.returning ? Math.round(span * scale) : 0
         height: Math.round(box.height * scale)
         radius: Math.round(Math.min(width, height) * .35)
     }
     mask: Region {
         Hit {
+            profileWidth: 108
+            shift: surface.lean?.headX ?? 0
             readonly property var stroke: surface.actor?.stroke
             box: Qt.rect(150 + (stroke?.tilt ?? 0) * 87 + (stroke?.reach ?? 0) * 12, 58, 120, 120)
         }
-        Hit { box: Qt.rect(192, 165, 36, 87) }
-        Hit { box: Qt.rect(120, 230, 180, 79) }
-        Hit { box: Qt.rect(166, 287, 88, 155) }
-        Hit { box: Qt.rect(133, 428, 154, 98) }
-        Hit { box: Qt.rect(140, 502, 51, 206) }
-        Hit { box: Qt.rect(228, 502, 51, 206) }
-        Hit { box: Qt.rect(143, 696, 25, 329) }
-        Hit { box: Qt.rect(251, 696, 25, 329) }
+        Hit { box: Qt.rect(192, 165, 36, 87); profileWidth: 30; shift: surface.lean?.headX ?? 0 }
+        Hit { box: Qt.rect(120, 230, 180, 79); profileWidth: 89; shift: surface.lean?.ribX ?? 0 }
+        Hit { box: Qt.rect(166, 287, 88, 155); profileWidth: 72; shift: surface.lean?.waistX ?? 0 }
+        Hit { box: Qt.rect(133, 428, 154, 98); profileWidth: 100; shift: surface.lean?.hipX ?? 0 }
+        Hit { box: Qt.rect(140, 502, 51, 206); profileWidth: 48; shift: surface.lean?.hipX ?? 0 }
+        Hit { box: Qt.rect(228, 502, 51, 206); profileWidth: 48; shift: surface.lean?.hipX ?? 0 }
+        Hit { box: Qt.rect(143, 696, 25, 329); profileWidth: 28; shift: surface.lean?.legX ?? 0 }
+        Hit { box: Qt.rect(251, 696, 25, 329); profileWidth: 28; shift: surface.lean?.legX ?? 0 }
     }
 
     NaomiListening {
@@ -109,17 +145,55 @@ PanelWindow { // qmllint disable uncreatable-type
             held: carry.held
             swing: carry.swing
             turn: carry.turn
+            lean.bounds: surface.figure
+            lean.output: Qt.size(surface.sw, surface.sh)
+            lean.focus: perch.windowRect
+            lean.blocked: carry.busy || carry.pressed || !!surface.chat?.view
+            lean.moving: carry.dragging || carry.returning || carry.turn !== 0
+                || (carry.turning && carry.target.x !== carry.press.x)
+            lean.addressed: (surface.chat?.reaction ?? "Idle") !== "Idle"
             playing: surface.animate
             base: surface.preferences.naomi_base ?? false
             outfit: surface.preferences.naomi_outfit ?? "cargo"
             upper: surface.preferences.naomi_upper ?? "top"
+            ears: surface.preferences.naomi_ears ?? true
             headphones: surface.preferences.naomi_headphones ?? false
             listening: music.listening
+        }
+    }
+    NaomiReactions {
+        enabled: surface.animate && !!surface.actor && !surface.actor.software && !carry.busy
+        stroke: surface.actor?.stroke ?? null
+        state: surface.chat?.reaction ?? "Idle"
+    }
+    Connections {
+        target: carry
+        property bool moved: false
+        property int button: Qt.NoButton
+        property point origin
+        function onPressed(event) {
+            if (!event.accepted) return;
+            if (button !== Qt.NoButton) { moved = true; return; }
+            button = event.button;
+            origin = Qt.point(event.x, event.y);
+            moved = false;
+        }
+        function onPositionChanged(event) {
+            if (button !== Qt.NoButton && Math.hypot(event.x - origin.x, event.y - origin.y) >= 5) moved = true;
+        }
+        function onDraggingChanged() { if (carry.dragging) moved = true; }
+        function onCanceled() { button = Qt.NoButton; }
+        function onReleased(event) {
+            if (button !== event.button) return;
+            button = Qt.NoButton;
+            if (!moved && surface.chat && Math.hypot(event.x - origin.x, event.y - origin.y) < 5)
+                surface.chat.toggle(event.button === Qt.RightButton ? "menu" : "quick");
         }
     }
     CarryGesture {
         id: carry
         objectName: "naomi-carry"
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         anchors.fill: parent
         enabled: surface.visible && !!surface.actor?.ready
         animated: surface.animate && !!surface.actor && !surface.actor.software
@@ -128,10 +202,11 @@ PanelWindow { // qmllint disable uncreatable-type
         readonly property real ratio: Window.window?.devicePixelRatio || Screen.devicePixelRatio
         absolute: pointer.present ? Qt.point(pointer.position.x / ratio,
             pointer.position.y / ratio) : Qt.point(-1, -1)
+        deferPose: surface.lean?.active ?? false
         figureWidth: surface.figureWidth
         rightX: Math.max(0, surface.sw - figureWidth)
-        homeY: Math.max(0, surface.sh - surface.implicitHeight)
+        homeY: Math.max(0, surface.sh - surface.implicitHeight - surface.bottomInset)
         windowX: Math.max(0, Math.min(surface.sw - surface.implicitWidth, figureX - surface.padding))
-        windowY: Math.max(0, Math.min(homeY, figureY))
+        windowY: Math.max(0, Math.min(surface.sh - surface.implicitHeight, figureY))
     }
 }

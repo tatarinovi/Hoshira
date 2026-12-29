@@ -52,7 +52,7 @@ ShellRoot {
                 compare(config.text(), original);
                 toggle.click();
                 tryVerify(() => toggle.checkedState);
-                tryVerify(() => { config.reload(); return config.text().includes("[palettes.sorae]"); });
+                tryVerify(() => { config.reload(); return config.text().includes("[palettes.hoshira]"); });
                 verify(config.text().includes("custom"));
                 tryVerify(() => toggle.enabled);
                 toggle.click();

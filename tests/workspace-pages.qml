@@ -11,7 +11,7 @@ ShellRoot {
         Workspaces {
             id: board
             width: parent.width
-            executable: Quickshell.env("SORAE_CLI")
+            executable: Quickshell.env("HOSHIRA_CLI")
         }
         Autostart {
             id: apps
@@ -72,7 +72,7 @@ ShellRoot {
                 tryVerify(() => placement?.conflict);
                 verify(!apps.hasChanges);
                 button(apps,"Правила окон").click();
-                compare(apps.selected,"test.sorae");
+                compare(apps.selected,"test.hoshira");
                 button(apps,"Снять назначение").click();
                 verify(!placement.conflict && apps.hasChanges);
                 button(apps,"Сохранить").click();

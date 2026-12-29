@@ -18,7 +18,7 @@ Scope {
             implicitWidth: 178
             implicitHeight: 140
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "sorae-display-id"
+            WlrLayershell.namespace: "hoshira-display-id"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             mask: Region {}

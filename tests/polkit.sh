@@ -2,13 +2,13 @@
 # No real system bus, authentication request or password.
 set -euo pipefail
 if [[ ${1:-} != --session ]]; then
-    dir=$(mktemp -d /tmp/sorae-polkit.XXXXXXXX)
+    dir=$(mktemp -d /tmp/hoshira-polkit.XXXXXXXX)
     trap 'rm -rf -- "$dir"' EXIT
     export HOME=$dir XDG_CONFIG_HOME=$dir/config XDG_CACHE_HOME=$dir/cache
     export XDG_STATE_HOME=$dir/state XDG_DATA_HOME=$dir/data XDG_RUNTIME_DIR=$dir/run
     mkdir -m700 "$dir/run"
     unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
-    export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=sorae
+    export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=hoshira
     cat > "$dir/bus.conf" <<'BUS'
 <busconfig>
   <type>session</type><listen>unix:tmpdir=/tmp</listen>
@@ -18,7 +18,7 @@ BUS
     timeout -k 3 30 dbus-run-session --config-file="$dir/bus.conf" -- bash "$0" --session
     exit
 fi
-[[ "$HOME" == /tmp/sorae-polkit.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
+[[ "$HOME" == /tmp/hoshira-polkit.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
 export DBUS_SYSTEM_BUS_ADDRESS="$DBUS_SESSION_BUS_ADDRESS"
 cleanup() {
     if (( $? )); then tail -n 20 "$HOME"/*.log; fi
@@ -29,7 +29,7 @@ trap cleanup EXIT
 echo 'hotkey-overlay { skip-at-startup; }' >"$HOME/config.kdl"
 NIRI_BACKEND=headless niri -c "$HOME/config.kdl" > "$HOME/niri.log" 2>&1 & compositor=$!
 python3 tests/polkit.py >"$HOME/mock.log" 2>&1 &
-export WAYLAND_DISPLAY=wayland-1 SORAE_DEV_RELOAD=1 SORAE_POLKIT=1
+export WAYLAND_DISPLAY=wayland-1 HOSHIRA_DEV_RELOAD=1 HOSHIRA_POLKIT=1
 until_ok() {
     for _ in {1..70}; do if "$@"; then return; fi; sleep .06; done
     echo "Timeout: $*" >&2
@@ -53,7 +53,7 @@ QML
 quickshell -p "$HOME/ui" >"$HOME/agent.log" 2>&1 & shell=$!
 ready() { [[ $(quickshell ipc --pid "$shell" call polkit registered 2>/dev/null) == "$1" ]]; }
 until_ok ready true
-quickshell ipc --pid "$shell" call soraeDev reload
+quickshell ipc --pid "$shell" call hoshiraDev reload
 loaded_twice() { [[ $(grep -c 'Configuration Loaded' "$HOME/agent.log") -ge 2 ]]; }
 until_ok loaded_twice
 until_ok ready true
@@ -151,7 +151,7 @@ if niri msg create-virtual-output --help >/dev/null 2>&1; then
 fi
 quickshell -p "$HOME/ui/layer.qml" >"$HOME/layer.log" 2>&1 & shell=$!
 until_ok grep -q SHOW_LAYER "$HOME/layer.log"
-check_layer(){ [[ $(niri msg layers | grep -c sorae-polkit) -eq $expected ]]; }
+check_layer(){ [[ $(niri msg layers | grep -c hoshira-polkit) -eq $expected ]]; }
 until_ok check_layer
 wait "$shell"
 grep POLKIT_LOCK_PASS "$HOME/layer.log"

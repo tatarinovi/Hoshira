@@ -11,8 +11,8 @@ ShellRoot {
         width: 1024
         height: 700
         color: "#1e2230"
-        readonly property bool video: Quickshell.env("SORAE_NAOMI_VIDEO") === "1"
-        readonly property string dir: Quickshell.env("SORAE_TEST_SHOTS")
+        readonly property bool video: Quickshell.env("HOSHIRA_NAOMI_VIDEO") === "1"
+        readonly property string dir: Quickshell.env("HOSHIRA_TEST_SHOTS")
         property int frame: 0
         Image {
             anchors.fill: parent

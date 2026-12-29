@@ -5,7 +5,7 @@ umask 077
 cd -- "$(dirname "$0")/.."
 project=$PWD
 assets=$project/integrations/yandex
-prefix="$HOME/.local/share/sorae/yandex-music"
+prefix="$HOME/.local/share/hoshira/yandex-music"
 units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 unit=yandex-music.service
 if [[ -e "$units/$unit" || -e "$prefix" || -L "$units/$unit" || -L "$prefix" ]]; then
@@ -30,7 +30,7 @@ python3 -I -m venv "$temp/venv"
 opts=()
 if [[ -n ${2:-} ]]; then opts=(--no-index --find-links "$2"); fi
 "$temp/venv/bin/python" -I -m pip --isolated download --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: "${opts[@]}" -r "$temp/requirements.txt" -d "$temp/wheels"
-mkdir -p "$units" "$HOME/.local/share/sorae" "$HOME/.config/sorae/yandex-music" "$HOME/.cache/sorae/yandex-music"
+mkdir -p "$units" "$HOME/.local/share/hoshira" "$HOME/.config/hoshira/yandex-music" "$HOME/.cache/hoshira/yandex-music"
 mkdir "$prefix"
 install -m600 -t "$prefix" "$temp"/{backend.py,features.py,audio_cache.py,LICENSE,requirements.txt}
 python3 -I -m venv "$prefix/venv"

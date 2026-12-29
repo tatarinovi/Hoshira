@@ -72,7 +72,7 @@ impl Cast {
     }
 
     fn visible(&self) -> bool {
-        // Cursor-only streams are used by Sorae's pointer trail. An output
+        // Cursor-only streams are used by Hoshira's pointer trail. An output
         // captured alongside the cursor has its own stream ID.
         if !self.is_active || self.kind.as_deref() == Some("ExtImageCopyCaptureCursor") {
             return false;
@@ -277,6 +277,12 @@ pub(crate) fn request(path: &Path, request: Value) -> Result<BufReader<UnixStrea
 }
 
 pub(crate) fn query(name: &str) -> Result<Value> {
+    if crate::compositor::umbriel() {
+        return Err(Error::new(
+            "unsupported",
+            "Запрос Niri недоступен в Umbriel",
+        ));
+    }
     let path = absolute("NIRI_SOCKET").ok_or_else(|| Error::new("niri", "Missing NIRI_SOCKET"))?;
     let (_, mut reply) = exchange(&path, json!(name))?;
     Ok(reply["Ok"][name].take())

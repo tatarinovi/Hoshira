@@ -25,7 +25,7 @@ Scope {
         } else {
             process.command = ["env", "systemd-inhibit", "--what=sleep", "--mode=block",
                 "--no-ask-password", "--who=Hoshira", "--why=Временная пауза сна",
-                "bash", "-c", protocol, "sorae-awake", String(minutes * 60)];
+                "bash", "-c", protocol, "hoshira-awake", String(minutes * 60)];
             process.running = true;
         }
     }

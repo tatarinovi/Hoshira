@@ -19,7 +19,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property bool overflow: count > slotsShown
     screen: controller.monitor
     visible: controller.revealed
-    WlrLayershell.namespace: "sorae-switcher"
+    WlrLayershell.namespace: "hoshira-switcher"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
@@ -54,6 +54,7 @@ PanelWindow { // qmllint disable uncreatable-type
                     opacity: Math.max(0.35, Math.min(1, 1 + location, overlay.slotsShown - location))
                     sourceComponent: SwitcherCard {
                         entry: overlay.controller.entries[slot.index] ?? ({})
+                        previewId: (overlay.controller.link.umbriel ? entry.native_id : entry.id) ?? ""
                         selected: slot.index === overlay.controller.index
                         distance: Math.abs(slot.index - overlay.controller.index)
                         inStrip: overlay.controller.revealed && slot.index >= overlay.first && slot.index < overlay.first + overlay.slotsShown

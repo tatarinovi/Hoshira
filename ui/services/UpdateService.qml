@@ -21,7 +21,7 @@ Scope {
         if (installer.running) return "Идёт обновление…";
         if (operation === "status") return "Читаем сохранённые данные…";
         if (operation) return "Проверяем обновления…";
-        const times = [sources.sorae, sources.pacman, aur ? sources.aur : null].map(s => s?.attempted_at || 0);
+        const times = [sources.hoshira, sources.pacman, aur ? sources.aur : null].map(s => s?.attempted_at || 0);
         const last = Math.max(...times);
         return last ? "Последняя проверка · " + Qt.formatDateTime(new Date(last * 1000), "dd.MM.yyyy HH:mm")
                     : "Проверок ещё не было";
@@ -50,7 +50,7 @@ Scope {
         const period = hours * 3600000;
         let delay = period;
         if (!issue) {
-            for (const key of aur ? ["sorae","pacman","aur"] : ["sorae","pacman"]) {
+            for (const key of aur ? ["hoshira","pacman","aur"] : ["hoshira","pacman"]) {
                 const latest = sources[key]?.attempted_at;
                 if (latest) delay = Math.min(delay, latest * 1000 + period - Date.now());
             }
@@ -76,7 +76,7 @@ Scope {
         onExited: code => {
             try {
                 const data = JSON.parse(reply.text);
-                if (code || !data.ok || !["sorae","pacman","aur"].every(key => Array.isArray(data.sources?.[key]?.items))) {
+                if (code || !data.ok || !["hoshira","pacman","aur"].every(key => Array.isArray(data.sources?.[key]?.items))) {
                     service.issue = data.error?.message || "Не удалось прочитать список обновлений.";
                 } else service.sources = data.sources;
             } catch (_) {
@@ -91,7 +91,7 @@ Scope {
     }
     function canUpgrade(target: string): bool {
         if (!enabled || busy) return false;
-        if (target === "sorae") return available("sorae");
+        if (target === "hoshira") return available("hoshira");
         if (target === "system") return available("pacman");
         return target === "all" && available("aur") && (available("pacman") ||
             (sources.pacman?.state === "current" && !sources.pacman.stale));
@@ -115,15 +115,15 @@ Scope {
     }
     function upgrade(target: string, allowAur = false): void {
         if (!canUpgrade(target) || (target === "all" && !allowAur)) return;
-        const keys = target === "sorae" ? ["sorae"] : target === "all" ? ["pacman","aur"] : ["pacman"];
+        const keys = target === "hoshira" ? ["hoshira"] : target === "all" ? ["pacman","aur"] : ["pacman"];
         if (keys.some(key => !sources[key]?.checked_at || Date.now() - sources[key].checked_at*1000 >= (hours || 6)*3600000)) {
             issue = "Данные устарели. Повторите проверку перед установкой.";
             return;
         }
-        note = target === "sorae" ? "Сборка Hoshira… При успехе интерфейс перезагрузится." : "";
-        progress = target === "sorae" ? null : {phase:"prepare", name:"", current:0, total:0};
+        note = target === "hoshira" ? "Сборка Hoshira… При успехе интерфейс перезагрузится." : "";
+        progress = target === "hoshira" ? null : {phase:"prepare", name:"", current:0, total:0};
         const args = ["env","systemd-run","--user","--wait","--pipe","--quiet","--collect",
-            "--unit=sorae-upgrade","--expand-environment=no","--",link.executable,"upgrade",target,"--gui"];
+            "--unit=hoshira-upgrade","--expand-environment=no","--",link.executable,"upgrade",target,"--gui"];
         if (target === "all") args.push("--allow-aur-builds");
         installer.command = args;
         installer.running = true;
@@ -138,7 +138,7 @@ Scope {
                 service.note = code || !info.ok ? info.error?.message || "Обновление прервано."
                     : info.changed === false ? "Hoshira уже обновлена." : "Обновление завершено.";
             } catch (_) {
-                service.note = "Не удалось получить результат. Проверьте состояние sorae-upgrade.service.";
+                service.note = "Не удалось получить результат. Проверьте состояние hoshira-upgrade.service.";
             }
             // A cancelled transaction may already have applied some packages.
             service.sources = {};

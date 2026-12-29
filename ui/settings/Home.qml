@@ -158,6 +158,13 @@ ColumnLayout {
         font.pixelSize: 21 + Tokens.delta
     }
     Section { text: "Быстрые настройки" }
+    ShortcutRow {
+        visible: page.link.umbriel
+        text: "Приватность"
+        glyph: "shield"
+        detail: page.link.privacyActive ? "Постоянное скрытие на всех экранах" : "Скрытие выключено"
+        onClicked: page.navigate(26, "Приватность", -1)
+    }
     GridLayout {
         Layout.fillWidth: true
         columns: page.width < 510 + 12 * Tokens.delta ? 1 : 2
@@ -259,6 +266,6 @@ ColumnLayout {
         text: "Раскладки"
         glyph: "keyboard"
         detail: page.keyboards.map(name => page.indicators.layoutLabel(name)).join(" · ") || page.indicators.layoutLabel(page.indicators.keyboard) || "Недоступно"
-        onClicked: page.navigate(11, "Раскладки XKB", 0)
+        onClicked: page.navigate(11, page.link.umbriel ? "Настройки Umbriel" : "Раскладки XKB", 0)
     }
 }

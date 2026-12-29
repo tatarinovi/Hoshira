@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Install only the optional Sorae switcher. Niri configuration stays untouched.
+# Install only the optional Hoshira switcher. Niri configuration stays untouched.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-dest=$HOME/.local/lib/sorae
+dest=$HOME/.local/lib/hoshira
 tools/build-switcher
-niri validate -c "$PWD/integrations/switcher/sorae-switcher.kdl"
+niri validate -c "$PWD/integrations/switcher/hoshira-switcher.kdl"
 mkdir -p "$dest"
-for src in target/switcher/sorae-{alt-gate,preview} integrations/switcher/{alt-tab,sorae-switcher.kdl}; do
+for src in target/switcher/hoshira-{alt-gate,preview} integrations/switcher/{alt-tab,hoshira-switcher.kdl}; do
     tmp=$(mktemp "$dest/.switcher.XXXXXXXX")
     mode=755
     if [[ $src == *.kdl ]]; then mode=644; fi

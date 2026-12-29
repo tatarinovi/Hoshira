@@ -64,7 +64,7 @@ impl Default for Options {
             zed: false,
             strata: false,
 
-            logo: "sorae".into(),
+            logo: "hoshira".into(),
             opacity: 90,
             cursor: String::new(),
             cursor_size: 0,
@@ -74,7 +74,7 @@ impl Default for Options {
 }
 impl Options {
     pub fn validate(&self) -> Result<()> {
-        if !matches!(self.logo.as_str(), "sorae" | "system" | "none")
+        if !matches!(self.logo.as_str(), "hoshira" | "system" | "none")
             || !(40..=100).contains(&self.opacity)
             || !matches!(self.cursor_size, 0 | 16..=96)
             || [&self.cursor, &self.icons].iter().any(|s| {
@@ -227,7 +227,7 @@ fn write(path: &Path, body: Option<&str>) -> Result<()> {
     };
     let parent = path.parent().unwrap();
     fs::create_dir_all(parent)?;
-    let tmp = parent.join(format!(".sorae-{}.tmp", std::process::id()));
+    let tmp = parent.join(format!(".hoshira-{}.tmp", std::process::id()));
     let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -468,12 +468,14 @@ fn installed(app: &str) -> bool {
         })
 }
 pub fn run(args: &[&str]) -> Result<Value> {
+    // Откат из журнала тоже может писать KDL. Оставляем его для сеанса Niri.
+    let skip = |app: &str| crate::compositor::umbriel() && matches!(app, "system" | "frame");
     if args == ["list"] {
         let mut info = system::discover();
         info["ok"] = json!(true);
         info["v"] = json!(1);
         info["installed"] = json!(
-            APPS.map(|a| (a, installed(a)))
+            APPS.map(|a| (a, !skip(a) && installed(a)))
                 .into_iter()
                 .collect::<BTreeMap<_, _>>()
         );
@@ -491,6 +493,12 @@ pub fn run(args: &[&str]) -> Result<Value> {
             ));
         }
     };
+    if preview.is_some_and(skip) {
+        return Err(Error::new(
+            "unsupported",
+            "Интеграция с KDL недоступна в Umbriel",
+        ));
+    }
     let config = config::config_path()?
         .parent()
         .unwrap()
@@ -500,7 +508,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
     let state = config::absolute("XDG_STATE_HOME")
         .or_else(|| config::absolute("HOME").map(|p| p.join(".local/state")))
         .ok_or_else(|| Error::new("environment", "Нет HOME"))?
-        .join("sorae/integrations");
+        .join("hoshira/integrations");
     let _lock = if preview.is_none() {
         fs::DirBuilder::new()
             .recursive(true)
@@ -536,6 +544,9 @@ pub fn run(args: &[&str]) -> Result<Value> {
     let flags = json!(c.preferences.integrations);
     let mut issues = BTreeMap::new();
     for app in APPS {
+        if skip(app) {
+            continue;
+        }
         let on = flags[app] == true;
         if on && !installed(app) {
             issues.insert(app, "Приложение не найдено".to_owned());

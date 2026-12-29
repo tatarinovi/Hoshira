@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Private Qt session and a local forecast fixture. Never resolve a real city.
 set -euo pipefail
-home=$(mktemp -d /tmp/sorae-island.XXXXXXXX)
+home=$(mktemp -d /tmp/hoshira-island.XXXXXXXX)
 cleanup() {
     if [[ -n ${fixture:-} ]]; then
         kill "$fixture" 2>/dev/null || true

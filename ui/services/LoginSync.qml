@@ -15,7 +15,7 @@ Scope {
     onSignatureChanged: if (signature) settle.restart()
     Process {
         running: true
-        command: ["test", "-w", "/var/lib/sorae-login/share"]
+        command: ["test", "-w", "/var/lib/hoshira-login/share"]
         onExited: code => sync.provisioned = code === 0
     }
     Timer {

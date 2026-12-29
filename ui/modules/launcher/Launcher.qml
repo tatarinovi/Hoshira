@@ -24,23 +24,24 @@ FocusScope {
         if (prefix === "=") return calculation?.copy ? [calculation] : [];
         if (prefix === ":") return Tools.emoji(terms);
         if (prefix === "/") {
-            return Nav.find(terms, service.link.biriDetected).map(target => {
-                const page = Nav.pages[target[0]];
+            return Nav.find(terms, service.link.biriDetected, service.link.umbriel).map(target => {
+                const page = Nav.pageInfo(target[0], service.link.umbriel);
                 return {target, title: target[1] || page[0], detail: target[1] ? page[0] : page[1] || "Настройки", glyph: page[2]};
             });
         }
         return service.results;
     }
-    onPrefixChanged: if (prefix === "/") service.link.detectBiri()
+    onPrefixChanged: if (prefix === "/" && !service.link.umbriel) service.link.detectBiri()
     Loader {
         id: keys
-        active: launcher.shortcuts
+        active: launcher.shortcuts && !launcher.service.link.umbriel
         sourceComponent: PresetFile {
             executable: launcher.service.link.executable
             section: "shortcuts"
         }
     }
     function toggleShortcuts(): void {
+        if (service.link.umbriel) return;
         if (!shortcuts) {
             previousQuery = query.text;
             shortcuts = true;
@@ -101,7 +102,7 @@ FocusScope {
             objectName: "launcherQuery"
             onTextChanged: if (!launcher.shortcuts && !/^[/:=]/.test(text)) launcher.service.query = text
             Keys.onPressed: event => {
-                if (event.key === Qt.Key_F1) {
+                if (event.key === Qt.Key_F1 && !launcher.service.link.umbriel) {
                     launcher.toggleShortcuts();
                     event.accepted = true;
                 }
@@ -119,7 +120,8 @@ FocusScope {
         AbstractButton {
             id: shortcutsButton
             objectName: "shortcutMode"
-            width: 32
+            visible: !launcher.service.link.umbriel
+            width: visible ? 32 : 0
             height: 28
             x: mode.x - width - 4
             anchors.verticalCenter: parent.verticalCenter

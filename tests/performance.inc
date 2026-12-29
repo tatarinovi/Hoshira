@@ -1,5 +1,5 @@
 # Sourced only by tests/ui.sh inside its private session.
-export SORAE_MOTION=0 SORAE_PROFILE_GPU=0
+export HOSHIRA_MOTION=0 HOSHIRA_PROFILE_GPU=0
 for i in {1..500}; do
     printf '[Desktop Entry]\nType=Application\nName=Test application %s\nExec=/usr/bin/true\nIcon=utilities-terminal\n' "$i" >"$HOME/data/applications/app$i.desktop"
 done

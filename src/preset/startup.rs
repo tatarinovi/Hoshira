@@ -12,11 +12,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(super) const HELPER: &str = "~/.local/bin/sorae";
+pub(super) const HELPER: &str = "~/.local/bin/hoshira";
 
 pub(super) fn is_startup(args: &[String]) -> bool {
     matches!(args, [bin, op, ..]
-        if matches!(bin.as_str(), HELPER | "~/.local/bin/hoshira") && op == "startup")
+        if bin == HELPER && op == "startup")
 }
 
 #[derive(Serialize, Deserialize)]
@@ -238,7 +238,45 @@ pub(crate) fn open_app(args: &[&str]) -> Result<Value> {
             _ => return Err(usage()),
         }
     }
-    if focus
+    if crate::compositor::umbriel() {
+        if workspace.is_some() {
+            return Err(Error::new(
+                "unsupported",
+                "Размещение нового окна недоступно в Umbriel",
+            ));
+        }
+        if focus {
+            // ID Umbriel живут в таблице Core. Выбираем окно в порядке последнего фокуса.
+            let reply = crate::ipc::call(json!({"v":1,"op":"desktop"}))?;
+            let desktop = &reply["desktop"];
+            if reply["compositor"] != "umbriel" || desktop.is_null() {
+                return Err(Error::new(
+                    "unavailable",
+                    "Нет данных рабочего стола Umbriel",
+                ));
+            }
+            let windows = desktop["windows"].as_array().map_or(&[][..], Vec::as_slice);
+            if let Some(id) = desktop["recent_windows"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|id| {
+                    windows.iter().any(|w| {
+                        w["id"] == **id
+                            && w["app_id"]
+                                .as_str()
+                                .is_some_and(|a| a.eq_ignore_ascii_case(app))
+                    })
+                })
+            {
+                let result = crate::ipc::call(json!({"v":1,"op":"focus","kind":"window","id":id}))?;
+                if result["ok"] != true {
+                    return Ok(result);
+                }
+                return Ok(json!({"ok":true,"v":1,"focused":true,"window":id}));
+            }
+        }
+    } else if focus
         && absolute("NIRI_SOCKET").is_some()
         && let Some(id) = recent_window(&niri::query("Windows")?, app)
     {

@@ -33,7 +33,7 @@ PanelWindow { // qmllint disable uncreatable-type
     screen: Quickshell.screens.find(s => s.name === output) ?? Quickshell.screens[0] ?? null
     visible: !!output && !blocked
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "sorae-keyboard"
+    WlrLayershell.namespace: "hoshira-keyboard"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     mask: Region {}

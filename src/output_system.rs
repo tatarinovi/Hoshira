@@ -116,6 +116,7 @@ fn label(key: &str) -> &str {
         "naomi_base" => "Базовый образ Наоми",
         "naomi_outfit" => "Комплект Наоми",
         "naomi_upper" => "Верх Наоми",
+        "naomi_ears" => "Ушки Наоми",
         "naomi_headphones" => "Наушники Наоми",
         "naomi_hide_fullscreen" => "Скрывать в полном экране",
         "wireguard_uuid" => "Профиль WireGuard",
@@ -145,6 +146,9 @@ fn label(key: &str) -> &str {
         "update_interval_hours" => "Проверка обновлений",
         "update_aur" => "Проверять AUR",
         "attachment_limit_mb" => "Размер вложения",
+        "recording" => "Запись экрана",
+        "format" => "Формат видео",
+        "fps" => "Частота кадров",
         "shot_weight" => "Толщина линии",
         "shot_color" => "Цвет разметки",
         "theme" => "Тема",
@@ -231,6 +235,9 @@ fn setting(key: &str, v: &Value) -> String {
             ("naomi_outfit", "iris") => "Ирис",
             ("naomi_upper", "top") => "Топ",
             ("naomi_upper", "tank") => "Майка",
+            ("format", "mkv") => "MKV",
+            ("format", "mp4") => "MP4",
+            ("format", "webm") => "WebM",
             ("date_format", "short") => "короткая",
             ("date_format", "numeric") => "числовая",
             ("date_format", "weekday") => "с днём недели",
@@ -251,6 +258,7 @@ fn setting(key: &str, v: &Value) -> String {
                 format!("{n} с")
             }
             "attachment_limit_mb" => format!("{n} МБ"),
+            "fps" => format!("{n} кадров/с"),
             "update_interval_hours" if n == 0 => "вручную".into(),
             "update_interval_hours" => format!("каждые {n} ч"),
             "retention_minutes" if n == 0 => "без ограничения времени".into(),
@@ -310,9 +318,12 @@ fn category(key: &str) -> &'static str {
         | "retention_minutes" | "banner_seconds" => "Уведомления",
         "opencode_model" | "opencode_activity" | "recent_models" | "pinned_models"
         | "pinned_sessions" => "OpenCode",
-        "shot_color" | "shot_weight" | "attachment_limit_mb" | "clipboard_history" | "privacy" => {
-            "Снимки и буфер обмена"
-        }
+        "shot_color"
+        | "shot_weight"
+        | "recording"
+        | "attachment_limit_mb"
+        | "clipboard_history"
+        | "privacy" => "Снимки и буфер обмена",
         k if k.starts_with("game_") => "Игры",
         k if k.starts_with("naomi_") => "Наоми",
         k if k.starts_with("idle_")
@@ -418,11 +429,27 @@ fn doctor(out: &mut View, r: &Value) {
             format!("{} · {startup}", text(&core["config_path"])),
         );
         out.field("Сокет", text(&core["socket"]));
-        out.field("Подключение к Niri", scalar(&core["niri"]));
+        if let Some(name) = core["compositor"].as_str() {
+            out.field("Композитор", name);
+            out.field("Данные рабочего стола", scalar(&core["desktop_connected"]));
+        } else {
+            out.field("Подключение к Niri", scalar(&core["niri"]));
+        }
     } else {
         out.field("Ядро", "нет связи · проверьте hoshira status core");
     }
     out.field("Wayland", text(&env["wayland"]));
+    out.field(
+        "Портал ScreenCast",
+        match env["screencast_portal"].as_bool() {
+            Some(true) => "интерфейс доступен",
+            Some(false) if core["compositor"] == "umbriel" => {
+                "нет интерфейса · проверьте xdg-desktop-portal-umbriel"
+            }
+            Some(false) => "нет интерфейса · в Niri/Biri проверьте xdg-desktop-portal-gnome",
+            None => "нет данных",
+        },
+    );
     for (key, name) in [
         ("quickshell", "Quickshell"),
         ("managed_quickshell", "Quickshell Hoshira"),
@@ -600,7 +627,11 @@ fn processes(out: &mut View, r: &Value) {
 
 fn updates(out: &mut View, r: &Value) {
     out.section("Обновления");
-    for (key, name) in [("sorae", "Hoshira"), ("pacman", "Система"), ("aur", "AUR")] {
+    for (key, name) in [
+        ("hoshira", "Hoshira"),
+        ("pacman", "Система"),
+        ("aur", "AUR"),
+    ] {
         let source = &r["sources"][key];
         let mut state = match source["state"].as_str() {
             Some("current") => "актуально",
@@ -623,7 +654,7 @@ fn updates(out: &mut View, r: &Value) {
         if let Some(error) = source["error"]["message"].as_str() {
             out.line(format!("  {error}"));
         }
-        if key == "sorae" && source["current"].as_str().is_some_and(|s| !s.is_empty()) {
+        if key == "hoshira" && source["current"].as_str().is_some_and(|s| !s.is_empty()) {
             out.field(
                 "  Коммиты",
                 format!(
@@ -799,10 +830,10 @@ pub fn render(args: &[&str], r: &Value) -> Option<String> {
             }
             core_result(&mut out, r);
         }
-        ["upgrade", "sorae", ..] if r["changed"] == false => {
+        ["upgrade", "hoshira", ..] if r["changed"] == false => {
             out.section("Hoshira уже обновлена до последней версии")
         }
-        ["upgrade", "sorae", ..] => {
+        ["upgrade", "hoshira", ..] => {
             out.section("Hoshira обновлена");
             out.field("Коммит", text(&r["commit"]));
             core_result(&mut out, &r["core"]);

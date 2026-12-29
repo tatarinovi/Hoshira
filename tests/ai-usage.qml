@@ -55,7 +55,7 @@ ShellRoot {
             id: test
             when: false
             function capture(name) {
-                const dir = Quickshell.env("SORAE_TEST_SHOTS");
+                const dir = Quickshell.env("HOSHIRA_TEST_SHOTS");
                 wait(100);
                 if (!dir) return;
                 let ok = false;

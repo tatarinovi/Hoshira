@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=${1:-target}
-helper=$out/motion/sorae-motion
+helper=$out/motion/hoshira-motion
 if [[ ! -x $helper ]] || [[ -n $(find integrations/motion tools/build-motion -type f -newer "$helper" -print -quit) ]]; then
     if command -v rustc >/dev/null && command -v wayland-scanner >/dev/null &&
             command -v cc >/dev/null &&

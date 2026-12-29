@@ -1,4 +1,5 @@
 mod activity;
+mod ai_options;
 mod ai_usage;
 mod assistant;
 mod assistant_context;
@@ -7,6 +8,7 @@ mod audio;
 mod brightness;
 mod capture;
 mod clipboard;
+mod compositor;
 mod config;
 mod diagnostics;
 mod displays;
@@ -34,6 +36,7 @@ mod shelf;
 mod spectrum;
 mod throne;
 mod thumbnails;
+mod umbriel;
 mod updates;
 mod upgrade;
 mod wallpaper;
@@ -66,6 +69,24 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
         ["shelf", "preview", path] => return shelf::preview(path),
         ["clipboard", "image", path] => return clipboard::image(path),
         ["clipboard", "watch"] => return clipboard::run(),
+        ["umbriel", rest @ ..] => return umbriel::settings::run(rest),
+        ["effects", "detect"] if compositor::umbriel() => {
+            return Ok(json!({"v":1,"ok":true,"biri":false}));
+        }
+        ["preset" | "startup" | "effects", ..] if compositor::umbriel() => {
+            return Err(Error::new(
+                "unsupported",
+                "Настройки KDL доступны только в Niri/Biri",
+            ));
+        }
+        ["desktop", "capture" | "screenshot" | "record"] | ["capture", ..]
+            if compositor::umbriel() && !matches!(words, ["capture", "compress", ..]) =>
+        {
+            return Err(Error::new(
+                "unsupported",
+                "Встроенный захват экрана недоступен в Umbriel",
+            ));
+        }
         ["capture", rest @ ..] => return capture::run(rest),
         ["displays", rest @ ..] => return displays::run(rest),
         ["preset", rest @ ..] => return preset::run(rest),
@@ -177,6 +198,7 @@ fn run() -> io::Result<ExitCode> {
         ["assistant"] | ["assistant", "resume"] => return Ok(assistant::run(words.len() == 2)),
         ["clipboard", "watch"]
         | ["displays", "preview" | "guard", ..]
+        | ["umbriel", "apply" | "guard", ..]
         | ["capture", "freeze" | "record" | "record-region", ..] => human = false,
         ["help" | "--help" | "-h", "--json"] => human = false,
         ["help" | "--help" | "-h"] if human => {

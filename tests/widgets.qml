@@ -25,7 +25,7 @@ ShellRoot {
             id:button
             anchors.horizontalCenter:parent.horizontalCenter
             text:"Проверка"
-            Hint {id:tip;showing:button.hovered;text:"<Sorae>"}
+            Hint {id:tip;showing:button.hovered;text:"<Hoshira>"}
         }
         WidgetFace {id:sample;visible:false;width:260;height:158;spec:({kind:"clock",opacity:70});clock:time;weather:weatherService;media:editor.media}
         Field {id:input;anchors.right:parent.right;width:190;text:"Тест"}
@@ -79,7 +79,7 @@ ShellRoot {
                 compare(editor.draft[1].kind,"clock");
                 verify(editor.draft[1].locked);
                 compare(editor.selected,1);
-                const folder=Quickshell.env("SORAE_TEST_SHOTS");
+                const folder=Quickshell.env("HOSHIRA_TEST_SHOTS");
                 if(folder){
                     wait(100);
                     let captured=false;

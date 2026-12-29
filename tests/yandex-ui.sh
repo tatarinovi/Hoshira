@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Synthetic metadata and an isolated socket. Never use the session's player.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-music.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-music.XXXXXXXX)
 cleanup(){
     if [[ -n ${mock:-} ]]; then kill "$mock" 2>/dev/null || true; wait "$mock" || true; fi
     rm -rf -- "$tmp"
@@ -9,7 +9,7 @@ cleanup(){
 trap cleanup EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
-mkdir -m700 "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/sorae-yandex-music"
+mkdir -m700 "$XDG_RUNTIME_DIR" "$XDG_RUNTIME_DIR/hoshira-yandex-music"
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION DBUS_SESSION_BUS_ADDRESS
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 cp -a ui "$tmp/"
@@ -28,12 +28,12 @@ test "$*" = "--user start yandex-music.service" && touch "$HOME/start-requested"
 exit 1
 MOCK
 chmod +x "$tmp/bin/systemctl"
-PATH="$tmp/bin:$PATH" SORAE_TEST_MISSING=1 check YANDEX_MISSING_PASS
+PATH="$tmp/bin:$PATH" HOSHIRA_TEST_MISSING=1 check YANDEX_MISSING_PASS
 test -f "$tmp/start-requested"
 python3 - <<'PY' &
 import json, os, socket
 server = socket.socket(socket.AF_UNIX)
-server.bind(os.environ["XDG_RUNTIME_DIR"] + "/sorae-yandex-music/omarchy-yandex-music.sock")
+server.bind(os.environ["XDG_RUNTIME_DIR"] + "/hoshira-yandex-music/omarchy-yandex-music.sock")
 server.listen()
 def art(name):
     return "file://" + os.environ["HOME"] + "/ui/assets/music/" + name + ".webp"

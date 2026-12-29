@@ -167,6 +167,7 @@ void build(const QString &root, const QString &out) {
     };
     auto cargoMotion = animation(model.d), irisMotion = animation(iris.d);
     auto group = [&](const Surface &s) -> QString {
+        if (s.id == "ear_l" || s.id == "ear_r") return "ears";
         if (s.id == "socket") return "socket";
         if (s.order >= 66) return "headset";
         if (s.id.startsWith("grip_")) return "grip";
@@ -222,6 +223,7 @@ void build(const QString &root, const QString &out) {
         save(r.draw(.63, {}).copy(190, 26, 420, 1044), out + "/" + name + ".png");
     };
     auto hands = [](const Surface &s) { return s.order >= 42 && s.order <= 45; };
+    snapshot(model, "ears", [&](const Surface &s) { return group(s) == "ears"; });
     snapshot(model, "base", [&](const Surface &s) { return group(s).isEmpty() && !hands(s); });
     snapshot(model, "hands", hands);
     model.layers.push_back(bare);

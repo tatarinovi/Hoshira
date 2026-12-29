@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Test the limits view without an account, user profile, or network.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-usage.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-usage.XXXXXXXX)
 cleanup() {
     if [[ -n ${pid:-} ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi
     rm -rf -- "$tmp"
@@ -31,7 +31,7 @@ fi
 SH
 cat > "$tmp/secret-tool" <<'SH'
 #!/bin/sh
-test "$1" = store && test "$3 $4 $5 $6" = "service sorae account openrouter" || exit 1
+test "$1" = store && test "$3 $4 $5 $6" = "service hoshira account openrouter" || exit 1
 test "$(cat)" = "test-only" || exit 2
 touch "$HOME/key-saved"
 SH
@@ -42,10 +42,10 @@ while read -r line; do exit 1; done
 SH
 chmod +x "$tmp/backend" "$tmp/secret-tool" "$tmp/assistant"
 export PATH="$tmp:$PATH"
-bin="${CARGO_TARGET_DIR:-target}/debug/sorae"
+bin="${CARGO_TARGET_DIR:-target}/debug/hoshira"
 "$bin" core >"$tmp/core.log" 2>&1 </dev/null &
 pid=$!
-for _ in {1..100}; do [[ -S $XDG_RUNTIME_DIR/sorae.sock ]] && break; sleep .03; done
+for _ in {1..100}; do [[ -S $XDG_RUNTIME_DIR/hoshira.sock ]] && break; sleep .03; done
 timeout 12 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
 test -e "$tmp/key-saved"
 grep -q AI_USAGE_PASS "$tmp/log"

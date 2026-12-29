@@ -17,7 +17,7 @@ PanelWindow { // qmllint disable uncreatable-type
     anchors { left:true;right:true;top:true;bottom:true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.namespace: "sorae-widgets"
+    WlrLayershell.namespace: "hoshira-widgets"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     color: "transparent"
     visible: !!display && !!board?.visible

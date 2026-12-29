@@ -1,5 +1,5 @@
 //! The editor owns a private frame until save, cancel or IPC disconnect.
-use super::{Audio, Cast, Region, Result, absolute, destination, encode, failure, node};
+use super::{Cast, Encoding, Region, Result, absolute, destination, encode, failure, node};
 use serde_json::{Value, json};
 use std::{
     fs::{self, OpenOptions},
@@ -23,7 +23,7 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
         .duration_since(UNIX_EPOCH)
         .map_err(failure)?
         .as_nanos();
-    let dir = runtime.join(format!("sorae-shot-{}-{stamp}", std::process::id()));
+    let dir = runtime.join(format!("hoshira-shot-{}-{stamp}", std::process::id()));
     fs::DirBuilder::new().mode(0o700).create(&dir)?;
     let temp = Temporary(dir);
     let path = temp.0.join("frame.png");
@@ -43,8 +43,7 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
         file,
         &path,
         Some(&frame),
-        super::Encoding::EditorFrame,
-        Audio::default(),
+        Encoding::EditorFrame,
     )?;
     drop(cast);
     println!(
@@ -63,7 +62,7 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
     if &signature != b"\x89PNG\r\n\x1a\n" {
         return Err(failure("Редактор не создал PNG"));
     }
-    let path = destination(true)?;
+    let path = destination(&Encoding::Png)?;
     let mut file = OpenOptions::new()
         .create_new(true)
         .write(true)

@@ -8,6 +8,7 @@ import "TaskNames.js" as TaskNames
 Item {
     id: card
     required property var entry
+    required property string previewId
     required property bool selected
     required property bool privateMode
     required property string lib
@@ -44,7 +45,7 @@ Item {
         }
         Loader {
             id: shot
-            readonly property string targetId: card.inStrip && !card.privateMode ? (card.entry.id ?? "") : ""
+            readonly property string targetId: card.inStrip && !card.privateMode ? card.previewId : ""
             onTargetIdChanged: {
                 sourceComponent = null;
                 preview.source = "";
@@ -55,7 +56,7 @@ Item {
             id: grabber
             Process {
                 id: capture
-                command: [card.lib + "/sorae-preview", shot.targetId]
+                command: [card.lib + "/hoshira-preview", shot.targetId]
                 readonly property Timer delay: Timer {
                     interval: 15 + card.distance * 65
                     running: true

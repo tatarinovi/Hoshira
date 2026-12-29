@@ -149,7 +149,7 @@ ShellRoot {
                 wallpaper.visible = true;
                 const picture = () => find(wallpaper, obj => !!obj.filePath && !obj.fileIsDir);
                 tryVerify(() => !!picture());
-                if (Quickshell.env("SORAE_TEST_THUMBS") === "1")
+                if (Quickshell.env("HOSHIRA_TEST_THUMBS") === "1")
                     tryVerify(() => !!find(wallpaper, obj => !!obj.thumbnail && obj.status === Image.Ready));
                 mouseClick(picture());
                 tryVerify(() => core.wallpapers["*"]?.endsWith("Вечер #1 %.png"));
@@ -250,6 +250,24 @@ ShellRoot {
                 reset(toolsPage,"Цвет разметки");
                 compare(core.preferences.shot_weight,3);
                 compare(core.preferences.shot_color,"");
+                compare(Nav.find("WebM", false)[0][1], "Формат видео");
+                compare(Nav.find("FPS", false)[0][1], "Частота кадров (FPS)");
+                verify(button(toolsPage, "MKV").selected && button(toolsPage, "30").selected);
+                button(toolsPage, "MP4").click();
+                tryVerify(() => core.preferences.recording.format === "mp4");
+                button(toolsPage, "60").click();
+                tryVerify(() => core.preferences.recording.fps === 60);
+                button(toolsPage, "WebM").click();
+                tryVerify(() => core.preferences.recording.format === "webm");
+                verify(button(toolsPage, "60").selected);
+                reset(toolsPage, "Формат видео");
+                compare(core.preferences.recording.format, "mkv");
+                compare(core.preferences.recording.fps, 60);
+                button(toolsPage, "24").click();
+                tryVerify(() => core.preferences.recording.fps === 24);
+                reset(toolsPage, "Частота кадров (FPS)");
+                compare(core.preferences.recording.fps, 30);
+                compare(core.preferences.attachment_limit_mb, 20);
                 const privacy = findChild(toolsPage, "sharingPrivacy");
                 core.desktop = {active_casts:2, casts_ready:true};
                 for (const field of ["calendar", "clipboard", "notes", "notifications", "naomi"])
@@ -308,6 +326,10 @@ ShellRoot {
                 verify(core.preferences.naomi_outfit === "cargo" && cargo.selected && !iris.selected);
                 checkLook(cargoView, "top");
                 checkLook(irisView, "iris");
+                const ears = find(naomi, obj => obj.text === "Ушки" && !!obj.edited);
+                verify(ears.current && ears.resetValue && cargoView.ears && irisView.ears);
+                find(ears, obj => !!obj.click).click();
+                tryVerify(() => core.preferences.naomi_ears === false && !ears.current && !cargoView.ears && !irisView.ears);
                 const top = button(naomi, "Топ");
                 const tank = button(naomi, "Майка");
                 verify(core.preferences.naomi_upper === "top" && top.selected && !tank.selected);
@@ -328,6 +350,7 @@ ShellRoot {
                 find(headphones, obj => !!obj.click).click();
                 tryVerify(() => core.preferences.naomi_headphones && headphones.current);
                 tryVerify(() => portrait.headphones && portrait.status === Image.Ready);
+                verify(!portrait.ears);
                 verify(core.preferences.naomi_outfit === "iris" && core.preferences.naomi_upper === "tank");
                 reset(naomi, "Базовый образ");
                 verify(!core.preferences.naomi_base && !portrait.visible && iris.visible && iris.selected && !top.visible);
@@ -342,6 +365,9 @@ ShellRoot {
                 reset(naomi, "Комплект");
                 verify(core.preferences.naomi_outfit === "cargo" && cargo.selected && tank.selected);
                 verify(headphones.current && cargoView.headphones && irisView.headphones);
+                verify(!cargoView.ears && !irisView.ears);
+                reset(naomi, "Ушки");
+                verify(core.preferences.naomi_ears && cargoView.ears && irisView.ears && headphones.current);
                 reset(naomi, "Наушники");
                 verify(!core.preferences.naomi_headphones && !cargoView.headphones && !irisView.headphones);
                 reset(naomi, "Скрывать при демонстрации экрана");

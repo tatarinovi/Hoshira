@@ -8,7 +8,7 @@ for operation in screenshot record;do
     until_ok state "$operation"
     sleep .25
     probe select
-    if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture "$operation";fi
+    if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then capture "$operation";fi
     if [[ $operation == screenshot ]]; then
         frozen=$(probe frozenPath)
         cp "$frozen" "$HOME/plain-frame.png"
@@ -19,16 +19,18 @@ for operation in screenshot record;do
         until_ok recording
         sleep 1.8
         action record
-        until_ok saved mkv
+        until_ok saved webm
+        [[ $(probe offer) == 'Копия до 20 МБ' ]]
     else
         until_ok saved png
+        [[ -z $(probe offer) ]]
         original=$(probe saved)
     fi
     file=$(probe saved)
     [[ $(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$file") == "564,228" ]]
 done
 rgb(){ ffmpeg -v error -i "$1" -vf "format=rgb24,crop=$2" -frames:v 1 -f rawvideo -; }
-frame_gone(){ [[ ! -e $frozen ]] && ! niri msg layers |grep -q sorae-tools; }
+frame_gone(){ [[ ! -e $frozen ]] && ! niri msg layers |grep -q hoshira-tools; }
 until_ok frame_gone
 rgb "$HOME/plain-frame.png" 564:228:165:155 >"$HOME/plain.rgb"
 rgb "$original" 564:228:0:0 >"$HOME/export.rgb"
@@ -53,7 +55,7 @@ probe undo
 [[ $(probe marks) == arrow,rect,s7:1 ]]
 probe redo
 [[ $(probe marks) == arrow,rect,s7,blur:0 ]]
-if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then capture annotations;fi
+if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then capture annotations;fi
 probe save
 until_ok state ""
 until_ok saved png
@@ -80,5 +82,5 @@ for y in range(228):
 print('Rendered pixels',counts)
 assert counts.pop('outside')==0 and min(counts.values())>40
 PYTHON
-if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then cp "$edited" "$SORAE_TEST_SHOTS/edited.png";fi
+if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then cp "$edited" "$HOSHIRA_TEST_SHOTS/edited.png";fi
 echo 'Region: screenshot, record, stop and dimensions OK'

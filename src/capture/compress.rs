@@ -1,5 +1,7 @@
 //! Local, opt-in export of a finished recording. Never give ffmpeg the output path.
+use super::video::{probe, tool_error};
 use crate::config::{Error, Result};
+use crate::preferences::RecordingFormat;
 use serde_json::{Value, json};
 use std::{
     fs::{self, File, OpenOptions},
@@ -9,63 +11,6 @@ use std::{
     process::{Command, Stdio},
     time::{SystemTime, UNIX_EPOCH},
 };
-
-struct Clip {
-    duration: f64,
-    audio: bool,
-}
-
-fn tool_error(name: &str, error: std::io::Error) -> Error {
-    if error.kind() == ErrorKind::NotFound {
-        return Error::new(
-            "unavailable",
-            format!("Не найден {name}. Установите FFmpeg."),
-        );
-    }
-    error.into()
-}
-
-fn probe(path: &Path, format: &str) -> Result<Clip> {
-    let result = Command::new("ffprobe")
-        .args([
-            "-v",
-            "error",
-            "-protocol_whitelist",
-            "file",
-            "-f",
-            format,
-            "-show_entries",
-            "format=duration:stream=codec_type",
-            "-of",
-            "json",
-        ])
-        .arg(path)
-        .output()
-        .map_err(|e| tool_error("ffprobe", e))?;
-    let invalid = || {
-        Error::new(
-            "invalid_video",
-            "Не удалось проверить запись и её длительность.",
-        )
-    };
-    if !result.status.success() {
-        return Err(invalid());
-    }
-    let info: Value = serde_json::from_slice(&result.stdout).map_err(|_| invalid())?;
-    let streams = info["streams"].as_array().ok_or_else(invalid)?;
-    let duration = info["format"]["duration"]
-        .as_str()
-        .and_then(|s| s.parse::<f64>().ok())
-        .filter(|n| n.is_finite() && *n > 0.)
-        .ok_or_else(invalid)?;
-    if !streams.iter().any(|s| s["codec_type"] == "video") {
-        return Err(invalid());
-    }
-    Ok(Clip {
-        duration,
-        audio: streams.iter().any(|s| s["codec_type"] == "audio"),
-    })
-}
 
 // One exclusive temporary file in the source directory. Hard-link only after verification.
 struct Partial(PathBuf);
@@ -79,7 +24,7 @@ fn publish(tmp: &Path, source: &Path, mb: u64) -> Result<PathBuf> {
     let stem = source
         .file_stem()
         .and_then(|s| s.to_str())
-        .unwrap_or("Sorae");
+        .unwrap_or("Hoshira");
     for n in 1..=999 {
         let suffix = if n == 1 {
             String::new()
@@ -96,7 +41,7 @@ fn publish(tmp: &Path, source: &Path, mb: u64) -> Result<PathBuf> {
     Err(Error::new("conflict", "Нет свободного имени для копии."))
 }
 
-fn encode(source: &Path, output: &File, rate: u64) -> Result<()> {
+fn encode(source: &Path, format: RecordingFormat, output: &File, rate: u64) -> Result<()> {
     let height = if rate < 500 {
         480
     } else if rate < 1500 {
@@ -115,7 +60,7 @@ fn encode(source: &Path, output: &File, rate: u64) -> Result<()> {
             "-protocol_whitelist",
             "file",
             "-f",
-            "matroska",
+            format.demuxer(),
             "-threads",
             "2",
             "-i",
@@ -178,22 +123,28 @@ pub(super) fn run(path: &str, limit: &str) -> Result<Value> {
         .ok_or_else(|| Error::new("invalid_value", "Выберите лимит от 1 до 2000 МБ."))?;
     let limit = mb * 1_000_000;
     let source = Path::new(path);
-    if !source.is_absolute()
-        || source.extension().is_none_or(|ext| ext != "mkv")
-        || !source.symlink_metadata()?.is_file()
-    {
-        return Err(Error::new(
+    let invalid = || {
+        Error::new(
             "invalid_value",
-            "Укажите полный путь к записи MKV.",
-        ));
+            "Укажите полный путь к записи MKV, MP4 или WebM.",
+        )
+    };
+    let format = match source.extension().and_then(|ext| ext.to_str()) {
+        Some("mkv") => RecordingFormat::Mkv,
+        Some("mp4") => RecordingFormat::Mp4,
+        Some("webm") => RecordingFormat::Webm,
+        _ => return Err(invalid()),
+    };
+    if !source.is_absolute() || !source.symlink_metadata()?.is_file() {
+        return Err(invalid());
     }
-    let clip = probe(source, "matroska")?;
+    let clip = probe(source, format)?;
     let size = source.metadata()?.len();
     if size <= limit {
         return Ok(json!({"v":1,"ok":true,"event":"fits","path":path,"bytes":size}));
     }
     // Decimal MB. Reserve space for MP4 overhead, audio and bitrate fluctuations.
-    let audio = if clip.audio { 96 } else { 0 };
+    let audio = if clip.has_audio() { 96 } else { 0 };
     let mut rate = ((limit as f64 * 0.92 * 8.0 / clip.duration / 1000.) as u64)
         .saturating_sub(audio)
         .min(8000);
@@ -205,21 +156,23 @@ pub(super) fn run(path: &str, limit: &str) -> Result<Value> {
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
-        let temp = source.with_file_name(format!(".sorae-{}-{id}.part", std::process::id()));
+        let temp = source.with_file_name(format!(".hoshira-{}-{id}.part", std::process::id()));
         let output = OpenOptions::new()
             .create_new(true)
             .write(true)
             .mode(0o600)
             .open(&temp)?;
         let tmp = Partial(temp);
-        encode(source, &output, rate)?;
+        encode(source, format, &output, rate)?;
         let bytes = output.metadata()?.len();
         if bytes > limit {
             rate = rate * limit / bytes * 9 / 10;
             continue;
         }
-        let copy = probe(&tmp.0, "mov")?;
-        if copy.audio != clip.audio || (copy.duration - clip.duration).abs() > 0.5 {
+        let copy = probe(&tmp.0, RecordingFormat::Mp4)?;
+        if !copy.matches(RecordingFormat::Mp4, clip.has_audio())
+            || (copy.duration - clip.duration).abs() > 0.5
+        {
             return Err(Error::new(
                 "invalid_video",
                 "Копия не прошла проверку. Оригинал сохранён.",

@@ -8,8 +8,8 @@
 
 ```sh
 tools/build-rawline-client
-install -Dm755 target/rawlinectl ~/.local/lib/sorae/rawlinectl
-install -Dm644 target/rawlinectl.LICENSE ~/.local/lib/sorae/rawlinectl.LICENSE
+install -Dm755 target/rawlinectl ~/.local/lib/hoshira/rawlinectl
+install -Dm644 target/rawlinectl.LICENSE ~/.local/lib/hoshira/rawlinectl.LICENSE
 ```
 
 ## Подключение
@@ -18,7 +18,7 @@ install -Dm644 target/rawlinectl.LICENSE ~/.local/lib/sorae/rawlinectl.LICENSE
 2. Hoshira подключает последний профиль Rawline. Если после входа API возвращает last_profile_id = -1, переключатель открывает список профилей с поиском. Выбор строки повторно проверяет состояние, включает TUN и подключает выбранный ID. Отмена не изменяет сеть.
 3. В Hoshira откройте «Настройки → Сеть → Rawline». Введите ключ API только в защищённое поле и сохраните. У ключа 43 символа base64url без завершающего `=`. Не отправляйте его в чат и не подставляйте в командную строку. Если копировали секрет через буфер обмена, удалите его из истории.
 
-Rust сохраняет ключ в `$XDG_CONFIG_HOME/sorae/throne.key` с правами `0600`. Обычно это `~/.config/sorae/throne.key`. Сервис передаёт клиенту только путь к файлу через `THRONE_KEY_FILE`. Используется `~/.local/lib/sorae/rawlinectl` или `rawlinectl` из PATH. При отсутствии клиента, отсутствии ключа, недопустимых правах или символической ссылке вместо файла сетевые запросы не выполняются.
+Rust сохраняет ключ в `$XDG_CONFIG_HOME/hoshira/throne.key` с правами `0600`. Обычно это `~/.config/hoshira/throne.key`. Сервис передаёт клиенту только путь к файлу через `THRONE_KEY_FILE`. Используется `~/.local/lib/hoshira/rawlinectl` или `rawlinectl` из PATH. При отсутствии клиента, отсутствии ключа, недопустимых правах или символической ссылке вместо файла сетевые запросы не выполняются.
 
 ## Управление
 

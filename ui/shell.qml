@@ -28,8 +28,21 @@ ShellRoot {
     SwitcherOverlay { controller: switcher }
     IdleService { link: core; awake: statusService.awake; secured: sessionLock.secured }
     PolkitService { id: polkit; displayName: shell.activeOutput; locked: sessionLock.locking }
+    Binding { target: core.naomiChat; property: "secured"; value: sessionLock.locking || polkit.pending }
+    Binding {
+        target: core.naomiChat
+        property: "canReact"
+        value: naomi.animate && !!naomi.actor?.ready && !naomi.actor.software
+    }
+    Binding { target: core.naomiChat; property: "onDesktop"; value: naomi.visible }
+    NaomiDialogue { chat: core.naomiChat; display: naomi.output; figure: naomi.figure }
+    NaomiHistory { chat: core.naomiChat }
     NaomiOverlay {
+        id: naomi
+        link: core
+        chat: core.naomiChat
         preferences: core.preferences
+        bottomInset: outputs.instances.find(o => o.displayName === pinned)?.bottomInset ?? 0
         musicPlaying: sharedMedia.playing || !!sharedMedia.activeExternal
         paused: !core.ready || core.conceals("naomi", pinned) || sessionLock.locking || polkit.pending
         animate: !Tokens.userReducedMotion && !(core.gamePauseMotion && core.gameOn(pinned))
@@ -135,10 +148,12 @@ ShellRoot {
         active: Quickshell.screens.some(s => Object.values(core.layouts[s.name] ?? core.layouts["*"] ?? {top_center: ["island"]}).some(items => items.includes("island")))
     }
     Variants {
+        id: outputs
         model: Quickshell.screens
         Scope {
             id: output
             required property var modelData
+            readonly property int bottomInset: bottomPanel.visible ? bottomPanel.barHeight : 0
             readonly property string displayName: modelData?.name ?? ""
             readonly property var layout: core.layouts[displayName] ?? core.layouts["*"] ?? ({
                     top_center: ["island"]
@@ -180,6 +195,7 @@ ShellRoot {
                 indicators: statusService
             }
             EdgePanel {
+                id: bottomPanel
                 top: false
                 display: output.modelData
                 layout: output.layout

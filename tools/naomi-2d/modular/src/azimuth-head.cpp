@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <stdexcept>
 
 namespace {
 struct View {
@@ -132,18 +133,107 @@ void clearClips(QImage &head) {
     }
 }
 
-// Возвращаем оригинальные ромбы на один и тот же физический висок.
-// Проекция укорачивает их по горизонтали ближе к силуэту.
-void clips(QImage &head, const QImage &front, int i) {
+// Уши имеют собственные корни. У дальней стороны видна только часть
+// треугольника над чёлкой. Продолжаем цвет волос под кромкой меха.
+void ears(QImage &head, const QImage &hair, int k, const QDir &out) {
+    struct Pair {
+        QPolygonF left, right;
+    };
+    static const Pair ears[5] = {
+        {{{128, 18}, {191, 18}, {189, 51}, {175, 59}, {163, 72}, {150, 95}, {129, 88}},
+         {{232, 18}, {287, 18}, {289, 91}, {271, 94}, {258, 72}, {244, 58}, {229, 50}}},
+        {{{138, 18}, {207, 18}, {205, 52}, {192, 69}, {169, 95}, {157, 82}, {157, 63}, {143, 63}},
+         {{228, 18}, {294, 18}, {291, 81}, {269, 84}, {260, 66}, {244, 55}, {233, 49}}},
+        {{{176, 18}, {231, 18}, {231, 67}, {220, 83}, {210, 84}, {199, 94}, {187, 78}, {189, 62}, {196, 47}},
+         {{231, 18}, {272, 18}, {268, 61}, {249, 61}, {237, 55}, {231, 54}}},
+        {{{155, 18}, {218, 18}, {209, 48}, {193, 54}, {178, 65}, {162, 65}},
+         {{222, 18}, {280, 18}, {288, 85}, {271, 75}, {260, 89}, {246, 65}, {230, 55}, {229, 48}}},
+        {{{128, 18}, {191, 18}, {191, 47}, {175, 55}, {162, 66}, {150, 83}, {136, 86}},
+         {{231, 18}, {288, 18}, {288, 86}, {270, 83}, {257, 66}, {245, 55}, {229, 47}}}};
+    int view = std::min(k, 8 - k);
+    auto pix = head;
+    QImage parts[2];
+    for (int j = 0; j < 2; j++) {
+        auto &part = parts[j];
+        part = QImage(head.size(), head.format());
+        part.fill(0);
+        const auto &path = j ? ears[view].right : ears[view].left;
+        for (int x = 115; x < 310; x++) {
+            for (int y = 18; y <= 95; y++) {
+                if (!path.containsPoint({x + .5, y + .5}, Qt::OddEvenFill))
+                    continue;
+                auto c = pix.pixel(x, y);
+                part.setPixel(x, y, c);
+                head.setPixel(x, y, 0);
+            }
+        }
+        bool left = (j == 0) != (view > 2);
+        if (k > 4) {
+            part = part.flipped(Qt::Horizontal);
+            left = !left;
+        }
+        if (!part.save(out.filePath(QString(left ? "earL_%1.png" : "earR_%1.png").arg(k))))
+            throw std::runtime_error("Не удалось сохранить ухо");
+    }
+    // Rebuild the hair under each ear from the matching angle on the
+    // second sheet. Fit the texture to the skull before mirroring and
+    // keep the original face and hair parting.
+    struct Crown {
+        double mid, top, radius, rise, donorX, tint;
+    };
+    const Crown crowns[] = {{210, 42.5, 68, 71, 229, 70}, {212, 44, 71, 74, 561, 74},
+                            {210, 45, 75, 77, 900, 77}, {216, 46, 67, 74, 1204, 104},
+                            {210, 43, 65, 72, 1540, 103}};
+    const auto &d = crowns[view];
+    const auto strands = head;
+    for (int x = 130; x < 290; ++x) {
+        const double u = (x + .5 - d.mid) / d.radius;
+        if (std::abs(u) >= 1)
+            continue;
+        const double edge = d.top + d.rise * (1 - std::sqrt(1 - u * u));
+        const int tx = qRound(d.donorX + (view == 0 || view == 4 ? 1 : -1) * 42 * u);
+        for (int y = int(edge); y < 98; ++y) {
+            if (qAlpha(head.pixel(x, y)) > 0 || qAlpha(pix.pixel(x, y)) < 48)
+                continue;
+            const int ty = qRound(15 + .58 * (y - d.top));
+            const double grain = std::clamp(qGreen(hair.pixel(tx, ty)) - 52, -22, 14);
+            const auto distance = (y + .5 - edge) * std::sqrt(1 - u * u);
+            const auto cover = std::clamp(distance + .5, 0., 1.);
+            const auto light = std::clamp((distance - .6) * .73, 0., 1.);
+            double shade = d.tint + grain, weight = 1;
+            for (int j = -7; j <= 7; ++j)
+                for (int i = -7; i <= 7; ++i) {
+                    auto c = strands.pixel(x + i, y + j);
+                    // Match adjacent strands without sampling highlights on the pins.
+                    if (qAlpha(c) < 225 || qGreen(c) > 137)
+                        continue;
+                    const double w = 3. / std::pow(.3 + i * i + j * j, 1.3);
+                    shade += qGreen(c) * w;
+                    weight += w;
+                }
+            const int g = qRound(std::lerp(30., shade / weight, light));
+            head.setPixel(x, y, qRgba(g + 29, g, g + 31, qRound(255 * cover)));
+        }
+    }
+}
+
+// Одна пара заколок на правом виске во всех проекциях.
+QImage pins(const QImage &front, int i) {
+    QImage head(front.size(), front.format());
+    head.fill(0);
     QPainter painter(&head);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     struct Mount {
         double scale;
         QPointF spots[2];
     };
-    const Mount anchors[] = {
-        {.47, {{151, 96}, {147, 115}}}, {.88, {{175, 98}, {174, 117}}}, {1.12, {{213, 97}, {210, 117}}}};
-    const auto &[scale, spots] = anchors[i - 5];
+    const Mount anchors[] = {{1., {{260, 97.5}, {263, 117.5}}}, {.53, {{278, 97}, {280, 117}}},
+                             {0., {{285, 97}, {285, 117}}},     {0., {{274, 97}, {274, 117}}},
+                             {0., {{154, 97}, {151, 117}}},     {.47, {{151, 96}, {147, 115}}},
+                             {.88, {{175, 98}, {174, 117}}},    {1.12, {{213, 97}, {210, 117}}}};
+    const auto &[scale, spots] = anchors[i];
+    if (!scale)
+        return head;
     for (int j = 0; j < 2; ++j) {
         const auto piece = front.copy(j ? 252 : 249, j ? 106 : 86, 22, 23);
         QImage clip(piece.size(), QImage::Format_ARGB32);
@@ -158,24 +248,46 @@ void clips(QImage &head, const QImage &front, int i) {
             }
         painter.drawImage(QRectF(spots[j].x() - 11 * scale, spots[j].y() - 11.5, 22 * scale, 23), clip);
     }
+    painter.end();
+    return head;
+}
+
+void removePins(QImage &head) {
+    const auto src = head;
+    for (int y = 85; y <= 130; ++y) {
+        int a = y <= 106 ? 250 : 254, b = y <= 106 ? 269 : 271;
+        for (int x = a; x <= b; ++x) {
+            auto l = src.pixel(a - 1, y), r = src.pixel(b + 1, y);
+            auto f = [&](int v, int u) {
+                return qRound(std::lerp(double(v), double(u), double(x - a + 1) / (b - a + 2)));
+            };
+            head.setPixel(x, y, qRgb(f(qRed(l), qRed(r)), f(qGreen(l), qGreen(r)), f(qBlue(l), qBlue(r))));
+        }
+    }
 }
 } // namespace
 
 int main(int argc, char **argv) {
-    if (argc != 3)
+    if (argc != 4)
         return 2;
     QImage sheet(argv[1]);
     if (sheet.size() != QSize(2610, 1152) || !QDir().mkpath(argv[2]))
         return 1;
+    QImage hair(argv[3]);
+    if (hair.size() != QSize(1774, 887))
+        return 1;
     auto front = extract(sheet, 0);
     for (int i = 0; i < 8; ++i) {
         auto head = i == 0 ? front : extract(sheet, std::min(i, 8 - i));
-        if (i > 4) {
-            if (i == 7)
-                clearClips(head);
-            head = head.transformed(QTransform::fromScale(-1., 1.));
-            clips(head, front, i);
-        }
+        ears(head, hair, i, QDir(argv[2]));
+        if (!i)
+            removePins(head);
+        if (i == 1 || i == 7)
+            clearClips(head);
+        if (i > 4)
+            head = head.flipped(Qt::Horizontal);
+        if (!pins(front, i).save(QDir(argv[2]).filePath(QString("pins_%1.png").arg(i))))
+            return 1;
         if (!head.save(QDir(argv[2]).filePath(QString("head_%1.png").arg(i))))
             return 1;
     }

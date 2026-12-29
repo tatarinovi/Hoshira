@@ -14,7 +14,7 @@ ShellRoot {
             id: view
             width: parent.width
             link: core
-            executable: Quickshell.env("HOME") + "/sorae"
+            executable: Quickshell.env("HOME") + "/hoshira"
         }
         Timer { interval: 150; running: true; onTriggered: test.runChecks() }
         TestCase {

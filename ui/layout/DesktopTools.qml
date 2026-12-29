@@ -55,7 +55,7 @@ Scope {
     property string clipboardTarget: ""
     function beginClipboard(): void {
         paste.stop();
-        clipboardTarget = link.windows.find(w => w.focused)?.id ?? "";
+        clipboardTarget = link.umbriel ? "" : (link.windows.find(w => w.focused)?.id ?? "");
     }
     property string page:""
     onPageChanged: {
@@ -83,8 +83,13 @@ Scope {
     function open(name:string,target:string):void {
         if(editing || !["tools","widgets","clipboard","screenshot","record"].includes(name))return;
         locate.stop();
+        if (link.umbriel && (name === "screenshot" || name === "record")) {
+            feedback.present("Снимки и запись экрана через Hoshira в Umbriel пока недоступны");
+            return;
+        }
         if (name === "clipboard" && link.conceals("clipboard", target || activeOutput)) {
-            feedback.present("Буфер обмена скрыт на время демонстрации");
+            feedback.present(link.umbriel ? "Буфер обмена скрыт настройками приватности"
+                                         : "Буфер обмена скрыт на время демонстрации");
             return;
         }
         widgetIndex=-1;
@@ -116,7 +121,7 @@ Scope {
             anchors { left: true; right: true; top: true; bottom: true }
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "sorae-clipboard-locate"
+            WlrLayershell.namespace: "hoshira-clipboard-locate"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             color: "transparent"
             MouseArea {
@@ -133,6 +138,13 @@ Scope {
     }
     Connections {
         target: tools.link
+        function onUmbrielChanged(): void {
+            if (!tools.link.umbriel) return;
+            paste.stop();
+            tools.clipboardTarget = "";
+            if (tools.selecting) tools.page = "";
+            if (recorder.busy) recorder.stop();
+        }
         function onOpenTool(name:string,output:string){
             if (name === "clipboard" || name === "tools")
                 tools.beginClipboard();
@@ -165,7 +177,7 @@ Scope {
         property int limitMb: 20
         function offer(path: string): void {
             const fileName = path.split("/").pop();
-            if (!path.endsWith(".mkv") || recorder.compressing) {
+            if (!/\.(mkv|mp4|webm)$/.test(path) || recorder.compressing) {
                 present("Сохранено · " + fileName);
                 return;
             }
@@ -215,7 +227,7 @@ Scope {
         screen: tools.display ?? Quickshell.screens[0] ?? null
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "sorae-countdown"
+        WlrLayershell.namespace: "hoshira-countdown"
         color: "transparent"
         implicitWidth: 120
         implicitHeight: 120
@@ -243,7 +255,7 @@ Scope {
         anchors {left:true;right:true;top:true;bottom:true}
         exclusionMode:ExclusionMode.Ignore
         WlrLayershell.layer:WlrLayer.Overlay
-        WlrLayershell.namespace:"sorae-tools"
+        WlrLayershell.namespace:"hoshira-tools"
         WlrLayershell.keyboardFocus:visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         color:"transparent"
         MouseArea {
@@ -363,7 +375,7 @@ Scope {
                     paste.targetWindow = clipPanel.targetWindow;
                     paste.source = source;
                     paste.restart();
-                } else feedback.present("Скопировано в буфер обмена");
+                } else feedback.present(tools.link.umbriel ? "Скопировано. Вставьте вручную" : "Скопировано в буфер обмена");
             }
             shown: true
             previewLeft: card.x > overlay.width - card.x - card.width

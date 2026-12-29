@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Real editor and PNG exporter, entirely synthetic input, no desktop connection.
 set -euo pipefail
-tmp=$(mktemp -d /tmp/sorae-editor.XXXXXXXX)
+tmp=$(mktemp -d /tmp/hoshira-editor.XXXXXXXX)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config
 export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
@@ -37,5 +37,5 @@ assert changes(24,22,40,40)==0
 assert changes(206,31,213,38)==0
 print("Shot editor: edits and crop OK",width,height)
 PY
-    if [[ -n ${SORAE_TEST_SHOTS:-} ]]; then cp "$tmp/marked.png" "$SORAE_TEST_SHOTS/marked-$scale.png"; fi
+    if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then cp "$tmp/marked.png" "$HOSHIRA_TEST_SHOTS/marked-$scale.png"; fi
 done

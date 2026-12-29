@@ -86,7 +86,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            version: 13,
+            version: 14,
             preferences: Default::default(),
             fonts: Fonts::default(),
             surface_opacity: 62,
@@ -135,7 +135,7 @@ pub fn config_path() -> Result<PathBuf> {
     let dir = absolute("XDG_CONFIG_HOME")
         .or_else(|| absolute("HOME").map(|p| p.join(".config")))
         .ok_or_else(|| Error::new("environment", "Missing absolute XDG_CONFIG_HOME or HOME"))?;
-    Ok(dir.join("sorae/config.json"))
+    Ok(dir.join("hoshira/config.json"))
 }
 
 fn usage_minutes(minutes: u64) -> Result<u8> {
@@ -274,7 +274,7 @@ fn read(path: &Path) -> Result<Option<Config>> {
                 ..Config::default()
             }))
         }
-        Some(3..=13) => {
+        Some(3..=14) => {
             if matches!(version, Some(3 | 4)) {
                 raw["do_not_disturb"] = false.into();
             }
@@ -297,8 +297,8 @@ fn read(path: &Path) -> Result<Option<Config>> {
                 }
                 raw["preferences"] = defaults;
             }
-            if version != Some(13) {
-                raw["version"] = 13.into();
+            raw["version"] = 14.into();
+            if matches!(version, Some(3..=12)) {
                 raw["ai_usage_percent"] = true.into();
                 raw["ai_usage_minutes"] = 5.into();
             }
@@ -335,7 +335,7 @@ fn read(path: &Path) -> Result<Option<Config>> {
             }
             layout::validate(&config.layouts)
                 .map_err(|e| Error::new("invalid_config", e.message))?;
-            if version != Some(13) {
+            if matches!(version, Some(3..=12)) {
                 layout::add_ai_usage(&mut config.layouts);
             }
             wallpaper::validate(&config.wallpapers, false)

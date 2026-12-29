@@ -96,7 +96,7 @@ impl State {
         let sid = self.source;
         conn.write_all(&packet(MANAGER, 0, &[sid], None, &[]))?;
         // Only replayed entries need loop protection. A new screenshot is a
-        // normal PNG selection, even though its owner also runs Sorae.
+        // normal PNG selection, even though its owner also runs Hoshira.
         for mime in data
             .formats()
             .into_iter()
@@ -196,7 +196,7 @@ impl State {
                 }
                 let types = self.offers.remove(&offer).ok_or_else(invalid)?;
                 // Our own echo precedes sync. A later selection supersedes it
-                // even if it carries another Sorae instance's private marker.
+                // even if it carries another Hoshira instance's private marker.
                 if op == 1 && self.pending_paste.is_some_and(|p| !p.is_echo(&types)) {
                     self.cancel_paste()?;
                 }

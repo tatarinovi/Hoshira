@@ -23,7 +23,7 @@ Scope {
     }
     property string error: ""
     property bool actionError: false
-    // Sorae and Music Server can start in either order at login.
+    // Hoshira and Music Server can start in either order at login.
     property int retries: 5
     property string startError: ""
     function startServer(): void {
@@ -202,7 +202,7 @@ Scope {
     }
     Socket {
         id: playbackEvents
-        path: Quickshell.env("XDG_RUNTIME_DIR") + "/sorae-yandex-music/omarchy-yandex-music-mpv.sock"
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/hoshira-yandex-music/omarchy-yandex-music-mpv.sock"
         // Read events only. Metadata and playback commands still go through Music Server.
         readonly property bool listen: service.connected && (service.selected || service.viewOpen)
             && !!service.snapshot.playing && !!service.snapshot.authenticated
@@ -229,7 +229,7 @@ Scope {
     }
     Socket {
         id: channel
-        path: Quickshell.env("XDG_RUNTIME_DIR") + "/sorae-yandex-music/omarchy-yandex-music.sock"
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/hoshira-yandex-music/omarchy-yandex-music.sock"
         onError: service.deferFailure()
         onConnectionStateChanged: {
             if (connected && service.current) {

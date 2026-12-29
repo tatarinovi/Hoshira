@@ -3,8 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 tools/build-preview
-preview=$PWD/target/switcher/sorae-preview
-dir=$(mktemp -d /tmp/sorae-alt-tab.XXXXXXXX)
+preview=$PWD/target/switcher/hoshira-preview
+dir=$(mktemp -d /tmp/hoshira-alt-tab.XXXXXXXX)
 cleanup() {
     local code=$?
     if (( code )); then tail -n 12 "$dir"/*.log || true; fi

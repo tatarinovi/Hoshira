@@ -4,14 +4,14 @@ use crate::preset::{self, nodes::parse};
 use std::path::Path;
 
 pub const FILE: &str = "cfg/layout.kdl";
-const BEGIN: &str = "// Sorae window frame\n";
-const END: &str = "// End Sorae window frame\n";
+const BEGIN: &str = "// Hoshira window frame\n";
+const END: &str = "// End Hoshira window frame\n";
 
 pub fn render(base: &str, p: &Palette, animate: bool) -> Result<String> {
     if base.contains(BEGIN) || base.contains(END) {
         return Err(Error::new(
             "conflict",
-            "В layout.kdl уже есть правило рамки Sorae",
+            "В layout.kdl уже есть правило рамки Hoshira",
         ));
     }
     let colors = format!(

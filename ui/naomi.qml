@@ -18,7 +18,7 @@ ShellRoot {
         color: "transparent"
         anchors { left: true; top: true }
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.namespace: "sorae-naomi"
+        WlrLayershell.namespace: "hoshira-naomi"
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 

@@ -37,7 +37,7 @@ ShellRoot {
             function checkStorage() {
                 tryCompare(core,"ready",true);
                 editor.load();
-                const phase = Quickshell.env("SORAE_TEST_PHASE");
+                const phase = Quickshell.env("HOSHIRA_TEST_PHASE");
                 if (phase==="write") {
                     editor.add("visualizer");
                     editor.toggleLock(0);

@@ -42,6 +42,92 @@ ShellRoot {
         function button(label) {
             return find(settings.contentItem, obj => obj.text === label && !!obj.click && obj.enabled);
         }
+        function checkBack(search) {
+            const back = findChild(settings.contentItem, "settingsBack");
+            const scroll = find(settings.contentItem, obj => obj instanceof Flickable && !!obj.ensureVisible);
+            settings.width = 800;
+            settings.height = 510;
+            core.setOption("motion", 0);
+            tryVerify(() => Tokens.reducedMotion);
+
+            core.openKeyboardSettings();
+            tryCompare(settings, "section", 11);
+            core.openNetworkSettings();
+            tryCompare(settings, "section", 16);
+            keyClick(Qt.Key_Left, Qt.AltModifier);
+            tryCompare(settings, "section", 11);
+            button("Мышь").click();
+            core.openSettingField(0, "Моноширинный", -1);
+            tryCompare(settings, "lastTarget", "Моноширинный");
+            compare(settings.stylePart, 2);
+            keyClick(Qt.Key_F, Qt.ControlModifier);
+            keyClick(Qt.Key_A);
+            keyClick(Qt.Key_B);
+            keyClick(Qt.Key_Backspace);
+            compare(search.text.length, 1);
+            keyClick(Qt.Key_Escape);
+            compare(search.text, "");
+            compare(settings.stylePart, 2);
+            search.text = "Размер текста";
+            keyClick(Qt.Key_Return);
+            tryCompare(settings, "stylePart", 3);
+            button("Масштаб и форма").click();
+            mouseClick(back);
+            tryCompare(settings, "stylePart", 2);
+            verify(button("Шрифты").selected);
+
+            // Revisiting a page moves it to the front of the history, without a loop.
+            const account = findChild(settings.contentItem, "accountButton");
+            account.click();
+            settings.openPage(0, "", 2);
+            back.forceActiveFocus();
+            keyClick(Qt.Key_Space);
+            tryCompare(settings, "section", Nav.account);
+            search.text = "Тема";
+            tryVerify(() => settings.searching && back.visible);
+            mouseClick(back);
+            tryCompare(settings, "section", 11);
+            verify(button("Мышь").selected);
+            compare(search.text, "");
+
+            const input = find(settings.contentItem, obj => obj instanceof InputDevices);
+            input.draft = {mouse_speed: 0.4};
+            back.click();
+            tryVerify(() => !!button("Остаться"));
+            button("Остаться").click();
+            verify(input.dirty && back.enabled);
+            compare(settings.section, 11);
+            keyClick(Qt.Key_Left, Qt.AltModifier);
+            tryVerify(() => !!button("Отменить изменения"));
+            button("Отменить изменения").click();
+            tryCompare(settings, "section", Nav.home);
+            verify(!back.visible);
+            keyClick(Qt.Key_Left, Qt.AltModifier);
+            compare(settings.section, Nav.home);
+
+            tryVerify(() => scroll.contentHeight - scroll.height > 80);
+            scroll.contentY = 80;
+            const link = find(settings.contentItem, obj => obj.text === "Сеть" && !!obj.click && !obj.iconPath);
+            link.click();
+            compare(settings.section, 16);
+            back.click();
+            tryCompare(settings, "section", Nav.home);
+            tryVerify(() => scroll.contentHeight - scroll.height > 80);
+            compare(scroll.contentY, 80);
+            verify(!back.visible);
+            account.click();
+            settings.height = 860;
+            tryVerify(() => scroll.height > 700);
+            back.click();
+            tryVerify(() => scroll.contentHeight <= scroll.height);
+            tryCompare(scroll, "contentY", 0);
+            keyClick(Qt.Key_PageDown, Qt.ControlModifier);
+            tryCompare(settings, "section", 0);
+            compare(settings.stylePart, 0);
+            keyClick(Qt.Key_Left, Qt.AltModifier);
+            tryCompare(settings, "section", Nav.home);
+            verify(!back.visible);
+        }
         function checkPage() {
             tryCompare(core, "ready", true);
             compare(Nav.pages[0][3], "StylePage");
@@ -56,6 +142,9 @@ ShellRoot {
             verify(!list.visible && search.visible && active.visible);
             verify(!settings.results.length);
             const rail = findChild(settings.contentItem,"settingsRail");
+            const logo = findChild(rail, "settingsLogo");
+            verify(logo.visible && logo.width <= rail.compactWidth);
+            compare(logo.animating, !Tokens.reducedMotion);
             tryCompare(rail, "width", rail.fullWidth);
             compare(active.height,44);
             const homeButton=findChild(settings.contentItem,"category-0");
@@ -79,6 +168,7 @@ ShellRoot {
             verify(!list.visible);
             settings.close();
             tryCompare(settings,"visible",false);
+            verify(!logo.animating);
             core.openSettings();
             tryCompare(settings,"section",Nav.home);
             tryVerify(() => !!button("Светлая"));
@@ -92,12 +182,14 @@ ShellRoot {
             const system=findChild(settings.contentItem,"category-" + Nav.category(23));
             core.setOption("motion",0);
             tryVerify(() => core.preferences.motion===0);
+            verify(!logo.animating);
             system.click();
             compare(active.y,system.mapToItem(active.parent,0,0).y);
             compare(list.opacity,1);
             compare(rail.width,rail.compactWidth);
             core.setOption("motion",100);
             tryVerify(() => core.preferences.motion===100);
+            compare(logo.animating, !Tokens.reducedMotion);
             tryVerify(() => list.visible && !!button("Обновления") && !!button("Диагностика"));
             settings.movePage(1);
             compare(settings.section, Nav.activity);
@@ -112,13 +204,13 @@ ShellRoot {
             core.send({v:1,op:"set",key:"wallpapers",value:{"*":path}});
             tryVerify(() => picture()?.source.toString().includes("%23") && picture().status === Image.Ready);
             tryVerify(() => !!core.account.avatar.toString());
-            if (Quickshell.env("SORAE_HOME_SHOT")) {
+            if (Quickshell.env("HOSHIRA_HOME_SHOT")) {
                 settings.width=1114;
                 settings.height=788;
             }
             wait(280);
-            if (Quickshell.env("SORAE_HOME_SHOT"))
-                grabImage(settings.contentItem).save(Quickshell.env("SORAE_HOME_SHOT"));
+            if (Quickshell.env("HOSHIRA_HOME_SHOT"))
+                grabImage(settings.contentItem).save(Quickshell.env("HOSHIRA_HOME_SHOT"));
             button("Светлая").click();
             tryVerify(() => core.preferences.theme === "light");
             button("Акцент #8bd3ff").click();
@@ -136,7 +228,7 @@ ShellRoot {
             verify(Nav.entries(Nav.category(8),true).some(row => row[0]===8));
             const wallpaper = findChild(settings.contentItem,"styleWallpaper");
             tryVerify(() => wallpaper.status === Image.Ready && wallpaper.source.toString().includes("%23"));
-            const dir=Quickshell.env("SORAE_NAV_SHOTS");
+            const dir=Quickshell.env("HOSHIRA_NAV_SHOTS");
             if (dir) {
                 for (const [theme,w,h] of [["light",1240,860],["dark",1114,788],["dark",800,510]]) {
                     core.setOption("theme",theme);
@@ -191,8 +283,9 @@ ShellRoot {
             if (dir) {
                 for (const [theme,w,h,size] of [["dark",800,510,14],["light",1240,860,14],
                                                 ["dark",800,510,17],["light",1240,860,17]]) {
-                    core.send({v:1,op:"set",key:"preferences",value:{theme:theme,text_size:size,naomi_headphones:size === 17}});
-                    tryVerify(() => core.preferences.theme === theme && Tokens.body === size && core.preferences.naomi_headphones === (size === 17));
+                    core.send({v:1,op:"set",key:"preferences",value:{theme:theme,text_size:size,naomi_headphones:size === 17,naomi_ears:theme === "dark"}});
+                    tryVerify(() => core.preferences.theme === theme && Tokens.body === size
+                        && core.preferences.naomi_headphones === (size === 17) && core.preferences.naomi_ears === (theme === "dark"));
                     settings.width = w;
                     settings.height = h;
                     button("Карго").click();
@@ -212,13 +305,14 @@ ShellRoot {
                 tryVerify(() => core.preferences.naomi_base && !button("Карго") && !button("Ирис"));
                 wait(250);
                 grabImage(settings.contentItem).save(dir+"/naomi-base.png");
-                core.send({v:1,op:"set",key:"preferences",value:{naomi_base:false,naomi_headphones:false}});
+                core.send({v:1,op:"set",key:"preferences",value:{naomi_base:false,naomi_headphones:false,naomi_ears:true}});
                 tryVerify(() => button("Ирис")?.selected);
                 button("Карго").click();
                 tryVerify(() => button("Майка")?.selected);
             }
             for (const [query, target] of [["Наоми майка", "Одежда"], ["Наоми снять комплект", "Базовый образ"],
-                                           ["Наоми ирис", "Одежда"], ["Наоми музыка", "Наушники"]]) {
+                                           ["Наоми ирис", "Одежда"], ["Наоми музыка", "Наушники"],
+                                           ["Наоми кошачьи уши", "Ушки"]]) {
                 search.text = query;
                 compare(settings.results[0][0], 30);
                 compare(settings.results[0][1], target);
@@ -246,10 +340,7 @@ ShellRoot {
             }
             settings.close();
             tryCompare(settings,"visible",false);
-            core.openKeyboardSettings();
-            tryCompare(settings,"section",11);
-            core.openNetworkSettings();
-            tryCompare(settings,"section",16);
+            checkBack(search);
             console.log("HOME_PASS");
         }
     }

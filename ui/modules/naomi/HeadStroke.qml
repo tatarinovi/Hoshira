@@ -6,6 +6,7 @@ import QtQuick
 // relocation and cursor warps cannot create affection.
 QtObject {
     id: stroke
+    property bool earTargets: true
     property bool inside: false
     property point previous: Qt.point(0, 0)
     property real pending: 0
@@ -45,8 +46,10 @@ QtObject {
         // Crown, ears, temple locks. Follow the head lean but measure motion
         // in fixed coordinates, so tilting never feeds back into the gesture.
         const dx = (x - 320 - 87 * tilt - reach * 12) / 88;
-        const dy = (y - 119 - nod + lift * 5) / 91;
-        if (!Number.isFinite(x + y) || (dx * dx + dy * dy > 1 && !(Math.abs(dx) < .78 && y >= 34 && y < 97))) {
+        const localY = y - nod + lift * 5;
+        const dy = earTargets ? (localY - 119) / 91 : (localY - 129) / 81;
+        const ear = earTargets && Math.abs(dx) < .78 && y >= 34 && y < 97;
+        if (!Number.isFinite(x + y) || (dx * dx + dy * dy > 1 && !ear)) {
             leave();
             return;
         }

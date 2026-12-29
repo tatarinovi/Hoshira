@@ -6,6 +6,7 @@ import Quickshell.Services.Pam
 import Quickshell.Wayland
 import "../auth"
 import "../design"
+import "KeyboardLayouts.js" as Layouts
 
 Scope {
     id: root
@@ -105,9 +106,7 @@ Scope {
                 canSubmit: root.accepting
                 layoutLabel: (root.link.desktop?.keyboard ?? "").slice(0, 2).toUpperCase()
                 onSwitchLayout: {
-                    const state = root.link.desktop;
-                    const count = state?.keyboard_layouts?.length ?? 0;
-                    if (count > 1) root.link.send({v:1, op:"switch_layout", index:(state.keyboard_index + 1) % count});
+                    if (root.secured) Layouts.choose(root.link, Layouts.nextIndex(root.link.desktop));
                 }
                 onSubmitted: password => {
                     if (!root.accepting || !password) return;

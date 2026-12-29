@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.SystemTray
 
-// Follow the official client's tray even when its icon is hidden in Sorae.
+// Follow the official client's tray even when its icon is hidden in Hoshira.
 Scope {
     id: root
     readonly property var app: DesktopEntries.applications.values.find(a =>
@@ -33,7 +33,7 @@ Scope {
     readonly property var connectItem: action(["connect", "подключить", "подключиться", "соединить"])
     readonly property var restoreItem: action(["restore", "восстановить", "показать"])
     readonly property var minimizeItem: action(["minimize", "свернуть", "скрыть"])
-    // Only minimize after an explicit Sorae request. Never hide sign-in or an error.
+    // Only minimize after an explicit Hoshira request. Never hide sign-in or an error.
     // One request on cold launch. Never retry a cancelled login.
     Timer { id: startup; interval: 5000 }
     readonly property bool readyToConnect: startup.running && !!connectItem?.enabled && !active

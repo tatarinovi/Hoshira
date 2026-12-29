@@ -3,7 +3,7 @@ set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_CACHE_HOME=$tmp/cache
-preview() { timeout 8 target/debug/sorae shelf preview "$1"; }
+preview() { timeout 8 target/debug/hoshira shelf preview "$1"; }
 reject() {
     local code=0
     preview "$1" > "$tmp/error" || code=$?

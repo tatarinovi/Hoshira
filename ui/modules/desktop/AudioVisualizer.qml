@@ -1,4 +1,4 @@
-// Adapted for Sorae from Nayori/Ryoku. See LICENSES/visualizer.
+// Adapted for Hoshira from Nayori/Ryoku. See LICENSES/visualizer.
 pragma ComponentBehavior: Bound
 import QtQuick
 import "vendor"

@@ -3,7 +3,7 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 fn exercise(directory: &str, script: &str, cancel: Option<&str>) -> Value {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_sorae"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_hoshira"))
         .arg("assistant-shell")
         .env_clear()
         .env("PATH", "/usr/bin")
@@ -24,7 +24,7 @@ fn exercise(directory: &str, script: &str, cancel: Option<&str>) -> Value {
 
 #[test]
 fn isolated_shell_command() {
-    let dir = std::env::temp_dir().join(format!("sorae-shell-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("hoshira-shell-{}", std::process::id()));
     std::fs::create_dir(&dir).unwrap();
     let here = dir.to_str().unwrap();
     let result = exercise(here, "pwd; printf 'тест' >&2", None);

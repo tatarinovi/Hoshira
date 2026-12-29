@@ -8,11 +8,22 @@ Item {
     property string outfit: "cargo"
     property string upper: "top"
     property bool base: false
+    property bool ears: true
     property bool playing: true
     property bool held: false
     property real turn: 0
-    readonly property real angle: turn - 12 * Math.round(turn / 12)
-    readonly property real blend: (projection.item as TurnMesh)?.ready ? stroke.ease(.05, .48, Math.abs(angle)) : 0
+    readonly property EdgeLean lean: EdgeLean {
+        stroke: figure.stroke
+        animated: !figure.still && !figure.software
+        iris: figure.garment === "iris"
+        occupied: figure.headphones && figure.musicPhase !== (figure.listening ? 1 : 0)
+        moving: figure.held || figure.turn !== 0
+    }
+    readonly property real bodyTurn: lean.active ? lean.side * 3 * lean.turn : turn
+    readonly property real angle: bodyTurn - 12 * Math.round(bodyTurn / 12)
+    // Keep the same arm pose when a full turn passes through 360° mid-gesture.
+    readonly property bool projected: (angle !== 0 || (turn !== 0 && take > 0))
+        && ((projection.item as TurnMesh)?.ready ?? false)
     property bool headphones: false
     property bool listening: false
     // One reversible gesture. Hands approach first, carry the earcups
@@ -20,6 +31,8 @@ Item {
     property real musicPhase: 0
     property bool still: !playing
     readonly property real wear: stroke.ease(.30, .72, musicPhase)
+    readonly property real bandOpacity: stroke.ease(.71, .97, wear)
+    readonly property real cupOpacity: stroke.ease(.14, .36, wear)
     readonly property real take: stroke.ease(0, .30, musicPhase) * (1 - stroke.ease(.72, 1, musicPhase))
         * (1 - stroke.ease(0, .23, raised))
     readonly property real contact: stroke.ease(.46, .54, take)
@@ -32,13 +45,15 @@ Item {
     property real swing: 0
     property real rise: 0
     readonly property real raised: rise * rise * (3 - 2 * rise)
-    readonly property real grasp: stroke.ease(.55, .72, raised)
+    // Swap silhouettes once the fingers have curled into the palm.
+    readonly property real curl: stroke.ease(.31, .60, raised)
+    readonly property real grasp: curl === 1 ? 1 : 0
     property point cursor: Qt.point(-1, -1)
     property bool cursorHere: false
-    readonly property HeadStroke stroke: HeadStroke {}
+    readonly property HeadStroke stroke: HeadStroke { earTargets: figure.ears }
     function feedCursor(): void {
         if (!held && cursorHere && canvas.scale > 0)
-            stroke.sample((cursor.x - canvas.x) / canvas.scale + 110,
+            stroke.sample((cursor.x - canvas.x) / canvas.scale + 110 - lean.headX,
                 (cursor.y - canvas.y) / canvas.scale + 6);
         else stroke.leave();
     }
@@ -51,7 +66,8 @@ Item {
         if (dt <= 0) return;
         phase = (phase + dt) % Rig.seconds;
         stroke.advance(dt);
-        if (headphones)
+        lean.advance(dt);
+        if (headphones && !lean.active)
             musicPhase = Math.min(1, Math.max(0, musicPhase + (listening ? dt : -dt) / 1.46));
         rise = held ? Math.min(1, rise + dt / .34) : Math.max(0, rise - dt / .435);
     }
@@ -84,6 +100,7 @@ Item {
         anchors.fill: parent
         sourceComponent: NaomiLook {
             garment: figure.garment
+            ears: figure.ears
             headphones: figure.headphones
             listening: figure.listening
         }
@@ -102,7 +119,8 @@ Item {
     }
     Loader {
         id: projection
-        active: !figure.software && Math.abs(figure.angle) > .001
+        active: !figure.software && (figure.turn !== 0 || figure.lean.active)
+        visible: figure.projected
         width: canvas.width
         height: canvas.height
         scale: canvas.scale
@@ -110,21 +128,23 @@ Item {
         y: canvas.y
         z: 1
         transformOrigin: Item.TopLeft
-        opacity: Math.min(1, 2 * figure.blend)
-        layer.enabled: opacity > 0 && opacity < 1
         sourceComponent: TurnMesh {
             garment: figure.garment
             angle: figure.angle
+            ears: figure.ears
+            lean: figure.lean
+            blink: figure.lean.active ? 1 - (1 - figure.blink) * (1 - figure.stroke.close) : figure.blink
             phase: figure.phase
             wear: figure.wear
+            take: figure.take
+            bandOpacity: figure.bandOpacity
+            cupOpacity: figure.cupOpacity
             headphones: figure.headphones
         }
     }
     Item {
         id: canvas
-        visible: opacity > 0
-        opacity: Math.min(1, 2 * (1 - figure.blend))
-        layer.enabled: opacity > 0 && opacity < 1
+        visible: !figure.projected
         width: 420
         height: 1044
         scale: Math.min(figure.width / width, figure.height / height)
@@ -147,12 +167,12 @@ Item {
                     if (fist) return figure.grasp;
                     if (fingers) return (1 - figure.grasp) * (1 - figure.contact);
                     if (cuff) return 1 - figure.stroke.ease(.04, .17, figure.take);
-                    if (key === "socket") return figure.stroke.ease(.02, .25, figure.raised);
+                    if (key === "socket") return figure.stroke.ease(0, .08, figure.raised);
                     if (extended) return figure.stroke.ease(0, .09, figure.take);
                     if (key === "hold_l" || key === "hold_r") return figure.contact;
-                    if (key === "band") return figure.stroke.ease(.71, .97, figure.wear);
+                    if (key === "band") return figure.bandOpacity;
                     if (key === "neck_l" || key === "neck_r") return 1 - figure.stroke.ease(.19, .63, figure.wear);
-                    if (key === "worn_l" || key === "worn_r") return figure.stroke.ease(.14, .36, figure.wear);
+                    if (key === "worn_l" || key === "worn_r") return figure.cupOpacity;
                     return 1;
                 }
                 // Change depth out to the sides, before crossing the ears.
@@ -162,6 +182,7 @@ Item {
                 visible: {
                     switch (modelData.group) {
                     case "": return true;
+                    case "ears": return figure.ears;
                     case "socket": return figure.raised > 0 && figure.garment !== "iris";
                     case "headset": return figure.headphones && opacity > 0;
                     case "grip": return figure.grasp > 0;
@@ -202,7 +223,7 @@ Item {
                 property vector4d bodyPose: Qt.vector4d(figure.stroke.reach, figure.stroke.hug,
                     figure.stroke.lift, figure.stroke.drape)
                 property vector2d music: Qt.vector2d(figure.wear, figure.take)
-                property vector4d carry: Qt.vector4d(figure.raised, figure.swing, Math.max(-.5, Math.min(.5, figure.angle)), 0)
+                property vector4d carry: Qt.vector4d(figure.raised, figure.swing, Math.max(-.5, Math.min(.5, figure.angle)), figure.curl)
                 property vector2d glance: Qt.vector2d(figure.stroke.shy * figure.stroke.side, figure.stroke.shy)
                 property real lid: key === "eyes"
                     ? (1 - (1 - figure.blink) * (1 - figure.stroke.close)) * Rig.steps : 0

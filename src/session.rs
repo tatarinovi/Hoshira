@@ -39,14 +39,40 @@ fn version(binary: &str) -> Value {
     json!({"binary":binary,"version":data.lines().find_map(|s|s.strip_prefix("Quickshell: ")).and_then(|v|v.split_whitespace().next()),"qt":data.lines().find_map(qt_version)})
 }
 
+// Inspect the application's portal without activating it or requesting a stream.
+fn screencast_portal() -> Option<bool> {
+    let data = run(
+        "busctl",
+        &[
+            "--user",
+            "--timeout=1s",
+            "--auto-start=no",
+            "--json=short",
+            "call",
+            "org.freedesktop.portal.Desktop",
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.DBus.Introspectable",
+            "Introspect",
+        ],
+    )
+    .ok()?;
+    let reply: Value = serde_json::from_str(&data).ok()?;
+    let xml = reply["data"][0].as_str()?;
+    Some(xml.contains(r#"<interface name="org.freedesktop.portal.ScreenCast""#))
+}
+
 pub fn doctor() -> Value {
     let mut reply = ipc::call(json!({"v":1,"op":"doctor"})).unwrap_or_else(ipc::failure);
     let managed = absolute("HOME")
-        .map(|p| p.join(".local/lib/sorae/quickshell"))
+        .map(|p| p.join(".local/lib/hoshira/quickshell"))
         .filter(|p| p.is_file());
     let mut tools = json!({});
     for tool in [
-        "niri",
+        if crate::compositor::umbriel() {
+            "umbriel"
+        } else {
+            "niri"
+        },
         "quickshell",
         "wpctl",
         "pw-record",
@@ -69,6 +95,7 @@ pub fn doctor() -> Value {
         ("--system", "org.freedesktop.NetworkManager"),
         ("--system", "org.freedesktop.UPower"),
         ("--user", "org.freedesktop.Notifications"),
+        ("--user", "org.gnome.Mutter.ScreenCast"),
     ] {
         services[name] = json!(
             run(
@@ -95,17 +122,18 @@ pub fn doctor() -> Value {
             "matched":api==u64::from(ipc::UI_API)});
     }
     reply["environment"] = json!({"wayland":std::env::var("WAYLAND_DISPLAY").ok(),"tools":tools,"services":services,
+       "screencast_portal":screencast_portal(),
        "quickshell":version("quickshell"),"managed_quickshell":managed.as_ref().and_then(|p|p.to_str()).map(version)});
     reply
 }
 
 pub fn manage(action: &str, target: Option<&str>) -> Result<Value> {
     let units: &[&str] = match (action, target) {
-        ("reload", None | Some("ui")) => &["sorae-ui.service"],
+        ("reload", None | Some("ui")) => &["hoshira-ui.service"],
         ("reload", _) => return Err(Error::new("usage", "Only the UI supports reload")),
-        (_, None) => &["sorae-core.service", "sorae-ui.service"],
-        (_, Some("core")) => &["sorae-core.service"],
-        (_, Some("ui")) => &["sorae-ui.service"],
+        (_, None) => &["hoshira-core.service", "hoshira-ui.service"],
+        (_, Some("core")) => &["hoshira-core.service"],
+        (_, Some("ui")) => &["hoshira-ui.service"],
         _ => return Err(Error::new("usage", "Expected core or ui")),
     };
     let mut reply = json!({"ok":true,"v":1,"action":action,"units":units});
@@ -163,7 +191,7 @@ pub fn manage(action: &str, target: Option<&str>) -> Result<Value> {
 fn call_ui(target: &str, method: &str) -> Result<String> {
     let dir = absolute("HOME")
         .ok_or_else(|| Error::new("environment", "Missing HOME"))?
-        .join(".local/lib/sorae");
+        .join(".local/lib/hoshira");
     let program = dir.join("quickshell");
     let ui = dir.join("ui").canonicalize()?;
     let utf8 = |p: &std::path::Path| {

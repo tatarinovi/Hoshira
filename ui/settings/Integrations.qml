@@ -179,7 +179,17 @@ ColumnLayout {
             onClicked: page.sync.retry()
         }
     }
+    Note {
+        visible: page.link.umbriel
+        text: "В Umbriel синхронизация рамок окон, системной темы, курсора и значков недоступна. Настройки отдельных приложений продолжают действовать."
+    }
+    Note {
+        visible: page.link.umbriel && !!text
+        color: Tokens.warning
+        text: page.sync.issues?.system ?? ""
+    }
     SettingsGroup {
+        visible: !page.link.umbriel
         icon: "monitor"
         heading: "Система"
         AppRow {
@@ -206,7 +216,7 @@ ColumnLayout {
         SettingRange {
             title: "Размер курсора"
             current: page.options.cursor_size || page.info.cursor_size || 24
-            // The detected size may already be the one applied by Sorae.
+            // The detected size may already be the one applied by Hoshira.
             resetValue: page.options.cursor_size ? 0 : (page.info.cursor_size || 24)
             resetHint: "Не менять"
             minimum: 16
@@ -253,8 +263,8 @@ ColumnLayout {
                 SettingChoices {
                     visible: row.key === "fastfetch" && (row.installed || row.active)
                     title: "Логотип Fastfetch"
-                    current: page.options.logo ?? "sorae"
-                    options: [["sorae","Hoshira"], ["system","Системный"], ["none","Без логотипа"]]
+                    current: page.options.logo ?? "hoshira"
+                    options: [["hoshira","Hoshira"], ["system","Системный"], ["none","Без логотипа"]]
                     enabled: page.writable
                     onChosen: value => page.choose("logo", value)
                 }
@@ -276,4 +286,5 @@ ColumnLayout {
             summary: "Цвета файлового менеджера. При первом включении перезапустите Strata"
         }
     }
+    AiIntegration { link: page.link }
 }

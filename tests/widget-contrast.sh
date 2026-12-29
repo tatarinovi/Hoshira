@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Keep the Core, its client and QtTest away from personal settings.
 set -euo pipefail
-home=$(mktemp -d /tmp/sorae-contrast.XXXXXXXX)
+home=$(mktemp -d /tmp/hoshira-contrast.XXXXXXXX)
 cleanup() {
     if [[ -n ${core:-} ]]; then
         kill "$core" 2>/dev/null || true
@@ -18,7 +18,7 @@ export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 cp -a ui "$home/"
 cp tests/widget-contrast.qml "$home/ui/test.qml"
 printf "P3\n2 1\n255\n0 0 0 255 255 255\n" > "$home/ui/split.ppm"
-"${CARGO_TARGET_DIR:-target}/debug/sorae" core & core=$!
+"${CARGO_TARGET_DIR:-target}/debug/hoshira" core & core=$!
 timeout 20 quickshell -p "$home/ui/test.qml" 2>&1 | tee "$home/test.log"
 grep -q WIDGET_CONTRAST_PASS "$home/test.log"
 if grep -E 'ERROR|WARN|FAIL' "$home/test.log"; then exit 1; fi

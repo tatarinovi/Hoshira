@@ -18,7 +18,7 @@ pub fn batch(paths: &[&str]) -> Result<Value> {
     }
     let dir = absolute("XDG_CACHE_HOME")
         .or_else(|| absolute("HOME").map(|p| p.join(".cache")))
-        .map(|p| p.join("sorae/thumbs-v1"));
+        .map(|p| p.join("hoshira/thumbs-v1"));
     let mut created = false;
     let files: Vec<_> = paths
         .iter()
