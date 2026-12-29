@@ -62,6 +62,8 @@ ShellRoot {
             tryVerify(() => !grip.busy);
             mouseClick(actor,x,y,Qt.RightButton);
             tryVerify(() => chat.view === "menu" && dialogue.visible && chat.loaded);
+            // The Wayland surface can be visible before it has keyboard focus.
+            tryVerify(() => dialogue.contentItem.Window.active);
             shot("menu");
             keyClick(Qt.Key_Escape);
             tryVerify(() => !dialogue.visible);
@@ -118,6 +120,7 @@ ShellRoot {
                             : quick.x + quick.width < surface.figure.x);
                 if (left) shot("quick-left");
             }
+            tryVerify(() => input.activeFocus);
             keyClick(Qt.Key_Escape);
             tryVerify(() => !dialogue.visible);
             chat.show("quick");
