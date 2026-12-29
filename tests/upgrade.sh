@@ -13,6 +13,8 @@ unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS
 mkdir -p "$root/.local/lib/sorae" "$root/.local/bin" "$root/mock" "$root/repo/ui" "$root/repo/src"
 bin="$root/.local/bin/sorae"
 cp "${CARGO_TARGET_DIR:-target}/debug/sorae" "$bin"
+ln -s sorae "$HOME/.local/bin/hoshira"
+public="$HOME/.local/bin/hoshira"
 ln -s "$root/repo/ui" "$root/.local/lib/sorae/ui"
 cd "$root/repo"
 git init -qb main
@@ -88,12 +90,21 @@ touch local
 if upgrade sorae >"$root/out"; then exit 1; fi
 grep '"dirty"' "$root/out"
 rm local
+git remote set-url origin https://github.com/tatarinovi/Sorae.git
+if upgrade sorae >"$root/out"; then exit 1; fi
+grep '"remote"' "$root/out"
+git remote set-url origin git@github.com:tatarinovi/Hoshira.git
 touch "$root/fail-build"
 if upgrade sorae >"$root/out"; then exit 1; fi
 grep '"build"' "$root/out"
 test "$(git rev-parse HEAD)" = "$base"
 rm "$root/fail-build"
-"$bin" upgrade sorae --gui </dev/null
+git remote set-url origin https://github.com/tatarinovi/Hoshira.git
+old=$(stat -c %i "$bin")
+"$public" upgrade sorae --gui </dev/null
+[[ ! -L $bin && $public -ef $bin && $(readlink "$public") == sorae ]]
+[[ $(stat -c %i "$bin") != "$old" ]]
+"$public" --json config get | jq -e .ok
 test -e "$root/reloaded"
 test "$(git rev-parse HEAD)" = "$(git rev-parse upstream)"
 echo UPGRADE_PASS
