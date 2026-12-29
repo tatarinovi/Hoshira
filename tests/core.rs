@@ -1025,6 +1025,10 @@ fn local_diagnostics() {
     assert_eq!(report["error"]["code"], "unavailable");
     assert!(report["environment"]["tools"]["quickshell"].is_boolean());
     assert!(report["environment"]["services"]["org.bluez"].is_null());
+    assert_eq!(
+        report["environment"].get("screencast_portal"),
+        Some(&Value::Null)
+    );
     for args in [
         ["reload", "core"],
         ["stop", "other.service"],

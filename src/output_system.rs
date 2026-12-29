@@ -423,6 +423,14 @@ fn doctor(out: &mut View, r: &Value) {
         out.field("Ядро", "нет связи · проверьте hoshira status core");
     }
     out.field("Wayland", text(&env["wayland"]));
+    out.field(
+        "Портал ScreenCast",
+        match env["screencast_portal"].as_bool() {
+            Some(true) => "интерфейс доступен",
+            Some(false) => "нет интерфейса · в Niri/Biri проверьте xdg-desktop-portal-gnome",
+            None => "нет данных",
+        },
+    );
     for (key, name) in [
         ("quickshell", "Quickshell"),
         ("managed_quickshell", "Quickshell Hoshira"),
