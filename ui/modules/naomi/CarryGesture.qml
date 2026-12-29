@@ -12,6 +12,9 @@ MouseArea {
     required property real figureWidth
     required property bool animated
     required property point absolute
+    // Сначала снять опору. Во время выхода захват остаётся под указателем,
+    // а руки начинают подниматься только после возврата фронтального рига.
+    property bool deferPose: false
 
     // This item outlives the scene loader. Keep the preferred corner when
     // overview, privacy or fullscreen temporarily hide the figure.
@@ -35,7 +38,7 @@ MouseArea {
     property real turnFrom: 0
     readonly property bool turning: owner === Qt.RightButton
     readonly property bool busy: dragging || returning || turning || turn !== 0
-    readonly property bool held: animated && (dragging || (returning && elapsed < .075))
+    readonly property bool held: animated && !deferPose && (dragging || (returning && elapsed < .075))
     readonly property int figureX: Math.round(busy ? location.x : homeX)
     readonly property int figureY: Math.round(busy ? location.y : homeY)
     acceptedButtons: animated ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
@@ -132,6 +135,7 @@ MouseArea {
     }
     function tick(dt: real): void {
         if (turning) {
+            if (deferPose) return;
             // One horizontal figure-height per revolution. Stay unwrapped
             // during a drag so passing the rear view never reverses motion.
             const goal = 12 * (target.x - press.x) / Math.max(1, height);
@@ -140,7 +144,7 @@ MouseArea {
                 turn + Math.max(-48 * dt, Math.min(48 * dt, delta));
             return;
         }
-        elapsed += dt;
+        elapsed = dragging && deferPose ? 0 : elapsed + dt;
         if (turn !== 0) {
             turn = turnFrom * (1 - ease(elapsed / duration));
             return;

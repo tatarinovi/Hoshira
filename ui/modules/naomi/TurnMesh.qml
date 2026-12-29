@@ -4,6 +4,7 @@ import QtQuick
 Item {
     id: rig
     required property string garment
+    required property EdgeLean lean
     required property real angle
     required property real blink
     required property real phase
@@ -14,7 +15,8 @@ Item {
     required property bool ears
     readonly property url assets: Qt.resolvedUrl("../../assets/naomi/modular/")
     readonly property bool ready: portrait.status === Image.Ready && cloth.status === Image.Ready
-    readonly property real sectorIndex: ((angle * 2/3) % 8 + 8) % 8
+    function sectorFor(turn: real): real { return ((turn * 2/3) % 8 + 8) % 8; }
+    readonly property real sectorIndex: sectorFor(angle)
     readonly property bool rightward: sectorIndex < 4
     readonly property real wave: phase * Math.PI / 4
     readonly property real cycle: 2 * wave + .28 * Math.sin(wave - .67)
@@ -25,10 +27,18 @@ Item {
     function tilt(t: real): real {
         return .72 * Math.sin(t - .22) + .23 * Math.sin(2*t + .85) + .12 * Math.sin(3*t - .16);
     }
-    readonly property vector4d activity: Qt.vector4d(sectorIndex, breath, weight(wave),
-        3.92 * weight(wave - .13) + .67 * breath)
+    readonly property real sway: 1 - .91 * lean.contact
+    readonly property vector4d activity: Qt.vector4d(sectorIndex,
+        breath + (lean.breath - breath) * lean.relax, sway * weight(wave),
+        sway * (3.92 * weight(wave - .13) + .67 * breath))
+    readonly property vector4d portraitMotion: Qt.vector4d(sectorFor(lean.headTurn),
+        activity.y, activity.z, activity.w)
+    readonly property vector4d leanPose: Qt.vector4d(lean.side, lean.turn, lean.relax,
+        garment === "iris" ? 1 : garment === "base" ? -1 : 0)
+    readonly property vector4d leanAnchor: Qt.vector4d(lean.shoulder, lean.hip, lean.headX, lean.contact)
     readonly property vector4d pose: Qt.vector4d(1.75 * Math.sin(wave - .71), .8 * Math.sin(2*wave - .3),
-        .034 * tilt(wave), 3.45 * (.72 * Math.sin(2*wave - .36) + .28 * Math.sin(3*wave - .19) - .58 * tilt(wave - .18)))
+        .034 * tilt(wave), 53 * lean.drift + 3.45 * (.72 * Math.sin(2*wave - .36)
+            + .28 * Math.sin(3*wave - .19) - .58 * tilt(wave - .18)))
     Image {
         id: portrait
         source: rig.assets + "turn-portrait.png"
@@ -46,7 +56,16 @@ Item {
         required property int row
         property bool head: false
         property variant source: head ? portrait : cloth
-        property vector4d motion: rig.activity
+        readonly property bool followsHead: head && (row < 784 || row >= 1280)
+        readonly property bool nearLeg: (row === 1376) === rig.rightward
+        property vector4d motion: followsHead && rig.lean.active ? rig.portraitMotion : rig.activity
+        property vector4d support: rig.leanPose
+        property vector4d stride: row >= 1376 ? rig.lean.foot(nearLeg) : Qt.vector4d(0, 0, 0, 0)
+        property vector4d anchor: rig.leanAnchor
+        property vector4d response: Qt.vector4d(rig.lean.pitch + .11 * rig.lean.stroke.tilt * rig.lean.side,
+            (row === 320 ? rig.lean.stroke.farEar : rig.lean.stroke.ears)
+                + .16 * rig.lean.relax * Math.sin(3 * rig.lean.wave + (row === 320 ? .6 : 0)),
+            rig.lean.stroke.smile, rig.lean.stroke.warmth)
         property vector4d idle: rig.pose
         property real blink: rig.blink
         property real depth: 1

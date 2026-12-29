@@ -44,7 +44,9 @@ sed -e '/^#include "carry.glsl"/r '"$root/src/carry.glsl" \
     -e '/^#include "carry.glsl"/d' "$root/src/skin.vert" > "$tmp/skin.vert"
 "$qt/qsb" --qt6 -b -o "$tmp/runtime/skin.vert.qsb" "$tmp/skin.vert"
 "$qt/qsb" --qt6 -b -o "$tmp/runtime/skin.frag.qsb" "$tmp/skin.frag"
-"$qt/qsb" --qt6 -b -o "$tmp/runtime/turn.vert.qsb" "$root/src/turn.vert"
+sed -e '/^#include "edge-lean.glsl"/r '"$root/src/edge-lean.glsl" \
+    -e '/^#include "edge-lean.glsl"/d' "$root/src/turn.vert" > "$tmp/turn.vert"
+"$qt/qsb" --qt6 -b -o "$tmp/runtime/turn.vert.qsb" "$tmp/turn.vert"
 "$qt/qsb" --qt6 -b -o "$tmp/runtime/turn.frag.qsb" "$root/src/turn.frag"
 if [[ $mode == --write ]]; then
     mkdir -p "$root/art" "$runtime"

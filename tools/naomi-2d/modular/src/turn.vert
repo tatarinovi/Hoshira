@@ -4,6 +4,7 @@ layout(location=1) in vec2 qt_MultiTexCoord0;
 layout(location=0) out vec2 uv;
 layout(location=1) out vec2 nextUV;
 layout(location=2) out vec2 rest;
+layout(location=3) out float pocket;
 layout(std140,binding=0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
@@ -13,6 +14,10 @@ layout(std140,binding=0) uniform buf {
     float blink;
     float depth;
     float overlap;
+    vec4 support;
+    vec4 anchor;
+    vec4 stride;
+    vec4 response;
 };
 layout(binding=1) uniform sampler2D source;
 
@@ -23,6 +28,7 @@ vec2 pointAt(float slice, float column, float row) {
     vec3 data=textureLod(source,coord/vec2(2048.,sector.y),0.).rgb*255.;
     return vec2(dot(data.rg,vec2(256.,1.))/128., (data.b-128.)*.25);
 }
+#include "edge-lean.glsl"
 // Register a material interval independently of its silhouette.
 float sectionUV(float u, vec2 span, vec2 target) {
     if (u<span.x) return target.x*u/span.x;
@@ -77,7 +83,10 @@ void main() {
     }
     if(sector.y>2000. && (sector.x==512. || sector.x==944.))
         move=mix(move,chest,smoothstep(243.,325.,y));
-    gl_Position=qt_Matrix*vec4(p+move-vec2(0.,sector.w),qt_Vertex.zw);
+    pocket=-1.;
+    p+=move;
+    if(support.x!=0.) p=leanPose(p,rest,k,t);
+    gl_Position=qt_Matrix*vec4(p-vec2(0.,sector.w),qt_Vertex.zw);
     vec2 chart=vec2(qt_MultiTexCoord0.x);
     if(sector.y>2000. && sector.x==0. && row>=60. && row<455.){
         vec2 at=vec2(256.*k+13.5,row)/vec2(2048.,sector.y);

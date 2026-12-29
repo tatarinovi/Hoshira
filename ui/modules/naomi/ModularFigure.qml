@@ -12,7 +12,15 @@ Item {
     property bool playing: true
     property bool held: false
     property real turn: 0
-    readonly property real angle: turn - 12 * Math.round(turn / 12)
+    readonly property EdgeLean lean: EdgeLean {
+        stroke: figure.stroke
+        animated: !figure.still && !figure.software
+        iris: figure.garment === "iris"
+        occupied: figure.headphones && figure.musicPhase !== (figure.listening ? 1 : 0)
+        moving: figure.held || figure.turn !== 0
+    }
+    readonly property real bodyTurn: lean.active ? lean.side * 3 * lean.turn : turn
+    readonly property real angle: bodyTurn - 12 * Math.round(bodyTurn / 12)
     // Keep the same arm pose when a full turn passes through 360° mid-gesture.
     readonly property bool projected: (angle !== 0 || (turn !== 0 && take > 0))
         && ((projection.item as TurnMesh)?.ready ?? false)
@@ -45,7 +53,7 @@ Item {
     readonly property HeadStroke stroke: HeadStroke { earTargets: figure.ears }
     function feedCursor(): void {
         if (!held && cursorHere && canvas.scale > 0)
-            stroke.sample((cursor.x - canvas.x) / canvas.scale + 110,
+            stroke.sample((cursor.x - canvas.x) / canvas.scale + 110 - lean.headX,
                 (cursor.y - canvas.y) / canvas.scale + 6);
         else stroke.leave();
     }
@@ -58,7 +66,8 @@ Item {
         if (dt <= 0) return;
         phase = (phase + dt) % Rig.seconds;
         stroke.advance(dt);
-        if (headphones)
+        lean.advance(dt);
+        if (headphones && !lean.active)
             musicPhase = Math.min(1, Math.max(0, musicPhase + (listening ? dt : -dt) / 1.46));
         rise = held ? Math.min(1, rise + dt / .34) : Math.max(0, rise - dt / .435);
     }
@@ -110,7 +119,7 @@ Item {
     }
     Loader {
         id: projection
-        active: !figure.software && figure.turn !== 0
+        active: !figure.software && (figure.turn !== 0 || figure.lean.active)
         visible: figure.projected
         width: canvas.width
         height: canvas.height
@@ -123,7 +132,8 @@ Item {
             garment: figure.garment
             angle: figure.angle
             ears: figure.ears
-            blink: figure.blink
+            lean: figure.lean
+            blink: figure.lean.active ? 1 - (1 - figure.blink) * (1 - figure.stroke.close) : figure.blink
             phase: figure.phase
             wear: figure.wear
             bandOpacity: figure.bandOpacity
