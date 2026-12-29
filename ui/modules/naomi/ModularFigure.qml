@@ -13,7 +13,9 @@ Item {
     property bool held: false
     property real turn: 0
     readonly property real angle: turn - 12 * Math.round(turn / 12)
-    readonly property bool projected: angle !== 0 && ((projection.item as TurnMesh)?.ready ?? false)
+    // Keep the same arm pose when a full turn passes through 360° mid-gesture.
+    readonly property bool projected: (angle !== 0 || (turn !== 0 && take > 0))
+        && ((projection.item as TurnMesh)?.ready ?? false)
     property bool headphones: false
     property bool listening: false
     // One reversible gesture. Hands approach first, carry the earcups
@@ -21,6 +23,8 @@ Item {
     property real musicPhase: 0
     property bool still: !playing
     readonly property real wear: stroke.ease(.30, .72, musicPhase)
+    readonly property real bandOpacity: stroke.ease(.71, .97, wear)
+    readonly property real cupOpacity: stroke.ease(.14, .36, wear)
     readonly property real take: stroke.ease(0, .30, musicPhase) * (1 - stroke.ease(.72, 1, musicPhase))
         * (1 - stroke.ease(0, .23, raised))
     readonly property real contact: stroke.ease(.46, .54, take)
@@ -121,6 +125,8 @@ Item {
             blink: figure.blink
             phase: figure.phase
             wear: figure.wear
+            bandOpacity: figure.bandOpacity
+            cupOpacity: figure.cupOpacity
             headphones: figure.headphones
         }
     }
@@ -152,9 +158,9 @@ Item {
                     if (key === "socket") return figure.stroke.ease(0, .08, figure.raised);
                     if (extended) return figure.stroke.ease(0, .09, figure.take);
                     if (key === "hold_l" || key === "hold_r") return figure.contact;
-                    if (key === "band") return figure.stroke.ease(.71, .97, figure.wear);
+                    if (key === "band") return figure.bandOpacity;
                     if (key === "neck_l" || key === "neck_r") return 1 - figure.stroke.ease(.19, .63, figure.wear);
-                    if (key === "worn_l" || key === "worn_r") return figure.stroke.ease(.14, .36, figure.wear);
+                    if (key === "worn_l" || key === "worn_r") return figure.cupOpacity;
                     return 1;
                 }
                 // Change depth out to the sides, before crossing the ears.
