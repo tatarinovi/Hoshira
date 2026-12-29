@@ -1,4 +1,6 @@
 //! Short-lived handler for Biri's Alt, Escape and wheel bindings.
+#[path = "../../src/compositor/environment.rs"]
+mod environment;
 #[path = "../../src/magnifier_options.rs"]
 mod magnifier_options;
 use magnifier_options::{MagnifierOptions, Shape, ZOOMS};
@@ -289,6 +291,9 @@ fn main() -> io::Result<()> {
                 "hoshira-magnifier tap | off | grow | shrink | zoom-in | zoom-out",
             ));
         }
+    }
+    if environment::umbriel() {
+        return Err(io::Error::other("Лупа Biri недоступна в Umbriel"));
     }
     let root = match directory("NIRI_CONFIG") {
         Ok(config) if config.ends_with("config.kdl") => config.parent().unwrap().to_owned(),

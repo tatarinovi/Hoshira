@@ -7,13 +7,19 @@ Scope {
     signal openKeyboardSettings()
     signal openNetworkSettings()
     signal lockRequested()
+    signal monitorPowerResult(var requestedOn)
     property string idleIssue: ""
     property var luminanceMaps: ({})
     signal openShortcutSettings(string key)
     signal openSettingField(int page, string label, int tab)
-    readonly property bool biriDetected: compositor.biri
+    // Значение до первого snapshot также защищает от унаследованного NIRI_SOCKET.
+    property string backendName: (Quickshell.env("UMBRIEL_SOCKET") ||
+        [Quickshell.env("XDG_CURRENT_DESKTOP"), Quickshell.env("XDG_SESSION_DESKTOP")]
+            .join(":").toLowerCase().split(":").includes("umbriel")) ? "umbriel" : ""
+    readonly property bool umbriel: backendName === "umbriel"
+    readonly property bool biriDetected: !umbriel && compositor.biri
     function detectBiri(refresh = false): void {
-        if (!executable || compositor.running || (!refresh && compositor.checked === executable)) return;
+        if (umbriel || !executable || compositor.running || (!refresh && compositor.checked === executable)) return;
         compositor.checked = executable;
         compositor.command = [executable, "effects", "detect"];
         compositor.running = true;
@@ -62,7 +68,7 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 30
+    readonly property int requiredApi: 31
     property bool gameActive: false
     property var gameSources: []
     property var gameOutputs: []
@@ -78,7 +84,7 @@ Scope {
     readonly property bool gamePauseVisualizers: gameActive && (preferences.game_pause_visualizers ?? true)
     readonly property string gameStatus: {
         if (!ready) return "Нет связи с ядром";
-        if (!gameActive) return preferences.game_mode === "auto" ? (desktop ? "Ожидание игры" : "Нет связи с Niri") : "Выключен";
+        if (!gameActive) return preferences.game_mode === "auto" ? (desktop ? "Ожидание игры" : "Нет связи с композитором") : "Выключен";
         if (!gameSources.length) return "Включён вручную";
         return (gameReturning ? "Пауза · " : "") + gameSources.map(id => DesktopEntries.heuristicLookup(id)?.name || id).join(", ");
     }
@@ -97,7 +103,8 @@ Scope {
     // Do not unmask private content during an IPC reconnect. A fresh Niri
     // event stream first sends unrelated desktop events before CastsChanged.
     property bool sharing: false
-    readonly property bool privacyActive: sharing && (preferences.privacy?.enabled ?? true)
+    // У Umbriel нет достоверного списка всех трансляций. Сохраняем маски на всех выходах.
+    readonly property bool privacyActive: (umbriel || sharing) && (preferences.privacy?.enabled ?? true)
     // A disconnected or unknown output must never unmask the remaining displays.
     readonly property string castOutput: {
         const name = desktop?.cast_output;
@@ -198,6 +205,8 @@ Scope {
                 const message = JSON.parse(data);
                 if (message.event === "snapshot") {
                     root.coreApi = message.ui_api ?? 0;
+                    if (message.compositor)
+                        root.backendName = message.compositor;
                     root.noticeIcons = message.notice_icons === true;
                     root.performanceSupported = message.performance_supported === true;
                 }
@@ -225,6 +234,8 @@ Scope {
                     root.usageChanged();
                     return;
                 }
+                if (message.monitors_on !== undefined)
+                    root.monitorPowerResult(message.monitors_on);
                 if (message.v !== 1 || !message.ok) {
                     root.errorMessage = message.error?.code ?? "protocol";
                     return;

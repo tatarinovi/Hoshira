@@ -7,4 +7,8 @@ if [[ -x $lib/hoshira-alt-gate && -x $lib/quickshell ]]; then
         exit 0
     fi
 fi
+desktops=":${XDG_CURRENT_DESKTOP:-}:${XDG_SESSION_DESKTOP:-}:"
+if [[ -n ${UMBRIEL_SOCKET:-} || ${desktops,,} == *:umbriel:* ]]; then
+    exec umbriel msg window-focus-last
+fi
 exec niri msg action focus-window-previous

@@ -39,6 +39,7 @@ ShellRoot {
     NaomiHistory { chat: core.naomiChat }
     NaomiOverlay {
         id: naomi
+        link: core
         chat: core.naomiChat
         preferences: core.preferences
         bottomInset: outputs.instances.find(o => o.displayName === pinned)?.bottomInset ?? 0

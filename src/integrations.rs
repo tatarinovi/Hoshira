@@ -468,12 +468,14 @@ fn installed(app: &str) -> bool {
         })
 }
 pub fn run(args: &[&str]) -> Result<Value> {
+    // Откат из журнала тоже может писать KDL. Оставляем его для сеанса Niri.
+    let skip = |app: &str| crate::compositor::umbriel() && matches!(app, "system" | "frame");
     if args == ["list"] {
         let mut info = system::discover();
         info["ok"] = json!(true);
         info["v"] = json!(1);
         info["installed"] = json!(
-            APPS.map(|a| (a, installed(a)))
+            APPS.map(|a| (a, !skip(a) && installed(a)))
                 .into_iter()
                 .collect::<BTreeMap<_, _>>()
         );
@@ -491,6 +493,12 @@ pub fn run(args: &[&str]) -> Result<Value> {
             ));
         }
     };
+    if preview.is_some_and(skip) {
+        return Err(Error::new(
+            "unsupported",
+            "Интеграция с KDL недоступна в Umbriel",
+        ));
+    }
     let config = config::config_path()?
         .parent()
         .unwrap()
@@ -536,6 +544,9 @@ pub fn run(args: &[&str]) -> Result<Value> {
     let flags = json!(c.preferences.integrations);
     let mut issues = BTreeMap::new();
     for app in APPS {
+        if skip(app) {
+            continue;
+        }
         let on = flags[app] == true;
         if on && !installed(app) {
             issues.insert(app, "Приложение не найдено".to_owned());

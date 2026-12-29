@@ -37,7 +37,7 @@ hash -r
 type -a hoshira
 hoshira start
 hoshira status
-hoshira --json doctor | jq -e '.ok and .compatibility.matched and .core.ui_api == 30'
+hoshira --json doctor | jq -e '.ok and .compatibility.matched and .core.ui_api == 31'
 hoshira --json config get | jq -e '.ok and .config.version == 14'
 ```
 

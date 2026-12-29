@@ -8,6 +8,7 @@ import "Navigation.js" as Nav
 Rectangle {
     id: rail
     required property int section
+    property bool umbriel: false
     required property int compactWidth
     readonly property int fullWidth: compactWidth < 60 ? 186 : 218
     readonly property real expansion: Math.max(0, Math.min(1, (width - compactWidth) / (fullWidth - compactWidth)))
@@ -114,6 +115,7 @@ Rectangle {
             model: Nav.categories
             RailButton {
                 id: category
+                visible: Nav.entries(index, true, rail.umbriel).length > 0
                 required property var modelData
                 required property int index
                 objectName: "category-" + index

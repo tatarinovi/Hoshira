@@ -31,10 +31,17 @@ ColumnLayout {
     PresetFile {
         id: source
         section: "input"
-        executable: page.executable
+        executable: page.link.umbriel ? "" : page.executable
         onAccepted: page.draft = ({})
     }
+    SettingsGroup {
+        visible: page.link.umbriel
+        heading: "Настройки Umbriel"
+        icon: "keyboard"
+        description: "Раскладки, мышь, жесты, сочетания клавиш и правила окон задаются в config.toml Umbriel. Hoshira не редактирует этот файл. Настройки оболочки доступны ниже."
+    }
     RowLayout {
+        visible: !page.link.umbriel
         PageText {
             Layout.fillWidth: true
             text: page.dirty ? "Есть несохранённые изменения" : source.feedback || "cfg/input.kdl"
@@ -43,8 +50,9 @@ ColumnLayout {
         ActionButton { text: page.dirty ? "Сбросить" : "Обновить"; enabled: !source.busy; onClicked: source.refresh() }
         ActionButton { text: "Применить"; enabled: page.dirty && !source.busy; selected: true; onClicked: source.save(page.draft) }
     }
-    PageText { visible: !!text; Layout.fillWidth: true; text: source.issue; color: Tokens.warning; wrapMode: Text.Wrap }
+    PageText { visible: !page.link.umbriel && !!text; Layout.fillWidth: true; text: source.issue; color: Tokens.warning; wrapMode: Text.Wrap }
     RowLayout {
+        visible: !page.link.umbriel
         Layout.fillWidth: true
         Repeater {
             model: ["Клавиатура","Мышь","Тачпад","Жесты"]
@@ -60,12 +68,14 @@ ColumnLayout {
     }
     SettingsGroup {
         objectName: "switcherSettings"
-        visible: page.tab === 0
+        visible: page.link.umbriel || page.tab === 0
         heading: "Переключатель окон Alt+Tab"
         icon: "keyboard"
         enabled: page.writable
-        description: "Для переключателя Hoshira. Изменения применяются сразу."
+        description: page.link.umbriel ? "Переключатель Hoshira в Umbriel работает без миниатюр."
+            : "Для переключателя Hoshira. Изменения применяются сразу."
         SettingChoices {
+            visible: !page.link.umbriel
             title: "Размер миниатюр"
             options: [[75, "Маленькие"], [100, "Обычные"], [125, "Крупные"]]
             current: page.link.preferences.switcher?.thumbnail_scale ?? 100
@@ -80,7 +90,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        visible: page.tab === 1
+        visible: page.link.umbriel || page.tab === 1
         heading: "Курсор Hoshira"
         icon: "mouse"
         SettingToggle {
@@ -92,6 +102,7 @@ ColumnLayout {
             onEdited: state => page.link.setOption("cursor_motion_blur", state)
         }
         Note {
+            visible: !page.link.umbriel
             text: "Применяется сразу. Захват только курсора не включает приватность."
             color: Tokens.muted
         }
@@ -185,7 +196,7 @@ ColumnLayout {
     }
     component Note: PageText { Layout.fillWidth: true; wrapMode: Text.Wrap }
     ColumnLayout {
-        visible: !!source.value
+        visible: !page.link.umbriel && !!source.value
         enabled: !source.busy
         spacing: 10
         ColumnLayout {

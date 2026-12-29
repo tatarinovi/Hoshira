@@ -57,6 +57,18 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: "Наоми надевает наушники под музыку и снимает через 1,8 с паузы."
         }
+        PageText {
+            visible: page.link.umbriel && page.link.conceals("naomi", "")
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: Tokens.warning
+            text: "Приватность скрывает Наоми постоянно. В Umbriel Hoshira не определяет трансляции. Чтобы вернуть персонажа, включите «Показывать Наоми» и отключите скрытие. Изменение действует во всех сеансах, в том числе при трансляции."
+        }
+        ActionButton {
+            visible: page.link.umbriel && page.link.conceals("naomi", "")
+            text: "Отключить скрытие Наоми"
+            onClicked: page.link.setOption("privacy", {naomi:false})
+        }
         ActionButton {
             visible: !!page.prefs.naomi_hidden_until
             text: "Вернуть Наоми"
@@ -245,7 +257,7 @@ ColumnLayout {
             onEdited: value => page.link.setOption("naomi_scale", Math.round(value))
         }
         SettingToggle {
-            text: "Скрывать при демонстрации экрана"
+            text: page.link.umbriel ? "Скрывать Наоми на всех экранах" : "Скрывать при демонстрации экрана"
             enabled: page.prefs.privacy?.enabled ?? true
             current: page.prefs.privacy?.naomi ?? true
             resetValue: true
@@ -256,7 +268,8 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Tokens.muted
-            text: "В разделе «Инструменты» отключена приватность при демонстрации."
+            text: page.link.umbriel ? "Приватность отключена в разделе «Инструменты»."
+                : "В разделе «Инструменты» отключена приватность при демонстрации."
         }
         SettingToggle {
             text: "Скрывать в полноэкранном режиме"

@@ -51,6 +51,36 @@ watch_qml() {
     done
 }
 
+check_umbriel() {
+    local desktops=":${XDG_CURRENT_DESKTOP:-}:${XDG_SESSION_DESKTOP:-}:"
+    if [[ -z ${WAYLAND_DISPLAY:-} || -z ${XDG_RUNTIME_DIR:-} ||
+          ( ${desktops,,} != *:umbriel:* && ( -z ${UMBRIEL_SOCKET:-} || -n ${NIRI_SOCKET:-} ) ) ]]; then
+        echo 'Запустите ./dev umbriel из терминала внутри сеанса Umbriel.' >&2
+        exit 1
+    fi
+    export UMBRIEL_SOCKET=${UMBRIEL_SOCKET:-$XDG_RUNTIME_DIR/umbriel-$WAYLAND_DISPLAY.sock}
+    if [[ $UMBRIEL_SOCKET != /* || ! -S $UMBRIEL_SOCKET ]]; then
+        echo "Нет сокета Umbriel: $UMBRIEL_SOCKET" >&2
+        exit 1
+    fi
+    # Только для дочерних процессов этого запуска.
+    unset NIRI_SOCKET NIRI_CONFIG
+}
+
+wait_for_umbriel() {
+    local pid=$1 reply i
+    for ((i=0; i<60; i++)); do
+        kill -0 "$pid" 2>/dev/null || break
+        if reply=$("$bin" --json desktop get) &&
+            [[ $reply == *'"compositor":"umbriel"'* && $reply == *'"desktop":{'* ]]; then
+            return
+        fi
+        sleep .1
+    done
+    echo 'Ядро не получило окна и рабочие столы Umbriel. Проверьте сокет и версию композитора.' >&2
+    exit 1
+}
+
 start_session() {
     local mode=$1
     command -v quickshell >/dev/null || { echo 'Не найден quickshell' >&2; exit 1; }
@@ -58,14 +88,21 @@ start_session() {
     trap cleanup EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM HUP
-    if [[ $mode == run ]]; then
+    if [[ $mode == run || $mode == umbriel ]]; then
         build_core
         tools/build-naomi "$CARGO_TARGET_DIR"
         if "$bin" config get >/dev/null; then
+            if [[ $mode == umbriel ]]; then
+                echo 'Уже работает ядро Hoshira. Проверьте ./dev doctor и завершите предыдущий запуск.' >&2
+                exit 1
+            fi
             echo 'Подключаюсь к работающему ядру. При выходе оно останется запущенным.' >&2
         else
             "$bin" core &
             children+=("$!")
+            if [[ $mode == umbriel ]]; then
+                wait_for_umbriel "$!"
+            fi
         fi
     fi
     if [[ -x $CARGO_TARGET_DIR/motion/hoshira-motion ]]; then
@@ -87,6 +124,8 @@ start_session() {
 
 case "${1:---help}" in
     run|ui) start_session "$1" ;;
+    umbriel) check_umbriel; start_session umbriel ;;
+    ipc) shift; exec quickshell ipc -p "$root/ui" call "$@" ;;
     rebuild) exec cargo run --locked --release -- rebuild ;;
     core) build_core; exec "$bin" core ;;
     check) exec tests/check.sh ;;
@@ -100,6 +139,6 @@ case "${1:---help}" in
             exit 1
         fi
         exec "$bin" doctor ;;
-    -h|--help) echo 'Использование: ./dev run | core | ui | check | doctor | rebuild' ;;
+    -h|--help) echo 'Использование: ./dev run | umbriel | ipc TARGET METHOD | core | ui | check | doctor | rebuild' ;;
     *) echo 'Неизвестная команда. См. ./dev --help' >&2; exit 2 ;;
 esac

@@ -179,7 +179,17 @@ ColumnLayout {
             onClicked: page.sync.retry()
         }
     }
+    Note {
+        visible: page.link.umbriel
+        text: "В Umbriel синхронизация рамок окон, системной темы, курсора и значков недоступна. Настройки отдельных приложений продолжают действовать."
+    }
+    Note {
+        visible: page.link.umbriel && !!text
+        color: Tokens.warning
+        text: page.sync.issues?.system ?? ""
+    }
     SettingsGroup {
+        visible: !page.link.umbriel
         icon: "monitor"
         heading: "Система"
         AppRow {

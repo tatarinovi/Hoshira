@@ -58,6 +58,11 @@ Scope {
     property bool lockRequested: false
     property bool sleepSent: false
     property bool screenOff: false
+    // A lost reply can mean the monitor switched off just before disconnect.
+    // Repeat the current target after reconnect, but not on every idle tick.
+    property var pendingOff: null
+    property var failedOff: null
+    property bool powerUnknown: false
     onLockDueChanged: {
         if (!lockDue) lockRequested = false;
         Qt.callLater(reconcile);
@@ -67,8 +72,35 @@ Scope {
         Qt.callLater(reconcile);
     }
     onSecuredChanged: Qt.callLater(reconcile)
-    onScreenDueChanged: Qt.callLater(reconcile)
+    onScreenDueChanged: {
+        failedOff = null;
+        Qt.callLater(reconcile);
+    }
     Component.onCompleted: Qt.callLater(reconcile)
+    Connections {
+        target: idle.link
+        function onReadyChanged(): void {
+            if (!idle.link.ready) {
+                if (idle.pendingOff !== null) idle.powerUnknown = true;
+                idle.pendingOff = null;
+                idle.failedOff = null;
+            } else if (idle.link.umbriel) Qt.callLater(idle.reconcile);
+        }
+        function onMonitorPowerResult(requestedOn: var): void {
+            if (idle.pendingOff === null) return;
+            idle.powerUnknown = requestedOn !== !idle.pendingOff;
+            if (idle.powerUnknown) {
+                idle.failedOff = idle.pendingOff;
+                idle.link.idleIssue = "Не удалось изменить питание экранов через Umbriel.";
+            } else {
+                idle.screenOff = idle.pendingOff;
+                idle.failedOff = null;
+                idle.link.idleIssue = "";
+            }
+            idle.pendingOff = null;
+            Qt.callLater(idle.reconcile);
+        }
+    }
 
     function reconcile(): void {
         if (lockDue && !secured && !lockRequested) {
@@ -76,7 +108,13 @@ Scope {
             link.lockRequested();
         }
         // A screen switch may still be in flight when input resumes.
-        if (!display.running && screenOff !== screenDue) {
+        if (link.umbriel) {
+            if (link.ready && !link.needsUpdate && pendingOff === null && failedOff !== screenDue
+                && (powerUnknown || screenOff !== screenDue)) {
+                pendingOff = screenDue;
+                link.send({v:1, op:"power_monitors", on:!screenDue});
+            }
+        } else if (!display.running && screenOff !== screenDue) {
             screenOff = screenDue;
             display.command = ["niri", "msg", "action", screenOff ? "power-off-monitors" : "power-on-monitors"];
             display.running = true;

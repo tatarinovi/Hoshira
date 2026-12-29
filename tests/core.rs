@@ -35,6 +35,9 @@ impl Session {
         cmd.env("HOME", &self.root)
             .env_remove("XDG_STATE_HOME")
             .env_remove("NIRI_SOCKET")
+            .env_remove("UMBRIEL_SOCKET")
+            .env_remove("XDG_CURRENT_DESKTOP")
+            .env_remove("XDG_SESSION_DESKTOP")
             .env(
                 "DBUS_SESSION_BUS_ADDRESS",
                 "unix:path=/nonexistent/hoshira-test",
@@ -130,8 +133,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 30);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 30\n"));
+        assert_eq!(initial["ui_api"], 31);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 31\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -2449,3 +2452,6 @@ fn naomi_chat_configuration() {
     s.start();
     assert_eq!(s.call(&["config", "get"])["config"], next["config"]);
 }
+
+#[path = "core/umbriel.rs"]
+mod umbriel;

@@ -68,7 +68,11 @@ pub fn doctor() -> Value {
         .filter(|p| p.is_file());
     let mut tools = json!({});
     for tool in [
-        "niri",
+        if crate::compositor::umbriel() {
+            "umbriel"
+        } else {
+            "niri"
+        },
         "quickshell",
         "wpctl",
         "pw-record",

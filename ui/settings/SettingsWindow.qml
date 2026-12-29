@@ -52,22 +52,25 @@ Window {
     }
     property int section: Nav.home
     readonly property bool biri: link.biriDetected
-    onBiriChanged: if (!biri) {
-        if (pending?.index === 8) discard.close();
-        const returnHome = section === 8;
-        history = history.filter(page => page.index !== 8 && !(returnHome && page.index === Nav.home));
+    readonly property bool umbriel: link.umbriel
+    onBiriChanged: if (!biri) pruneHistory()
+    onUmbrielChanged: if (umbriel) pruneHistory()
+    function pruneHistory(): void {
+        if (pending && !Nav.supportsPage(pending.index, biri, umbriel)) discard.close();
+        const returnHome = !Nav.supportsPage(section, biri, umbriel);
+        history = (history ?? []).filter(page => Nav.supportsPage(page.index, biri, umbriel) && !(returnHome && page.index === Nav.home));
         if (returnHome) section = Nav.home;
     }
     property var history: []
     property var pending: null
-    readonly property var pages: Nav.pages
+    readonly property var pages: umbriel ? Nav.pages.map((_, i) => Nav.pageInfo(i, true)) : Nav.pages
     readonly property int category: Nav.category(section)
     readonly property bool standalone: section === Nav.account || Nav.categories[category]?.[2].length === 1
     readonly property int gutter: narrow ? 14 : 25
     property int stylePart: 1
     readonly property bool searching: !!search.text.trim()
     readonly property bool narrow: width < 960
-    readonly property var results: searching ? Nav.find(search.text, biri) : standalone ? [] : Nav.entries(category, biri)
+    readonly property var results: searching ? Nav.find(search.text, biri, umbriel) : standalone ? [] : Nav.entries(category, biri, umbriel)
     SectionSummary {id: summaries; link: window.link; indicators: window.indicators}
     property int cursor: 0
     property string ruleTarget: ""
@@ -88,7 +91,7 @@ Window {
     }
     function requestPage(page: var): void {
         const index = page.index;
-        if (discard.visible || leaving || index < 0 || index >= pages.length || (index === 8 && !biri)) return;
+        if (discard.visible || leaving || index < 0 || index >= pages.length || !Nav.supportsPage(index, biri, umbriel)) return;
         if ((index !== section || page.key) && dirty()) {
             pending = page;
             discard.open();
@@ -134,7 +137,7 @@ Window {
         if (entry && !search.text) navScroll.contentY=Math.max(0,Math.min(entry.y,Math.max(navScroll.contentY,entry.y+entry.height-navScroll.height)));
     }
     function movePage(direction: int): void {
-        const all=Nav.categories.reduce((rows,_,i) => rows.concat(Nav.entries(i,biri)),[]);
+        const all=Nav.categories.reduce((rows,_,i) => rows.concat(Nav.entries(i,biri,umbriel)),[]);
         const current=all.findIndex(row => row[0]===section && (section!==0 || row[3]===stylePart));
         const next=current<0 ? all[direction>0 ? 0 : all.length-1] : all[(current+direction+all.length)%all.length];
         openPage(next[0],"",next[3] ?? -1);
@@ -145,6 +148,7 @@ Window {
         return !!current && (!!current["dirty"] || !!current["editing"]);
     }
     function present(index = Nav.home, label = "", tab = -1, key = ""): void {
+        if (umbriel && !Nav.supportsPage(index, biri, umbriel)) return;
         if (visible && leaving) animateWindow(false);
         openPage(index, label, tab, key);
         if (index === Nav.home && section === index) scroll.contentY = 0;
@@ -161,7 +165,7 @@ Window {
         } else animateWindow(true);
     }
     onVisibleChanged: {
-        if (visible && link.executable) {
+        if (visible && link.executable && !umbriel) {
             link.detectBiri(true);
         }
         if (visible) {
@@ -190,7 +194,7 @@ Window {
             window.present(Nav.pages.findIndex(p => p[3] === "Shortcuts"), "", -1, key);
         }
         function onOpenKeyboardSettings() {
-            window.present(Nav.pages.findIndex(p => p[3] === "InputDevices"), "Раскладки XKB", 0);
+            window.present(Nav.pages.findIndex(p => p[3] === "InputDevices"), window.umbriel ? "Настройки Umbriel" : "Раскладки XKB", 0);
         }
         function onOpenSettings() {window.present();}
     }
@@ -201,7 +205,7 @@ Window {
         function current(): string {return window.visible && pageLoader.status === Loader.Ready ? window.pages[window.section][3] : ""}
         function find(query: string): void {
             if (discard.visible) return;
-            const match = Nav.find(query, window.biri)[0];
+            const match = Nav.find(query, window.biri, window.umbriel)[0];
             if (match) window.present(match[0], match[1], match[3] ?? -1);
             else {
                 window.present();
@@ -227,6 +231,7 @@ Window {
     }
     SettingsRail {
         id: rail
+        umbriel: window.umbriel
         parent: surface
         anchors {top: parent.top; bottom: parent.bottom; left: parent.left}
         objectName: "settingsRail"
@@ -471,6 +476,7 @@ Window {
                     scroll.contentY=0;
                     if (!window.visible || !window.link.executable) return;
                     const idx=window.section;
+                    if (!Nav.supportsPage(idx, window.biri, window.umbriel)) return;
                     const props = idx === Nav.home ? {link: window.link, indicators: window.indicators}
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
                         : idx<4 || idx===12 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 || idx>=23 ? {link:window.link} : {executable:window.link.executable};
@@ -496,7 +502,7 @@ Window {
                         (item as Shortcuts).requestEdit(window.shortcutTarget);
                         window.shortcutTarget = "";
                     }
-                    if (window.targetTab>=0 && window.section===11 && loadedPage) loadedPage.tab=window.targetTab;
+                    if (!window.umbriel && window.targetTab>=0 && window.section===11 && loadedPage) loadedPage.tab=window.targetTab;
                     window.lastTarget="";
                     locating.attempts=0;
                     if (window.targetLabel) locating.restart();

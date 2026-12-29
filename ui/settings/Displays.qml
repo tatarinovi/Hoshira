@@ -11,6 +11,7 @@ ColumnLayout {
     id: page
     required property string executable
     property CoreLink link: null
+    readonly property bool readOnly: link?.umbriel ?? false
     property var wakeSignal: null
     property bool deferredRefresh: false
     property bool backgroundRead: false
@@ -32,6 +33,7 @@ ColumnLayout {
     readonly property var resolutions: modes.map(m => resolution(m)).filter((v,i,a) => a.indexOf(v) === i)
     readonly property var rates: modes.filter(m => resolution(m) === resolution(mode)).map(m => m.refresh_rate).filter((v,i,a) => a.indexOf(v) === i).sort((a,b) => b-a)
     readonly property var rotations: ["normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"]
+    readonly property var rotationLabels: ["0°","90°","180°","270°","Зеркально","Зерк. 90°","Зерк. 180°","Зерк. 270°"]
     readonly property var rects: names.map(n => rect(plan[n]))
     readonly property bool overlap: rects.some((r,i) => rects.some((t,j) => i < j && r.x < t.right && r.right > t.x && r.y < t.bottom && r.bottom > t.y))
     readonly property bool dirty: JSON.stringify(before) !== JSON.stringify(plan)
@@ -111,6 +113,7 @@ ColumnLayout {
         job.running = true;
     }
     function preview(): void {
+        if (readOnly) return;
         message = "";
         backgroundRead = false;
         job.command = [executable, "displays", "preview", JSON.stringify({before, next:plan})];
@@ -215,6 +218,9 @@ ColumnLayout {
     SettingsGroup {
         heading: "Расположение"
         icon: "monitor"
+        description: page.readOnly
+            ? "Параметры экранов доступны только для чтения. Чтобы изменить расположение или режим, откройте config.toml Umbriel. Здесь можно выбрать основной экран Hoshira."
+            : ""
         RowLayout {
             Item { Layout.fillWidth: true }
             ActionButton {
@@ -224,6 +230,7 @@ ColumnLayout {
                 onClicked: badges.identify()
             }
             ActionButton {
+                visible: !page.readOnly
                 text: "Профили"
                 selected: page.showProfiles
                 enabled: !job.running
@@ -231,7 +238,7 @@ ColumnLayout {
             }
             ActionButton {
                 text: "В ряд"
-                visible: page.names.length > 1
+                visible: !page.readOnly && page.names.length > 1
                 enabled: !job.running
                 onClicked: page.arrange()
             }
@@ -242,7 +249,7 @@ ColumnLayout {
             }
         }
         DisplayProfiles {
-            visible: page.showProfiles
+            visible: !page.readOnly && page.showProfiles
             enabled: !job.running
             Layout.fillWidth: true
             executable: page.executable
@@ -348,19 +355,19 @@ ColumnLayout {
                         property point translation
                         anchors.fill: parent
                         preventStealing: true
-                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                        cursorShape: page.readOnly ? Qt.PointingHandCursor : pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
                         onPressed: mouse => {
                             page.selected = monitor.modelData;
                             start = mapToItem(canvas, mouse.x, mouse.y);
                         }
                         onPositionChanged: mouse => {
-                            if (pressed) {
+                            if (pressed && !page.readOnly) {
                                 const pos = mapToItem(canvas, mouse.x, mouse.y);
                                 translation = Qt.point(pos.x-start.x,pos.y-start.y);
                             }
                         }
                         onReleased: {
-                            if (Math.hypot(translation.x,translation.y) > 3)
+                            if (!page.readOnly && Math.hypot(translation.x,translation.y) > 3)
                                 page.dropAt(translation.x/canvas.factor, translation.y/canvas.factor);
                             translation = Qt.point(0,0);
                         }
@@ -371,7 +378,7 @@ ColumnLayout {
         }
         PageText {
             Layout.fillWidth: true
-            visible: page.names.length > 1
+            visible: !page.readOnly && page.names.length > 1
             color: page.overlap ? Tokens.warning : Tokens.muted
             text: page.overlap ? "Экраны перекрываются. Раздвиньте их или нажмите «В ряд»." : "Перетащите экраны так, как они стоят на столе. Края притягиваются."
             wrapMode: Text.Wrap
@@ -443,8 +450,27 @@ ColumnLayout {
                 }
             }
         }
+        PageText {
+            visible: page.readOnly && !!page.selected
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: [page.selected, page.outputs[page.selected]?.model,
+                page.current && page.outputs[page.selected]?.powered === false ? "Экран погашен" : ""].filter(Boolean).join("  ·  ")
+            heading: true
+        }
+        PageText {
+            visible: page.readOnly && !!page.current
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: !visible || !page.current ? "" : "Разрешение " + page.resolution(page.mode)
+                + "  ·  Частота " + page.hz(page.mode.refresh_rate)
+                + "  ·  Масштаб " + Math.round(page.current.scale * 100) + " %"
+                + "\nПоворот " + page.rotationLabels[page.rotations.indexOf(page.current.transform)]
+                + "  ·  X " + page.current.x + "  ·  Y " + page.current.y
+                + "  ·  VRR " + (!page.outputs[page.selected]?.vrr_supported ? "нет данных" : page.current.vrr ? "вкл." : "выкл.")
+        }
         SettingToggle {
-            visible: page.connectors.length > 1 || !page.current
+            visible: !page.readOnly && (page.connectors.length > 1 || !page.current)
             enabled: !job.running && (page.current ? page.names.length > 1 : !!page.original)
             text: page.names.length === 1 && page.current ? "Последний активный экран" : "Использовать экран"
             current: !!page.current
@@ -453,7 +479,7 @@ ColumnLayout {
             onEdited: state => page.switchOutput(state)
         }
         SettingToggle {
-            visible: !!page.link && (!!page.before[page.selected] || page.primary === page.selected)
+            visible: !!page.link && (!page.readOnly || !!page.selected) && (!!page.before[page.selected] || page.primary === page.selected)
             enabled: !!page.link?.ready && !job.running
             text: "Основной для Hoshira"
             current: !!page.primary && page.primary === page.selected
@@ -468,7 +494,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Режим экрана"
         icon: "settings"
-        visible: !!page.current
+        visible: !page.readOnly && !!page.current
         ColumnLayout {
             visible: !!page.current
             enabled: !job.running
@@ -592,7 +618,7 @@ ColumnLayout {
                     }
                     Choice {
                         Accessible.name: "Поворот против часовой стрелки"
-                        model: ["0°","90°","180°","270°","Зеркально","Зерк. 90°","Зерк. 180°","Зерк. 270°"]
+                        model: page.rotationLabels
                         currentIndex: page.rotations.indexOf(page.current?.transform)
                         onActivated: index => page.patch({transform: page.rotations[index]})
                     }
@@ -618,6 +644,7 @@ ColumnLayout {
         color: page.warning ? Tokens.warning : Tokens.accent
     }
     RowLayout {
+        visible: !page.readOnly
         Layout.fillWidth: true
         PageText {
             Layout.fillWidth: true

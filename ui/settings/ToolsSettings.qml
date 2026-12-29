@@ -10,6 +10,7 @@ ColumnLayout {
     readonly property var prefs: link.preferences
     spacing: 16
     SettingsGroup {
+        visible: !page.link.umbriel
         heading: "Скриншотер"
         icon: "capture"
         description: page.prefs.shot_color ? "Новые снимки используют выбранный цвет." : "Цвет разметки следует за системным акцентом."
@@ -29,6 +30,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
+        visible: !page.link.umbriel
         heading: "Запись экрана"
         icon: "record"
         description: "Сжатие создаёт отдельную копию в MP4. Оригинал остаётся на диске."
@@ -78,12 +80,14 @@ ColumnLayout {
     }
     SettingsGroup {
         objectName: "sharingPrivacy"
-        heading: "Приватность при демонстрации"
+        heading: page.link.umbriel ? "Приватность" : "Приватность при демонстрации"
         icon: "shield"
         enabled: page.link.ready && !page.link.needsUpdate
-        description: "При показе или записи одного экрана защищается только он. Для окна, нескольких потоков или неизвестного источника защищаются все экраны."
+        description: page.link.umbriel
+            ? "В Umbriel Hoshira не определяет начало и конец трансляции. Выбранные данные скрыты постоянно на всех экранах, пока защита включена. Чтобы вернуть Наоми, выключите «Скрывать Наоми». Настройки общие для всех сеансов."
+            : "При показе или записи одного экрана защищается только он. Для окна, нескольких потоков или неизвестного источника защищаются все экраны."
         SettingToggle {
-            text: "Включать автоматически"
+            text: page.link.umbriel ? "Скрывать выбранные данные" : "Включать автоматически"
             current: page.prefs.privacy?.enabled ?? true
             resetValue: true
             onEdited: value => page.link.setOption("privacy", {enabled:value})
@@ -109,9 +113,16 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: page.link.privacyActive
-            text: page.link.castOutput ? "Защищён экран " + page.link.castOutput : "Защищены все экраны"
+            text: page.link.umbriel ? "Защита постоянно включена на всех экранах"
+                : page.link.castOutput ? "Защищён экран " + page.link.castOutput : "Защищены все экраны"
             color: Tokens.accent
         }
+    }
+    PageText {
+        visible: page.link.umbriel
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        text: "Встроенные снимки и запись экрана Hoshira в Umbriel недоступны."
     }
     SettingsGroup {
         heading: "Буфер обмена"

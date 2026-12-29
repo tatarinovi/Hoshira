@@ -1,6 +1,6 @@
 use crate::config::{Error, Result, Store, absolute, config_path};
 use crate::{
-    game,
+    compositor, game,
     launcher::{self, App, History},
     niri,
 };
@@ -24,7 +24,7 @@ use std::{
 mod handover;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
-pub const UI_API: u32 = 30;
+pub const UI_API: u32 = 31;
 
 const LIMIT: u64 = 65536;
 const MAX_CLIENTS: usize = 32;
@@ -88,6 +88,9 @@ enum Command {
     },
     Desktop {},
     Performance {},
+    PowerMonitors {
+        on: bool,
+    },
     SwitchLayout {
         index: u8,
     },
@@ -362,9 +365,12 @@ impl Core {
                 return Ok(reply);
             }
             Command::Desktop {} => {
+                reply["compositor"] = json!(compositor::name());
                 reply["desktop"] = self.desktop.clone();
             }
-            Command::SwitchLayout { .. } | Command::Focus { .. } => {
+            Command::PowerMonitors { .. }
+            | Command::SwitchLayout { .. }
+            | Command::Focus { .. } => {
                 unreachable!("handled outside the state lock")
             }
             Command::Watch {
@@ -391,6 +397,7 @@ impl Core {
                     reply["desktop"] = self.desktop.clone();
                 }
                 reply["ui_api"] = json!(UI_API);
+                reply["compositor"] = json!(compositor::name());
                 reply["notice_icons"] = json!(true);
                 reply["performance_supported"] = json!(true);
                 reply["event"] = json!("snapshot");
@@ -412,7 +419,7 @@ impl Core {
                 if previous.activity_tracking && !prefs.activity_tracking {
                     self.activity.stop(None);
                 }
-                if prefs.auto_width != previous.auto_width {
+                if !compositor::umbriel() && prefs.auto_width != previous.auto_width {
                     niri::set_auto_width(prefs.auto_width);
                 }
                 if prefs.retention_minutes != previous.retention_minutes
@@ -437,7 +444,9 @@ impl Core {
             Command::Doctor {} => {
                 reply["core"] = json!({"version":env!("CARGO_PKG_VERSION"),"ui_api":UI_API,"pid":std::process::id(),
                     "config_path":self.store.path,"socket":socket_path()?,"startup":self.store.startup,
-                    "watchers":self.watchers.len(),"niri":!self.desktop.is_null()});
+                    "watchers":self.watchers.len(),"compositor":compositor::name(),
+                    "desktop_connected":!self.desktop.is_null(),
+                    "niri":!compositor::umbriel() && !self.desktop.is_null()});
             }
         }
         self.game
@@ -498,12 +507,20 @@ fn serve(core: Arc<Mutex<Core>>, id: usize, stream: UnixStream) {
                 state = core.lock().unwrap();
                 Ok(result)
             }
+            Ok(Command::PowerMonitors { on }) => {
+                let result = compositor::power(on);
+                state = core.lock().unwrap();
+                Ok(match result {
+                    Ok(()) => json!({"v":1,"ok":true,"monitors_on":on}),
+                    Err(error) => json!({"v":1,"ok":false,"monitors_on":null,"error":error}),
+                })
+            }
             Ok(Command::SwitchLayout { index }) => {
                 let valid = core.lock().unwrap().desktop["keyboard_layouts"]
                     .get(index as usize)
                     .is_some();
                 let result = if valid {
-                    niri::switch_layout(index)
+                    compositor::switch_layout(index)
                 } else {
                     Err(Error::new("invalid_value", "Unknown keyboard layout"))
                 };
@@ -511,7 +528,7 @@ fn serve(core: Arc<Mutex<Core>>, id: usize, stream: UnixStream) {
                 result.map(|()| json!({"v":1,"ok":true}))
             }
             Ok(Command::Focus { kind, id }) => {
-                let result = niri::focus(kind, &id);
+                let result = compositor::focus(kind, &id);
                 state = core.lock().unwrap();
                 result.map(|()| json!({"v":1,"ok":true}))
             }
@@ -571,7 +588,7 @@ pub fn run() -> Result<()> {
             .as_millis() as u64,
     );
     let shared = core.clone();
-    niri::subscribe(auto_width, move |desktop| {
+    compositor::subscribe(auto_width, move |desktop| {
         let mut state = shared.lock().unwrap();
         if state.desktop != desktop {
             let prefs = &state.store.current.preferences;
@@ -607,7 +624,7 @@ pub fn run() -> Result<()> {
         let stream = incoming?;
         stream.set_write_timeout(Some(Duration::from_millis(200)))?;
         let shared = core.clone();
-        // Exclude the listener and optional Niri worker.
+        // Exclude the listener and optional compositor worker.
         if Arc::strong_count(&shared) > MAX_CLIENTS + owners {
             let _ = send(
                 &stream,

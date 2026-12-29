@@ -8,6 +8,7 @@ import "TaskNames.js" as TaskNames
 Item {
     id: card
     required property var entry
+    required property string previewId
     required property bool selected
     required property bool privateMode
     required property string lib
@@ -44,7 +45,7 @@ Item {
         }
         Loader {
             id: shot
-            readonly property string targetId: card.inStrip && !card.privateMode ? (card.entry.id ?? "") : ""
+            readonly property string targetId: card.inStrip && !card.privateMode ? card.previewId : ""
             onTargetIdChanged: {
                 sourceComponent = null;
                 preview.source = "";

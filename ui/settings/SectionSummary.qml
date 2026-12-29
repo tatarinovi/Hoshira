@@ -41,7 +41,7 @@ QtObject {
         case 8: return "Физика и фильтры";
         case 9: return link.quiet ? "Не беспокоить" : "Баннеры и звуки";
         case 10: return "Трей и история";
-        case 11: return (link.desktop?.keyboard_layouts ?? []).map(name => indicators.layoutLabel(name)).join(" · ") || "Клавиатура и мышь";
+        case 11: return link.umbriel ? Nav.pageInfo(11, true)[1] : (link.desktop?.keyboard_layouts ?? []).map(name => indicators.layoutLabel(name)).join(" · ") || "Клавиатура и мышь";
         case 12: return "Условия и размещение";
         case 13: return "Имена и экраны";
         case 14: return "При входе в сеанс";
@@ -53,7 +53,7 @@ QtObject {
         case 22: return prefs.idle_lock_minutes ? "Блокировка · " + prefs.idle_lock_minutes + " мин" : "Экран, блокировка и сон";
         case 24: return link.calendar.url ? "CalDAV подключён" : "Подключить CalDAV";
         case 25: return "Лаунчер, трей и задачи";
-        case 26: return "Захват и буфер обмена";
+        case 26: return link.umbriel ? Nav.pageInfo(26, true)[1] : "Захват и буфер обмена";
         case 27: return link.gameActive ? "Игровой режим активен" : "Игровой режим";
         case 28: return prefs.ai_usage_enabled === false ? "Выключены" : "ChatGPT и OpenRouter";
         case 29: return prefs.opencode_model || "Модель по умолчанию";

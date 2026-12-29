@@ -9,6 +9,7 @@ import "../design"
 PanelWindow { // qmllint disable uncreatable-type
     id: surface
     required property var preferences
+    property CoreLink link: null
     property NaomiChat chat: null
     readonly property rect figure: Qt.rect(carry.figureX, carry.figureY, figureWidth, implicitHeight)
     readonly property real until: preferences.naomi_hidden_until ?? 0
@@ -51,12 +52,13 @@ PanelWindow { // qmllint disable uncreatable-type
     onRequestedChanged: Qt.callLater(pin)
     NaomiPerch {
         id: perch
+        link: surface.link
         enabled: surface.requested
         pinned: surface.pinned
         onOutputNameChanged: surface.pin()
     }
     Timer {
-        // Without Niri the first display is pinned just once.
+        // Pin the first display only once if the compositor has no focus data.
         running: surface.requested && !surface.pinned && Quickshell.screens.length > 0
         interval: 500
         onTriggered: surface.initialOutput = Quickshell.screens[0].name

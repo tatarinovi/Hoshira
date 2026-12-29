@@ -105,6 +105,7 @@ ColumnLayout {
     CompositorMotion {
         id: compositor
         objectName: "compositor-motion"
-        executable: page.executable
+        visible: !page.link.umbriel
+        executable: page.link.umbriel ? "" : page.executable
     }
 }

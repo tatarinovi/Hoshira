@@ -429,7 +429,12 @@ fn doctor(out: &mut View, r: &Value) {
             format!("{} · {startup}", text(&core["config_path"])),
         );
         out.field("Сокет", text(&core["socket"]));
-        out.field("Подключение к Niri", scalar(&core["niri"]));
+        if let Some(name) = core["compositor"].as_str() {
+            out.field("Композитор", name);
+            out.field("Данные рабочего стола", scalar(&core["desktop_connected"]));
+        } else {
+            out.field("Подключение к Niri", scalar(&core["niri"]));
+        }
     } else {
         out.field("Ядро", "нет связи · проверьте hoshira status core");
     }
@@ -438,6 +443,9 @@ fn doctor(out: &mut View, r: &Value) {
         "Портал ScreenCast",
         match env["screencast_portal"].as_bool() {
             Some(true) => "интерфейс доступен",
+            Some(false) if core["compositor"] == "umbriel" => {
+                "нет интерфейса · проверьте xdg-desktop-portal-umbriel"
+            }
             Some(false) => "нет интерфейса · в Niri/Biri проверьте xdg-desktop-portal-gnome",
             None => "нет данных",
         },

@@ -277,6 +277,12 @@ pub(crate) fn request(path: &Path, request: Value) -> Result<BufReader<UnixStrea
 }
 
 pub(crate) fn query(name: &str) -> Result<Value> {
+    if crate::compositor::umbriel() {
+        return Err(Error::new(
+            "unsupported",
+            "Запрос Niri недоступен в Umbriel",
+        ));
+    }
     let path = absolute("NIRI_SOCKET").ok_or_else(|| Error::new("niri", "Missing NIRI_SOCKET"))?;
     let (_, mut reply) = exchange(&path, json!(name))?;
     Ok(reply["Ok"][name].take())
