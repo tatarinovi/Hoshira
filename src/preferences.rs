@@ -258,6 +258,8 @@ pub struct Preferences {
     pub naomi_outfit: String,
     #[serde(default = "naomi_upper")]
     pub naomi_upper: String,
+    #[serde(default = "default_enabled")]
+    pub naomi_ears: bool,
     #[serde(default)]
     pub naomi_headphones: bool,
     #[serde(default = "default_enabled")]
@@ -393,6 +395,7 @@ impl Default for Preferences {
             naomi_base: false,
             naomi_outfit: naomi_outfit(),
             naomi_upper: naomi_upper(),
+            naomi_ears: true,
             naomi_headphones: false,
             naomi_hide_fullscreen: true,
             wireguard_uuid: String::new(),

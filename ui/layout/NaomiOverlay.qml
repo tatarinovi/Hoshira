@@ -137,6 +137,7 @@ PanelWindow { // qmllint disable uncreatable-type
             base: surface.preferences.naomi_base ?? false
             outfit: surface.preferences.naomi_outfit ?? "cargo"
             upper: surface.preferences.naomi_upper ?? "top"
+            ears: surface.preferences.naomi_ears ?? true
             headphones: surface.preferences.naomi_headphones ?? false
             listening: music.listening
         }

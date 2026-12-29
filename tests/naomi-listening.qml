@@ -34,6 +34,15 @@ ShellRoot {
             const actor = surface.actor;
             verify(!actor.playing && actor.listening && actor.headphones && actor.outfit === "iris");
             const phase = actor.phase;
+            const layers = actor.software ? ["naomi-ears"] : ["naomi-ear_l", "naomi-ear_r"];
+            function checkEars(shown) {
+                tryVerify(() => actor.ears === shown && layers.every(name => findChild(actor, name)?.visible === shown));
+                compare(surface.actor, actor);
+                compare(actor.phase, phase);
+            }
+            checkEars(true);
+            surface.preferences = Object.assign({}, surface.preferences, {naomi_ears: false});
+            checkEars(false);
             compare(actor.musicPhase, 1);
             changes.clear();
             surface.musicPlaying = false;
@@ -51,13 +60,16 @@ ShellRoot {
             compare(actor.musicPhase, 0);
             surface.preferences = Object.assign({}, surface.preferences, {naomi_headphones: true, naomi_base: true});
             tryVerify(() => actor.listening && actor.headphones && actor.base);
+            checkEars(false);
             compare(actor.musicPhase, 1);
             const pause = Date.now();
             surface.musicPlaying = false;
             tryCompare(actor, "listening", false, 3000);
             verify(Date.now() - pause >= 1700);
             compare(actor.musicPhase, 0);
-            compare(actor.phase, phase);
+            checkEars(false);
+            surface.preferences = Object.assign({}, surface.preferences, {naomi_ears: true});
+            checkEars(true);
 
             surface.musicPlaying = true;
             tryVerify(() => actor.listening);

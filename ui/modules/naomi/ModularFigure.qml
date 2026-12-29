@@ -8,6 +8,7 @@ Item {
     property string outfit: "cargo"
     property string upper: "top"
     property bool base: false
+    property bool ears: true
     property bool playing: true
     property bool held: false
     property real turn: 0
@@ -84,6 +85,7 @@ Item {
         anchors.fill: parent
         sourceComponent: NaomiLook {
             garment: figure.garment
+            ears: figure.ears
             headphones: figure.headphones
             listening: figure.listening
         }
@@ -162,6 +164,7 @@ Item {
                 visible: {
                     switch (modelData.group) {
                     case "": return true;
+                    case "ears": return figure.ears;
                     case "socket": return figure.raised > 0 && figure.garment !== "iris";
                     case "headset": return figure.headphones && opacity > 0;
                     case "grip": return figure.grasp > 0;

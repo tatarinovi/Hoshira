@@ -119,7 +119,7 @@ for _ in {1..100}; do [[ -S $root/sorae.sock ]] && break; sleep .03; done
 sorae --json activity get | jq -e '.ok and .days==[]' >/dev/null
 sorae --human activity get | grep -q 'Пока нет данных'
 sorae --json activity clear | jq -e .ok >/dev/null
-sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 27' >/dev/null
+sorae doctor | jq -e '.compatibility.matched and .core.ui_api >= 28' >/dev/null
 sorae --human config set preferences '{"magnifier":{"zoom":300,"size":320,"shape":"square"}}' >"$root/lens"
 grep -q 'Лупа' "$root/lens"
 grep -q 'Увеличение .*300 %' "$root/lens"
@@ -138,6 +138,8 @@ grep -q 'Наушники Наоми.*нет' "$root/tty"
 tty_run sorae --json config get
 jq -e '.ok and .config.version' "$root/tty" >/dev/null
 sorae --human config set preferences '{"naomi_outfit":"iris"}' | grep 'Комплект Наоми.*Ирис' >/dev/null
+sorae --human config set preferences '{"naomi_ears":false}' | grep 'Ушки Наоми.*нет' >/dev/null
+sorae --human config set preferences '{"naomi_ears":true}' | grep 'Ушки Наоми.*да' >/dev/null
 sorae --human config set preferences '{"naomi_headphones":true}' | grep 'Наушники Наоми.*да' >/dev/null
 sorae --human config set preferences '{"naomi_headphones":false}' | grep 'Наушники Наоми.*нет' >/dev/null
 sorae --human config set preferences '{"naomi_outfit":"cargo"}' | grep 'Комплект Наоми.*Карго' >/dev/null

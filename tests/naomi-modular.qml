@@ -12,6 +12,7 @@ ShellRoot {
         height: 1044
         readonly property string dir: Quickshell.env("SORAE_TEST_SHOTS")
         property int frame: 0
+        property bool showEars: true
         readonly property var times: [0.63, 1.38, 3.57, 8.63, 0.63, 0.63, 0.63, 0.63, 0.63, 0.63, 0.63, 0.63]
         Rectangle { anchors.fill: parent; color: "#252435" }
         Rectangle { x: 420; width: 420; height: parent.height; color: "#f1eef6" }
@@ -19,6 +20,7 @@ ShellRoot {
             height: 1044
             width: 420
             phase: win.times[win.frame]
+            ears: win.showEars
             playing: false
         }
         View { id: first; upper: "top"; base: win.frame === 5; outfit: win.frame === 9 || win.frame === 10 ? "iris" : "cargo" }
@@ -26,7 +28,7 @@ ShellRoot {
         View { x: 840; id: third; base: true }
         Timer {
             id: clock
-            interval: win.frame ? 60 : 600
+            interval: win.frame || !win.showEars ? 60 : 600
             running: true
             onTriggered: {
                 if (!first.ready || !second.ready || !third.ready || first.software ||
@@ -36,10 +38,18 @@ ShellRoot {
                     return;
                 }
                 win.contentItem.grabToImage(result => {
-                    if (!result.saveToFile(win.dir + "/" + win.frame + ".png")) {
+                    const prefix = win.showEars ? "" : "no-ears-";
+                    if (!result.saveToFile(win.dir + "/" + prefix + win.frame + ".png")) {
                         Qt.exit(1);
                         return;
                     }
+                    // Compare the same three live figures at rest and mid-stroke.
+                    if (win.showEars && [0, 8, 9].includes(win.frame)) {
+                        win.showEars = false;
+                        clock.restart();
+                        return;
+                    }
+                    win.showEars = true;
                     if (win.frame + 1 === win.times.length) {
                         console.log("NAOMI_MODULAR_PASS");
                         Qt.quit();

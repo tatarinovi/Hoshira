@@ -308,6 +308,10 @@ ShellRoot {
                 verify(core.preferences.naomi_outfit === "cargo" && cargo.selected && !iris.selected);
                 checkLook(cargoView, "top");
                 checkLook(irisView, "iris");
+                const ears = find(naomi, obj => obj.text === "Ушки" && !!obj.edited);
+                verify(ears.current && ears.resetValue && cargoView.ears && irisView.ears);
+                find(ears, obj => !!obj.click).click();
+                tryVerify(() => core.preferences.naomi_ears === false && !ears.current && !cargoView.ears && !irisView.ears);
                 const top = button(naomi, "Топ");
                 const tank = button(naomi, "Майка");
                 verify(core.preferences.naomi_upper === "top" && top.selected && !tank.selected);
@@ -328,6 +332,7 @@ ShellRoot {
                 find(headphones, obj => !!obj.click).click();
                 tryVerify(() => core.preferences.naomi_headphones && headphones.current);
                 tryVerify(() => portrait.headphones && portrait.status === Image.Ready);
+                verify(!portrait.ears);
                 verify(core.preferences.naomi_outfit === "iris" && core.preferences.naomi_upper === "tank");
                 reset(naomi, "Базовый образ");
                 verify(!core.preferences.naomi_base && !portrait.visible && iris.visible && iris.selected && !top.visible);
@@ -342,6 +347,9 @@ ShellRoot {
                 reset(naomi, "Комплект");
                 verify(core.preferences.naomi_outfit === "cargo" && cargo.selected && tank.selected);
                 verify(headphones.current && cargoView.headphones && irisView.headphones);
+                verify(!cargoView.ears && !irisView.ears);
+                reset(naomi, "Ушки");
+                verify(core.preferences.naomi_ears && cargoView.ears && irisView.ears && headphones.current);
                 reset(naomi, "Наушники");
                 verify(!core.preferences.naomi_headphones && !cargoView.headphones && !irisView.headphones);
                 reset(naomi, "Скрывать при демонстрации экрана");

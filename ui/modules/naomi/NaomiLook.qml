@@ -1,18 +1,18 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 
-// Static view for garment cards and the Qt software backend. Each option
-// changes only garment layers.
+// Static view for garment cards and the Qt software backend.
 Item {
     id: look
     required property string garment
     property bool portrait: false
+    property bool ears: true
     property bool headphones: false
     property bool listening: false
     readonly property url assets: Qt.resolvedUrl("../../assets/naomi/modular/")
     readonly property bool base: garment === "base"
     readonly property bool iris: garment === "iris"
-    readonly property int status: body.loaded && support.loaded && hands.loaded
+    readonly property int status: catEars.loaded && body.loaded && support.loaded && hands.loaded
         && accessory.loaded && lining.loaded && shirt.loaded && outer.loaded ? Image.Ready : Image.Loading
     readonly property url source: base ? body.source : shirt.source
     readonly property int rows: portrait ? 576 : 1044
@@ -29,6 +29,12 @@ Item {
         height: Math.min(look.height, look.width * look.rows / 420)
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom }
         visible: look.status === Image.Ready
+        Layer {
+            id: catEars
+            objectName: "naomi-ears"
+            visible: look.ears
+            source: look.assets + "ears.png"
+        }
         Layer { id: lining; source: look.iris ? look.assets + "lining.png" : "" }
         Layer { id: body; source: look.assets + "base.png" }
         Layer { id: shirt; source: look.base ? "" : look.assets + look.garment + ".png" }

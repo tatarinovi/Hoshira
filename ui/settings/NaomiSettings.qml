@@ -24,17 +24,29 @@ ColumnLayout {
         Layout.rightMargin: clothing.inset
         spacing: 4
         RowLayout {
+            id: appearance
             Layout.fillWidth: true
-            spacing: 14
+            spacing: page.width < 610 ? 6 : 14
             SettingToggle {
-                Layout.preferredWidth: 1
+                Layout.preferredWidth: 210
+                spacing: appearance.spacing
                 text: "Показывать Наоми"
                 current: page.prefs.naomi_enabled ?? false
                 onEdited: value => page.link.setOption("naomi_enabled", value)
             }
             SettingToggle {
+                id: catEars
+                Layout.preferredWidth: 136
+                spacing: appearance.spacing
+                text: "Ушки"
+                current: page.prefs.naomi_ears ?? true
+                resetValue: true
+                onEdited: value => page.link.setOption("naomi_ears", value)
+            }
+            SettingToggle {
                 id: accessory
-                Layout.preferredWidth: 1
+                Layout.preferredWidth: 178
+                spacing: appearance.spacing
                 text: "Наушники"
                 current: page.prefs.naomi_headphones ?? false
                 onEdited: value => page.link.setOption("naomi_headphones", value)
@@ -78,6 +90,7 @@ ColumnLayout {
                 anchors { top: parent.top; bottom: parent.bottom; margins: 2 }
                 width: parent.width / 2
                 garment: "base"
+                ears: catEars.current
                 headphones: accessory.current
                 portrait: true
                 Accessible.ignored: true
@@ -125,6 +138,7 @@ ColumnLayout {
                             anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                             width: parent.width * 0.43
                             garment: option.key === "cargo" ? page.upper : option.key
+                            ears: catEars.current
                             headphones: accessory.current
                             Accessible.ignored: true
                         }
