@@ -24,7 +24,7 @@
 
 ### Устройство
 
-Ядро хранит [настройки](ipc.md) с UI API 26. `NaomiSettings.qml` отправляет изменения через CoreLink. `NaomiOverlay.qml` управляет поверхностью. `NaomiPerch.qml` получает состояние выбранного выхода из Niri. `NaomiPointer.qml` запускает `sorae-motion --position` только для видимой активной сцены. Изображения экрана и курсора этому режиму не нужны.
+Ядро хранит [настройки](ipc.md) с UI API 27. `NaomiSettings.qml` отправляет изменения через CoreLink. `NaomiOverlay.qml` управляет поверхностью. `NaomiPerch.qml` получает состояние выбранного выхода из Niri. `NaomiPointer.qml` запускает `sorae-motion --position` только для видимой активной сцены. Изображения экрана и курсора этому режиму не нужны.
 
 [Исходники рига и проверки](../tools/naomi-2d/modular/README.md) отделены от [ресурсов оболочки](../ui/assets/naomi/modular). `ModularFigure.qml` управляет одной сценой с общей фазой и сетками всех слоёв. `HeadStroke.qml` вычисляет реакцию. `CarryGesture.qml` отвечает за захват и инерцию. `NaomiListening.qml` ведёт таймер паузы. `NaomiLook.qml` собирает статичную фигуру для карточек.
 

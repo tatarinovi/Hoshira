@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 26);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 26\n"));
+        assert_eq!(initial["ui_api"], 27);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 27\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -2287,4 +2287,69 @@ fn activity_requires_opt_in_and_stops_when_idle() {
     assert_eq!(s.call(&["activity", "clear"])["ok"], true);
     assert!(!file.exists());
     assert_eq!(s.call(&["activity", "get"])["days"], json!([]));
+}
+
+#[test]
+fn naomi_chat_configuration() {
+    let mut s = Session::new();
+    s.start();
+    let mut existing = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    let prefs = &mut existing["preferences"];
+    assert_eq!(prefs["naomi_fit_area"], true);
+    for key in ["naomi_fit_area", "naomi_chat", "ai", "naomi_hidden_until"] {
+        prefs.as_object_mut().unwrap().remove(key);
+    }
+    prefs["naomi_scale"] = json!(94);
+    fs::write(s.path(), existing.to_string()).unwrap();
+    s.start();
+    let patch = |p: Value| s.call(&["config", "set", "preferences", &p.to_string()]);
+    let cfg = s.call(&["config", "get"]);
+    let prefs = &cfg["config"]["preferences"];
+    assert_eq!(prefs["naomi_fit_area"], false);
+    assert_eq!(prefs["naomi_scale"], 94);
+    assert_eq!(prefs["ai"]["enabled"], false);
+    assert_eq!(prefs["ai"]["base_url"], "http://127.0.0.1:8080/v1");
+    assert_eq!(prefs["naomi_chat"]["count"], 5);
+    for p in [
+        json!({"ai":{"api_key":"forbidden"}}),
+        json!({"ai":{"provider":"other"}}),
+        json!({"ai":{"timeout":0}}),
+        json!({"ai":{"top_p":0.0}}),
+        json!({"ai":{"context":1024}}),
+        json!({"naomi_hidden_until":-2}),
+        json!({"naomi_chat":{"name":" ","enabled":true}}),
+        json!({"naomi_chat":{"count":11}}),
+    ] {
+        assert_eq!(patch(p)["error"]["code"], "invalid_value");
+    }
+    for url in [
+        "not-url",
+        "file:///tmp",
+        "http://",
+        "http://host:0",
+        "http://bad:port",
+        "https://user:key@host",
+        "https://host/?key=x",
+        "http://host\n",
+    ] {
+        assert_eq!(
+            patch(json!({"ai":{"base_url":url}}))["error"]["code"],
+            "invalid_value"
+        );
+    }
+    assert_eq!(
+        patch(
+            json!({"naomi_chat":{"enabled":true,"name":"空"},"ai":{"enabled":true,"base_url":"http://[::1]:8080/v1","model":"Лиса"},"naomi_hidden_until":-1})
+        )["ok"],
+        true
+    );
+    let next = patch(json!({"naomi_chat":{"count":3},"ai":{"model":"другая"}}));
+    let prefs = &next["config"]["preferences"];
+    assert_eq!(prefs["ai"]["base_url"], "http://[::1]:8080/v1");
+    assert_eq!(prefs["naomi_chat"]["name"], "空");
+    assert_eq!(prefs["naomi_hidden_until"], -1);
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"], next["config"]);
 }
