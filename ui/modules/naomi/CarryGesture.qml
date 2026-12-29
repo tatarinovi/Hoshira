@@ -5,7 +5,7 @@ import QtQuick
 // home separate from the transient grip and flight back to it.
 MouseArea {
     id: carry
-    required property real homeX
+    required property real rightX
     required property real homeY
     required property real windowX
     required property real windowY
@@ -13,6 +13,10 @@ MouseArea {
     required property bool animated
     required property point absolute
 
+    // This item outlives the scene loader. Keep the preferred corner when
+    // overview, privacy or fullscreen temporarily hide the figure.
+    property bool dockLeft: false
+    readonly property real homeX: dockLeft ? 0 : rightX
     property int owner: Qt.NoButton
     property bool trackingOutput: false
     property point press
@@ -28,6 +32,7 @@ MouseArea {
     property real velocity: 0
     property real swing: 0
     property real turn: 0
+    property real turnFrom: 0
     readonly property bool turning: owner === Qt.RightButton
     readonly property bool busy: dragging || returning || turning || turn !== 0
     readonly property bool held: animated && (dragging || (returning && elapsed < .075))
@@ -44,7 +49,7 @@ MouseArea {
         swing = velocity = 0;
     }
     onEnabledChanged: if (!enabled) reset()
-    onHomeXChanged: reset()
+    onRightXChanged: reset()
     onHomeYChanged: reset()
     onAnimatedChanged: reset()
     onPressed: event => {
@@ -77,9 +82,23 @@ MouseArea {
         trackingOutput = dragging && absolute.x >= 0 && absolute.y >= 0;
         if (trackingOutput) target = absolute;
     }
-    function release(): void {
+    function release(drop: bool): void {
+        if (turning) {
+            // The renderer wraps every twelve 30° steps. The equivalent
+            // signed angle brings the figure back along the shorter arc.
+            turnFrom = turn - Math.round(turn / 12) * 12;
+            turn = turnFrom;
+            elapsed = 0;
+            duration = .18 + .04 * Math.abs(turnFrom);
+        }
         owner = Qt.NoButton;
         if (!dragging) return;
+        if (drop && enabled) {
+            // A final move may arrive between the last frame and release.
+            // Compare the two centre points, keeping the old side on a tie.
+            location = gripPosition();
+            if (location.x * 2 !== rightX) dockLeft = location.x * 2 < rightX;
+        }
         if (!animated || !enabled) {
             reset();
             return;
@@ -93,35 +112,41 @@ MouseArea {
         dragging = false;
     }
     onReleased: event => {
-        if (event.button === owner) release();
+        if (event.button === owner) release(true);
     }
-    onCanceled: release()
+    onCanceled: release(false)
 
     function ease(t: real): real {
         return t >= 1 ? 1 : t * t * (3 - 2 * t);
     }
+    function gripPosition(): point {
+        // Start exactly where the press occurred. As the arms rise,
+        // transfer the grip to (210, 24) in the 420 x 1044 canvas.
+        const t = animated ? ease(elapsed / .34) : 0;
+        // Clamp the grip to this output. The feet may briefly hang past
+        // its bottom edge while the hands stay attached to the pointer.
+        const x = Math.max(0, Math.min(rightX + figureWidth - 1, target.x));
+        const y = Math.max(0, Math.min(homeY + height - 1, target.y));
+        return Qt.point(x - (press.x - homeX) * (1 - t) - figureWidth / 2 * t,
+            y - (press.y - homeY) * (1 - t) - height * (24 / 1044) * t);
+    }
     function tick(dt: real): void {
-        if (turning || turn !== 0) {
-            // Horizontal displacement from the original press, not a sum of
-            // motion events. Holding still keeps the requested view fixed.
-            const dx = target.x - press.x;
-            const ratio = Math.max(0, Math.abs(dx) - 2) / (figureWidth * .29);
-            const goal = turning ? Math.sign(dx) * Math.min(1, ratio) : 0;
-            const next = goal + (turn - goal) * Math.exp(-dt / (turning ? .057 : .08));
-            turn = Math.abs(next - goal) < .001 ? goal : next;
+        if (turning) {
+            // One horizontal figure-height per revolution. Stay unwrapped
+            // during a drag so passing the rear view never reverses motion.
+            const goal = 12 * (target.x - press.x) / Math.max(1, height);
+            const delta = (goal - turn) * (1 - Math.exp(-dt / .057));
+            turn = Math.abs(turn - goal) < .001 ? goal :
+                turn + Math.max(-48 * dt, Math.min(48 * dt, delta));
             return;
         }
         elapsed += dt;
+        if (turn !== 0) {
+            turn = turnFrom * (1 - ease(elapsed / duration));
+            return;
+        }
         if (dragging) {
-            // Start exactly where the press occurred. As the arms rise,
-            // transfer the grip to (210, 24) in the 420 x 1044 canvas.
-            const t = animated ? ease(elapsed / .34) : 0;
-            // Clamp the grip to this output. The feet may briefly hang past
-            // its bottom edge while the hands stay attached to the pointer.
-            const x = Math.max(0, Math.min(homeX + figureWidth - 1, target.x));
-            const y = Math.max(0, Math.min(homeY + height - 1, target.y));
-            const next = Qt.point(x - (press.x - homeX) * (1 - t) - figureWidth / 2 * t,
-                y - (press.y - homeY) * (1 - t) - height * (24 / 1044) * t);
+            const next = gripPosition();
             if (animated) velocity -= (next.x - location.x) / height * 18;
             location = next;
         } else if (returning) {

@@ -28,16 +28,43 @@ ShellRoot {
         when: false
         function runAll() {
             tryVerify(() => !!surface.actor?.ready);
-            const actor = surface.actor;
+            let actor = surface.actor;
             const input = findChild(surface.contentItem, "naomi-carry");
             verify(!!input && !actor.software);
             const x = Math.round(actor.width / 2), y = Math.round(actor.height * .12);
             const homeX = surface.sw - actor.width, homeY = surface.sh - actor.height;
-            function resting() {
+            function resting(expectedX = homeX) {
                 tryVerify(() => !input.busy && !actor.held && actor.swing === 0 && actor.turn === 0);
-                compare(input.figureX, homeX);
+                compare(input.figureX, expectedX);
                 compare(input.figureY, homeY);
                 compare(actor.stroke.intensity, 0);
+            }
+            function dragTo(center, expectedX) {
+                mousePress(actor, x, y);
+                const localX = center - input.grabOrigin.x;
+                mouseMove(input, localX, y - 80, 5, Qt.LeftButton);
+                tryVerify(() => input.dragging && input.elapsed > .36);
+                verify(Math.abs(input.figureX + actor.width / 2 - center) < 1);
+                mouseRelease(input, localX, y - 80);
+                compare(input.homeX, expectedX);
+                resting(expectedX);
+            }
+            function revolve(direction, expectedX) {
+                mousePress(actor, x, y, Qt.RightButton);
+                const full = x + direction * actor.height;
+                mouseMove(actor, full, y + 48, 5, Qt.RightButton);
+                tryVerify(() => Math.abs(actor.turn - direction * 12) < .02);
+                // Continue past one full turn. Releasing at 630° must rotate
+                // forward by 90°, never unwind the full path back to zero.
+                const end = x + direction * Math.round(1.75 * actor.height);
+                mouseMove(actor, end, y - 60, 5, Qt.RightButton);
+                tryVerify(() => Math.abs(actor.turn - direction * 21) < .05);
+                compare(input.figureX, expectedX);
+                compare(input.figureY, homeY);
+                mouseRelease(actor, end, y - 60, Qt.RightButton);
+                verify(Math.abs(actor.turn + direction * 3) < .08);
+                tryVerify(() => Math.abs(actor.turn) < 2 && Math.abs(actor.turn) > 0);
+                resting(expectedX);
             }
             resting();
             // The actor clears the panel when docked, but the grip can
@@ -124,6 +151,21 @@ ShellRoot {
             mouseRelease(actor, x - 30, 36);
             verify(input.returning);
             resting();
+
+            revolve(-1, homeX);
+            const middle = surface.sw / 2;
+            dragTo(middle - 1, 0);
+            surface.paused = true;
+            tryVerify(() => !surface.visible && !surface.actor);
+            surface.paused = false;
+            tryVerify(() => !!surface.actor?.ready);
+            actor = surface.actor;
+            // Remapping the layer can lag the loader's cached textures.
+            verify(waitForRendering(actor));
+            resting(0);
+            revolve(1, 0);
+            dragTo(middle, 0);
+            dragTo(middle + 1, homeX);
 
             surface.animate = false;
             mousePress(actor, x, y);

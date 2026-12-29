@@ -486,6 +486,8 @@ quickshell ipc --pid "$buttons" call panel-winit-top details
 quickshell ipc --pid "$buttons" call panel-winit-top openSettings
 settings_ready() { [[ $(quickshell ipc --pid "$buttons" call settings current) == "$1" ]]; }
 until_ok settings_ready Home
+settings_title() { niri msg -j windows | jq -e 'any(.[]; .title == "Настройки Hoshira")' >/dev/null; }
+until_ok settings_title
 quickshell ipc --pid "$buttons" call settings page 1
 until_ok settings_ready Zones
 quickshell ipc --pid "$buttons" call panelStyleTest solid
@@ -509,7 +511,24 @@ until_ok one_panel
 island_call() { quickshell ipc --pid "$buttons" call winit-top_1 "$@"; }
 island_state() { island_call "$1" | grep -q "$2"; }
 launcher_call() { quickshell ipc --pid "$buttons" call "$@"; }
-quickshell ipc -p "$HOME/probe" call launcher toggle
+# Simulate the installer moving the UI from the previous checkout.
+lib=$HOME/.local/lib/sorae
+mkdir -p "$lib" "$HOME/.local/bin"
+ln -s "$(command -v quickshell)" "$lib/quickshell"
+ln -s "$HOME/desktop-test" "$lib/ui"
+ln -sfnT "$HOME/probe" "$lib/ui"
+cp "$bin" "$HOME/.local/bin/sorae"
+ln -s sorae "$HOME/.local/bin/hoshira"
+for name in sorae hoshira; do
+    "$HOME/.local/bin/$name" --json settings | jq -e .ok
+    until_ok settings_ready Home
+    until_ok settings_title
+    launcher_call settings close
+    until_ok settings_ready ""
+done
+# Niri's -p argument must match the path of the active Quickshell instance.
+binding_call() { "$lib/quickshell" ipc -p "$(readlink -f "$lib/ui")" call "$@"; }
+binding_call launcher toggle
 capture applications
 empty_search() { launcher_call searchTest search "sorae-absent-329519" | grep -q true:0; }
 until_ok empty_search
@@ -754,7 +773,7 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     until_ok naomi_music true:true:true
     sleep 1.9
     capture music
-    launcher_call media next
+    binding_call media next
     until_ok island_state mediaState "Трек 2:true"
     until_ok island_state lyricState "^true:Строка 2:"
     capture music-lyrics
@@ -776,14 +795,14 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     [[ $(island_call lyricLayout) == "$before" ]]
     [[ $(island_call highlight) != "$frozen_progress" ]]
     echo "Island: stable lyric layout and pause/resume OK"
-    launcher_call media previous
+    binding_call media previous
     until_ok island_state mediaState "Трек 1:true"
     until_ok island_state lyricState "^false::false"
     island_call control next
     until_ok island_state mediaState "Трек 2:true"
     island_call control prev
     until_ok island_state mediaState "Трек 1:true"
-    island_call control toggle
+    binding_call media toggle
     until_ok grep -q 'Paused 1' "$HOME/mpris.log"
     until_ok island_state mediaState '^:true'
     island_call control toggle

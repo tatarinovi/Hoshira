@@ -182,7 +182,7 @@ PanelWindow { // qmllint disable uncreatable-type
         absolute: pointer.present ? Qt.point(pointer.position.x / ratio,
             pointer.position.y / ratio) : Qt.point(-1, -1)
         figureWidth: surface.figureWidth
-        homeX: Math.max(0, surface.sw - figureWidth)
+        rightX: Math.max(0, surface.sw - figureWidth)
         homeY: Math.max(0, surface.sh - surface.implicitHeight - surface.bottomInset)
         windowX: Math.max(0, Math.min(surface.sw - surface.implicitWidth, figureX - surface.padding))
         windowY: Math.max(0, Math.min(surface.sh - surface.implicitHeight, figureY))
