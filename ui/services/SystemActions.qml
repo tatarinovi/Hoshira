@@ -31,6 +31,8 @@ Scope {
     function session(kind: string): void {
         if (kind === "lock")
             lockRequested();
+        else if (kind === "logout")
+            start(kind, ["niri", "msg", "action", "quit", "--skip-confirmation"]);
         else if (["suspend", "reboot", "poweroff"].includes(kind))
             start(kind, ["systemctl", kind]);
     }

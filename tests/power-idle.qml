@@ -11,6 +11,7 @@ ShellRoot {
         onLockRequested: requests++
     }
     KeepAwake { id: awakeTimer }
+    SystemActions { id: actions; executable: core.executable }
     IdleService { id: idle; link: core; awake: awakeTimer; secured: false }
     Window {
         visible: true
@@ -79,6 +80,9 @@ ShellRoot {
                 verify(!idle.sleepSent && !idle.sleepDue);
                 compare(core.requests,2);
                 verify(!core.idleIssue);
+                actions.session("logout");
+                tryCompare(actions, "busy", false);
+                compare(actions.errorText, "");
                 console.log("POWER_IDLE_PASS");
                 Qt.quit();
             }

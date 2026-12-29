@@ -33,6 +33,7 @@ msg action power-off-monitors
 msg action power-on-monitors
 msg action power-off-monitors
 msg action power-on-monitors
+msg action quit --skip-confirmation
 EXPECTED
 diff -u - "$tmp/systemctl.log" <<'EXPECTED'
 --no-ask-password suspend
