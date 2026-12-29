@@ -191,8 +191,9 @@ ShellRoot {
             if (dir) {
                 for (const [theme,w,h,size] of [["dark",800,510,14],["light",1240,860,14],
                                                 ["dark",800,510,17],["light",1240,860,17]]) {
-                    core.send({v:1,op:"set",key:"preferences",value:{theme:theme,text_size:size,naomi_headphones:size === 17}});
-                    tryVerify(() => core.preferences.theme === theme && Tokens.body === size && core.preferences.naomi_headphones === (size === 17));
+                    core.send({v:1,op:"set",key:"preferences",value:{theme:theme,text_size:size,naomi_headphones:size === 17,naomi_ears:theme === "dark"}});
+                    tryVerify(() => core.preferences.theme === theme && Tokens.body === size
+                        && core.preferences.naomi_headphones === (size === 17) && core.preferences.naomi_ears === (theme === "dark"));
                     settings.width = w;
                     settings.height = h;
                     button("Карго").click();
@@ -212,13 +213,14 @@ ShellRoot {
                 tryVerify(() => core.preferences.naomi_base && !button("Карго") && !button("Ирис"));
                 wait(250);
                 grabImage(settings.contentItem).save(dir+"/naomi-base.png");
-                core.send({v:1,op:"set",key:"preferences",value:{naomi_base:false,naomi_headphones:false}});
+                core.send({v:1,op:"set",key:"preferences",value:{naomi_base:false,naomi_headphones:false,naomi_ears:true}});
                 tryVerify(() => button("Ирис")?.selected);
                 button("Карго").click();
                 tryVerify(() => button("Майка")?.selected);
             }
             for (const [query, target] of [["Наоми майка", "Одежда"], ["Наоми снять комплект", "Базовый образ"],
-                                           ["Наоми ирис", "Одежда"], ["Наоми музыка", "Наушники"]]) {
+                                           ["Наоми ирис", "Одежда"], ["Наоми музыка", "Наушники"],
+                                           ["Наоми кошачьи уши", "Ушки"]]) {
                 search.text = query;
                 compare(settings.results[0][0], 30);
                 compare(settings.results[0][1], target);

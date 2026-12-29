@@ -130,8 +130,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 27);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 27\n"));
+        assert_eq!(initial["ui_api"], 28);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 28\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -188,6 +188,7 @@ fn naomi_legacy_controls_do_not_reset_preferences() {
         prefs.remove("naomi_base");
         prefs.remove("naomi_outfit");
         prefs.remove("naomi_upper");
+        prefs.remove("naomi_ears");
         prefs.remove("naomi_headphones");
         old["preferences"]["naomi_accent"] = json!(true);
         old["preferences"]["naomi_model"] = json!(model);
@@ -232,6 +233,7 @@ fn naomi_preferences() {
         "naomi_base": false,
         "naomi_outfit": "cargo",
         "naomi_upper": "top",
+        "naomi_ears": true,
         "naomi_headphones": false,
         "naomi_hide_fullscreen": true
     });
@@ -269,6 +271,9 @@ fn naomi_preferences() {
         json!({"naomi_upper":""}),
         json!({"naomi_upper":null}),
         json!({"naomi_upper":{"top":null}}),
+        json!({"naomi_ears":"false","naomi_outfit":"iris"}),
+        json!({"naomi_ears":0}),
+        json!({"naomi_ears":null}),
         json!({"naomi_headphones":"true","naomi_outfit":"iris"}),
         json!({"naomi_headphones":1}),
         json!({"naomi_headphones":null}),
@@ -301,6 +306,10 @@ fn naomi_preferences() {
     expected["preferences"]["naomi_headphones"] = json!(true);
     assert_eq!(recv(&mut client)["config"], expected);
     assert_eq!(patch(json!({"naomi_headphones":true}))["changed"], false);
+    assert_eq!(patch(json!({"naomi_ears":false}))["changed"], true);
+    expected["preferences"]["naomi_ears"] = json!(false);
+    assert_eq!(recv(&mut client)["config"], expected);
+    assert_eq!(patch(json!({"naomi_ears":false}))["changed"], false);
     assert_eq!(patch(json!({"naomi_base":true}))["changed"], true);
     expected["preferences"]["naomi_base"] = json!(true);
     assert_eq!(recv(&mut client)["config"], expected);
@@ -312,6 +321,7 @@ fn naomi_preferences() {
     assert_eq!(next["config"]["preferences"]["naomi_outfit"], "iris");
     assert_eq!(next["config"]["preferences"]["naomi_upper"], "tank");
     assert_eq!(next["config"]["preferences"]["naomi_headphones"], true);
+    assert_eq!(next["config"]["preferences"]["naomi_ears"], false);
     assert_eq!(
         next["config"]["preferences"]["accent"],
         old["preferences"]["accent"]
@@ -348,6 +358,7 @@ fn naomi_preferences() {
         let prefs = &current["config"]["preferences"];
         assert_eq!(prefs["naomi_upper"], upper);
         assert_eq!(prefs["naomi_base"], false);
+        assert_eq!(prefs["naomi_ears"], false);
         assert_eq!(prefs["naomi_headphones"], true);
     }
     let out = s.cmd().args(["--human", "config", "get"]).output().unwrap();

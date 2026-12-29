@@ -69,6 +69,13 @@ if cmp -s 0.png 2.png; then exit 1; fi
 hash_region() {
     ffmpeg -v error -i "$1.png" -vf "crop=$2" -f md5 -
 }
+# The ears behind the hair can change only the crown, in every outfit.
+for frame in 0 8 9; do
+    for x in 0 420 840; do
+        [[ $(hash_region "$frame" 420:130:$x:0) != "$(hash_region "no-ears-$frame" 420:130:$x:0)" ]]
+    done
+    [[ $(hash_region "$frame" 1260:914:0:130) == "$(hash_region "no-ears-$frame" 1260:914:0:130)" ]]
+done
 [[ $(hash_region 0 420:1044:420:0) != "$(hash_region 4 420:1044:420:0)" ]]
 [[ $(hash_region 0 1260:184:0:0) == "$(hash_region 4 1260:184:0:0)" ]]
 [[ $(hash_region 0 420:1044:840:0) == "$(hash_region 4 420:1044:840:0)" ]]

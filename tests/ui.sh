@@ -475,7 +475,7 @@ stop "$shell_pid"
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: overlay$/a IpcHandler {target:"osdTest"; function size():string {return overlay.width+"x"+overlay.height} function sound():void {overlay.present("sound", 64, false, "", true)}}' "$HOME/probe/layout/KeyboardOverlay.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
-/id: surface$/a IpcHandler {target:"naomiMusic"; function state(): string {return [surface.actor?.headphones, surface.actor?.listening, surface.musicPlaying].join(":")}}' "$HOME/probe/layout/NaomiOverlay.qml"
+/id: surface$/a IpcHandler {target:"naomiMusic"; function state(): string {return [surface.actor?.headphones, surface.actor?.listening, surface.musicPlaying].join(":")} function ears(): string {return String(surface.actor?.ears)}}' "$HOME/probe/layout/NaomiOverlay.qml"
 quickshell -p "$HOME/probe" >"$HOME/buttons.log" 2>&1 & buttons=$!
 until_ok grep -q "Configuration Loaded" "$HOME/buttons.log"
 until_ok two_panels
@@ -766,10 +766,15 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     until_ok tray_removed
     echo "Tray: status, activation, scroll, menu, placement and removal OK"
     naomi_music() { [[ $(launcher_call naomiMusic state) == "$1" ]]; }
+    naomi_ears() { [[ $(launcher_call naomiMusic ears) == "$1" ]]; }
     "$bin" config set preferences '{"naomi_enabled":true,"naomi_headphones":true}' | jq -e .ok
     until_ok naomi_music true:false:false
+    until_ok naomi_ears true
     python3 tests/mpris.py >"$HOME/mpris.log" 2>&1 & player=$!
     until_ok island_state mediaState 'Трек 1:true'
+    until_ok naomi_music true:true:true
+    "$bin" config set preferences '{"naomi_ears":false}' | jq -e .changed
+    until_ok naomi_ears false
     until_ok naomi_music true:true:true
     sleep 1.9
     capture music
@@ -817,6 +822,9 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     stop "$player"
     until_ok island_state mediaState '^:false'
     until_ok naomi_music true:false:false
+    until_ok naomi_ears false
+    "$bin" config set preferences '{"naomi_ears":true}' | jq -e .changed
+    until_ok naomi_ears true
     "$bin" config set preferences '{"naomi_enabled":false,"naomi_headphones":false}' | jq -e .ok
     echo 'Naomi: MPRIS playback, pause hold and disconnect OK'
     echo 'Island: MPRIS playback, pause hold and disconnect OK'

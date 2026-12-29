@@ -116,6 +116,7 @@ fn label(key: &str) -> &str {
         "naomi_base" => "Базовый образ Наоми",
         "naomi_outfit" => "Комплект Наоми",
         "naomi_upper" => "Верх Наоми",
+        "naomi_ears" => "Ушки Наоми",
         "naomi_headphones" => "Наушники Наоми",
         "naomi_hide_fullscreen" => "Скрывать в полном экране",
         "wireguard_uuid" => "Профиль WireGuard",
