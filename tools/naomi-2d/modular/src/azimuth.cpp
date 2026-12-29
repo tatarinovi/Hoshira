@@ -304,7 +304,9 @@ void project(QImage &atlas, const QImage &im, Strip strip, int k, QString id = {
             if (strip.part == Part::Cup || strip.part == Part::Band) {
                 bool leftSide = strip.offset == 592 || strip.offset == 488;
                 int view = std::min(k, 8 - k);
-                lo = leftSide == (view > 2) ? 269 : 135;
+                // The hidden half of the band narrows towards the crown.
+                // Keep its base on the same axis as the far cup.
+                lo = 201 + (leftSide == (view > 2) ? 1 : -1) * 47 * smooth(34, 92, y);
                 hi = lo + 18;
             }
         }
@@ -312,6 +314,13 @@ void project(QImage &atlas, const QImage &im, Strip strip, int k, QString id = {
         for (int n = std::max(0, j - 2); n <= std::min(strip.height - 1, j + 2); n++) {
             lo = std::min(lo, spans[n].first);
             hi = std::max(hi, spans[n].second);
+        }
+        if (strip.part == Part::Band) {
+            for (int n = 0; n < strip.height; ++n) {
+                const double margin = 4. * std::abs(j - n);
+                lo = std::min(lo, spans[n].first + margin);
+                hi = std::max(hi, spans[n].second - margin);
+            }
         }
         if (strip.part == Part::Body && y >= 535) {
             // Край подола и свободная лента имеют разную высоту.

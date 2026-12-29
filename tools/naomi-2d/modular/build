@@ -34,7 +34,7 @@ cp "$root"/*.json "$tmp/"
 views=$tmp/art/views
 "$tmp/azimuth-body" "$source_art" "$views"
 "$tmp/azimuth-cloth" "$source_art" "$views"
-"$tmp/azimuth-head" "$source_art/views.png" "$views"
+"$tmp/azimuth-head" "$source_art/views.png" "$views" "$source_art/cargo-final.png"
 "$tmp/azimuth-moon" "$source_art/headset.png" "$views"
 mv "$views" "$tmp/views"
 "$tmp/azimuth" "$tmp/views" "$tmp/runtime"

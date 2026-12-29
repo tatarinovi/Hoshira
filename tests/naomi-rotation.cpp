@@ -36,6 +36,17 @@ bool verify(const QImage &im) {
             continue;
         }
         std::array<Curve, 13> gaps{};
+        // No bright fur may remain on the crown underneath the ears.
+        // Skip the mesh data in the first 24 columns of each sector.
+        if (im.height() == 1400 && y >= 40 && y < 81)
+            for (int x = 0; x < im.width(); ++x) {
+                if (x % 256 < 24) continue;
+                auto c = im.pixel(x, y);
+                if (qAlpha(c) > 200 && qGreen(c) > 155) {
+                    std::cerr << "Мех в слое волос, x=" << x << ", y=" << y << '\n';
+                    return false;
+                }
+            }
         for (int k = 0; k < 8; ++k) {
             const int x = k * 256;
             auto knot = [&](int i) {

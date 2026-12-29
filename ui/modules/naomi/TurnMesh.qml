@@ -11,6 +11,7 @@ Item {
     required property real bandOpacity
     required property real cupOpacity
     required property bool headphones
+    required property bool ears
     readonly property url assets: Qt.resolvedUrl("../../assets/naomi/modular/")
     readonly property bool ready: portrait.status === Image.Ready && cloth.status === Image.Ready
     readonly property real sectorIndex: ((angle * 2/3) % 8 + 8) % 8
@@ -72,8 +73,15 @@ Item {
     Arm { row: rig.rightward ? 512 : 944; z: 4; depth: rig.forward }
     Arm { row: rig.rightward ? 944 : 512; z: 4; depth: rig.cuff }
     Surface { row: 0; height: 224; head: true; z: 5 }
-    Surface { row: 224; y: 8; height: 96; head: true; z: 7 }
-    Surface { row: 320; y: 8; height: 96; head: true; z: 7 }
+    component Ear: Surface {
+        head: true
+        y: 8
+        height: 96
+        z: 7
+        opacity: rig.ears ? 1 : 0
+    }
+    Ear { row: 224 }
+    Ear { row: 320 }
     Surface { row: 416; y: 72; height: 72; head: true; z: 6 }
     component Moon: Surface {
         head: true

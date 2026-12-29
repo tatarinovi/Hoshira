@@ -87,11 +87,11 @@ void arch(QPainter &p, bool rear) {
     band.moveTo(151, 102);
     band.cubicTo(150, 60, 179, 37, 209, 37);
     if (rear)
-        band.cubicTo(219, 37, 231, 43, 234, 46);
+        band.cubicTo(222, 37, 231, 45, 235, 57);
     else
-        band.cubicTo(225, 37, 239, 42, 247, 53);
+        band.cubicTo(225, 37, 239, 43, 247, 55);
     if (rear)
-        band.cubicTo(224, 47, 212, 49, 200, 53);
+        band.cubicTo(223, 48, 213, 49, 200, 53);
     else
         band.cubicTo(231, 43, 214, 42, 200, 47);
     band.cubicTo(179, 54, 169, 76, 169, 102);

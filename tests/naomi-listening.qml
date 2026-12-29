@@ -39,6 +39,12 @@ ShellRoot {
                 tryVerify(() => actor.ears === shown && layers.every(name => findChild(actor, name)?.visible === shown));
                 compare(surface.actor, actor);
                 compare(actor.phase, phase);
+                actor.stroke.sample(261, 41);
+                compare(actor.stroke.inside, shown);
+                actor.stroke.leave();
+                actor.stroke.sample(320, 60);
+                verify(actor.stroke.inside);
+                actor.stroke.leave();
             }
             checkEars(true);
             surface.preferences = Object.assign({}, surface.preferences, {naomi_ears: false});

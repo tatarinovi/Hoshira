@@ -135,19 +135,19 @@ void clearClips(QImage &head) {
 
 // Уши имеют собственные корни. У дальней стороны видна только часть
 // треугольника над чёлкой. Продолжаем цвет волос под кромкой меха.
-void ears(QImage &head, int k, const QDir &out) {
+void ears(QImage &head, const QImage &hair, int k, const QDir &out) {
     struct Pair {
         QPolygonF left, right;
     };
     static const Pair ears[5] = {
-        {{{128, 18}, {191, 18}, {188, 49}, {174, 58}, {160, 70}, {147, 92}, {129, 85}},
-         {{232, 18}, {287, 18}, {289, 93}, {272, 88}, {261, 69}, {250, 57}, {231, 49}}},
-        {{{138, 18}, {207, 18}, {208, 49}, {192, 60}, {170, 94}, {161, 84}, {160, 67}, {143, 65}},
-         {{228, 18}, {294, 18}, {291, 84}, {273, 79}, {263, 62}, {247, 52}, {234, 49}}},
-        {{{176, 18}, {230, 18}, {229, 57}, {218, 78}, {203, 82}, {198, 92}, {188, 78}, {188, 64}, {198, 45}},
-         {{231, 18}, {272, 18}, {268, 68}, {250, 60}, {238, 54}, {230, 52}}},
+        {{{128, 18}, {191, 18}, {189, 51}, {175, 59}, {163, 72}, {150, 95}, {129, 88}},
+         {{232, 18}, {287, 18}, {289, 91}, {271, 94}, {258, 72}, {244, 58}, {229, 50}}},
+        {{{138, 18}, {207, 18}, {205, 52}, {192, 69}, {169, 95}, {157, 82}, {157, 63}, {143, 63}},
+         {{228, 18}, {294, 18}, {291, 81}, {269, 84}, {260, 66}, {244, 55}, {233, 49}}},
+        {{{176, 18}, {231, 18}, {231, 67}, {220, 83}, {210, 84}, {199, 94}, {187, 78}, {189, 62}, {196, 47}},
+         {{231, 18}, {272, 18}, {268, 61}, {249, 61}, {237, 55}, {231, 54}}},
         {{{155, 18}, {218, 18}, {209, 48}, {193, 54}, {178, 65}, {162, 65}},
-         {{222, 18}, {280, 18}, {288, 85}, {271, 75}, {260, 86}, {247, 65}, {231, 55}, {229, 48}}},
+         {{222, 18}, {280, 18}, {288, 85}, {271, 75}, {260, 89}, {246, 65}, {230, 55}, {229, 48}}},
         {{{128, 18}, {191, 18}, {191, 47}, {175, 55}, {162, 66}, {150, 83}, {136, 86}},
          {{231, 18}, {288, 18}, {288, 86}, {270, 83}, {257, 66}, {245, 55}, {229, 47}}}};
     int view = std::min(k, 8 - k);
@@ -175,26 +175,44 @@ void ears(QImage &head, int k, const QDir &out) {
         if (!part.save(out.filePath(QString(left ? "earL_%1.png" : "earR_%1.png").arg(k))))
             throw std::runtime_error("Не удалось сохранить ухо");
     }
-    // Продолжаем свод черепа под ушами по касательным к прядям.
-    // На краю свода лежит сплошной непрозрачный тёмный штрих.
-    const int axis[] = {209, 216, 219, 218, 210};
-    const double top[] = {43, 43, 47, 46, 44};
-    auto copy = head;
-    for (int x = 140; x < 290; x++) {
-        double dx = x - axis[view];
-        double edge = top[view] + .0085 * dx * dx;
-        if (edge > 88)
+    // Rebuild the hair under each ear from the matching angle on the
+    // second sheet. Fit the texture to the skull before mirroring and
+    // keep the original face and hair parting.
+    struct Crown {
+        double mid, top, radius, rise, donorX, tint;
+    };
+    const Crown crowns[] = {{210, 42.5, 68, 71, 229, 70}, {212, 44, 71, 74, 561, 74},
+                            {210, 45, 75, 77, 900, 77}, {216, 46, 67, 74, 1204, 104},
+                            {210, 43, 65, 72, 1540, 103}};
+    const auto &d = crowns[view];
+    const auto strands = head;
+    for (int x = 130; x < 290; ++x) {
+        const double u = (x + .5 - d.mid) / d.radius;
+        if (std::abs(u) >= 1)
             continue;
-        for (int y = int(edge); y < 91; y++) {
-            if (qAlpha(copy.pixel(x, y)) > 180 || qAlpha(pix.pixel(x, y)) < 80)
+        const double edge = d.top + d.rise * (1 - std::sqrt(1 - u * u));
+        const int tx = qRound(d.donorX + (view == 0 || view == 4 ? 1 : -1) * 42 * u);
+        for (int y = int(edge); y < 98; ++y) {
+            if (qAlpha(head.pixel(x, y)) > 0 || qAlpha(pix.pixel(x, y)) < 48)
                 continue;
-            auto c = copy.pixel(x, 91);
-            auto ink = QColor::fromRgba(c);
-            if (qAlpha(c) < 180 || ink.green() > 107)
-                c = qRgb(106, 74, 110);
-            if (y - edge < .75)
-                c = qRgb(66, 41, 69);
-            head.setPixel(x, y, c);
+            const int ty = qRound(15 + .58 * (y - d.top));
+            const double grain = std::clamp(qGreen(hair.pixel(tx, ty)) - 52, -22, 14);
+            const auto distance = (y + .5 - edge) * std::sqrt(1 - u * u);
+            const auto cover = std::clamp(distance + .5, 0., 1.);
+            const auto light = std::clamp((distance - .6) * .73, 0., 1.);
+            double shade = d.tint + grain, weight = 1;
+            for (int j = -7; j <= 7; ++j)
+                for (int i = -7; i <= 7; ++i) {
+                    auto c = strands.pixel(x + i, y + j);
+                    // Match adjacent strands without sampling highlights on the pins.
+                    if (qAlpha(c) < 225 || qGreen(c) > 137)
+                        continue;
+                    const double w = 3. / std::pow(.3 + i * i + j * j, 1.3);
+                    shade += qGreen(c) * w;
+                    weight += w;
+                }
+            const int g = qRound(std::lerp(30., shade / weight, light));
+            head.setPixel(x, y, qRgba(g + 29, g, g + 31, qRound(255 * cover)));
         }
     }
 }
@@ -250,15 +268,18 @@ void removePins(QImage &head) {
 } // namespace
 
 int main(int argc, char **argv) {
-    if (argc != 3)
+    if (argc != 4)
         return 2;
     QImage sheet(argv[1]);
     if (sheet.size() != QSize(2610, 1152) || !QDir().mkpath(argv[2]))
         return 1;
+    QImage hair(argv[3]);
+    if (hair.size() != QSize(1774, 887))
+        return 1;
     auto front = extract(sheet, 0);
     for (int i = 0; i < 8; ++i) {
         auto head = i == 0 ? front : extract(sheet, std::min(i, 8 - i));
-        ears(head, i, QDir(argv[2]));
+        ears(head, hair, i, QDir(argv[2]));
         if (!i)
             removePins(head);
         if (i == 1 || i == 7)

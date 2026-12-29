@@ -79,6 +79,20 @@ ShellRoot {
                 while (l < r && shot.red(r, y) < 120) --r;
                 return r - l;
             }
+            // Toggling the ears must leave the face, cups and clothes in place
+            // without restarting the animation.
+            function checkEars(original, name) {
+                for (const v of views) v.ears = false;
+                const hidden = capture(name + "-no-ears");
+                for (const v of views) {
+                    verify(difference(original, hidden, v.x + 62, 8, 86, 40) > 1,
+                           "Ушки остались на " + name + " " + v.garment);
+                    compare(difference(original, hidden, v.x, 54, 210, 468), 0);
+                    v.ears = true;
+                }
+                const restored = capture(name + "-restored");
+                compare(difference(original, restored, 0, 0, 840, 522), 0);
+            }
             function runAll() {
                 tryVerify(() => views.every(v => v.ready && !v.software && !v.projected));
                 const idle = capture("idle");
@@ -90,12 +104,14 @@ ShellRoot {
                     mousePress(input, x, y, Qt.RightButton);
                     mouseMove(input, x, y + 45, 5, Qt.RightButton);
                     verify(input.turning && !input.held && input.turn === 0);
-                    for (const [name, dx] of [["quarter", 130], ["hip", 148], ["before", 521], ["lap", 522], ["after", 523], ["beyond", 587]]) {
+                    for (const [name, dx] of [["quarter", 130], ["hip", 148], ["back", 261], ["before", 521], ["lap", 522], ["after", 523], ["beyond", 587]]) {
                         mouseMove(input, x + direction * dx, y + 45, 5, Qt.RightButton);
                         tryVerify(() => Math.abs(input.turn - direction * 12 * dx / 522) < .00001);
                         verify(!input.dragging && input.figureX === 420 && input.figureY === 0);
                         verify(views.every(v => v.projected === (dx !== 522)));
                         const shot = capture(tag + name);
+                        if (dx === 130 || dx === 261 || dx === 522 || dx === 587)
+                            checkEars(shot, tag + name);
                         for (const v of views) {
                             const diff = difference(idle, shot, v.x, 0, 210, 522);
                             if (dx === 130) verify(diff > 10, "Не повернулась " + v.garment);
