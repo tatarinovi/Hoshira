@@ -18,7 +18,8 @@ ColumnLayout {
     property string selectedPath: ""
     property var localSearch: null
     readonly property var catalog: Labels.catalog(source.schema ?? [])
-    readonly property var matches: Labels.filter(catalog.fields, section, search.text)
+    readonly property var addressed: Labels.addressed(catalog.fields, search.text)
+    readonly property var matches: Labels.filter(catalog.fields, section, addressed?.path ?? search.text)
     readonly property int selection: Math.max(0, matches.findIndex(entry => entry.opt.path === selectedPath))
     readonly property var field: matches[selection] ?? null
     readonly property var array: field?.array ?? []
@@ -177,7 +178,9 @@ ColumnLayout {
         readonly property string identity: JSON.stringify(prefix)
         readonly property var options: prefix.length ? Model.keys(page.source, prefix) : []
         property string chosen: ""
-        readonly property string key: chosen || options[0] || ""
+        property string requested: ""
+        readonly property string key: chosen || requested || options[0] || ""
+        onRequestedChanged: chosen = ""
         readonly property var address: prefix.concat([key])
         readonly property bool exists: !!key && page.source.has(address)
         property bool confirm: false
@@ -256,12 +259,14 @@ ColumnLayout {
         description: page.field?.trail ?? ""
         NameSelector {
             id: primary
+            requested: page.addressed?.names[0] ?? ""
             prefix: page.names.length ? page.field.parts.slice(0, page.names[0]) : []
             label: ({"keybinds":"Клавиши", "output":"Монитор", "global_shortcuts":"Приложение",
                      "environment":"Переменная"})[page.sectionName] || "Имя"
         }
         NameSelector {
             id: secondary
+            requested: page.addressed?.names[1] ?? ""
             prefix: page.names.length > 1 && primary.key ? primary.address : []
             label: "Действие"
         }
@@ -273,13 +278,17 @@ ColumnLayout {
             readonly property var inherited: page.group ? page.source.inherited(page.array, []) : []
             readonly property var all: local.concat(inherited)
             readonly property bool included: index >= 0 && index >= local.length
-            readonly property int index: Math.min(chosen, all.length - 1)
-            property int chosen: 0
+            readonly property int index: Math.min(chosen < 0 ? (page.addressed?.row ?? 0) : chosen, all.length - 1)
+            property int chosen: -1
             readonly property bool needsName: ["input.device", "workspace", "scratchpad"].includes(page.group)
             property bool byNumber: false
             property bool confirm: false
             readonly property string group: page.group
-            onGroupChanged: { chosen = 0; byNumber = false; confirm = false; newName.clear(); }
+            onGroupChanged: { chosen = -1; byNumber = false; confirm = false; newName.clear(); }
+            Connections {
+                target: page
+                function onAddressedChanged(): void { records.chosen = -1; }
+            }
             onIndexChanged: confirm = false
             function add(row: var): void {
                 const end = local.length;

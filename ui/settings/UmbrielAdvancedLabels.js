@@ -217,6 +217,23 @@ function catalog(schema) {
     return {sections, fields}
 }
 
+// A click on a search result may supply a concrete name or array index,
+// whereas the compositor describes only output.<name>.scale and window_rule[].
+function addressed(fields, query) {
+    const path = query.trim()
+    if (!path.includes(".") || path.includes("<name>")) return null
+    const parts = path.match(/(?:[^."]+|"[^"]*")+/g) ?? []
+    const indexed = parts.find(p => /\[\d+\]$/.test(p))
+    const row = indexed ? Number(indexed.match(/\[(\d+)\]$/)[1]) : 0
+    const keys = parts.map(p => p.replace(/\[\d+\]$/, "[]").replace(/^"(.*)"$/, "$1"))
+    for (const f of fields) {
+        if ((!f.names.length && !indexed) || keys.length !== f.parts.length) continue
+        if (f.parts.every((p, i) => p === "<name>" || keys[i].toLowerCase() === p))
+            return {path: f.opt.path, names: f.names.map(i => keys[i]), row}
+    }
+    return null
+}
+
 function filter(fields, section, query) {
     const text = normalized(query)
     const words = text.split(/\s+/)

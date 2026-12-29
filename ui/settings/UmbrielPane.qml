@@ -15,7 +15,8 @@ ColumnLayout {
     property string shortcutTarget: ""
     property string ruleTarget: ""
     property string query: ""
-    readonly property bool dirty: file.dirty || !!pane.editorItem?.editing || !!pane.editorItem?.dirty
+    readonly property bool dirty: file.dirty || (section === 6 && !!editorItem?.editing)
+        || (section === 12 && !!editorItem?.creating) || (section === 14 && !!editorItem?.opened)
     readonly property string validationError: pane.editorItem?.validationError ?? ""
     readonly property alias config: file
     readonly property var editorItem: editor.item
@@ -40,12 +41,11 @@ ColumnLayout {
             const props = {source:file, link:pane.link};
             if (pane.section === 6) props.shortcutTarget = Qt.binding(() => pane.shortcutTarget);
             if (pane.section === 12) props.ruleTarget = Qt.binding(() => pane.ruleTarget);
-            if (pane.section === Nav.umbrielAdvanced) props.query = pane.query;
+            if (pane.section === Nav.umbrielAdvanced) props.query = Qt.binding(() => pane.query);
             setSource(Qt.resolvedUrl(pane.editorName + ".qml"), props);
         }
     }
     onTabChanged: if (section === 11 && pane.editorItem && pane.editorItem.tab !== tab) pane.editorItem.tab = tab
-    onQueryChanged: if (section === Nav.umbrielAdvanced && pane.editorItem) pane.editorItem.query = query
     Connections {
         target: pane.section === 11 ? pane.editorItem : null
         function onTabChanged(): void { pane.tab = pane.editorItem.tab; }

@@ -19,7 +19,11 @@ ColumnLayout {
     spacing: Tokens.gap
 
     readonly property var opt: field.opt
-    readonly property var snapshot: Model.read(source, address, field.array, row)
+    // The name selector may briefly be empty when switching schema entries.
+    // An empty path denotes the entire document, never an editable value.
+    readonly property bool addressed: address.length === field.parts.length && address.length > 0
+    readonly property var snapshot: addressed ? Model.read(source, address, field.array, row)
+                                             : {value: null, local: false, inherited: null}
     readonly property var value: snapshot.value ?? opt.default ?? null
     readonly property var modes: Model.variants(opt.type)
     readonly property string actual: Model.variant(opt.type, value)
@@ -33,7 +37,7 @@ ColumnLayout {
     onIdentityChanged: requested = ""
 
     function write(next: var): void {
-        if (!included && source.ready && !source.busy)
+        if (addressed && !included && source.ready && !source.busy)
             Model.write(source, address, field.array, rowIndex, next);
     }
     function summary(item: var): string {
@@ -41,7 +45,7 @@ ColumnLayout {
         if (item === "") return "Пустая строка";
         if (Array.isArray(item)) return item.length ? item.join("  ·  ") : "Пустой список";
         if (item && typeof item === "object")
-            return Object.keys(item).map(key => Labels.title(key) + " — " + item[key]).join("  ·  ");
+            return Object.keys(item).map(key => Labels.title(key) + " — " + summary(item[key])).join("  ·  ");
         return String(item);
     }
     function modeLabel(kind: string): string {
@@ -131,7 +135,7 @@ ColumnLayout {
         signal edited(var next)
         readonly property bool numeric: kind === "float" || kind === "int"
         readonly property var parsed: Model.parse(editor.opt, kind, box.text)
-        readonly property string shown: current === null ? "" : String(current)
+        readonly property string shown: current == null || typeof current === "object" ? "" : String(current)
         Layout.fillWidth: true
         Layout.minimumWidth: 0
         spacing: 2
@@ -161,7 +165,7 @@ ColumnLayout {
                 visible: entry.numeric && !entry.adding
                 text: "−"
                 Accessible.name: "Уменьшить · " + entry.caption
-                enabled: entry.current === null || editor.opt.min === undefined || entry.current > editor.opt.min
+                enabled: entry.current === null || editor.opt.min === undefined || (typeof entry.current === "number" && entry.current > editor.opt.min)
                 onClicked: entry.step(-1)
             }
             Field {
@@ -191,7 +195,7 @@ ColumnLayout {
                 visible: entry.numeric && !entry.adding
                 text: "+"
                 Accessible.name: "Увеличить · " + entry.caption
-                enabled: entry.current === null || editor.opt.max === undefined || entry.current < editor.opt.max
+                enabled: entry.current === null || editor.opt.max === undefined || (typeof entry.current === "number" && entry.current < editor.opt.max)
                 onClicked: entry.step(1)
             }
             ActionButton {
