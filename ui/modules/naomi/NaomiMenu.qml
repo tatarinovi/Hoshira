@@ -13,7 +13,7 @@ PopupSurface {
         : section === "actions" ? [["Улыбнуться", "chat", "Happy"], ["Удивиться", "info", "Surprised"]]
         : [[chat.latest.length ? "Продолжить диалог" : "Начать диалог", "chat", "quick"],
            ["Вся история", "history", "history"], ["Гардероб", "palette", "wardrobe"]]
-          .concat(chat.persona.reactions ? [["Взаимодействия", "play", "actions"]] : [])
+          .concat(chat.canReact && chat.persona.reactions ? [["Взаимодействия", "play", "actions"]] : [])
           .concat([["Спрятаться", "clock", "hide"], ["Настройки Наоми", "settings", "settings"]])
     function choose(key: var): void {
         if (typeof key === "number") chat.hide(key);
@@ -34,6 +34,8 @@ PopupSurface {
             width: parent.width
             leadingGlyph: menu.section ? "back" : ""
             text: menu.section === "hide" ? "Спрятаться" : menu.section ? "Взаимодействия" : "Наоми"
+            enabled: !!menu.section
+            opacity: 1
             onClicked: menu.section = ""
             background: Item {}
             contentItem: Text {

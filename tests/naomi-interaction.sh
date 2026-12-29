@@ -13,10 +13,18 @@ export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config XDG_CACHE_
 export XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$tmp/none DBUS_SESSION_BUS_ADDRESS=unix:path=$tmp/none
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET NIRI_CONFIG SESSION_MANAGER QT_SCALE_FACTOR
-export LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software QT_QPA_PLATFORM=wayland
+export LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=wayland
+if [[ ${SORAE_NAOMI_GL:-0} == 1 ]]; then
+    unset QT_QUICK_BACKEND
+    export QSG_RHI_BACKEND=opengl LP_NUM_THREADS=2
+else
+    export QT_QUICK_BACKEND=software
+fi
 mkdir -m700 "$tmp/run"
 cp -a ui "$tmp/"
 cp tests/naomi-interaction.qml "$tmp/ui/check.qml"
+# Shorten only the idle grace period, in the test copy.
+sed -i 's/interval: 20000$/interval: 900/' "$tmp/ui/services/NaomiChat.qml"
 cat > "$tmp/test.kdl" <<'KDL'
 output "HEADLESS-1" { mode "1800x1125"; scale 1.25; }
 hotkey-overlay { skip-at-startup; }

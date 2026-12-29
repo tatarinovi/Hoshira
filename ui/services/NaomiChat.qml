@@ -18,6 +18,7 @@ Scope {
     readonly property bool masked: secured || !available || (link.privacyActive && (persona.private ?? true))
     readonly property bool quickBlocked: masked || link.privacyActive
     property bool onDesktop: false
+    property bool canReact: false
     property string view: ""
     readonly property bool full: view === "history"
     readonly property bool floating: view === "quick" || view === "menu"
@@ -53,7 +54,10 @@ Scope {
     onMaskedChanged: if (masked) close()
     onQuickBlockedChanged: if (quickBlocked && floating) close()
     onOnDesktopChanged: if (!onDesktop && floating) close()
-    onSaveChanged: if (worker.running && available) reopen()
+    onSaveChanged: if (worker.running && available) {
+        flush();
+        reopen();
+    }
     onProblemChanged: if (problem && busy) stop()
     onViewChanged: {
         flush();
@@ -104,6 +108,10 @@ Scope {
     }
     function reopen(): void {
         loaded = false;
+        latest = [];
+        messages.clear();
+        token++;
+        draft = "";
         persist.stop();
         write({op:"open", save});
     }
@@ -159,6 +167,8 @@ Scope {
             break;
         case "started": {
             const pair = item.retry ? [item.message] : [item.user, item.message];
+            const day = Qt.formatDate(new Date(item.message.time), "yyyy-MM-dd");
+            if (full && !dates.includes(day)) dates = [day].concat(dates);
             if (item.retry) latest = latest.slice(0, -1);
             else if (draft === item.user.text) draft = "";
             latest = latest.concat(pair).slice(-10);
@@ -183,7 +193,10 @@ Scope {
             }
             busy = false;
             live = "";
-            if (row.status === "error") react("Error");
+            if (row.status === "error") {
+                ai.status = row.error;
+                react("Error");
+            }
             else if (row.status === "ok") {
                 ai.status = "Подключено";
                 react(/[😢😔]/u.test(row.text) ? "Sad" : /[😮🤯]/u.test(row.text) ? "Surprised"
@@ -228,7 +241,11 @@ Scope {
         stderr: StdioCollector {}
         onExited: code => {
             chat.loaded = chat.busy = false;
-            if (code && !chat.error && chat.view) chat.error = "Не удалось запустить диалог";
+            if (chat.view && !chat.error) chat.error = "Не удалось запустить диалог";
+            if (chat.save) {
+                chat.latest = [];
+                chat.draft = "";
+            }
         }
     }
     IpcHandler {

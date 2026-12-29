@@ -28,7 +28,7 @@ PanelWindow { // qmllint disable uncreatable-type
     SystemClock {
         enabled: surface.until > surface.now
         precision: SystemClock.Minutes
-        onDateChanged: surface.refreshDeadline()
+        onDateChanged: Qt.callLater(surface.refreshDeadline)
     }
     property bool musicPlaying: false
     property bool paused: false
@@ -152,6 +152,7 @@ PanelWindow { // qmllint disable uncreatable-type
         property int button: Qt.NoButton
         property point origin
         function onPressed(event) {
+            if (!event.accepted) return;
             if (button !== Qt.NoButton) { moved = true; return; }
             button = event.button;
             origin = Qt.point(event.x, event.y);

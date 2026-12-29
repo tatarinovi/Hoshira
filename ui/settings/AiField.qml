@@ -22,7 +22,7 @@ RowLayout {
         placeholderText: row.hint
         text: row.current
         onAccepted: if (row.dirty && (!row.numeric || /^\d+$/.test(text))) row.edited(text.trim())
-        Keys.onEscapePressed: text = row.current
+        Keys.onEscapePressed: text = Qt.binding(() => row.current)
     }
     ActionButton {
         leadingGlyph: "check"

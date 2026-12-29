@@ -15,15 +15,21 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int margin: Math.max(10, Tokens.gap + 4)
     readonly property bool left: figure.x + figure.width / 2 >= width / 2
     readonly property real side: left ? figure.x : width - figure.x - figure.width
-    readonly property bool above: side < 248 + 2 * margin
-    readonly property real space: Math.max(0, (above ? width : side) - 2 * margin)
-    readonly property real room: Math.max(0, height - 2 * margin - (above ? figure.height : 0))
+    readonly property bool narrow: side < 248 + 2 * margin
+    // On a portrait output use the larger space above or below the face.
+    // The entire excluded height is a conservative upper bound on the top inset.
+    readonly property real upper: figure.y - Math.max(0, (display?.height ?? height) - height)
+    readonly property real lower: figure.y + figure.height * 0.24
+    readonly property bool below: narrow && height - lower > upper
+    readonly property real space: Math.max(0, (narrow ? width : side) - 2 * margin)
+    readonly property real start: below ? Math.max(0, lower) : 0
+    readonly property real room: Math.max(0, (narrow && !below ? Math.min(upper, height) : height) - start - 2 * margin)
     function horizontal(w: real): real {
-        return Math.round(above ? (width - w) / 2 : left ? figure.x - margin - w : figure.x + figure.width + margin);
+        return Math.round(narrow ? (width - w) / 2 : left ? figure.x - margin - w : figure.x + figure.width + margin);
     }
     function vertical(h: real): real {
-        const target = above ? room + margin : figure.y + figure.height - Math.max(Tokens.islandHeight, Tokens.panelHeight);
-        return Math.round(Math.max(margin, Math.min(room + margin, target) - h));
+        const target = narrow ? start + room + margin : figure.y + figure.height - Math.max(Tokens.islandHeight, Tokens.panelHeight);
+        return Math.round(Math.max(start + margin, Math.min(start + room + margin, target) - h));
     }
     screen: display
     visible: chat.floating && !!display && !chat.quickBlocked
