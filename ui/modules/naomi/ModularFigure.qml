@@ -12,7 +12,7 @@ Item {
     property bool held: false
     property real turn: 0
     readonly property real angle: turn - 12 * Math.round(turn / 12)
-    readonly property real blend: (projection.item as TurnMesh)?.ready ? stroke.ease(.05, .48, Math.abs(angle)) : 0
+    readonly property bool projected: angle !== 0 && ((projection.item as TurnMesh)?.ready ?? false)
     property bool headphones: false
     property bool listening: false
     // One reversible gesture. Hands approach first, carry the earcups
@@ -32,7 +32,9 @@ Item {
     property real swing: 0
     property real rise: 0
     readonly property real raised: rise * rise * (3 - 2 * rise)
-    readonly property real grasp: stroke.ease(.55, .72, raised)
+    // Swap silhouettes once the fingers have curled into the palm.
+    readonly property real curl: stroke.ease(.31, .60, raised)
+    readonly property real grasp: curl === 1 ? 1 : 0
     property point cursor: Qt.point(-1, -1)
     property bool cursorHere: false
     readonly property HeadStroke stroke: HeadStroke {}
@@ -102,7 +104,8 @@ Item {
     }
     Loader {
         id: projection
-        active: !figure.software && Math.abs(figure.angle) > .001
+        active: !figure.software && figure.turn !== 0
+        visible: figure.projected
         width: canvas.width
         height: canvas.height
         scale: canvas.scale
@@ -110,11 +113,10 @@ Item {
         y: canvas.y
         z: 1
         transformOrigin: Item.TopLeft
-        opacity: Math.min(1, 2 * figure.blend)
-        layer.enabled: opacity > 0 && opacity < 1
         sourceComponent: TurnMesh {
             garment: figure.garment
             angle: figure.angle
+            blink: figure.blink
             phase: figure.phase
             wear: figure.wear
             headphones: figure.headphones
@@ -122,9 +124,7 @@ Item {
     }
     Item {
         id: canvas
-        visible: opacity > 0
-        opacity: Math.min(1, 2 * (1 - figure.blend))
-        layer.enabled: opacity > 0 && opacity < 1
+        visible: !figure.projected
         width: 420
         height: 1044
         scale: Math.min(figure.width / width, figure.height / height)
@@ -147,7 +147,7 @@ Item {
                     if (fist) return figure.grasp;
                     if (fingers) return (1 - figure.grasp) * (1 - figure.contact);
                     if (cuff) return 1 - figure.stroke.ease(.04, .17, figure.take);
-                    if (key === "socket") return figure.stroke.ease(.02, .25, figure.raised);
+                    if (key === "socket") return figure.stroke.ease(0, .08, figure.raised);
                     if (extended) return figure.stroke.ease(0, .09, figure.take);
                     if (key === "hold_l" || key === "hold_r") return figure.contact;
                     if (key === "band") return figure.stroke.ease(.71, .97, figure.wear);
@@ -202,7 +202,7 @@ Item {
                 property vector4d bodyPose: Qt.vector4d(figure.stroke.reach, figure.stroke.hug,
                     figure.stroke.lift, figure.stroke.drape)
                 property vector2d music: Qt.vector2d(figure.wear, figure.take)
-                property vector4d carry: Qt.vector4d(figure.raised, figure.swing, Math.max(-.5, Math.min(.5, figure.angle)), 0)
+                property vector4d carry: Qt.vector4d(figure.raised, figure.swing, Math.max(-.5, Math.min(.5, figure.angle)), figure.curl)
                 property vector2d glance: Qt.vector2d(figure.stroke.shy * figure.stroke.side, figure.stroke.shy)
                 property real lid: key === "eyes"
                     ? (1 - (1 - figure.blink) * (1 - figure.stroke.close)) * Rig.steps : 0

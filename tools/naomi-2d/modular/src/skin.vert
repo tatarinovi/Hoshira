@@ -28,6 +28,7 @@ vec2 offset(vec2 at, float frame) {
     return code.rg*16. + vec2(floor(code.b/16.),mod(code.b,16.)) - 2048.;
 }
 layout(location=1) out vec2 rest;
+layout(location=2) out float cuffDistance;
 
 vec2 spin(vec2 p, vec2 around, float angle) {
     float c=cos(angle), s=sin(angle);
@@ -80,6 +81,7 @@ vec2 stroke(vec2 p, vec2 q) {
 }
 #include "carry.glsl"
 void main(){
+    cuffDistance=0.;
     vec2 coord=floor(qt_MultiTexCoord0*grid.xy+.5);
     float id=grid.z+coord.y*(grid.x+1.)+coord.x;
     vec2 at=vec2(mod(id,sampling.w),floor(id/sampling.w));

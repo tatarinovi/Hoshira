@@ -3,38 +3,76 @@ layout(location=0) in vec4 qt_Vertex;
 layout(location=1) in vec2 qt_MultiTexCoord0;
 layout(location=0) out vec2 uv;
 layout(location=1) out vec2 nextUV;
+layout(location=2) out vec2 rest;
 layout(std140,binding=0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     vec4 sector;
     vec4 motion;
+    vec4 idle;
+    float blink;
+    float depth;
+    float overlap;
 };
 layout(binding=1) uniform sampler2D source;
 
-// A section is described by five meridians. Interpolate corresponding
-// points along a closed cubic curve, then project the mesh orthographically.
-float pointAt(float slice, float column, float row) {
+// The first thirteen texels of a section encode mesh coordinates.
+// Linear sampling between rows preserves both bytes of the abscissa.
+vec2 pointAt(float slice, float column, float row) {
     vec2 coord=vec2(256.*mod(slice,8.)+column+.5, row);
-    vec2 data=textureLod(source,coord/vec2(2048.,sector.y),0.).rg;
-    return dot(data,vec2(256.,1.))*(255./128.);
-}
-float meridian(float slice, float column, float row) {
-    float u=floor(column);
-    return mix(pointAt(slice,u,row),pointAt(slice,min(u+1.,4.),row),fract(column));
+    vec3 data=textureLod(source,coord/vec2(2048.,sector.y),0.).rgb*255.;
+    return vec2(dot(data.rg,vec2(256.,1.))/128., (data.b-128.)*.25);
 }
 void main() {
     float k=floor(motion.x), t=fract(motion.x);
-    float row=sector.x+clamp(qt_Vertex.y,.5,sector.z-.5);
-    float u=qt_MultiTexCoord0.x*4.;
-    float a=meridian(k-1.,u,row), b=meridian(k,u,row);
-    float c=meridian(k+1.,u,row), d=meridian(k+2.,u,row);
-    float x=mix(b,c,t)+.5*t*(1.-t)*((b-a-c+b)*(1.-t)-(d-c-c+b)*t);
-    float y=qt_Vertex.y+sector.w;
-    float rib=(1.-smoothstep(229.,434.,y));
-    x+=motion.z*(1.-smoothstep(502.,874.,y))+motion.w*(1.-smoothstep(187.,236.,y));
-    x+=motion.y*(x-210.)*.017*smoothstep(219.,286.,y)*(1.-smoothstep(302.,391.,y));
-    y-=3.45*motion.y*rib;
-    gl_Position=qt_Matrix*vec4(x,y-sector.w,qt_Vertex.zw);
-    uv=vec2(k*256.+10.+u*60.,sector.x+qt_Vertex.y)/vec2(2048.,sector.y);
-    nextUV=vec2(mod(k+1.,8.)*256.+10.+u*60.,sector.x+qt_Vertex.y)/vec2(2048.,sector.y);
+    float row=sector.x+min(floor(qt_Vertex.y+.5)+.5,sector.z-.5);
+    float u=floor(qt_MultiTexCoord0.x*12.+.5);
+    vec2 a=pointAt(k-1.,u,row), b=pointAt(k,u,row);
+    vec2 c=pointAt(k+1.,u,row), d=pointAt(k+2.,u,row);
+    // Cyclic Catmull-Rom. The derivatives at 0 and 360 are identical.
+    vec2 p=mix(b,c,t)+.5*t*(1.-t)*((2.*b-a-c)*(1.-t)-(d-2.*c+b)*t);
+    p.y+=qt_Vertex.y+sector.w;
+    if(sector.y>2000.){
+        // At a profile the two thighs trade sides. Remove the extra
+        // half-stride in their tangents at the hip, where the pelvis
+        // has just one outline. This translation keeps cell widths.
+        float side=motion.x<4.?1.:-1.;
+        float profile=2.-mod(motion.x,4.);
+        if(sector.x>=1376.){
+            float h=max(0.,1.-abs(profile));
+            float leg=sector.x==1376.?1.:-1.;
+            p.x+=leg*side*39.*profile*h*h*(1.-smoothstep(610.,703.,p.y));
+        }
+        // Keep the joint under the hem while the two edges slide
+        // independently. Leave the knee and the ground plane fixed.
+        p.y-=overlap*(1.-smoothstep(604.,680.,p.y));
+        // The far elbow follows the ribcage behind the shoulder.
+        if(sector.x==(side>0.?944.:512.)){
+            float rear=2.-side*profile;
+            float cover=smoothstep(1.72,2.23,rear)*(1.-smoothstep(2.57,3.02,rear));
+            p.x+=side*19.*cover*smoothstep(202.,249.,p.y);
+        }
+    }
+    rest=p;
+    float y=p.y, dx=p.x-210.;
+    float rib=1.-smoothstep(261.,424.,y);
+    float volume=smoothstep(206.,280.,y)*(1.-smoothstep(301.,410.,y));
+    float step=motion.z;
+    vec2 pelvis=vec2(5.6*step,-1.1*step*step-.24*motion.y);
+    vec2 chest=vec2(motion.w,pelvis.y-3.45*motion.y);
+    vec2 move=mix(pelvis,chest,rib)*(1.-smoothstep(498.,873.,y));
+    move.x+=dx*motion.y*(.021*volume-.009*smoothstep(331.,395.,y)*(1.-smoothstep(395.,465.,y)));
+    if(sector.y==1400. && (sector.x<784. || sector.x>=1280.)){
+        float s=sin(idle.z), c0=cos(idle.z);
+        vec2 pivot=vec2(210.,185.);
+        p=pivot+mat2(c0,s,-s,c0)*(p-pivot);
+        move=chest+idle.xy;
+        move.x+=idle.w*smoothstep(115.,205.,y)*smoothstep(20.,63.,abs(dx));
+    }
+    if(sector.y>2000. && (sector.x==512. || sector.x==944.))
+        move=mix(move,chest,smoothstep(243.,325.,y));
+    gl_Position=qt_Matrix*vec4(p+move-vec2(0.,sector.w),qt_Vertex.zw);
+    vec2 texel=vec2(24.+qt_MultiTexCoord0.x*224.,sector.x+clamp(qt_Vertex.y,4.,sector.z-4.));
+    uv=(texel+vec2(k*256.,0.))/vec2(2048.,sector.y);
+    nextUV=(texel+vec2(mod(k+1.,8.)*256.,0.))/vec2(2048.,sector.y);
 }

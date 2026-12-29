@@ -1,0 +1,130 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import Quickshell
+import "modules/naomi"
+
+ShellRoot {
+    Window {
+        id: win
+        visible: true
+        flags: Qt.FramelessWindowHint
+        width: 1440
+        height: 540
+        color: "#302c42"
+        Item {
+            id: stage
+            width: 840
+            height: 522
+            anchors.centerIn: parent
+            Rectangle { anchors.fill: parent; color: win.color }
+            component View: ModularFigure {
+                width: 210
+                height: 522
+                playing: false
+                turn: input.turn
+            }
+            View { id: topView }
+            View { id: irisView; x: 210; outfit: "iris"; headphones: true }
+            View { id: tankView; x: 420; upper: "tank"; headphones: true; listening: true }
+            View { id: baseView; x: 630; base: true }
+            CarryGesture {
+                id: input
+                anchors.fill: tankView
+                rightX: 420
+                homeY: 0
+                windowX: 420
+                windowY: 0
+                figureWidth: tankView.width
+                animated: true
+                absolute: Qt.point(-1, -1)
+            }
+        }
+        Timer {
+            interval: 500
+            running: true
+            onTriggered: {
+                try {
+                    checks.runAll();
+                    console.log("NAOMI_ROTATION_PASS");
+                    Qt.quit();
+                } catch (error) {
+                    console.error(error, error.stack);
+                    Qt.exit(1);
+                }
+            }
+        }
+        TestCase {
+            id: checks
+            when: false
+            readonly property var views: [topView, irisView, tankView, baseView]
+            function capture(name) {
+                wait(35);
+                const shot = grabImage(stage);
+                shot.save(Quickshell.env("SORAE_TEST_SHOTS") + "/" + name + ".png");
+                return shot;
+            }
+            function difference(a, b, x0, y0, w, h) {
+                let total = 0;
+                for (let y = y0; y < y0 + h; y += 2)
+                    for (let x = x0; x < x0 + w; x += 2)
+                        total += Math.abs(a.red(x,y) - b.red(x,y));
+                return total * 4 / (w * h);
+            }
+            // Вблизи профиля бедро продолжает контур корпуса.
+            // При разъезде сеток за один ряд появлялась ступенька 6–8 px.
+            function hipWidth(shot, view, y) {
+                let l = view.x, r = view.x + view.width - 1;
+                while (l < r && shot.red(l, y) < 120) ++l;
+                while (l < r && shot.red(r, y) < 120) --r;
+                return r - l;
+            }
+            function runAll() {
+                tryVerify(() => views.every(v => v.ready && !v.software && !v.projected));
+                const idle = capture("idle");
+                const x = 70, y = 70;
+                mouseClick(input, x, y, Qt.RightButton);
+                verify(!input.busy && !tankView.projected);
+                for (const direction of [1, -1]) {
+                    const tag = direction > 0 ? "right-" : "left-";
+                    mousePress(input, x, y, Qt.RightButton);
+                    mouseMove(input, x, y + 45, 5, Qt.RightButton);
+                    verify(input.turning && !input.held && input.turn === 0);
+                    for (const [name, dx] of [["quarter", 130], ["hip", 148], ["before", 521], ["lap", 522], ["after", 523], ["beyond", 587]]) {
+                        mouseMove(input, x + direction * dx, y + 45, 5, Qt.RightButton);
+                        tryVerify(() => Math.abs(input.turn - direction * 12 * dx / 522) < .00001);
+                        verify(!input.dragging && input.figureX === 420 && input.figureY === 0);
+                        verify(views.every(v => v.projected === (dx !== 522)));
+                        const shot = capture(tag + name);
+                        for (const v of views) {
+                            const diff = difference(idle, shot, v.x, 0, 210, 522);
+                            if (dx === 130) verify(diff > 10, "Не повернулась " + v.garment);
+                            if (dx === 148 && v !== irisView) {
+                                const y = v === baseView ? 278 : 302;
+                                const width = hipWidth(shot, v, y + 1);
+                                verify(width > 40 && width - hipWidth(shot, v, y - 1) <= 3,
+                                       "Стык бедра " + v.garment + " " + direction);
+                            }
+                            if (Math.abs(dx - 522) <= 1) verify(diff < 4, "Шов " + v.garment + " " + diff);
+                        }
+                        if (dx === 587) {
+                            // Проверяем сами пиксели век при неподвижном риге.
+                            for (const v of views) v.phase = 1.38;
+                            const shut = capture(tag + "blink");
+                            for (const v of views) {
+                                verify(v.blink > .99);
+                                const eye = direction > 0 ? 104 : 91;
+                                verify(difference(shot, shut, v.x + eye, 62, 15, 11) > 16);
+                                v.phase = .63;
+                            }
+                        }
+                    }
+                    mouseRelease(input, x + direction * 587, y + 45, Qt.RightButton);
+                    verify(!input.turning && Math.abs(input.turn) < 1.51);
+                    tryVerify(() => !input.busy && !tankView.projected);
+                    capture(tag + "rest");
+                }
+            }
+        }
+    }
+}

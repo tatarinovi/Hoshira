@@ -827,6 +827,23 @@ Layers project(const Layers &src, const View &view, int angle, bool iris, bool f
     clean(dst.left);
     clean(dst.right);
     if (angle == 2) {
+        if (iris) {
+            // На исходном листе под пальцами сразу видна нога.
+            auto &hand = flip ? dst.left : dst.right;
+            for (int y = 566; y < 615; y++)
+                for (int x = 160; x < 260; x++) {
+                    double u = flip ? x : 419 - x;
+                    double end = std::min({602., 590. + .72 * (u - 199), 586. + .91 * (241 - u)});
+                    auto c = hand.pixel(x, y);
+                    if (y > end || u < 198 || u > 241)
+                        hand.setPixel(x, y, 0);
+                    else if (y > end - 1.4)
+                        hand.setPixel(x, y, qRgb(120, 66, 65));
+                    else if (y > 576 && (qRed(c) < 155 || qRed(c) < qBlue(c) + 6) && qAlpha(c) > 170 &&
+                             u > 202 && u < 239)
+                        hand.setPixel(x, y, qRgb(164, 97, 83));
+                }
+        }
         // Профиль полностью закрывает дальнюю руку.
         if (flip)
             dst.right = dst.left;

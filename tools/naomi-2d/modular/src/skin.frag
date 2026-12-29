@@ -20,6 +20,7 @@ layout(std140,binding=0) uniform buf {
 layout(binding=2) uniform sampler2D source;
 
 layout(location=1) in vec2 rest;
+layout(location=2) in float cuffDistance;
 #include "expression.glsl"
 void main(){
     int part=int(region.z);
@@ -51,19 +52,24 @@ void main(){
                 (1.-smoothstep(-2.,12.,dot(d,vec2(side*.47,.88))));
         }
     }
-    // The forearm emerges between the two meshes. Never trim the
-    // sleeve's outline. The thumb is in front only once the wrist lifts.
+    // Only the forward pass of the forearm goes behind the embroidered edge.
     if(region.w==5.) {
-        float side=part==26 ? -1. : 1.;
-        vec2 v=rest-vec2(side<0. ? 184. : 453.,361.);
-        float u=dot(v,vec2(.57*side,.82));
-        float depth=mix(119.,-20.,smoothstep(.12,.44,music.y));
-        color*=smoothstep(depth-4.,depth+1.,u);
-        color.rgb*=.80+.20*smoothstep(depth,depth+26.,u);
+        float aa=max(.65,.5*fwidth(cuffDistance));
+        color*=smoothstep(-aa,aa,cuffDistance);
+        color.rgb*=.76+.24*smoothstep(0.,18.,cuffDistance);
     }
     if(part==28) {
         float end=abs(rest.x-319.)-69.;
         color*=1.-smoothstep(0.,4.,(rest.y-285.)+1.06*end);
     }
-    fragColor=color*qt_Opacity;
+    // The two views of one palm cannot composite as translucent skin.
+    // Switch at the edge-on pose. Divide out only the local hand weight
+    // from ModularFigure.contact, retaining the ancestor's opacity.
+    float opacity=qt_Opacity;
+    bool holding=part==24 || part==25;
+    if ((holding || region.w==4.) && music.y>.46 && music.y<.54) {
+        float contact=smoothstep(.46,.54,music.y);
+        opacity=holding==(music.y>=.5) ? opacity/max(contact,1.-contact) : 0.;
+    }
+    fragColor=color*opacity;
 }

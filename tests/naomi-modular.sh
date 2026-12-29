@@ -9,19 +9,30 @@ cleanup() {
 }
 trap cleanup EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/data
-unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET NIRI_CONFIG SESSION_MANAGER QT_QUICK_BACKEND
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET NIRI_CONFIG SESSION_MANAGER QT_QUICK_BACKEND QT_SCALE_FACTOR
 export DBUS_SESSION_BUS_ADDRESS="unix:path=$tmp/none" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$tmp/none"
-export LIBGL_ALWAYS_SOFTWARE=1 QSG_RHI_BACKEND=opengl
+export LIBGL_ALWAYS_SOFTWARE=1 QSG_RHI_BACKEND=opengl QT_QPA_PLATFORM=wayland
 export SORAE_TEST_SHOTS=${SORAE_TEST_SHOTS:-$tmp/shots}
 mkdir -m700 "$tmp/run"
 mkdir -p "$SORAE_TEST_SHOTS"
 cp -a ui "$tmp/"
 cp tests/naomi-modular.qml "$tmp/ui/check.qml"
+cp tests/naomi-poses.qml "$tmp/ui/poses.qml"
 printf 'output "HEADLESS-1" { mode "1920x1200"; }\nhotkey-overlay { skip-at-startup; }\nanimations { off; }\nwindow-rule { open-floating true; }\n' > "$tmp/test.kdl"
 NIRI_BACKEND=headless niri -c "$tmp/test.kdl" >"$tmp/niri.log" 2>&1 & pid=$!
 export WAYLAND_DISPLAY=wayland-1 NIRI_SOCKET=$tmp/run/niri.wayland-1.$pid.sock
 for i in {1..100}; do [[ -S "$NIRI_SOCKET" ]] && break; sleep .05; done
 [[ -S "$NIRI_SOCKET" ]]
+timeout 60 quickshell -p "$tmp/ui/poses.qml" >"$tmp/poses.log" 2>&1
+grep NAOMI_POSES_PASS "$tmp/poses.log"
+if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/poses.log"; then exit 1; fi
+(
+    cd "$SORAE_TEST_SHOTS"
+    for pose in turn-360 turn-minus-360 released relaxed; do cmp pose-idle.png "pose-$pose.png"; done
+    cmp pose-turn-270.png pose-turn-minus-90.png
+    cmp pose-turn-180.png pose-turn-minus-180.png
+    cmp pose-neck.png pose-removed.png
+)
 timeout 30 quickshell -p "$tmp/ui/check.qml" >"$tmp/check.log" 2>&1
 grep NAOMI_MODULAR_PASS "$tmp/check.log"
 if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/check.log"; then exit 1; fi
@@ -37,7 +48,8 @@ cp tests/naomi-listening.qml "$tmp/ui/listening.qml"
 for backend in opengl software; do
     log="$tmp/listening-$backend.log"
     (if [[ $backend == software ]]; then export QT_QUICK_BACKEND=software; fi
-     timeout 15 quickshell -p "$tmp/ui/listening.qml") >"$log" 2>&1
+     timeout 25 quickshell -p "$tmp/ui/listening.qml") >"$log" 2>&1
+    if [[ $backend == opengl ]]; then grep NAOMI_REMOVAL_DELAY_MS "$log"; fi
     grep NAOMI_LISTENING_PASS "$log"
     if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$log"; then exit 1; fi
 done

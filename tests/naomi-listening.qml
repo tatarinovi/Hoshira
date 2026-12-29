@@ -67,6 +67,26 @@ ShellRoot {
             tryVerify(() => !surface.actor);
             surface.paused = false;
             tryVerify(() => surface.actor?.ready && !surface.actor.listening && surface.actor.headphones);
+
+            const live = surface.actor;
+            if (live.software) return;
+            surface.animate = true;
+            surface.musicPlaying = true;
+            tryVerify(() => live.take > .5 && live.wear < .5);
+            tryCompare(live, "musicPhase", 1);
+            const stopped = Date.now();
+            surface.musicPlaying = false;
+            wait(1500);
+            verify(live.listening && live.musicPhase === 1);
+            tryCompare(live, "listening", false, 900);
+            const elapsed = Date.now() - stopped;
+            console.log("NAOMI_REMOVAL_DELAY_MS", elapsed);
+            verify(elapsed >= 1700 && elapsed <= 2300);
+            // Снятие начинается после паузы, затем продолжается движение рук.
+            tryVerify(() => live.take > .5 && live.wear > .5);
+            tryCompare(live, "musicPhase", 0);
+            compare(live.take, 0);
+            compare(live.wear, 0);
         }
     }
 }
