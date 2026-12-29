@@ -26,18 +26,70 @@ vec4 pigment(vec2 pos,float lod){
     }
     return textureLod(source,pos,lod);
 }
+// Each projected cup has two horizontal bounds. The far pair collapses
+// towards the visible edge as it disappears behind the ribcage.
+vec4 arcs(vec2 pos, out float valid){
+    vec2 p=vec2((floor(pos.x*8.)*256.+13.5)/2048.,pos.y);
+    vec3 a=textureLod(source,p,0.).rgb;
+    valid=a.b;
+    return vec4(a.rg,textureLod(source,p+vec2(1./2048.,0.),0.).rg)*255.;
+}
+float segment(float x,vec2 dst,vec2 src){
+    return mix(src.x,src.y,clamp((x-dst.x)/max(.001,dst.y-dst.x),0.,1.));
+}
+float mapArc(float x, vec4 dst, vec4 src) {
+    if(x<dst.x)return segment(x,vec2(0.,dst.x),vec2(0.,src.x));
+    if(x<dst.y)return segment(x,dst.xy,src.xy);
+    if(x<dst.z)return segment(x,dst.yz,src.yz);
+    if(x<dst.w)return segment(x,dst.zw,src.zw);
+    return segment(x,vec2(dst.w,224.),vec2(src.w,224.));
+}
+vec2 belt(vec2 pos){
+    float bank=pos.y*2944.>=2432.?2432.:0.;
+    return 420.+textureLod(source,vec2(pos.x,(bank+448.5)/2944.),0.).rg*255.;
+}
+float mapBelt(float y,vec2 dst,vec2 src) {
+    if(y<dst.x)return segment(y,vec2(406.,dst.x),vec2(406.,src.x));
+    if(y<dst.y)return segment(y,dst,src);
+    return segment(y,vec2(dst.y,576.),vec2(src.y,576.));
+}
+void registerBase(inout vec2 a,inout vec2 b,float f){
+    float x=mod(a.x*2048.,256.)-24.;
+    float y=mod(a.y*2944.,2432.)+156.;
+    if(y>250. && y<372.){
+        float p,q;
+        vec4 left=arcs(a,p), right=arcs(b,q);
+        vec4 dst=mix(left,right,f);
+        // The silhouette belongs to the mesh, including at the armpit.
+        float weight=p*q*smoothstep(6.,25.,min(x,224.-x));
+        a.x+=weight*(mapArc(x,dst,left)-x)/2048.;
+        b.x+=weight*(mapArc(x,dst,right)-x)/2048.;
+    }
+    if(y>406. && y<576.){
+        vec2 left=belt(a), right=belt(b);
+        vec2 dst=mix(left,right,f);
+        a.y+=(mapBelt(y,dst,left)-y)/2944.;
+        b.y+=(mapBelt(y,dst,right)-y)/2944.;
+    }
+}
 void main(){
     // Do not let a sharp turn of the outline select a mip level
     // spanning the next strip. Only screen scale changes the filter.
     float lod=clamp(log2(max(.001,abs(dFdy(uv.y))*sector.y)),0.,2.25);
-    vec4 a=pigment(uv,lod);
-    vec4 b=pigment(nextUV,lod);
-    float f=fract(motion.x);
+    bool baseTorso=sector.y==2944. && sector.x==0.;
+    if(baseTorso && rest.y>590.){fragColor=vec4(0.); return;}
+    float f=fract(baseTorso?2.*motion.x:motion.x);
+    vec2 u0=uv, u1=nextUV;
+    if(baseTorso)registerBase(u0,u1,f);
+    vec4 a=pigment(u0,lod);
+    vec4 b=pigment(u1,lod);
     float center=.5;
     float radius=.39;
     float u=fract(uv.x*8.);
     float detail=smoothstep(.09,.34,length(a.rgb-b.rgb));
-    if(sector.y>2000.){
+    if(baseTorso){
+        radius=mix(.48,.23,detail);
+    }else if(sector.y>2000.){
         // Tangencies travel across the surface. Keep the changing
         // boundary of a fold narrower than its shading gradient.
         center+=.15*(u-.5)*2.;

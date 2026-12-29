@@ -79,6 +79,24 @@ ShellRoot {
                 while (l < r && shot.red(r, y) < 120) --r;
                 return r - l;
             }
+            // Между плечом и бедром пояс пересекает вертикаль один раз.
+            // Проверяем именно результат в окне, включая зеркальную сторону.
+            function checkBelt(shot, direction) {
+                let columns = 0;
+                for (let i = 4; i <= 20; ++i) {
+                    const x = baseView.x + 105 + direction * i;
+                    let last = -1, samples = 0;
+                    for (let y = 222; y < 273; ++y) {
+                        if (shot.red(x, y) >= 165 || shot.blue(x, y) <= shot.green(x, y) + 9)
+                            continue;
+                        verify(last < 0 || y - last <= 2, "Двойной пояс " + input.turn + " x=" + x);
+                        last = y;
+                        samples++;
+                    }
+                    if (samples >= 3) columns++;
+                }
+                verify(columns >= 8, "Разрыв пояса " + input.turn);
+            }
             // Toggling the ears must leave the face, cups and clothes in place
             // without restarting the animation.
             function checkEars(original, name) {
@@ -104,12 +122,14 @@ ShellRoot {
                     mousePress(input, x, y, Qt.RightButton);
                     mouseMove(input, x, y + 45, 5, Qt.RightButton);
                     verify(input.turning && !input.held && input.turn === 0);
-                    for (const [name, dx] of [["quarter", 130], ["hip", 148], ["back", 261], ["before", 521], ["lap", 522], ["after", 523], ["beyond", 587]]) {
+                    for (const [name, dx] of [["front-oblique", 33], ["before-side", 82], ["oblique", 98],
+                                              ["after-oblique", 114], ["quarter", 130], ["hip", 148], ["back", 261], ["before", 521], ["lap", 522], ["after", 523], ["beyond", 587]]) {
                         mouseMove(input, x + direction * dx, y + 45, 5, Qt.RightButton);
                         tryVerify(() => Math.abs(input.turn - direction * 12 * dx / 522) < .00001);
                         verify(!input.dragging && input.figureX === 420 && input.figureY === 0);
                         verify(views.every(v => v.projected === (dx !== 522)));
                         const shot = capture(tag + name);
+                        if (dx < 130) checkBelt(shot, direction);
                         if (dx === 130 || dx === 261 || dx === 522 || dx === 587)
                             checkEars(shot, tag + name);
                         for (const v of views) {

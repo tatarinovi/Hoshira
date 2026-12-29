@@ -327,7 +327,7 @@ QImage sideArm(const QImage &source) {
 QImage oblique(const QImage &profile, int shoulder, int elbow, int wrist, bool far) {
     auto arm = clearImage(size);
     for (int y = 214; y < 610; ++y) {
-        double src = y - 7 * smooth(300, 492, y) - (far ? 5 * smooth(275, 243, y) : 0.);
+        double src = y - 7 * smooth(300, 492, y) - (far ? 2 * smooth(275, 243, y) : 0.);
         double middle = curve(y, {{double(shoulder), 246},
                                   {double(elbow), 366},
                                   {double(wrist), 495},
@@ -344,6 +344,181 @@ QImage oblique(const QImage &profile, int shoulder, int elbow, int wrist, bool f
         }
     }
     return arm;
+}
+// Края корпуса на промежуточных ракурсах, без предплечий и кистей.
+// Скрытая ближней рукой половина пояса продолжается под ладонью.
+std::pair<double, double> outline(int view, double y) {
+    switch (view) {
+    case 0:
+        return {curve(y, {{541, 205},
+                          {537, 251},
+                          {534, 271},
+                          {549, 316},
+                          {535, 354},
+                          {515, 394},
+                          {502, 434},
+                          {504, 474}}),
+                curve(y, {{635, 205},
+                          {649, 235},
+                          {658, 256},
+                          {650, 279},
+                          {638, 288},
+                          {635, 322},
+                          {646, 361},
+                          {656, 394},
+                          {666, 438},
+                          {664, 474}})};
+    case 1:
+        return {curve(y, {{1198, 205},
+                          {1209, 236},
+                          {1215, 280},
+                          {1221, 300},
+                          {1230, 324},
+                          {1218, 350},
+                          {1181, 396},
+                          {1164, 437},
+                          {1172, 474}}),
+                curve(y, {{1281, 205},
+                          {1288, 218},
+                          {1316, 240},
+                          {1324, 263},
+                          {1317, 282},
+                          {1302, 289},
+                          {1300, 335},
+                          {1308, 380},
+                          {1311, 414},
+                          {1319, 454},
+                          {1316, 474}})};
+    case 2:
+        return {curve(y, {{505, 205},
+                          {501, 238},
+                          {509, 267},
+                          {525, 319},
+                          {520, 347},
+                          {493, 395},
+                          {479, 436},
+                          {492, 474}}),
+                curve(y, {{581, 205},
+                          {591, 218},
+                          {617, 241},
+                          {625, 263},
+                          {618, 281},
+                          {607, 289},
+                          {603, 332},
+                          {607, 377},
+                          {603, 416},
+                          {608, 456},
+                          {607, 474}})};
+    default:
+        return {curve(y, {{1160, 205},
+                          {1168, 249},
+                          {1176, 278},
+                          {1188, 318},
+                          {1176, 352},
+                          {1156, 392},
+                          {1144, 427},
+                          {1142, 453},
+                          {1144, 474}}),
+                curve(y, {{1281, 205},
+                          {1297, 238},
+                          {1308, 260},
+                          {1305, 278},
+                          {1297, 286},
+                          {1299, 327},
+                          {1304, 376},
+                          {1309, 419},
+                          {1309, 475}})};
+    }
+}
+
+std::pair<int, int> span(const QImage &im, int y) {
+    int l = 0, r = im.width() - 1;
+    while (l < r && qAlpha(im.pixel(l, y)) < 128)
+        ++l;
+    while (l < r && qAlpha(im.pixel(r, y)) < 128)
+        --r;
+    if (r <= l)
+        throw std::runtime_error("Пропуск контура корпуса");
+    return {l, r};
+}
+
+// Переносим на отдельную поверхность только материал между плечом и бедром.
+// Опускаем исходные руки, голову и ноги. Контур в месте стыка с ними берём
+// из того же циклического сплайна, которым движутся суставы в turn.vert.
+QImage intermediate(const QImage &raw, const std::array<QImage, 5> &views, int k) {
+    auto out = clearImage(size);
+    for (int y = 177; y < 580; ++y) {
+        auto a = span(views[k == 0 ? 1 : k - 1], y), b = span(views[k], y);
+        auto c = span(views[k + 1], y), d = span(views[k == 3 ? 3 : k + 2], y);
+        auto half = [](int a, int b, int c, int d) { return (9. * (b + c) - a - d) / 16.; };
+        double l = half(a.first, b.first, c.first, d.first);
+        double r = half(a.second, b.second, c.second, d.second);
+        // За плечевым суставом нужен запас кожи с обеих сторон.
+        if (k == 0 || k == 3) {
+            double shoulder = smooth(211, 220, y) * smooth(243, 229, y);
+            l -= 8. * shoulder;
+            r += 12. * shoulder;
+        }
+        double sy = std::lerp(236., k < 2 ? 448. : 456., (y - 276.) / (k < 2 ? 258. : 262.));
+        auto [left, right] = outline(k, sy);
+        // Не переносим тени дальнего локтя и пальцы на пояс.
+        const double start =
+            k == 1 ? curve(sy, {{1236, 206}, {1223, 288}, {1219, 322}, {1213, 373}, {1211, 399}, {1221, 453}})
+                   : left;
+        const double end =
+            k == 3 ? curve(sy, {{1256, 221}, {1265, 282}, {1273, 323}, {1283, 370}, {1295, 399}, {1306, 436}})
+                   : right;
+        const double first =
+            curve(sy, {{524, 212}, {544, 284}, {548, 338}, {560, 388}, {563, 412}, {563, 465}});
+        const double last =
+            curve(sy, {{586, 212}, {586, 259}, {581, 323}, {588, 370}, {591, 401}, {604, 467}});
+        for (int x = int(l) - 2; x <= int(r) + 2; ++x) {
+            double u = (x - l) / (r - l);
+            auto at = [&](int i, std::pair<int, int> bounds) {
+                return sample(views[i], std::lerp(bounds.first, bounds.second, u), y);
+            };
+            auto base = mixColor(at(k, b), at(k + 1, c), .5);
+            if ((k == 0 || k == 3) && (x > 234 || x < 186))
+                base = mixColor(base, qRgb(254, 212, 193), smooth(215, 221, y) * smooth(239, 231, y));
+            double sx = std::lerp(left, right, u);
+            double edge = std::min(x - l, r - x);
+            double weight = smooth(226, 264, y) * smooth(568, 541, y);
+            double backFill = k == 3 ? smooth(end - 17., end - 10., sx) * smooth(377, 346, sy) : 0.;
+            if (k == 3)
+                sx = std::min(sx, end - 13.);
+            if (k == 1 && sy < 235)
+                sx = std::min(sx, right - 5.);
+            if (k == 1)
+                sx = std::max(sx, start + 7.);
+            if (k == 0 && y < 285) {
+                // Вырез под дальней рукой не должен оставлять на ключице второй контур.
+                sx = std::min(sx, right - 4. - 10. * smooth(282, 267, y));
+                sx = std::max(sx, left + 6.);
+            }
+            auto color = sample(raw, std::clamp(sx, left + 2., right - 2.), sy);
+            if (k == 2) {
+                // На задней четверти рука перекрывает талию и пересекает пояс.
+                // Продлеваем пояс по касательной, не оставляя на бедре контура кисти.
+                double mask = smooth(first - 10, first - 4, sx) * smooth(last + 8, last + 2, sx);
+                double z = sx - 550.;
+                auto skin = mixColor(qRgb(255, 217, 198), qRgb(239, 178, 156), .43 * smooth(-14, 56, z));
+                double band = std::min(sy - (390. + .0019 * z * z), 402. + .006 * z * z - sy);
+                auto ink = mixColor(qRgb(66, 43, 71), qRgb(115, 84, 110), smooth(-.35, 1.1, band));
+                auto layer = mixColor(skin, ink, smooth(-1., .3, band));
+                color = mixColor(color, layer, mask);
+                if (sy > 414 && sx > 535)
+                    color = mixColor(color, skin, smooth(414, 440, sy) * smooth(535, 559, sx));
+            }
+            color = mixColor(qRgb(118, 66, 66), color, smooth(-.45, 1.6, edge));
+            auto pixel = mixColor(0, color, edge + 1.);
+            if (backFill > 0) {
+                auto skin = mixColor(qRgb(255, 217, 198), qRgb(239, 178, 156), .33 * smooth(r - 34, r, x));
+                pixel = mixColor(pixel, mixColor(0, skin, edge + 1.), smooth(2, 7, edge) * backFill);
+            }
+            out.setPixel(x, y, mixColor(base, pixel, weight));
+        }
+    }
+    return out;
 }
 } // namespace
 
@@ -370,6 +545,7 @@ int main(int argc, char **argv) {
         auto faceOn = original;
         socket(faceOn);
         store(0, faceOn);
+        std::array<QImage, 5> bodies{faceOn.body};
         for (int k = 1; k <= 4; k++) {
             View v{extract(source(k), k), {}, {}};
             torso(v.body, k);
@@ -394,10 +570,22 @@ int main(int argc, char **argv) {
                 v.armL = rear(original.armR);
                 socket(v);
             }
+            bodies[k] = v.body;
             store(k, v);
             if (k < 4)
                 store(8 - k, {v.body.flipped(Qt::Horizontal), v.armR.flipped(Qt::Horizontal),
                               v.armL.flipped(Qt::Horizontal)});
+        }
+        for (int side = 0; side < 2; ++side) {
+            QImage sheet(ref.filePath(side == 0 ? "turn-base-front.png" : "turn-base-back.png"));
+            if (sheet.size() != QSize(1774, 887))
+                return 2;
+            sheet = sheet.convertToFormat(format);
+            for (int k = side * 2; k < side * 2 + 2; ++k) {
+                auto mid = intermediate(sheet, bodies, k);
+                save(mid, out.filePath(QString("half_%1.png").arg(k)));
+                save(mid.flipped(Qt::Horizontal), out.filePath(QString("half_%1.png").arg(7 - k)));
+            }
         }
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';

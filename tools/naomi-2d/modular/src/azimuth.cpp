@@ -1,5 +1,6 @@
-// Развёртка каждой поверхности общая для восьми направлений. На каждой
-// широте сохраняем 13 узлов сетки и полосу материала между ними.
+// На каждой широте поверхности сохраняем 13 узлов сетки и полосу материала.
+// Восемь направлений занимают восемь колонок. Только корпус базы получает
+// ещё восемь промежуточных развёрток под основными полосами, с шага 22,5°.
 #include "mesh.h"
 #include <QDir>
 #include <iostream>
@@ -260,7 +261,18 @@ Section section(Part part, int k, double y, double l, double r, QString id) {
             // Грудь, застёжка и бант огибают корпус по разным дугам.
             if (id == "iris")
                 angle = v == 1 ? .15 : v == 2 ? .30 : v == 3 ? -.09 : 0.;
+            if (id == "half") {
+                constexpr double arcShift[]{.09, .22, .10, -.04};
+                angle = arcShift[std::min(k, 7 - k)];
+            }
             mid += angle * (arc + .77 * waist);
+            if (id == "base" || id == "half") {
+                // Ось живота не совпадает с серединой силуэта.
+                int pose = 2 * k + (id == "half");
+                constexpr double axis[]{.50, .685, .76, .827, .86, .59, .45, .44, .50};
+                mid = std::lerp(mid, axis[std::min(pose, 16 - pose)],
+                                smooth(354, 401, y) * smooth(464, 419, y));
+            }
             shoulder = mid * .5;
         }
         if (part == Part::Leg && id == "iris") {
@@ -271,19 +283,20 @@ Section section(Part part, int k, double y, double l, double r, QString id) {
                    smooth(813, 857, y) * smooth(1004, 942, y);
             shoulder = mid * .5;
         }
+        const bool mirror = k > (id == "half" ? 3 : 4);
         for (int j = 0; j <= segments; j++) {
             double t = j / double(segments);
-            if (k > 4)
+            if (mirror)
                 t = 1. - t;
             double u = t <= .25  ? 4 * t * shoulder
                        : t <= .5 ? std::lerp(shoulder, mid, 4 * t - 1)
                                  : std::lerp(mid, 1., 2 * t - 1);
-            if (k > 4)
+            if (mirror)
                 u = 1. - u;
             s[j] = std::lerp(l, r, u);
         }
     }
-    if (part == Part::Body && id != "base") {
+    if (part == Part::Body && id != "base" && id != "half") {
         // Ремень левого кармана и узел на правом бедре асимметричны.
         // Пары узлов задают именно края подвеса, независимо от положения
         // внешнего контура бёдер и размера складки на боковом шве.
@@ -562,8 +575,63 @@ void sideSeam(QImage &body, int k, bool top) {
     }
 }
 
+// У верхней части одежды важны две дуги по горизонтали, у пояса —
+// верхняя и нижняя границы по вертикали. Привязка к самим кромкам
+// позволяет интерполировать ткань, даже когда меняется ширина полосы.
+void baseTracks(QImage &atlas, int k, int offset) {
+    int x0 = k * pitch + start, y0 = offset - 156;
+    auto fabric = [&](int x, int y) {
+        auto p = atlas.pixel(x0 + x, y0 + y);
+        return qAlpha(p) > 128 && qBlue(p) > qGreen(p) + 10 && qRed(p) < 166;
+    };
+    // Узлы на высотах 284, 305, 330. Дальняя дуга постепенно
+    // скрывается под ближней. При касании не ищем границу по тени:
+    // смена числа тёмных пятен разрывала непрерывность между рядами.
+    struct Arcs {
+        std::array<int, 4> top, middle, bottom;
+    };
+    constexpr Arcs guides[]{{{11, 52, 171, 211}, {8, 80, 144, 215}, {9, 93, 129, 213}},
+                            {{21, 64, 192, 213}, {19, 91, 154, 214}, {35, 104, 137, 210}},
+                            {{37, 62, 202, 211}, {27, 85, 159, 214}, {28, 95, 126, 207}},
+                            {{61, 100, 198, 208}, {49, 121, 179, 208}, {59, 121, 141, 204}},
+                            {{103, 176, 204, 215}, {89, 201, 210, 216}, {98, 197, 204, 213}},
+                            {{165, 208, 214, 218}, {146, 212, 215, 218}, {155, 208, 214, 218}},
+                            {{205, 215, 217, 219}, {181, 215, 217, 219}, {173, 213, 216, 219}},
+                            {{209, 215, 217, 219}, {209, 215, 217, 219}, {209, 215, 217, 219}},
+                            {{99, 105, 119, 125}, {99, 105, 119, 125}, {99, 105, 119, 125}}};
+    int pose = 2 * k + (offset != 0);
+    auto &guide = guides[std::min(pose, 16 - pose)];
+    for (int y = 248; y < 375; ++y) {
+        std::array<int, 4> ends{};
+        for (int j = 0; j < 4; ++j) {
+            double v = std::lerp(guide.top[j], guide.middle[j], smooth(284, 305, y));
+            ends[j] = qRound(std::lerp(v, double(guide.bottom[j]), smooth(305, 330, y)));
+        }
+        if (pose > 8) {
+            std::reverse(ends.begin(), ends.end());
+            for (auto &v : ends)
+                v = width - v;
+        }
+        int weight = pose == 8 ? 0 : qRound(255 * smooth(251, 279, y) * smooth(365, 337, y));
+        atlas.setPixel(k * pitch + 13, y0 + y, qRgb(ends[0], ends[1], weight));
+        atlas.setPixel(k * pitch + 14, y0 + y, qRgb(ends[2], ends[3], 0));
+    }
+    for (int x = 0; x < width; ++x) {
+        int u = std::clamp(x, 12, width - 13);
+        int lo = 550, hi = 420;
+        for (int y = 432; y < 545; ++y)
+            if (fabric(u, y)) {
+                lo = std::min(lo, y);
+                hi = std::max(hi, y + 1);
+            }
+        if (hi <= lo)
+            throw std::runtime_error("Не найдена кромка пояса");
+        atlas.setPixel(x0 + x, offset + 448, qRgb(lo - 420, hi - 420, 0));
+    }
+}
+
 void garment(QDir root, QDir out, QString id) {
-    QImage atlas = clearImage({slices * pitch, 2432});
+    QImage atlas = clearImage({slices * pitch, id == "base" ? 2944 : 2432});
     for (int k = 0; k < slices; k++) {
         auto body = load(root, id, k);
         if (id == "top" || id == "tank")
@@ -571,6 +639,15 @@ void garment(QDir root, QDir out, QString id) {
         auto left = clearImage(body.size()), right = clearImage(body.size());
         legs(body, left, right, k, id);
         project(atlas, body, {Part::Body, 0, 156, 512}, k, id);
+        if (id == "base") {
+            auto half = load(root, "half", k);
+            for (int y = 550; y < 580; ++y)
+                for (int x = 70; x < 350; ++x)
+                    half.setPixel(x, y, interpolate(half.pixel(x, y), 0, qRound(256 * smooth(550, 580, y))));
+            project(atlas, half, {Part::Body, 2432, 156, 512}, k, "half");
+            baseTracks(atlas, k, 0);
+            baseTracks(atlas, k, 2432);
+        }
         project(atlas, arm(root, id, k, true), {Part::Arm, 512, 192, 432}, k, id);
         project(atlas, arm(root, id, k, false), {Part::Arm, 944, 192, 432}, k, id);
         project(atlas, left, {Part::Leg, 1376, 524, 528}, k, id);
