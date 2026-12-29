@@ -30,6 +30,7 @@ ShellRoot {
     PolkitService { id: polkit; displayName: shell.activeOutput; locked: sessionLock.locking }
     NaomiOverlay {
         preferences: core.preferences
+        musicPlaying: sharedMedia.playing || !!sharedMedia.activeExternal
         paused: !core.ready || core.conceals("naomi", pinned) || sessionLock.locking || polkit.pending
         animate: !Tokens.userReducedMotion && !(core.gamePauseMotion && core.gameOn(pinned))
     }

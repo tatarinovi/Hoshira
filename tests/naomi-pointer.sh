@@ -75,7 +75,7 @@ stopped() {
 }
 expect '.visible | not'
 probe selectOutput HEADLESS-1
-expect '.visible and .ready and .emptyMask and .sw == 1536 and .sh == 960'
+expect '.visible and .ready and .narrowMask and .sw == 1536 and .sh == 960'
 [[ ! -f "$tmp/starts" ]]
 probe animate true
 started 1 HEADLESS-1
@@ -133,3 +133,7 @@ probe close
 wait "$client"
 if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/check.log"; then exit 1; fi
 echo NAOMI_POINTER_PASS
+cp tests/naomi-carry.qml "$tmp/ui/carry.qml"
+timeout 24 quickshell -p "$tmp/ui/carry.qml" >"$tmp/carry.log" 2>&1
+grep NAOMI_CARRY_PASS "$tmp/carry.log"
+if grep -E 'ERROR|WARN|TypeError|Binding loop|ReferenceError|Unable to assign' "$tmp/carry.log"; then exit 1; fi

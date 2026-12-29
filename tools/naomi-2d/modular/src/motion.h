@@ -39,7 +39,8 @@ enum class Skin {
     ArmL,
     ArmR,
     Strap,
-    Pendant
+    Pendant,
+    SleeveL, SleeveR, Coat, Skirt, TailBack, TailFront
 };
 struct Bone {
     QString parent;
@@ -77,13 +78,14 @@ struct Definition {
         if (!outfit.isEmpty()) {
             auto cloth = readJson(dir + "/" + outfit + ".json");
             loadBones(cloth["attachments"].toArray());
-            if (!cloth["uppers"].toObject().contains(upper))
+            if (cloth.contains("uppers") && !cloth["uppers"].toObject().contains(upper))
                 throw std::runtime_error("Неизвестный верх");
             auto wear = [&](QJsonValue row) {
                 wardrobe.insert(row.toArray().at(1).toString());
                 surfaces.append(row);
             };
-            wear(cloth["uppers"].toObject()[upper]);
+            if (cloth.contains("uppers"))
+                wear(cloth["uppers"].toObject()[upper]);
             for (auto row : cloth["surfaces"].toArray())
                 wear(row);
             for (auto layer : cloth["hide"].toArray())
@@ -267,6 +269,35 @@ struct Pose {
             p.x += w * (.28 * swing + .4 * k.idle * std::sin(3 * t + .46));
             p.y += w * .42 * breathe;
             return skull(p, 20.);
+        }
+        case Skin::SleeveL:
+        case Skin::SleeveR: {
+            // The bell hangs from the posed shoulder. Both lips of the cuff
+            // sample the same cloth field, with the forearm between them.
+            int right = kind == Skin::SleeveR;
+            double side = right ? 1 : -1;
+            const auto &a = arms[right];
+            double w = smooth(249, 499, p.y);
+            double turn = a.angle - side * d.rest * k.rest;
+            Point q = rotate(p, a.shoulder, turn * w);
+            q.x += w * k.idle * (1.9 * std::sin(2 * t - 1.24 + .4 * side) - .68 * tilt(t - lag));
+            q.y += w * (.46 * breathe - side * step * .7);
+            return q + mix(body(p) - p, body(a.shoulder) - a.shoulder, .64 * w);
+        }
+        case Skin::Coat:
+        case Skin::Skirt: {
+            double w = smooth(408, 584, p.y);
+            double delay = (kind == Skin::Coat ? .44 : .24) * w;
+            return body(p) + Point{w * d.weight * k.idle * (support(t - delay) - support(t)),
+                                   w * step * (p.x - 320.) * .007};
+        }
+        case Skin::TailBack:
+        case Skin::TailFront: {
+            bool longTail = kind == Skin::TailBack;
+            double w = smooth(d.joint("knot").y, longTail ? 640 : 560, p.y);
+            double u = t - w * (longTail ? .61 : .41);
+            double swing = (longTail ? 5.6 : 3.8) * std::sin(u - .9) + 1.3 * std::sin(2 * u);
+            return body(p) + Point{w * swing * k.idle, w * (.74 * step - .38 * breathe)};
         }
         case Skin::Strap: {
             double w = smooth(d.joint("ring").y, 622, p.y);

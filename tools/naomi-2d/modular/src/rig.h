@@ -85,7 +85,9 @@ struct Rig {
             {"arm_l", Skin::ArmL},     {"arm_r", Skin::ArmR},      {"body", Skin::Body},
             {"head", Skin::Head},      {"back", Skin::Back},       {"ear_l", Skin::LeftEar},
             {"ear_r", Skin::RightEar}, {"lock_l", Skin::LeftLock}, {"lock_r", Skin::RightLock},
-            {"fringe", Skin::Fringe},  {"pendant", Skin::Pendant}, {"strap", Skin::Strap}};
+            {"fringe", Skin::Fringe},  {"pendant", Skin::Pendant}, {"strap", Skin::Strap},
+            {"coat", Skin::Coat},      {"skirt", Skin::Skirt},     {"sleeve_l", Skin::SleeveL},
+            {"sleeve_r", Skin::SleeveR}, {"tail_back", Skin::TailBack}, {"tail_front", Skin::TailFront}};
         auto source = [&](const QString &file) { return png(root + "/art/" + file + ".png"); };
         std::set<int> orders;
         std::set<QString> names;

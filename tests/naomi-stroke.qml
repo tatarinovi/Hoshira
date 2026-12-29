@@ -14,7 +14,7 @@ ShellRoot {
         readonly property string dir: Quickshell.env("SORAE_TEST_SHOTS")
         readonly property bool video: Quickshell.env("SORAE_NAOMI_VIDEO") === "1"
         property int frame: 0
-        readonly property var stills: [0, 38, 61, 84, 113, 143, 180, 222, 252, 299, 329]
+        readonly property var stills: [0, 33, 46, 51, 61, 84, 113, 143, 180, 222, 252, 299, 329]
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
@@ -27,8 +27,9 @@ ShellRoot {
         ModularFigure {
             id: actor
             x: 70
-            y: 32
-            height: 1020
+            y: 17
+            height: 1044
+            outfit: "iris"
             width: 420
             phase: 1.86
             playing: false
@@ -57,13 +58,14 @@ ShellRoot {
             Text { font.family: Tokens.uiFont; font.pixelSize: 23; color: "#69617c"; text: "Naomi  /  Standing" }
             Text {
                 font.family: Tokens.uiFont
-                font.pixelSize: 45
+                font.pixelSize: 39
                 font.weight: Font.DemiBold
                 color: "#30243f"
-                text: actor.stroke.close > .94 ? "Relax" :
-                    actor.stroke.intensity > .34 ? "Enjoy" :
-                    actor.stroke.attention > .08 ? "Notice" :
-                    actor.stroke.intensity > .04 ? "Return" : "Neutral"
+                text: actor.stroke.close > .94 ? "Покой" :
+                    actor.stroke.shy > .32 ? "Смущение" :
+                    actor.stroke.intensity > .34 ? "Удовольствие" :
+                    actor.stroke.attention > .08 ? "Внимание" :
+                    actor.stroke.intensity > .04 ? "Возврат" : "Стоя"
             }
             Item { height: 5; width: 1 }
             Rectangle {
@@ -93,11 +95,11 @@ ShellRoot {
             if (moving) {
                 const u = (f - 25) / 30;
                 const x = 210 + (right ? 29 : -29) + 36 * Math.cos(u * 10.0);
-                actor.cursor = Qt.point(x, 56 + 9 * Math.sin(u * 10.0));
+                actor.cursor = Qt.point(x, 72 + 9 * Math.sin(u * 10.0));
             } else if (f < 20) actor.cursor = Qt.point(210, 50);
             actor.advance(1/30);
             if ((f === 20 && actor.stroke.energy !== 0) ||
-                (f === 42 && actor.stroke.attention < .5) ||
+                (f === 34 && actor.stroke.attention < .5) ||
                 (f === 90 && (actor.stroke.tilt > -.05 || actor.stroke.close < .4)) ||
                 (f === 111 && actor.stroke.close < .95) ||
                 (f === 242 && actor.stroke.tilt < .05) ||

@@ -22,6 +22,12 @@ QtObject {
     property real warmth: 0
     property real ears: 0
     property real nod: 0
+    property real shy: 0
+    property real reach: 0
+    property real lift: 0
+    property real hug: 0
+    property real drape: 0
+    property real farEar: 0
 
     function ease(a: real, b: real, value: real): real {
         const u = Math.max(0, Math.min(1, (value - a) / (b - a)));
@@ -38,8 +44,8 @@ QtObject {
     function sample(x: real, y: real): void {
         // Crown, ears, temple locks. Follow the head lean but measure motion
         // in fixed coordinates, so tilting never feeds back into the gesture.
-        const dx = (x - 320 - 87 * tilt) / 88;
-        const dy = (y - 119 - nod) / 91;
+        const dx = (x - 320 - 87 * tilt - reach * 12) / 88;
+        const dy = (y - 119 - nod + lift * 5) / 91;
         if (!Number.isFinite(x + y) || (dx * dx + dy * dy > 1 && !(Math.abs(dx) < .78 && y >= 34 && y < 97))) {
             leave();
             return;
@@ -54,32 +60,40 @@ QtObject {
     }
     function advance(dt: real): void {
         if (pending > 0) {
-            energy = Math.min(1, energy + Math.min(pending, 520 * dt) / 530);
+            energy = Math.min(1, energy + Math.min(pending, 640 * dt) / 265);
             quiet = 0;
         } else {
             quiet += dt;
-            if (!inside || quiet > .19) energy = Math.max(0, energy - dt * (inside ? .48 : .72));
+            if (!inside || quiet > .19) energy = Math.max(0, energy - dt * (inside ? .65 : 1.02));
         }
         pending = 0;
-        intensity = follow(intensity, energy, dt, .09);
+        intensity = follow(intensity, energy, dt, .062);
         const i = intensity;
-        const noticing = ease(.01, .15, i) * (1 - ease(.24, .55, i));
-        const enjoy = ease(.18, .76, i);
-        const relax = ease(.68, .97, i);
-        // Don't play the initial upward glance again on release.
+        const noticing = ease(.01, .12, i) * (1 - ease(.24, .48, i));
+        const enjoy = ease(.16, .75, i);
+        const relax = ease(.69, .97, i);
+        // Keep the last side through release. The short upward glance and
+        // the averted gaze only happen on the way into the gesture.
         const engaged = inside && quiet < .21;
         if (engaged) {
-            const direction = Math.tanh((previous.x - 320) / 25);
-            side = follow(side, direction, dt, .32);
+            const direction = Math.tanh((previous.x - 320) / 29);
+            side = follow(side, direction, dt, .23);
         } else if (i < .08) side = follow(side, 0, dt, .14);
-        attention = follow(attention, engaged ? noticing : 0, dt, .115);
-        tilt = follow(tilt, side * (.21 * enjoy + .047 * relax), dt, .19);
-        hair = follow(hair, tilt, dt, .16);
-        nod = follow(nod, -3.3 * attention + 2.3 * enjoy + 1.6 * relax, dt, .15);
-        ears = follow(ears, -.17 * attention + .23 * enjoy + .32 * relax, dt, .105);
-        close = follow(close, .53 * ease(.27, .68, i) + .47 * relax, dt, .075);
-        brow = follow(brow, .89 * attention + .4 * enjoy, dt, .12);
-        smile = follow(smile, ease(.19, .78, i), dt, .14);
-        warmth = follow(warmth, ease(.24, .88, i), dt, .24);
+        attention = follow(attention, engaged ? noticing : 0, dt, .078);
+        shy = follow(shy, engaged ? ease(.21, .49, i) * (1 - relax) : 0, dt, .095);
+        tilt = follow(tilt, Math.tanh(1.6 * side) * (.23 * enjoy + .066 * relax + .065 * shy), dt, .135);
+        reach = follow(reach, side * ease(.04, .66, i), dt, .105);
+        lift = follow(lift, ease(.09, .72, i) * (.6 + .4 * ease(153, 55, previous.y)), dt, .116);
+        hug = follow(hug, .89 * enjoy + .11 * relax, dt, .137);
+        drape = follow(drape, hug, dt, .16);
+        hair = follow(hair, tilt, dt, .142);
+        nod = follow(nod, -3.4 * attention + 4.5 * shy + 1.8 * relax, dt, .106);
+        const fold = -.14 * attention + .64 * enjoy + .36 * relax;
+        ears = follow(ears, fold, dt, .089);
+        farEar = follow(farEar, fold, dt, .125);
+        close = follow(close, .50 * ease(.26, .63, i) + .50 * relax, dt, .062);
+        brow = follow(brow, .9 * attention + .78 * shy + .26 * enjoy, dt, .095);
+        smile = follow(smile, .4 * enjoy + .6 * relax, dt, .116);
+        warmth = follow(warmth, .65 * ease(.19, .66, i) + .175 * shy, dt, .132);
     }
 }

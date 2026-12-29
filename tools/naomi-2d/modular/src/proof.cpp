@@ -48,14 +48,72 @@ void contour(const QImage &frame, const Pose &pose) {
         QString suffix = arm == Skin::ArmL ? "_l" : "_r";
         auto shoulder = joint("shoulder" + suffix);
         auto elbow = joint("elbow" + suffix);
+        auto wrist = joint("wrist" + suffix);
+        auto hip = joint("hip" + suffix);
         auto knee = joint("knee" + suffix);
+        auto ankle = joint("ankle" + suffix);
         cover(Skin::Head, joint("crown"), joint("ear" + suffix));
         cover(Skin::Body, joint("chest"), shoulder);
         cover(arm, shoulder, elbow);
-        cover(arm, elbow, joint("wrist" + suffix));
-        cover(Skin::Body, joint("pelvis"), joint("hip" + suffix));
-        cover(Skin::Body, joint("hip" + suffix), knee);
-        cover(Skin::Body, knee, joint("ankle" + suffix));
+        cover(Skin::Body, joint("pelvis"), hip);
+        // У плеча, предплечья и кисти разные сетки. Проверяем полосу
+        // вокруг шва по центру и по обе стороны от оси кости.
+        auto axis = wrist - elbow;
+        axis = axis * (1. / std::hypot(axis.x, axis.y));
+        Point normal{-axis.y, axis.x};
+        for (double offset : {-7., 0., 7.}) {
+            Point shift = normal * offset;
+            cover(arm, elbow + shift - axis * 5., wrist + shift + axis * 18.);
+            // Захватываем также границу голени и стопы ниже щиколотки.
+            Point dx{offset, 0.};
+            cover(Skin::Body, hip + dx, knee + dx);
+            cover(Skin::Body, knee + dx, ankle + dx);
+            cover(Skin::Body, ankle + dx, ankle + dx + Point{0., 42.});
+        }
+    }
+}
+
+void checkSleeves(const Rig &rig) {
+    std::map<QString, int> order;
+    for (const auto &layer : rig.layers) {
+        require(layer.mask.isNull(), "Для «Ирис» не предусмотрено перекрашивание");
+        order.emplace(layer.id, layer.order);
+    }
+    require(!order.contains("top") && !order.contains("tank"), "Лишний верх в комплекте «Ирис»");
+    for (QString side : {"_l", "_r"}) {
+        int back = order.at("sleeve_back" + side), front = order.at("sleeve" + side);
+        require(back > order.at("haori" + side) && back > order.at("skirt"),
+                "Подкладка рукава скрылась за одеждой");
+        for (int skin : {order.at("lower" + side), order.at("hand" + side)})
+            require(back < skin && skin < front, "Кисть и предплечье должны проходить внутри рукава");
+    }
+}
+
+void checkIris(const QImage &body, const QImage &dressed, const Pose &pose) {
+    // У «Ирис» высокий воротник. Граница сверки проходит чуть ниже подбородка.
+    auto chin = pose.at(Skin::Head, {320., 201.}) + margin;
+    require(!std::memcmp(body.constBits(), dressed.constBits(), size_t(body.bytesPerLine()) * qCeil(chin.y)),
+            "Комплект «Ирис» изменил портрет");
+    for (auto arm : {Skin::ArmL, Skin::ArmR}) {
+        const auto &bone = pose.arms[arm == Skin::ArmR];
+        auto axis = bone.wrist - bone.elbow;
+        auto palm = bone.wrist + axis * (24. / std::hypot(axis.x, axis.y));
+        auto at = (pose.at(arm, palm) + margin).qt().toPoint();
+        QRect center(at.x() - 3, at.y() - 3, 7, 7);
+        require(body.copy(center) == dressed.copy(center), "Рукав закрывает ладонь");
+    }
+    // За пределами V-образного выреза и выше манжет «Ирис» закрывает
+    // плечи и торс. Отделяем тёплую кожу от сиреневой ткани и вышивки.
+    for (int y = 220; y <= 466; ++y) {
+        auto skin = reinterpret_cast<const QRgb *>(body.constScanLine(y + int(margin.y))) + int(margin.x);
+        auto cloth = reinterpret_cast<const QRgb *>(dressed.constScanLine(y + int(margin.y))) + int(margin.x);
+        for (int x = 132; x <= 507; ++x) {
+            if (y < 290 && std::abs(x - 319) < 50)
+                continue;
+            if (qRed(skin[x]) > 165 && qRed(cloth[x]) > 159 && qRed(cloth[x]) - qBlue(cloth[x]) > 28)
+                throw std::runtime_error("Просвет кожи под рукавом «Ирис» в " + std::to_string(x) + "," +
+                                         std::to_string(y));
+        }
     }
 }
 
@@ -88,8 +146,7 @@ struct Proof {
     double smallest = 1.;
     QImage fixedFeet;
 
-    Proof(const QString &root, const QString &upper)
-        : name(upper.isEmpty() ? "base" : upper), rig(root, upper.isEmpty() ? "" : "cargo", upper) {
+    Proof(QString label, Rig model) : name(std::move(label)), rig(std::move(model)) {
         require(rig.d.fps == fps && rig.d.seconds == duration, "Ожидается 8 секунд по 30 кадров");
         auto start = rig.draw(0, {});
         require(start == rig.draw(duration, {}), "Начало и конец цикла различаются");
@@ -105,7 +162,7 @@ struct Proof {
 
     QImage idle(double t) {
         auto frame = draw(t);
-        if (name != "base") {
+        if (name == "top" || name == "tank") {
             Control tint;
             tint.tint = 1;
             checkTint(frame, rig.draw(t, tint));
@@ -179,7 +236,9 @@ int main(int argc, char **argv) {
     int index = 0;
     try {
         const QString root = argv[1], dir = argv[2];
-        Proof base(root, ""), top(root, "top"), tank(root, "tank");
+        Proof base("base", Rig(root, "")), top("top", Rig(root, "cargo", "top")),
+            tank("tank", Rig(root, "cargo", "tank")), iris("iris", Rig(root, "iris"));
+        checkSleeves(iris.rig);
         Control bind{0, 0}, flex;
         flex.flex = 1;
         auto bare = Rig(root, "", "", Hands::Open).draw(0, bind);
@@ -191,6 +250,8 @@ int main(int argc, char **argv) {
         save(top.draw(still, flex), dir + "/bend.png");
         save(top.draw(still), dir + "/idle.png");
         save(tank.draw(still), dir + "/tank.png");
+        save(iris.draw(still), dir + "/iris.png");
+        save(iris.rig.draw(still, {}, true), dir + "/iris-wire.png");
         save(tank.demonstrate(4., tank.idle(4.)), dir + "/tank-bend.png");
         for (auto model : {&base, &top, &tank})
             model->bend(still);
@@ -200,6 +261,8 @@ int main(int argc, char **argv) {
             auto body = base.idle(t);
             auto left = top.idle(t);
             auto right = tank.idle(t);
+            auto kimono = iris.idle(t);
+            checkIris(body, kimono, Pose(iris.rig.d, t, {}));
             // Ниже 228-й строки к шее у одетой модели подходит шнурок кулона.
             const auto stride = size_t(body.bytesPerLine());
             require(!std::memcmp(body.constBits(), left.constBits(), stride * 229) &&
@@ -212,7 +275,7 @@ int main(int argc, char **argv) {
         }
         if (video)
             require(std::fflush(stdout) == 0, "Ошибка вывода последнего кадра");
-        for (auto model : {&base, &top, &tank})
+        for (auto model : {&base, &top, &tank, &iris})
             std::cerr << model->name.toStdString() << " · " << model->rig.faces << " треугольников, "
                       << index << " кадров, минимальное отношение площадей " << model->smallest << '\n';
         return 0;

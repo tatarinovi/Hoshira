@@ -10,6 +10,7 @@ ColumnLayout {
     id: page
     required property CoreLink link
     readonly property var prefs: link.preferences
+    readonly property string outfit: prefs.naomi_outfit ?? "cargo"
     readonly property string upper: prefs.naomi_upper ?? "top"
     readonly property string output: prefs.naomi_output ?? ""
     readonly property var connected: Quickshell.screens.map(screen => screen.name).filter(Boolean)
@@ -17,17 +18,38 @@ ColumnLayout {
     enabled: link.ready && !link.needsUpdate
     spacing: 16
 
-    SettingToggle {
+    ColumnLayout {
+        Layout.fillWidth: true
         Layout.leftMargin: clothing.inset
         Layout.rightMargin: clothing.inset
-        text: "Показывать Наоми"
-        current: page.prefs.naomi_enabled ?? false
-        onEdited: value => page.link.setOption("naomi_enabled", value)
+        spacing: 4
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 14
+            SettingToggle {
+                Layout.preferredWidth: 1
+                text: "Показывать Наоми"
+                current: page.prefs.naomi_enabled ?? false
+                onEdited: value => page.link.setOption("naomi_enabled", value)
+            }
+            SettingToggle {
+                id: accessory
+                Layout.preferredWidth: 1
+                text: "Наушники"
+                current: page.prefs.naomi_headphones ?? false
+                onEdited: value => page.link.setOption("naomi_headphones", value)
+            }
+        }
+        PageText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: "Наоми надевает наушники под музыку и снимает через 1,8 с паузы."
+        }
     }
 
     SettingsGroup {
         id: clothing
-        readonly property int previewHeight: page.width < 610 ? 166 : 192
+        readonly property int previewHeight: (page.width < 610 ? 164 : 192) - 6 * Math.max(0, Tokens.delta)
         heading: "Одежда"
         icon: "palette"
         SettingToggle {
@@ -50,13 +72,14 @@ ColumnLayout {
                 anchors { top: parent.top; bottom: parent.bottom; margins: 2 }
                 width: parent.width / 2
                 garment: "base"
+                headphones: accessory.current
                 portrait: true
                 Accessible.ignored: true
             }
             PageText {
                 anchors { left: portrait.right; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 wrapMode: Text.Wrap
-                text: "Наоми в белье без аксессуаров. Выключите базовый образ, чтобы вернуть выбранную одежду."
+                text: "Выключите базовый образ, чтобы вернуть выбранную одежду и обувь."
             }
         }
         RowLayout {
@@ -65,20 +88,23 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 14
             Repeater {
-                model: [["top", "Топ"], ["tank", "Майка"]]
+                model: [["cargo", "Карго"], ["iris", "Ирис"]]
                 ActionButton {
                     id: option
                     required property var modelData
                     readonly property string key: modelData[0]
+                    readonly property string detail: key === "iris" ? "Хаори и юбка"
+                        : page.upper === "tank" ? "Майка и шорты" : "Топ и шорты"
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     implicitHeight: clothing.previewHeight
-                    padding: 2
+                    padding: 8
                     text: modelData[1]
-                    selected: page.upper === key
+                    selected: page.outfit === key
                     Accessible.role: Accessible.RadioButton
                     Accessible.checked: selected
-                    onClicked: if (!selected) page.link.setOption("naomi_upper", key)
+                    Accessible.description: detail
+                    onClicked: if (!selected) page.link.setOption("naomi_outfit", key)
                     background: HoverFill {
                         radius: Tokens.radius
                         targetColor: option.down ? Tokens.selected : option.selected ? Tokens.panelSelection
@@ -88,23 +114,36 @@ ColumnLayout {
                     }
                     contentItem: Item {
                         NaomiLook {
+                            id: mannequin
                             objectName: "naomiPreview-" + option.key
-                            anchors.fill: parent
-                            garment: option.key
-                            portrait: true
+                            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                            width: parent.width * 0.43
+                            garment: option.key === "cargo" ? page.upper : option.key
+                            headphones: accessory.current
                             Accessible.ignored: true
                         }
-                        PageText {
-                            anchors { left: parent.left; top: parent.top; topMargin: 10; leftMargin: 6 }
-                            text: option.text
-                            color: Tokens.text
-                            font.pixelSize: Tokens.body
-                            font.weight: option.selected ? Font.DemiBold : Font.Medium
-                            Accessible.ignored: true
+                        Column {
+                            anchors {
+                                left: mannequin.right; leftMargin: Tokens.gap
+                                right: parent.right; verticalCenter: parent.verticalCenter
+                            }
+                            spacing: 4
+                            PageText {
+                                width: parent.width
+                                text: option.text
+                                heading: true
+                                Accessible.ignored: true
+                            }
+                            PageText {
+                                width: parent.width
+                                text: option.detail
+                                wrapMode: Text.Wrap
+                                Accessible.ignored: true
+                            }
                         }
                         Rectangle {
                             visible: option.selected
-                            anchors { right: parent.right; top: parent.top; topMargin: 10; rightMargin: 6 }
+                            anchors { right: parent.right; top: parent.top; margins: 4 }
                             width: 20
                             height: 20
                             radius: 10
@@ -115,7 +154,41 @@ ColumnLayout {
                 }
             }
             ResetButton {
-                field: clothing.heading
+                field: "Комплект"
+                enabled: page.outfit !== "cargo"
+                hint: "Карго"
+                onClicked: page.link.setOption("naomi_outfit", "cargo")
+            }
+        }
+        RowLayout {
+            id: upperRow
+            readonly property string title: "Верх"
+            visible: !base.current && page.outfit === "cargo"
+            enabled: visible
+            Layout.fillWidth: true
+            spacing: 14
+            PageText {
+                Layout.fillWidth: true
+                text: upperRow.title
+                color: Tokens.text
+                font.pixelSize: Tokens.body
+            }
+            Row {
+                spacing: 6
+                Repeater {
+                    model: [["top", "Топ"], ["tank", "Майка"]]
+                    ActionButton {
+                        required property var modelData
+                        text: modelData[1]
+                        selected: page.upper === modelData[0]
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.checked: selected
+                        onClicked: if (!selected) page.link.setOption("naomi_upper", modelData[0])
+                    }
+                }
+            }
+            ResetButton {
+                field: upperRow.title
                 enabled: page.upper !== "top"
                 hint: "Топ"
                 onClicked: page.link.setOption("naomi_upper", "top")

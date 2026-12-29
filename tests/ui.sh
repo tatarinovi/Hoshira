@@ -410,11 +410,16 @@ naomi_visible() {
         '[.[] | select(.namespace == "sorae-naomi")] | length == $count' >/dev/null
 }
 until_ok naomi_visible 0
-"$bin" config set preferences '{"naomi_enabled":true,"naomi_upper":"tank"}' | jq -e .ok
+"$bin" config set preferences '{"naomi_enabled":true,"naomi_upper":"tank"}' | jq -e '.ok and .config.preferences.naomi_outfit == "cargo"'
 until_ok naomi_visible 1
-"$bin" config set preferences '{"naomi_base":true}' | jq -e '.ok and .config.preferences.naomi_base and .config.preferences.naomi_upper == "tank"'
+"$bin" config set preferences '{"naomi_outfit":"iris"}' | jq -e '.ok and .config.preferences.naomi_upper == "tank"'
 until_ok naomi_visible 1
-"$bin" config set preferences '{"naomi_base":false}' | jq -e .ok
+"$bin" config set preferences '{"naomi_base":true}' | jq -e '.ok and .config.preferences.naomi_base and .config.preferences.naomi_outfit == "iris"'
+until_ok naomi_visible 1
+"$bin" config set preferences '{"naomi_base":false}' | jq -e '.ok and .config.preferences.naomi_outfit == "iris"'
+until_ok naomi_visible 1
+"$bin" config set preferences '{"naomi_outfit":"cargo"}' | jq -e '.ok and .config.preferences.naomi_upper == "tank"'
+until_ok naomi_visible 1
 cast_count() { quickshell ipc --pid "$shell_pid" call castTest count "$1"; }
 cast_count 2
 until_ok naomi_visible 0
@@ -460,6 +465,8 @@ until_ok focused_window
 stop "$shell_pid"
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: overlay$/a IpcHandler {target:"osdTest"; function size():string {return overlay.width+"x"+overlay.height} function sound():void {overlay.present("sound", 64, false, "", true)}}' "$HOME/probe/layout/KeyboardOverlay.qml"
+sed -i '/import QtQuick$/a import Quickshell.Io
+/id: surface$/a IpcHandler {target:"naomiMusic"; function state(): string {return [surface.actor?.headphones, surface.actor?.listening, surface.musicPlaying].join(":")}}' "$HOME/probe/layout/NaomiOverlay.qml"
 quickshell -p "$HOME/probe" >"$HOME/buttons.log" 2>&1 & buttons=$!
 until_ok grep -q "Configuration Loaded" "$HOME/buttons.log"
 until_ok two_panels
@@ -730,8 +737,12 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     tray_removed() { island_state trayCount "^0$"; }
     until_ok tray_removed
     echo "Tray: status, activation, scroll, menu, placement and removal OK"
+    naomi_music() { [[ $(launcher_call naomiMusic state) == "$1" ]]; }
+    "$bin" config set preferences '{"naomi_enabled":true,"naomi_headphones":true}' | jq -e .ok
+    until_ok naomi_music true:false:false
     python3 tests/mpris.py >"$HOME/mpris.log" 2>&1 & player=$!
     until_ok island_state mediaState 'Трек 1:true'
+    until_ok naomi_music true:true:true
     sleep 1.9
     capture music
     launcher_call media next
@@ -741,6 +752,7 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     before=$(island_call lyricLayout)
     island_call control toggle
     until_ok island_state mediaState '^:true'
+    until_ok naomi_music true:true:false
     sleep .35
     until_ok island_state lyricState "^false:Строка 2:false"
     until_ok island_state pausedTitle "^Трек 2:0:true"
@@ -750,6 +762,7 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     [[ $(island_call highlight) == "$frozen_progress" ]]
     island_call control toggle
     until_ok island_state mediaState "Трек 2:true"
+    until_ok naomi_music true:true:true
     sleep .35
     [[ $(island_call lyricLayout) == "$before" ]]
     [[ $(island_call highlight) != "$frozen_progress" ]]
@@ -775,6 +788,9 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     until_ok collapsed_again
     stop "$player"
     until_ok island_state mediaState '^:false'
+    until_ok naomi_music true:false:false
+    "$bin" config set preferences '{"naomi_enabled":false,"naomi_headphones":false}' | jq -e .ok
+    echo 'Naomi: MPRIS playback, pause hold and disconnect OK'
     echo 'Island: MPRIS playback, pause hold and disconnect OK'
 else
     echo "Пропущены трей и MPRIS (нет Python с dbus и gi)"

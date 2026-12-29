@@ -1,0 +1,26 @@
+{
+    "version": 1,
+    "hide": ["body/foot_l","body/foot_r"],
+    "attachments": [
+        ["pendant","neck",321,232],
+        ["knot","waist",355,376]
+    ],
+    "surfaces": [
+        [3,"haori_back","coat",5,["iris/haori_back"]],
+        [25,"boot_l","body",5,["iris/boot_l"]],
+        [26,"boot_r","body",5,["iris/boot_r"]],
+        [27,"kimono","body",5,["iris/kimono"]],
+        [28,"skirt","skirt",5,["iris/skirt"]],
+        [29,"obi","body",5,["iris/obi"]],
+        [30,"haori_l","coat",5,["iris/haori_l"]],
+        [31,"haori_r","coat",5,["iris/haori_r"]],
+        [32,"tail_back","tail_back",5,["iris/tail_back"]],
+        [33,"tail_front","tail_front",5,["iris/tail_front"]],
+        [34,"bow","body",5,["iris/bow"]],
+        [35,"necklace","pendant",5,["suit/necklace"]],
+        [39,"sleeve_back_l","sleeve_l",5,["iris/sleeve_back_l"]],
+        [40,"sleeve_back_r","sleeve_r",5,["iris/sleeve_back_r"]],
+        [50,"sleeve_l","sleeve_l",5,["iris/sleeve_l"]],
+        [51,"sleeve_r","sleeve_r",5,["iris/sleeve_r"]]
+    ]
+}

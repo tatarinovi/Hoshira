@@ -24,7 +24,8 @@ ShellRoot {
                 x: actor?.cursor.x, y: actor?.cursor.y, w: actor?.width, h: actor?.height,
                 inside: !!actor?.stroke.inside, intensity: actor?.stroke.intensity,
                 sw: surface.sw, sh: surface.sh,
-                emptyMask: surface.mask.width === 0 && surface.mask.height === 0
+                narrowMask: surface.mask.regions.length > 0 && surface.mask.regions.every(
+                    r => r.width > 0 && r.x >= surface.padding && r.width < surface.figureWidth / 2)
             });
         }
         function close(): void { Qt.quit(); }

@@ -140,6 +140,9 @@ fn dark_start() -> u16 {
 fn naomi_scale() -> u8 {
     100
 }
+fn naomi_outfit() -> String {
+    "cargo".into()
+}
 fn naomi_upper() -> String {
     "top".into()
 }
@@ -242,8 +245,12 @@ pub struct Preferences {
     pub naomi_scale: u8,
     #[serde(default)]
     pub naomi_base: bool,
+    #[serde(default = "naomi_outfit")]
+    pub naomi_outfit: String,
     #[serde(default = "naomi_upper")]
     pub naomi_upper: String,
+    #[serde(default)]
+    pub naomi_headphones: bool,
     #[serde(default = "default_enabled")]
     pub naomi_hide_fullscreen: bool,
     #[serde(default)]
@@ -371,7 +378,9 @@ impl Default for Preferences {
             naomi_output: String::new(),
             naomi_scale: naomi_scale(),
             naomi_base: false,
+            naomi_outfit: naomi_outfit(),
             naomi_upper: naomi_upper(),
+            naomi_headphones: false,
             naomi_hide_fullscreen: true,
             wireguard_uuid: String::new(),
             cursor_motion_blur: default_enabled(),
@@ -490,6 +499,12 @@ impl Preferences {
             return Err(Error::new(
                 "invalid_value",
                 "Масштаб Наоми должен быть от 60 до 150 %",
+            ));
+        }
+        if !matches!(self.naomi_outfit.as_str(), "cargo" | "iris") {
+            return Err(Error::new(
+                "invalid_value",
+                "Выберите для Наоми комплект «Карго» (cargo) или «Ирис» (iris)",
             ));
         }
         if !matches!(self.naomi_upper.as_str(), "top" | "tank") {
