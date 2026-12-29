@@ -52,7 +52,7 @@ Item {
         property real depth: 1
         property real overlap: row >= 1376 && (rig.garment === "top" || rig.garment === "tank")
             ? 10 * Math.min(1, rig.edge * 2) : 0
-        property vector4d sector: Qt.vector4d(row, head ? 1400 : 2432, height, y)
+        property vector4d sector: Qt.vector4d(row, head ? 1400 : rig.garment === "base" ? 2944 : 2432, height, y)
         width: 420
         visible: rig.ready && opacity > 0 && depth > 0
         mesh: GridMesh { resolution: Qt.size(12, layerMesh.height) }

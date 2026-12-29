@@ -16,10 +16,16 @@ layout(std140,binding=0) uniform buf {
 };
 layout(binding=1) uniform sampler2D source;
 
+bool baseTorso(){return sector.y==2944. && sector.x==0.;}
+// Interleave the original anchors with the intermediate material strips.
+vec2 origin(float slice){
+    if(baseTorso())return vec2(256.*mod(floor(slice*.5),8.),2432.*mod(slice,2.));
+    return vec2(256.*mod(slice,8.),0.);
+}
 // The first thirteen texels of a section encode mesh coordinates.
 // Linear sampling between rows preserves both bytes of the abscissa.
 vec2 pointAt(float slice, float column, float row) {
-    vec2 coord=vec2(256.*mod(slice,8.)+column+.5, row);
+    vec2 coord=origin(slice)+vec2(column+.5,row);
     vec3 data=textureLod(source,coord/vec2(2048.,sector.y),0.).rgb*255.;
     return vec2(dot(data.rg,vec2(256.,1.))/128., (data.b-128.)*.25);
 }
@@ -30,7 +36,8 @@ float sectionUV(float u, vec2 span, vec2 target) {
     return 1.-(1.-target.y)*(1.-u)/(1.-span.y);
 }
 void main() {
-    float k=floor(motion.x), t=fract(motion.x);
+    float phase=baseTorso()?2.*motion.x:motion.x;
+    float k=floor(phase), t=fract(phase);
     float row=sector.x+min(floor(qt_Vertex.y+.5)+.5,sector.z-.5);
     float u=floor(qt_MultiTexCoord0.x*12.+.5);
     vec2 a=pointAt(k-1.,u,row), b=pointAt(k,u,row);
@@ -79,7 +86,7 @@ void main() {
         move=mix(move,chest,smoothstep(243.,325.,y));
     gl_Position=qt_Matrix*vec4(p+move-vec2(0.,sector.w),qt_Vertex.zw);
     vec2 chart=vec2(qt_MultiTexCoord0.x);
-    if(sector.y>2000. && sector.x==0. && row>=60. && row<455.){
+    if(sector.y==2432. && sector.x==0. && row>=60. && row<455.){
         vec2 at=vec2(256.*k+13.5,row)/vec2(2048.,sector.y);
         vec3 left=textureLod(source,at,0.).rgb;
         vec2 right=textureLod(source,at+vec2(1./2048.,0.),0.).rg;
@@ -90,6 +97,6 @@ void main() {
         }
     }
     vec2 texel=vec2(24.+chart.x*224.,sector.x+clamp(qt_Vertex.y,4.,sector.z-4.));
-    uv=(texel+vec2(k*256.,0.))/vec2(2048.,sector.y);
-    nextUV=(texel+vec2(mod(k+1.,8.)*256.+(chart.y-chart.x)*224.,0.))/vec2(2048.,sector.y);
+    uv=(texel+origin(k))/vec2(2048.,sector.y);
+    nextUV=(texel+origin(k+1.)+vec2((chart.y-chart.x)*224.,0.))/vec2(2048.,sector.y);
 }

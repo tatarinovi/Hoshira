@@ -8,11 +8,11 @@
 #include <iostream>
 
 namespace {
-using Curve = std::array<double, 8>;
+using Curve = std::array<double, 16>;
 
-bool positive(const Curve &gap) {
-    for (int k = 0; k < 8; ++k) {
-        const double a = gap[(k + 7) % 8], b = gap[k], c = gap[(k + 1) % 8], d = gap[(k + 2) % 8];
+bool positive(const Curve &gap, int n) {
+    for (int k = 0; k < n; ++k) {
+        const double a = gap[(k + n - 1) % n], b = gap[k], c = gap[(k + 1) % n], d = gap[(k + 2) % n];
         // Минимум кубического полинома находится на концах отрезка
         // либо в одном из двух корней его производной.
         double u = .5 * (c - a), v = a - 2.5 * b + 2 * c - .5 * d, w = .5 * (d - a + 3 * (b - c));
@@ -28,9 +28,11 @@ bool positive(const Curve &gap) {
     return true;
 }
 
-bool verify(const QImage &im, bool cargo) {
-    if (im.width() != 2048 || (im.height() != 1400 && im.height() != 2432)) return false;
-    for (int y = 0; y < im.height(); ++y) {
+bool verify(const QImage &im, int asset) {
+    const bool base = asset == 2, cargo = asset == 3 || asset == 4;
+    const int height = asset == 1 ? 1400 : 2432;
+    if (im.width() != 2048 || im.height() != height + (base ? 512 : 0)) return false;
+    for (int y = 0; y < height; ++y) {
         if (!qAlpha(im.pixel(0, y))) {
             if (y < 1384 || im.height() != 1400) return false;
             continue;
@@ -47,12 +49,30 @@ bool verify(const QImage &im, bool cargo) {
                     return false;
                 }
             }
-        for (int k = 0; k < 8; ++k) {
-            const int x = k * 256;
+        // Корпус базы чередует основные и промежуточные ракурсы.
+        // Проверяем реальные соседства, в том числе переход 337,5° → 0°.
+        const bool torso = base && y < 512;
+        const int n = torso ? 16 : 8;
+        for (int k = 0; k < n; ++k) {
+            const int x = (torso ? k / 2 : k) * 256;
+            const int row = y + (torso && k % 2 ? 2432 : 0);
+            if (torso && y >= 248 - 156 && y < 375 - 156) {
+                auto a = im.pixel(x + 13, row), b = im.pixel(x + 14, row);
+                if (!(0 < qRed(a) && qRed(a) < qGreen(a) && qGreen(a) < qRed(b) &&
+                      qRed(b) < qGreen(b) && qGreen(b) < 224)) return false;
+            }
+            if (torso && y == 448)
+                for (int i = 24; i < 248; ++i) {
+                    auto band = im.pixel(x + i, row);
+                    if (qRed(band) <= 0 || qGreen(band) <= qRed(band) || qGreen(band) >= 156)
+                        return false;
+                }
             auto knot = [&](int i) {
-                auto p = im.pixel(x + i, y);
+                auto p = im.pixel(x + i, row);
+                if (qAlpha(p) != 255) return -1;
                 return qRed(p) * 256 + qGreen(p);
             };
+            if (knot(0) < 0) return false;
             for (int i = 1; i <= 12; ++i) gaps[i][k] = knot(i) - knot(i - 1);
             // Подбородок и концы прядей не должны вытягивать соседние
             // широты. В карте координат один пиксель равен 128 единицам.
@@ -77,10 +97,10 @@ bool verify(const QImage &im, bool cargo) {
                 }
             // Фазы век — независимые текстурные полосы, без рёбер между ними.
             const bool lid = im.height() == 1400 && y >= 1040 && y <= 1280;
-            gaps[0][k] = lid ? 4 : 4 + qBlue(im.pixel(x, y)) - qBlue(im.pixel(x, std::max(y - 1, 0)));
+            gaps[0][k] = lid ? 4 : 4 + qBlue(im.pixel(x, row)) - qBlue(im.pixel(x, y ? row - 1 : row));
         }
         for (const auto &gap : gaps)
-            if (!positive(gap)) {
+            if (!positive(gap, n)) {
                 std::cerr << "Сетка вывернулась, строка " << y << '\n';
                 return false;
             }
@@ -92,7 +112,7 @@ bool verify(const QImage &im, bool cargo) {
 int main(int argc, char **argv) {
     if (argc != 6) return 2;
     for (int i = 1; i < argc; ++i)
-        if (!verify(QImage(argv[i]), i == 3 || i == 4)) {
+        if (!verify(QImage(argv[i]), i)) {
             std::cerr << argv[i] << '\n';
             return 1;
         }
