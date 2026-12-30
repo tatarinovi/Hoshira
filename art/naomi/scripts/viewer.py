@@ -1,4 +1,4 @@
-"""Автономный просмотр статической головы Наоми из GLB, экспортированного Blender."""
+"""Автономный просмотр статической модели Наоми из GLB, экспортированного Blender."""
 
 import argparse
 import base64
@@ -314,13 +314,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--body", action="store_true", help="Ростовой вид с центром на уровне таза")
     args = parser.parse_args()
     data = args.input.read_bytes()
     if len(data) < 28 or data[:12] != struct.pack("<4sII", b"glTF", 2, len(data)):
         parser.error("Нужен файл GLB 2.0")
     if args.input.resolve() == args.output.resolve():
         parser.error("Укажите отдельный файл для HTML")
-    args.output.write_text(PAGE.replace("__GLB__", base64.b64encode(data).decode("ascii")), encoding="utf-8")
+    page = PAGE
+    if args.body:
+        page = (page.replace('Эскиз 3D', 'Тело 01').replace('Голова Наоми.', 'Наоми в полный рост.')
+                .replace('vec3(0.,.033,0.)', 'vec3(0.,.68263,0.)')
+                .replace('Math.min(h,w*1.3)/.434', 'Math.min(h,w*1.90)/1.8408')
+                .replace('Math.min(5,zoom*factor)', 'Math.min(14,zoom*factor)')
+                .replace('/^(Hair|Cat)/', '/^(Hair|Cat|Fit)/'))
+    args.output.write_text(page.replace("__GLB__", base64.b64encode(data).decode("ascii")), encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -23,3 +23,13 @@ portrait/review/lips.png
 portrait/review/jaw.png
 portrait/review/profile_check.json
 portrait/review/orbit_check.json
+body/*.glb
+body/*.mp4
+body/*.html
+body/local/
+body/review/raw/
+body/review/pairs/
+body/review/imports/
+body/review/compare_*.png
+body/review/pose.png
+body/review/clavicle.png

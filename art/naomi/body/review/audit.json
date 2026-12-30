@@ -1,0 +1,156 @@
+{
+  "blender": "5.3.1",
+  "errors": [],
+  "examples": {},
+  "portrait": {
+    "reference_sha256": "4020d8f868752375d3a52853c6d8228beddb30e7d7fcf00594915276f5a2e9f9",
+    "missing": [],
+    "unexpected": [],
+    "changed": {},
+    "unchanged": 117
+  },
+  "head": {
+    "above_z_m": -0.15,
+    "vertices": 24602,
+    "preserved": 24602,
+    "missing": 0,
+    "added": 0,
+    "missing_xyh": [],
+    "added_xyh": []
+  },
+  "proportions": {
+    "crown_mm": 158.5576981306076,
+    "chin_mm": -96.10418975353241,
+    "floor_mm": -1523.9700078964233,
+    "height_mm": 1682.527706027031,
+    "head_mm": 254.66188788414001,
+    "heads": 6.606908163629523
+  },
+  "digits": {
+    "Thumb.L": 645,
+    "Index.L": 553,
+    "Middle.L": 553,
+    "Ring.L": 553,
+    "Little.L": 553,
+    "Toe1.L": 425,
+    "Toe2.L": 425,
+    "Toe3.L": 425,
+    "Toe4.L": 425,
+    "Toe5.L": 425,
+    "Thumb.R": 645,
+    "Index.R": 553,
+    "Middle.R": 553,
+    "Ring.R": 553,
+    "Little.R": 553,
+    "Toe1.R": 425,
+    "Toe2.R": 425,
+    "Toe3.R": 425,
+    "Toe4.R": 425,
+    "Toe5.R": 425
+  },
+  "rings": {
+    "Join.06": {
+      "vertices": 192,
+      "closed": true
+    },
+    "Waist": {
+      "vertices": 96,
+      "closed": true
+    },
+    "Elbow.287.L": {
+      "vertices": 40,
+      "closed": true
+    },
+    "Elbow.291.L": {
+      "vertices": 40,
+      "closed": true
+    },
+    "Wrist.370.L": {
+      "vertices": 40,
+      "closed": true
+    },
+    "Wrist.375.L": {
+      "vertices": 40,
+      "closed": true
+    },
+    "Ankle.L": {
+      "vertices": 48,
+      "closed": true
+    },
+    "Thigh_Mid.L": {
+      "vertices": 48,
+      "closed": true
+    },
+    "Elbow.287.R": {
+      "vertices": 40,
+      "closed": true
+    },
+    "Elbow.291.R": {
+      "vertices": 40,
+      "closed": true
+    },
+    "Wrist.370.R": {
+      "vertices": 40,
+      "closed": true
+    },
+    "Wrist.375.R": {
+      "vertices": 40,
+      "closed": true
+    },
+    "Ankle.R": {
+      "vertices": 48,
+      "closed": true
+    },
+    "Thigh_Mid.R": {
+      "vertices": 48,
+      "closed": true
+    }
+  },
+  "skin": {
+    "vertices": 59449,
+    "edges": 118916,
+    "faces": 59469,
+    "components": 1,
+    "largest_components": [
+      59449
+    ],
+    "euler": 2,
+    "signed_volume_m3": 0.043733274937847795,
+    "non_manifold_vertices": 0,
+    "open_edges": 0,
+    "multi_face_edges": 0,
+    "flipped_edges": 0,
+    "sharp_edges": 0,
+    "flat_faces": 0,
+    "degenerate_faces": 0,
+    "duplicate_vertices": 0,
+    "self_contacts": 0
+  },
+  "body_faces": {
+    "center_below_z_m": -0.19,
+    "faces": 32804,
+    "by_sides": {
+      "4": 32804
+    },
+    "quad_ratio": 1.0
+  },
+  "symmetry": {
+    "below_z_m": -0.19,
+    "vertices": 32777,
+    "tolerance_mm": 0.001,
+    "max_mm": 1.1800047834653241e-15,
+    "unmatched": 0,
+    "examples": []
+  },
+  "fit_contacts": {
+    "Fit.Top": {
+      "count": 0,
+      "examples": []
+    },
+    "Fit.Briefs": {
+      "count": 0,
+      "examples": []
+    }
+  },
+  "ok": true
+}

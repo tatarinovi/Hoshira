@@ -14,9 +14,14 @@ paths=[Path(p).resolve() for p in sys.argv[sys.argv.index('--')+1:]]
 output=paths[0]
 output.mkdir(parents=True,exist_ok=True)
 scene=bpy.context.scene
-cams={o['angle']:o for o in scene.objects if o.type=='CAMERA'}
+figure='Skin.CrownToFeet' in scene.objects
+if figure:
+    from figure import HEIGHT,CENTER
+cams={o['angle']:o for o in scene.objects if o.type=='CAMERA' and
+      (not figure or o.name.startswith('Figure '))}
 assert set(cams)>=set(VIEWS)
-assert all(c.data.type=='ORTHO' and abs(c.data.ortho_scale-FRAME)<1e-6 for c in cams.values())
+assert all(c.data.type=='ORTHO' and abs(c.data.ortho_scale-(HEIGHT if figure else FRAME))<1e-6
+           for c in cams.values())
 assert bpy.data.collections['04 Cat ears'].hide_render
 assert bpy.data.collections['04 Cat ears'].hide_viewport
 assert set(bpy.data.objects['Cat'].data.bones.keys())=={'Cat.L','Cat.R'}
@@ -44,7 +49,11 @@ for obj in scene.objects:
     assert all(v.link_faces for v in b.verts)
     assert all(f.calc_area()>1e-14 for f in b.faces),obj.name
     boundary=sum(e.is_boundary for e in b.edges)
-    if not obj.name.startswith(('Eye.','Accent.')):
+    if obj.name.startswith('Fit.'):
+        assert all(v.is_manifold for v in b.verts)
+        assert all(e.is_boundary or e.is_contiguous for e in b.edges)
+        assert len(b.verts)-len(b.edges)+len(b.faces)=={'Fit.Top':1,'Fit.Briefs':-1}[obj.name]
+    elif not obj.name.startswith(('Eye.','Accent.')):
         assert boundary==0 and b.calc_volume(signed=True)>0,obj.name
     if not obj.name.startswith('Accent.'):
         tree=BVHTree.FromBMesh(b)
@@ -59,7 +68,15 @@ for obj in scene.objects:
         assert not contacts, (obj.name,len(contacts))
     b.free()
     atlas[obj.name]=[len(data.vertices),len(data.loop_triangles),boundary]
-assert 'Skin.CrownToShoulders' in atlas and len(eye_parts)==32
+assert ('Skin.CrownToFeet' if figure else 'Skin.CrownToShoulders') in atlas and len(eye_parts)==32
+if figure:
+    assert {'Fit.Top','Fit.Briefs'}<=atlas.keys()
+    skin=bpy.data.objects['Skin.CrownToFeet']
+    surface=BVHTree.FromPolygons([v.co[:] for v in skin.data.vertices],
+                                 [p.vertices[:] for p in skin.data.polygons])
+    for name,hair_tree in hair_parts.items():
+        if name!='Hair.Scalp':
+            assert not surface.overlap(hair_tree),name
 for strand,hair_tree in hair_parts.items():
     for part,eye_tree in eye_parts.items():
         assert not hair_tree.overlap(eye_tree),(strand,part)
@@ -80,6 +97,11 @@ for path in paths[1:]:
     sc.cycles.samples=8
     for angle in [0,45,180]:
         sc.camera=next(o for o in sc.objects if o.type=='CAMERA' and o['angle']==angle)
+        if figure:
+            sc.camera.location.z=CENTER.z
+            sc.camera.data.ortho_scale=HEIGHT
+            sc.render.resolution_x=480
+            sc.render.resolution_y=800
         sc.render.filepath=str(output/f'{path.stem}_{angle:+04d}.png')
         bpy.ops.render.render(write_still=True)
     report['imports'][path.name]=dict(meshes=len(objects),bones=bones,

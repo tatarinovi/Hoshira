@@ -1,0 +1,68 @@
+{
+  "master": "7e336ea4509c8f9208b2ee0ca155614ba3b2cc34a38d75649efbf0881edfb767",
+  "imports": {
+    "Naomi-body.glb": {
+      "meshes": 104,
+      "bones": 0,
+      "triangles": 476686
+    },
+    "Naomi-body-ears.glb": {
+      "meshes": 120,
+      "bones": 2,
+      "triangles": 494502
+    }
+  },
+  "video": {
+    "frames": 180,
+    "seconds": 6,
+    "fps": 30,
+    "height": 1200,
+    "width": 720,
+    "last_to_first": 0.7897654320987655,
+    "within": [
+      0.7455802469135803,
+      1.233962962962963
+    ],
+    "sha256": "a0965a2249514f47c930908c58613ffa7e0b7acb941dceab43d2da42f2a9a957"
+  },
+  "png": 118,
+  "clay": {
+    "views": 8,
+    "heights": [
+      1172,
+      1172,
+      1170,
+      1159,
+      1182,
+      1160,
+      1161,
+      1182
+    ]
+  },
+  "color": {
+    "views": 8,
+    "heights": [
+      1428,
+      1428,
+      1428,
+      1428,
+      1428,
+      1428,
+      1428,
+      1428
+    ]
+  },
+  "desk": {
+    "views": 8,
+    "heights": [
+      313,
+      312,
+      313,
+      313,
+      313,
+      312,
+      312,
+      314
+    ]
+  }
+}
