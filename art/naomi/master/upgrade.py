@@ -13,6 +13,7 @@ import locks
 import hem
 import tailor
 import padding
+from eclipse.revise import remove_shorts
 
 RC4 = '90736cd2b97d3a98ba6b94aaef3e6ccfc706cfed38ba14d7190fee20160b2096'
 
@@ -49,6 +50,7 @@ def run(dest):
     scene = bpy.context.scene
     scene.frame_set(1)
     assert not rig.animation_data.action
+    remove_shorts()
     motion.build(rig)
     soften_ears()
     tailor.build(rig)

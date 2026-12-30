@@ -1,19 +1,21 @@
 {
-  "version": "1.0-rc5",
+  "version": "1.0-rc5.1",
   "status": "На согласовании рига и костюма. Готовы только контрольные Actions.",
   "master": {
     "path": "Naomi_Master.blend",
-    "sha256": "289c2976d9439abbc9791dd37e681bba2b38b018c50aa62ba1ec8a26c6d4f7e4",
+    "sha256": "9e8efeee45a3889defae07b384aa9fe39516b5473c431b4d8a98134ae6033124",
     "private": true,
     "published": false
   },
   "baseline": {
+    "rc5": "289c2976d9439abbc9791dd37e681bba2b38b018c50aa62ba1ec8a26c6d4f7e4",
     "rc4": "90736cd2b97d3a98ba6b94aaef3e6ccfc706cfed38ba14d7190fee20160b2096",
     "rc3": "1119b876bbbad0ed7837eebdb7a30e059b0ccd2e7fd95200bb321ae0ac993c42",
     "anatomy02": "a068e8be006544b443e58756ddf5401e479255b492302ea0c283ff857d03b409",
     "body02": "5aacfff04e7a4986df308c7535212348cc4d401ecfa87a5e4aa819b4ba682bc4",
     "head06": "4020d8f868752375d3a52853c6d8228beddb30e7d7fcf00594915276f5a2e9f9",
     "immutable": [
+      "checkpoints/RC5/Naomi_Master.blend",
       "checkpoints/RC4.blend",
       "../checkpoints/body02/master.blend",
       "../checkpoints/06/master.blend"
@@ -51,7 +53,7 @@
     "07 Body cameras": 8,
     "08 Anatomy detail": 3,
     "09 Rig": 1,
-    "10 Eclipse": 50,
+    "10 Eclipse": 49,
     "11 Clips": 2,
     "12 Headphones": 3
   },
@@ -82,7 +84,8 @@
     "RC4. Изменены только наушники, деформация волос под амбушюрами, каналы восьми костей волос и реакция на вращение в автономном просмотрщике. Заколки, ушки и основные меши сохранены.",
     "RC5. 19 костей волос с затуханием, коррекция у воротника, поджатие мягкой части наушников и меньший рельеф меха.",
     "RC5. Складки Eclipse, шесть каналов подола, корректоры пройм, скруглённые носки и тонкая подошва.",
-    "RC5. Два парных испытания в WebGL2. Независимая проверка и повторная запись после корректировки кадрирования."
+    "RC5. Два парных испытания в WebGL2. Независимая проверка и повторная запись после корректировки кадрирования.",
+    "RC5.1. Удалён только Eclipse.Shorts. Остальные 152 меша основного GLB совпадают с RC5."
   ],
   "runtime_excluded": [
     "06 Fitting",
@@ -92,26 +95,14 @@
     "обводка Ink"
   ],
   "review_files": {
-    "Naomi.glb": "7f26a9501e59770f6a9674af744672532c48d4c89ccf16ab547f1946153c1301",
-    "Naomi.html": "2cbaff8ab7b8f6e55e85dd537c65107475766e0fec117c43abe089ea87c31dac",
-    "review/adjustments.png": "c68f141a778bddcf883fe2301a2a141e412886bdeeee33335796f0c138ca57f3",
-    "review/secondary.png": "d7bbcc4dbb9945f8dd30efef6204cbbcc9d3dc80b2647573f77534578f074d90",
-    "review/headset_motion.png": "833cef38c64136fc1d18bf834efbb067fc4b8ec999f7bb71768b78209b5979bc",
-    "review/armholes.png": "2342c326d57894c959c4bc15a2fced382b869961b262458faa1a5001f500422b",
-    "review/headset_fit.png": "81dd96dfeaee580b5527d7c284ee03f0d8afeb23500eb4baad35e199c152153b",
-    "review/turnaround.png": "a700384941f8fd31ccc7e0ae8548d5a49c51e7cd53d7b79517f7304dd8f80e9c",
-    "review/poses.png": "fa6c40a42936d49637f685ad8b1872b947a56556f93b9561eddaf787c5a01dd2",
-    "review/cover.png": "69874a50878e165eac240fe0aa3b66f77d9e0bc40848d9fb1508c96104aa6d41",
-    "review/detail.png": "e9f1c773338871852e1a460b15b1e529a8235a96cf5e0903d00465c26a3c9fc0",
-    "review/accessories.png": "8a528da002149ca6002207d161b0be6f8e2c0a163d5e387d28fc3f11654d8b0a",
-    "review/mix.png": "ffbf3b234a2e88235cc6f82ed867a492a45b3ce2943325f56eca483a8f6e8c03",
-    "review/reach.png": "5dca492f305e1132c4bd32fa1c657086dedb4d601010fbcff052857966946ced",
-    "review/desktop.png": "af309944165a322155ad2c78a5248496d550775927f1dd802278ab39c718cadf",
-    "review/runtime.png": "c56ecb6204ad025c08b20c7d0cd08fafa16665251fd4762457f0be73ae621c9c",
-    "review/Snap.mp4": "b0db9e2f4e954b2256bda0ff2b38c7827ac1bf279a85bdc8f97c97694ff0650b",
-    "review/Step.mp4": "a0e51ed112642638fd2122cbc8153d65b1550d499768c00e0e88398e2788bc8d",
-    "review/Hem.mp4": "30d2c9025d25e4fbfb8107cdbbadacaaffd4c6cae2629d8181fac76b35c95653",
-    "review/Gear.mp4": "2a61106133abd555bc508f8b1876796a6934cdfb523e5fb5125530b67116fb68"
+    "Naomi.glb": "8f30e7d488e5ea256fb637701d37090220359f430e2bbf803bb73bc69a058052",
+    "Naomi.html": "3917a5ce554871aa58a025c595b08276f223c2573361801f4a0f9e93125b3df5",
+    "review/raw/browser/start.png": "05603cf8e1851ae7b67ce8e7003c9d453756e1de685219cc04f80e730efcf635",
+    "review/raw/browser/Body.png": "426c0bf6f2406e96d26bd7442ae9b44449dcc600b86d4c54b6893f13ea5840d8",
+    "review/raw/browser/Step.png": "09631a86965d9433bee5167b005e5a14d8ec48386d4c5866e7ddff476521e154",
+    "review/raw/browser/Snap.png": "f13567e6c3867c9292196c9f20aea00054ac81e15eb5233eb491fb318612fd05",
+    "review/raw/browser/Face.png": "8949eb50448cc9d584662cc1dbe11dedcb3ab628072379e948a99813a24f22d3",
+    "review/raw/browser/all.png": "602e20714c2c31263fd970103e7c2aada9f1aae251a98659ace95170a8134363"
   },
   "scripts": {
     "assemble.py": "549fe8e4cd8d810200d4a25eccf55681f36ed04b05c25b843d1c010ee93ada48",
@@ -120,8 +111,9 @@
     "contract.md": "edcd42dd2f296f0e06cda1ad4bb5aee70f08ad522241ce16c55b82fe11c365dc",
     "controls.py": "2e9bfc1d72f8afda23766620d148fde00ad32fbab6e87c0f5621876de1265d6f",
     "eclipse/check_eclipse.py": "bfa10132810334f742c03f00b94779ada9da29c7bc1000e6c9a290b5cd8fec7b",
-    "eclipse/hem.py": "5f8ba5c51ca7ef9d9a9b05cd09c0fe915070ccb5ed4fbc1257e716c2a463b175",
-    "eclipse/naomi_eclipse.py": "64818336d0bed438815c673ebf994d0050c63e4aab41031c8b4cd250fadb6e2a",
+    "eclipse/hem.py": "bf5dd907f83e22a81ef8f3263306dd80a06f79d81471c19ca6be3d1cd92fae61",
+    "eclipse/naomi_eclipse.py": "8591f3d8fbecea39f5e63c9e9ea70e1f650af59bc37844a1f5e26f2d1bfb98ad",
+    "eclipse/revise.py": "b84fd78ff5c4f01a41bc965c91d2283ab7f7f68a86f65164d23219a018770d5b",
     "eclipse/tailor.py": "40731703d452918fb8e9f1bf3e37a135402f129a9f225cff5ec5b478077b375f",
     "encode.py": "6b494ffe7a87bf2694fc41b3466e04de1d17388d9aa04f3bd6576c938ba234d6",
     "face/naomi_face.py": "6fd270d7bae6aaf45cb32b0e412b3b451d0c3bca37d362a5b6e80378b927588b",
@@ -132,13 +124,13 @@
     "motion.py": "f719696a15252fa7ba34daf535b5cb4a07e4838554077e43dc1b76910d79b3ec",
     "motion_report.py": "c6a7b0614979f04d66bd4b5dec59bfc11010cf9725594d3e60b3058098135ddc",
     "next_actions.json": "becd58fe7d0a086f8bb6ec5eb2287e0bdcc53f464cedde99491d685242aa8137",
-    "package_review.py": "eb76e16d667f92632b9cc7d06543f336b2327b3966157522b9feb87a2f326d54",
+    "package_review.py": "ca73a368a64ad164e84c49f1eb26d0367516fc0e72c7498ce8bffcc356ec0f65",
     "padding.py": "f20871e2b123490626c96f330c4baab59057ab30cae4f6f9c9843cd092c51f36",
     "plates.py": "11dfc6fab830908be8b9dcf1dfa8f0ae7b62fcfc0946fb5e60306da73c56ac04",
     "portable.py": "397a968f0b683451a37923c8d6b0e3f805d2ac07d1205c172ca268cfae90ff0d",
     "reach.py": "0c74d7f6185f1e84d71847257a5b10342996ce442ef68a492db234d5f0872dbb",
     "refit.py": "7f6d91ab6238f53e23ecb73dcf67c4ac13f6baf29aff6e4a4d30dd5e5bf89587",
-    "reimport.py": "d21fc03cba781d2145365806c35608b4ad61bb020e3c5cdde1377217770cc88a",
+    "reimport.py": "346cecd9aad0946d291de6db9672b61a6c99f4c1723b0bae9d43bb17a217151a",
     "rig/naomi_rig.py": "5dc4125fa1f8b3ec96c8d40e732068d8f71bd992416f3495e184eb039ca00ca3",
     "rig/verify_rig.py": "3c7ba64e4cf631f760adffcb69017117c3bbb2f55b635daf49a9d3214c68b8e6",
     "runtime/motion_test.cjs": "ec607b9e066bab082526f093a60862b6279ebd2606dbfbebfefe2cdba94161ca",
@@ -149,35 +141,35 @@
     "sheets.py": "464c036f62c98105948e430161910f3920fe3885741bac6945c8787f96889c42",
     "shoulder.py": "e957abd9462025100ecf161cbfe8a4f76c0f01e9ea62a24c330c08702ee0c700",
     "stage.py": "966a0d3d734c2076f6813c4fc17fd33a17ba608c705ae5f2b308a57132230500",
-    "upgrade.py": "0d89b2adcd7a2f0dfa53fb9e17b9697b62b8783697160efa92ded148b47e73c0",
+    "upgrade.py": "f37ba9b4715b60896fd9bbe33ddc49f66fd9b8c3cd0ee925f7973298fa2ed284",
     "validate_pose.py": "3dd5997f26105f0c312e1e4d11521f6beca6d510d83d0e27dca43847cf8e8420",
     "validate_runtime.py": "14662dd8c323a260abf2023bbede7546ec218c6a4e88e68ead7c7114251832bb",
-    "verify.py": "8d9b67d16cd92b8dcd77ae1aecbbfb33337852b6c081eda2333ba20652f23aa7"
+    "verify.py": "3a0f6ab965a2d12c6edf87bc7bcb6bd89f20256c9b988960165381b17c94f9b6"
   },
   "measurements": {
     "approved.json": "1c630e78610861c5658ecd823f3e6587384486d12612bc8fddd37268f2b14e73",
     "clips.json": "cb534df18e277675626e8cb661da24ba7b5f3d7612db6b29190fe746ff9f0d36",
     "controls.json": "50351b59f4c2833407271166d4099a1abda06f9f1dc6f184b106372c07b6d589",
-    "glb.json": "644cfe1e1be4be9086883ac20768d9537254192508babab5df5c0f2261309a97",
+    "glb.json": "39812d7fd25952cb8e718bdc050578c54cc8979c72e17d2d8095d59e9281870a",
     "headphones.json": "e74e95baf2d3a2cd060f2fd879428b472b068831ecb50b012e2f68fc4d4c0e69",
-    "identity.json": "4bcfbd5d38dc1e5e13a0122b4d910d7be8c8647083f0e0d895a998d10b7e56e3",
+    "identity.json": "35cc671272087459860b982c06b3fd21752fe0264dbaeea98f17f0ad09902f78",
     "motion_rc5.json": "ee8efe40de90ab5366553c1b58e1607b191db62a1f1cab36249aca4afbd13577",
-    "poses.json": "562f9b2deee4fc53bb0f6faa6b23faaabd392e1c2ad09903ecfbdd41044925b2",
+    "poses.json": "15818eed572b3a49300dd3f6c6f567e5a515f0c0952e425c061e092682cef406",
     "reach.json": "d3b4be4640d4847f2259596ae690497f1c19040e4d32a27eba94e551ee23afff",
     "runtime.json": "d1c2520296be5a6021a5aac2c402ad7a0d330461bcfd82ae76944bbae30e2d70",
     "runtime_off.json": "bacaeab5adea5e7647b75ef7c80ce775f6a48321d9d746fd2d560d1664c60f65",
     "secondary.json": "402fcc1f84f37f681ba4bcd2b816f57558c271ffaa0e212ba27b77338335d0ec",
     "skeleton.json": "656d570e85cc3f559c63e2004f60176815045e5c987e3048c5ad987ee6ca12bd",
-    "step.json": "a11ae20388ac001797a754b4d8e71719563b73b3451cee5f381840c63af86d5e",
-    "step_off.json": "3eaba99dbfd8f271ff29f000ee73c3d5b325ab52ad44402abf98ae3c38ff5504",
-    "studio.json": "e4b8a4714936f7e998006b47c971caf650094df60761e7d6099efccc285cc67a",
+    "step.json": "5b1ae3f70bf27bc5b84585d3981808ffd8ac89ebaa17eba31dbce5950f515d4d",
+    "step_off.json": "aa56e4633fd412efaad92519dfec4ef66ef42838c2ad049ccbd1e52756821260",
+    "studio.json": "a20c48cd6a17f49bd4f79cb46cadb84834d6eed9b58829c5e9bfcb0a05d12c04",
     "switches.json": "2a9d706e633227bce357c6a98fe2f7386b817b5584d42e4f4181f2067e587e1c",
-    "viewer.json": "fb816c6178819f030becae09417590ed36aeb898c05e1c0fd7d8c28644e21043"
+    "viewer.json": "02af573b5e8a6e8749926326ffaef3956bfd1c29fd9f9a48d52d4132624db0cb"
   },
   "time_utc": {
     "start": "2026-12-30T21:07:33+00:00",
     "rc4_start": "2026-12-30T21:41:47+00:00",
     "rc5_start": "2026-12-30T21:58:35+00:00",
-    "packaged": "2026-12-30T22:17:53+00:00"
+    "packaged": "2026-12-30T22:47:25+00:00"
   }
 }

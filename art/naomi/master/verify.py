@@ -91,6 +91,7 @@ def check(output):
                 content_match=not mismatch,mismatch=mismatch,channel_checks=b,updated_tufts=tufts,base_mesh_deltas=base_meshes,
                 evaluated_rest_error_mm=rest_error)
     if rig:
+        assert 'Eclipse.Shorts' not in sc.objects and 'Eclipse.Skirt.Lining' in sc.objects
         assert [o.name for o in sc.objects if o.type=='ARMATURE']==['NaomiRig']
         assert len([o for o in sc.objects if o.type=='MESH' and len(o.data.vertices)==60345])==1
         assert not any(o.name.startswith('Probe.') for o in sc.objects)

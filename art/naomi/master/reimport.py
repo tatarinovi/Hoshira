@@ -14,7 +14,7 @@ def inspect(src,out):
     assert (magic,version,length,kind)==(b'glTF',2,len(blob),b'JSON')
     root=json.loads(blob[20:20+n])
     assert len(root['skins'])==1 and all('uri' not in b for b in root['buffers'])
-    assert not any(t in blob[:20+n] for t in (b'Detail.', b'08 Anatomy', b'Relief', b'Fit.',b'Vulva',b'Areola'))
+    assert not any(t in blob[:20+n] for t in (b'Eclipse.Shorts', b'Detail.', b'08 Anatomy', b'Relief', b'Fit.',b'Vulva',b'Areola'))
     def read(i):
         a=root['accessors'][i]
         view=root['bufferViews'][a['bufferView']]

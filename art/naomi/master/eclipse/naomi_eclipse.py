@@ -267,19 +267,6 @@ def jersey(tailor):
     return top_tree
 
 
-def shorts(tailor):
-    def fit(p,n):
-        x,y,h = p
-        q = p+n*(1.21-.72*g(x/6)*smooth((h-398)/15))
-        if y>30:
-            q[1] += 11*g(x/12)*g((h-398)/22)
-        if y<0 and h<401:
-            q[1] -= 4*g(x/17)*g((h-391)/15)
-        return q,.92-.27*g((h-427)/2)
-    piece = Part('Shorts','47334e','Knit',.57)
-    tailor.cut(piece,lambda x,y,h:min(h-322,427-h-.06*(abs(x)-33),79-abs(x)),fit)
-
-
 def gloves(tailor,sign,label):
     piece = Part('Mitts'+label,'49354f','Kid',.47)
     def cut(x,y,h):
@@ -526,7 +513,6 @@ def build():
     tailor = Tailor()
     top = jersey(tailor)
     jewellery(top)
-    shorts(tailor)
     skirt()
     belt()
     for sign,label in [(1,'.L'),(-1,'.R')]:

@@ -78,7 +78,7 @@
   },
   "contacts": [],
   "weights": {
-    "objects": 176,
+    "objects": 175,
     "maximum": 4,
     "largest_normalization_error": 9.313225746154785e-08
   }

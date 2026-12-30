@@ -53,7 +53,7 @@ def _cloth(points):
     seat[:, 1] += forward*np.cos(pitch) - sag*np.sin(pitch)
     seat[:, 2] += forward*np.sin(pitch) + sag*np.cos(pitch)
     # Плавное ограничение подкладки и подола плоскостью сиденья.
-    # Опорная точка шорт расположена на 140 мм ниже центра таза.
+    # Расчётная плоскость опоры проходит на 143 мм ниже центра таза.
     opening = mode(.017*free, .004*free)
     raised = basis + seat + .24*(opening+lift)
     depth = (raised[:, 1]-.026)*np.sin(pitch) - (raised[:, 2]+.602)*np.cos(pitch)

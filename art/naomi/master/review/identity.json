@@ -1,6 +1,6 @@
 {
   "file": "Naomi_Master.blend",
-  "sha256": "289c2976d9439abbc9791dd37e681bba2b38b018c50aa62ba1ec8a26c6d4f7e4",
+  "sha256": "9e8efeee45a3889defae07b384aa9fe39516b5473c431b4d8a98134ae6033124",
   "body02": "5aacfff04e7a4986df308c7535212348cc4d401ecfa87a5e4aa819b4ba682bc4",
   "head06": "4020d8f868752375d3a52853c6d8228beddb30e7d7fcf00594915276f5a2e9f9",
   "vertices": 60345,
@@ -89,7 +89,7 @@
     "07 Body cameras": 8,
     "08 Anatomy detail": 3,
     "09 Rig": 1,
-    "10 Eclipse": 50,
+    "10 Eclipse": 49,
     "11 Clips": 2,
     "12 Headphones": 3
   }

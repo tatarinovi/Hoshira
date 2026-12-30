@@ -69,18 +69,18 @@ def main():
     assert base['joints']==studio['joints']==84 and len(identity['actions'])==8
     assert sha(ROOT/'checkpoints/RC4.blend')=='90736cd2b97d3a98ba6b94aaef3e6ccfc706cfed38ba14d7190fee20160b2096'
     assert all(not report(name)['errors'] and report(name)['gl_error']==0 for name in ('runtime_off','runtime'))
-    pics=['adjustments','secondary','headset_motion','armholes','headset_fit','turnaround','poses',
-          'cover','detail','accessories','mix','reach','desktop','runtime']
-    files=[ROOT/'Naomi.glb',ROOT/'Naomi.html']+[REVIEW/(k+'.png') for k in pics]+[
-        REVIEW/(k+'.mp4') for k in ('Snap','Step','Hem','Gear')]
+    # Старые сравнения с RC4 и видео RC5 остаются в исходном архиве.
+    assert identity['groups']['10 Eclipse']==base['by_group']['eclipse']==49
+    pics=['start','Body','Step','Snap','Face','all']
+    files=[ROOT/'Naomi.glb',ROOT/'Naomi.html']+[REVIEW/'raw/browser'/(k+'.png') for k in pics]
     skill_files=['SKILL.md','scripts/weights.py','scripts/same.py']
     inputs=[f for pattern in ['*.py','*.cjs','*/*.py','*/*.cjs','next_actions.json','contract.md']
             for f in ROOT.glob(pattern)]
     manifest={
-        'version':'1.0-rc5','status':'На согласовании рига и костюма. Готовы только контрольные Actions.',
+        'version':'1.0-rc5.1','status':'На согласовании рига и костюма. Готовы только контрольные Actions.',
         'master':{'path':master.name,'sha256':sha(master),'private':True,'published':False},
-        'baseline':{'rc4':sha(ROOT/'checkpoints/RC4.blend'),'rc3':sha(ROOT/'checkpoints/RC3.blend'),'anatomy02':sha(SOURCE),'body02':identity['body02'],'head06':identity['head06'],
-                    'immutable':['checkpoints/RC4.blend','../checkpoints/body02/master.blend','../checkpoints/06/master.blend']},
+        'baseline':{'rc5':sha(ROOT/'checkpoints/RC5/Naomi_Master.blend'),'rc4':sha(ROOT/'checkpoints/RC4.blend'),'rc3':sha(ROOT/'checkpoints/RC3.blend'),'anatomy02':sha(SOURCE),'body02':identity['body02'],'head06':identity['head06'],
+                    'immutable':['checkpoints/RC5/Naomi_Master.blend','checkpoints/RC4.blend','../checkpoints/body02/master.blend','../checkpoints/06/master.blend']},
         'contract':{'file':'contract.md','rest':'review/skeleton.json','orientation':'Z up / -Y forward',
                     'units':'m','rig':'NaomiRig','bones':identity['bones'],'skin':'Skin.CrownToFeet',
                     'mesh_count_body':1,'fps':30,'qc':identity['actions'],'motion_queue':'next_actions.json'},
@@ -99,7 +99,8 @@ def main():
             'RC4. Изменены только наушники, деформация волос под амбушюрами, каналы восьми костей волос и реакция на вращение в автономном просмотрщике. Заколки, ушки и основные меши сохранены.',
             'RC5. 19 костей волос с затуханием, коррекция у воротника, поджатие мягкой части наушников и меньший рельеф меха.',
             'RC5. Складки Eclipse, шесть каналов подола, корректоры пройм, скруглённые носки и тонкая подошва.',
-            'RC5. Два парных испытания в WebGL2. Независимая проверка и повторная запись после корректировки кадрирования.'
+            'RC5. Два парных испытания в WebGL2. Независимая проверка и повторная запись после корректировки кадрирования.',
+            'RC5.1. Удалён только Eclipse.Shorts. Остальные 152 меша основного GLB совпадают с RC5.'
         ],
         'runtime_excluded':['06 Fitting','08 Anatomy detail','контроллеры IK/FK','камеры','обводка Ink'],
         'review_files':{str(f.relative_to(ROOT)):sha(f) for f in files},

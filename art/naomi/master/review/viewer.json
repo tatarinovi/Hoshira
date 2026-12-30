@@ -10,32 +10,32 @@
   "clips": [
     {
       "clip": "QC.Body",
-      "paused": 47,
+      "paused": 37,
       "seek": 61
     },
     {
       "clip": "QC.Face",
-      "paused": 33,
+      "paused": 28,
       "seek": 31
     },
     {
       "clip": "QC.Voice",
-      "paused": 33,
+      "paused": 28,
       "seek": 49
     },
     {
       "clip": "QC.Hair",
-      "paused": 27,
+      "paused": 36,
       "seek": 91
     },
     {
       "clip": "QC.Snap",
-      "paused": 29,
+      "paused": 27,
       "seek": 25
     },
     {
       "clip": "QC.Step",
-      "paused": 28,
+      "paused": 40,
       "seek": 51
     }
   ],
@@ -80,7 +80,7 @@
   ],
   "browser": "159.0.8154.112",
   "ok": true,
-  "glb_sha256": "5f8a6b684ad3d28dc23c3452e7a06af9521e0989f8c10e6ab297fd2d08ddae31",
+  "glb_sha256": "e6b2ad85c95e1baf8019dc8e0b8de19da405fc1384f38857ec5c4d33ab501762",
   "changed_pixels": {
     "ears": 14647,
     "clips": 2720,
@@ -92,6 +92,6 @@
     "Voice": 3836,
     "Body": 22372,
     "Snap": 22767,
-    "Step": 7154
+    "Step": 7158
   }
 }

@@ -1,14 +1,14 @@
 {
-  "sha256": "7f26a9501e59770f6a9674af744672532c48d4c89ccf16ab547f1946153c1301",
-  "bytes": 30855416,
-  "vertices_with_uv_seams": 319092,
-  "triangles": 587630,
-  "meshes": 153,
+  "sha256": "8f30e7d488e5ea256fb637701d37090220359f430e2bbf803bb73bc69a058052",
+  "bytes": 30664256,
+  "vertices_with_uv_seams": 316568,
+  "triangles": 582926,
+  "meshes": 152,
   "by_group": {
     "base": 5,
     "face": 36,
     "hair": 62,
-    "eclipse": 50
+    "eclipse": 49
   },
   "joints": 84,
   "skins": 1,
