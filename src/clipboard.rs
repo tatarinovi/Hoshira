@@ -74,7 +74,8 @@ impl Entry {
     }
 
     // An unlinked tmpfs object lets Qt decode directly, without leaking data URLs
-    // through image loader diagnostics. The entry owns it until eviction.
+    // through image loader diagnostics. It can be dropped independently
+    // of the original when the last panel closes.
     fn preview_url(&mut self) -> Option<String> {
         use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
         if self.preview.is_none() {
@@ -188,6 +189,7 @@ enum Command {
     Copy { id: u64 },
     Paste { source: u32, window: String },
     Preview { id: u64 },
+    ReleasePreviews,
     Inspect { id: u64 },
     Transform { id: u64 },
     Stop,

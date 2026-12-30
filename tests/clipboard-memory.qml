@@ -21,6 +21,7 @@ ShellRoot {
     IpcHandler {
         target: "loop"
         function rows(): int { return clips.ready ? clips.rows.length : -1; }
+        function newest(): int { return clips.rows[0]?.id ?? -1; }
         function run(n: int): void { fixture.remaining = n; }
         function clear(): void { clips.send({op: "clear"}); }
         function state(): string {
@@ -57,14 +58,14 @@ ShellRoot {
                 }
                 const panel = loader.item;
                 const list = test.findChild(panel, "historyList");
-                if (!list || list.count !== 6) return;
-                for (let i = 0; i < list.count; i++) {
+                if (!list || list.count < 6) return;
+                for (let i = 0; i < 6; i++) {
                     const item = list.itemAtIndex(i);
                     if (!item?.picture || test.findChild(item, "thumb")?.status !== Image.Ready) return;
                 }
                 // Skip the hover delay. Exercise each enlarged image in turn.
                 if (!panel.enlarged) {
-                    panel.enlarged = list.itemAtIndex(fixture.completed % list.count).picture;
+                    panel.enlarged = list.itemAtIndex(fixture.completed % 6).picture;
                     return;
                 }
                 const image = test.findChild(panel, "clipboardImagePreview");

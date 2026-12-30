@@ -17,7 +17,7 @@ if [[ ${1:-} != --session ]]; then
     clean=(env -i PATH=/usr/bin:/bin LANG=C.UTF-8 CARGO_TARGET_DIR="$target")
     case ${1:-fullhd} in
         fullhd) size=1920x1080 ;;
-        4k|4k-control) size=3840x2160 ;;
+        4k|4k-control|4k-stream) size=3840x2160 ;;
         panels)
             # Reuse the virtual KWin session. Only replace its benchmark in the temporary copy.
             mkdir "$root/tests"
@@ -88,7 +88,7 @@ PANELS
             (cd "$root" && "${clean[@]}" HOSHIRA_BENCHMARK=1 bash tests/ui.sh)
             exit
             ;;
-        *) echo "Usage: $0 [fullhd|4k|4k-control|panels]" >&2; exit 2 ;;
+        *) echo "Usage: $0 [fullhd|4k|4k-control|4k-stream|panels]" >&2; exit 2 ;;
     esac
     mkdir -m700 "$root/run"
     cat > "$root/dbus.conf" <<'BUS'
@@ -152,31 +152,57 @@ await 0 rows
 sleep .7
 echo "Profile: $3 ($2)"
 sample empty "$qs"
-ffmpeg -v error -f lavfi -i "testsrc=size=$2:rate=2" -frames:v 6 -threads 1 "$HOME/%d.png"
+frames=6
+if [[ $3 == 4k-stream ]]; then frames=80; fi
+ffmpeg -v error -f lavfi -i "testsrc=size=$2:rate=2" -frames:v "$frames" -threads 1 "$HOME/%d.png"
 du -ch "$HOME"/*.png | tail -1
 mkfifo "$HOME/control"
 exec 8<>"$HOME/control"
-for i in {1..6}; do
-    "$HOSHIRA_TEST_BIN" clipboard image "$HOME/$i.png" <&8 >"$HOME/owner$i.log" &
-    await "$i" rows
-done
+offer(){
+    "$HOSHIRA_TEST_BIN" clipboard image "$HOME/$1.png" <&8 >"$HOME/owner$1.log" &
+    await "$1" newest
+}
+for i in {1..6}; do offer "$i"; done
+await 6 rows
 worker=$(for p in $(cat /proc/"$qs"/task/*/children); do
     if [[ $(cat /proc/"$p"/comm) == hoshira ]]; then echo "$p"; fi
 done)
 [[ $worker =~ ^[0-9]+$ ]] || { echo "Expected a single clipboard worker" >&2; exit 1; }
 sample worker-initial "$worker"
+baseline_fds=$(ls -1 "/proc/$worker/fd" | wc -l)
 sample initial "$qs"
 n=0
 for size in "${batches[@]}"; do
-    probe run "$size"
-    n=$((n+size))
-    await "$n:$n:$n:false:false" state
+    if [[ $3 == 4k-stream ]]; then
+        for ((i=0; i<size; i++)); do
+            if ((n)); then offer "$((n+6))"; fi
+            probe run 1
+            n=$((n+1))
+            await "$n:$n:$n:false:false" state
+        done
+        echo "images=$((n+5)) rows=$(probe rows)"
+        sample "worker-$n" "$worker"
+    else
+        probe run "$size"
+        n=$((n+size))
+        await "$n:$n:$n:false:false" state
+    fi
     sleep .15
     sample "clips-$n" "$qs"
 done
 sample worker-saved "$worker"
+rows=$(probe rows)
+if [[ $3 == 4k-stream ]]; then [[ $rows == 50 ]]; else [[ $rows == 6 ]]; fi
 sleep 10
 sample idle10 "$qs"
+sample worker-idle10 "$worker"
+[[ $(ls -1 "/proc/$worker/fd" | wc -l) == "$baseline_fds" ]]
+await "$rows" rows
+# All six visible thumbnails and the enlarged image must load again.
+probe run 1
+n=$((n+1))
+await "$n:$n:$n:false:false" state
+await "$rows" rows
 probe clear
 await 0 rows
 sleep 2

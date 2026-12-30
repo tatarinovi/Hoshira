@@ -301,8 +301,16 @@ impl State {
                 writeln!(
                     io::stdout().lock(),
                     "{}",
-                    json!({"ok":true,"preview_id":id,"source":source})
+                    json!({"ok":true,"preview_id":id,"source":source,"releasable":true})
                 )?;
+                return Ok(true);
+            }
+            Command::ReleasePreviews => {
+                for entry in &mut self.history.items {
+                    entry.preview = None;
+                }
+                // No change to the selection or history. Republishing the
+                // rows here would request the same previews again.
                 return Ok(true);
             }
             Command::Paste { source, window } => {
