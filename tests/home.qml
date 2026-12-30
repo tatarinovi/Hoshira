@@ -362,6 +362,12 @@ ShellRoot {
                     tryVerify(() => button("Ирис")?.selected && !button("Топ") && !button("Майка"));
                     wait(200);
                     grabImage(settings.contentItem).save(dir + "/naomi-iris-" + suffix);
+                    settings.openPage(30, "Гардероб 3D");
+                    tryCompare(settings, "lastTarget", "Гардероб 3D");
+                    wait(200);
+                    grabImage(settings.contentItem).save(dir + "/naomi-wardrobe-" + suffix);
+                    settings.openPage(30, "На рабочем столе");
+                    tryCompare(settings, "lastTarget", "На рабочем столе");
                 }
                 core.send({v:1,op:"set",key:"preferences",value:{naomi_base:true,text_size:14}});
                 tryVerify(() => core.preferences.naomi_base && !button("Карго") && !button("Ирис"));
@@ -381,10 +387,6 @@ ShellRoot {
                 compare(settings.results[0][1], target);
                 search.accepted();
                 tryCompare(settings, "lastTarget", target);
-                if (dir && target === "Гардероб 3D") {
-                    wait(500);
-                    grabImage(settings.contentItem).save(dir + "/naomi-wardrobe.png");
-                }
             }
             findChild(settings.contentItem,"category-1").click();
             tryCompare(settings,"section",0);

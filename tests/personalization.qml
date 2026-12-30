@@ -369,6 +369,11 @@ ShellRoot {
                 const wardrobe = find(naomi, obj => obj.heading === "Гардероб 3D");
                 verify(!!wardrobe && wardrobe.enabled);
                 verify(button(wardrobe, "Eclipse").selected && button(wardrobe, "Сирень").selected);
+                for (const key of ["eclipse", "nova", "lunaria", "afterglow"]) {
+                    const preview = findChild(wardrobe, "naomi3dPreview-" + key);
+                    tryVerify(() => preview.status === Image.Ready && preview.paintedHeight > 100
+                        && preview.source.toString().endsWith("/naomi/wardrobe/" + key + ".png"));
+                }
                 for (const [label, value] of [["Nova", "nova"], ["Lunaria", "lunaria"],
                                               ["Afterglow", "afterglow"], ["По расписанию", "auto"]]) {
                     const choice = button(wardrobe, label);

@@ -14,20 +14,90 @@ SettingsGroup {
     ]
     heading: "Гардероб 3D"
     icon: "palette"
-    description: "Здесь можно подготовить образ Наоми для 3D. На рабочем столе останется Наоми 2.5D со своими настройками."
+    description: "Подготовьте образ для 3D. Наоми 2.5D на рабочем столе не изменится."
     enabled: !!profile
 
-    SettingChoices {
-        title: "Комплект 3D"
-        options: [["eclipse", "Eclipse"], ["nova", "Nova"], ["lunaria", "Lunaria"],
-                  ["afterglow", "Afterglow"], ["auto", "По расписанию"]]
-        current: wardrobe.profile?.outfit
-        onChosen: value => wardrobe.link.setOption("naomi_3d", {outfit: value})
-    }
-    PageText {
+    GridLayout {
         Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        text: "По расписанию с 07:00 до 22:00 выбран Eclipse, ночью — Afterglow. Бельё всегда остаётся частью образа. В Eclipse и Nova нет шорт."
+        columns: width < 400 + Tokens.delta * 16 ? 2 : 4
+        columnSpacing: 8
+        rowSpacing: 8
+        Repeater {
+            model: [["eclipse", "Eclipse"], ["nova", "Nova"], ["lunaria", "Lunaria"], ["afterglow", "Afterglow"]]
+            ActionButton {
+                id: look
+                required property var modelData
+                readonly property string key: modelData[0]
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                implicitHeight: Math.min(208, Math.max(144, (wardrobe.Window.window?.height ?? 800) * 0.25))
+                padding: 6
+                text: modelData[1]
+                selected: wardrobe.profile?.outfit === key
+                Accessible.role: Accessible.RadioButton
+                Accessible.checked: selected
+                onClicked: if (!selected) wardrobe.link.setOption("naomi_3d", {outfit: key})
+                background: HoverFill {
+                    radius: Tokens.radius
+                    targetColor: look.down ? Tokens.selected : look.selected ? Tokens.panelSelection
+                        : look.hovered ? Tokens.hover : Tokens.surface
+                    border.width: look.visualFocus ? 3 : look.selected ? 2 : 1
+                    border.color: look.selected || look.visualFocus ? Tokens.accent : Tokens.divider
+                }
+                contentItem: Item {
+                    Image {
+                        objectName: "naomi3dPreview-" + look.key
+                        anchors { top: parent.top; left: parent.left; right: parent.right; bottom: label.top; bottomMargin: 3 }
+                        source: "../assets/naomi/wardrobe/" + look.key + ".png"
+                        fillMode: Image.PreserveAspectFit
+                        mipmap: true
+                        Accessible.ignored: true
+                    }
+                    PageText {
+                        id: label
+                        anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+                        text: look.text
+                        color: Tokens.text
+                        font.weight: look.selected ? Font.DemiBold : Font.Medium
+                        Accessible.ignored: true
+                    }
+                    Rectangle {
+                        visible: look.selected
+                        anchors { right: parent.right; top: parent.top; margins: 2 }
+                        width: 18
+                        height: 18
+                        radius: 9
+                        color: Tokens.accent
+                        Glyph { anchors.centerIn: parent; kind: "check"; size: 15; ink: Tokens.accentInk }
+                    }
+                }
+            }
+        }
+    }
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 10
+        ActionButton {
+            text: "По расписанию"
+            leadingGlyph: selected ? "check" : "clock"
+            selected: wardrobe.profile?.outfit === "auto"
+            Accessible.role: Accessible.RadioButton
+            Accessible.checked: selected
+            Accessible.description: schedule.text
+            onClicked: if (!selected) wardrobe.link.setOption("naomi_3d", {outfit: "auto"})
+        }
+        PageText {
+            id: schedule
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: "Eclipse с 07:00 до 22:00, Afterglow с 22:00 до 07:00"
+        }
+        ResetButton {
+            field: "Комплект 3D"
+            hint: "Eclipse"
+            enabled: wardrobe.profile?.outfit !== "eclipse"
+            onClicked: wardrobe.link.setOption("naomi_3d", {outfit: "eclipse"})
+        }
     }
     RowLayout {
         Layout.fillWidth: true
