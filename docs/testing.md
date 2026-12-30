@@ -172,6 +172,9 @@ bash tests/personalization.sh
 | Поиск сочетаний в лаунчере | `bash tests/launcher-shortcuts.sh` |
 | [Контраст часов](widget-contrast.md) | `bash tests/widget-contrast.sh` |
 | [Панели, подписки и нагрузка](panel-performance.md) | `HOSHIRA_PANEL_BENCHMARK=1 bash tests/ui.sh` |
+| [Память слоёв Umbriel](panel-performance.md#память-слоёв-рабочего-стола-umbriel) | `tests/umbriel-memory.sh` |
+| [Память истории и панелей](clipboard-memory.md) | `tests/clipboard-memory.sh 4k-stream` и `tests/clipboard-memory.sh panels` |
+| [Вставка в исходное окно](clipboard.md) | `python3 tests/clipboard-paste.py`, `tests/clipboard-umbriel.sh` и `tests/clipboard.sh` |
 | [Ход операций](island-progress.md) | `bash tests/island-progress.sh` |
 | [Прогресс скриптов](live-activities.md) | `bash tests/live-activities.sh` |
 | [Архив и отложенные сообщения](notification-history.md) | `cargo test --locked --test notification-history` и `bash tests/notification-banners.sh` |
