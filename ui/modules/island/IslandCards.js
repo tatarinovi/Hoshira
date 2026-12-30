@@ -14,3 +14,8 @@ function available(settings, sources) {
     }
     return result;
 }
+
+function taskStep(entry) {
+    if (!entry) return null;
+    return {current: entry.percent ?? 0, total: Number.isInteger(entry.percent) ? 100 : 0, percent: true};
+}

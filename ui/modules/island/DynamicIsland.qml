@@ -24,7 +24,7 @@ Item {
         assistant: island.assistant
         update: island.packageProgress
         kitty: island.allowTasks ? island.notifications.kitty : null
-        tasks: island.allowTasks ? island.notifications.tasks : []
+        tasks: island.allowTasks ? island.notifications.tasks.concat(island.notifications.link.progressTasks) : []
         quiet: !island.online || !!island.errorMessage
             || !!(island.notifications?.link?.gameQuiet && island.notifications.link.gameOn(island.outputName))
         hasWeather: Number.isFinite(island.weather?.temperature)
@@ -53,8 +53,8 @@ Item {
             expanded = true;
         }
     }
-    readonly property bool allowTasks: !live.quiet && !!notifications
-        && !notifications.link.conceals("notifications", outputName)
+    readonly property bool allowTasks: !live.quiet && !!notifications?.canShowProgress
+        && !live.settings?.hidden?.includes("tasks") && !notifications.link.conceals("notifications", outputName)
     onAllowTasksChanged: if (!allowTasks && pane === "tasks") pane = "home"
     required property WeatherService weather
     property var calendarService: null
@@ -149,7 +149,7 @@ Item {
         }
         if (!live.quiet && !live.settings?.hidden?.includes("tasks")) {
             for (const entry of live.tasks) {
-                const title = entry.notice?.summary || entry.sender || "";
+                const title = entry.title || entry.notice?.summary || entry.sender || "";
                 content = Math.max(content, activityFont.advanceWidth(title.slice(0, 48)) + 12 + numberFont.advanceWidth("100%"));
             }
         }
@@ -481,6 +481,7 @@ Item {
         TaskPane {
             notifications: island.notifications
             entries: live.tasks
+            reducedMotion: island.reducedMotion
             onBack: island.pane = "home"
         }
     }

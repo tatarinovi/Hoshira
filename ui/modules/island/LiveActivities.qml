@@ -106,16 +106,16 @@ QtObject {
             detail: kitty.code ? "Ошибка · код " + kitty.code : "Команда выполнена"
         };
         const entry = key.startsWith("task:") ? tasks.find(item => "task:" + item.key === key) ?? null : null;
-        const progress = key === "update" ? update : entry ? {current: entry.percent, total: 100, percent: true} : null;
+        const progress = key === "update" ? update : Cards.taskStep(entry);
         return {
             task: entry,
             step: progress,
             title: key === "record" ? "Запись экрана" : key === "update" ? "Обновление пакетов"
-                : key === "assistant" ? "OpenCode" : entry?.notice?.summary || entry?.sender || "",
+                : key === "assistant" ? "OpenCode" : entry?.title || entry?.notice?.summary || entry?.sender || "",
             detail: key === "record" ? "Идёт запись"
                 : key === "update" ? stage + (update?.name ? " · " + update.name : "")
                 : key === "assistant" ? (decision ? "Нужно подтверждение" : "Выполняет задачу")
-                : entry?.sender || "Операция",
+                : entry?.detail || entry?.sender || "Операция",
             value: key === "record" ? recorder?.timerText ?? ""
                 : !progress?.total ? "" : progress.current + (progress.percent ? "%" : "/" + progress.total),
             icon: key === "record" ? "record" : key === "assistant" ? "code" : key === "update" ? "reset" : "workspace"
