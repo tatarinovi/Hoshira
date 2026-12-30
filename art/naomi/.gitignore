@@ -17,3 +17,6 @@ portrait/review/changes.json
 portrait/*.mp4
 portrait/review/history.png
 portrait/review/pairs/
+checkpoints/*/Naomi-360.mp4
+portrait/review/front_check.json
+portrait/review/lips.png

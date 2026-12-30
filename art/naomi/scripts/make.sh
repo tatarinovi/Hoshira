@@ -22,8 +22,8 @@ reopen() {
     shift
     blender_cli "$out/master.blend" -P "$here/$script.py" -- "$@"
 }
-checkpoint="$here/../checkpoints/02/master.blend"
-blender_cli "$checkpoint" -P "$here/polish.py" -- "$out/master.blend"
+checkpoint="$here/../checkpoints/03/master.blend"
+blender_cli "$checkpoint" -P "$here/detail.py" -- "$out/master.blend"
 reopen export "$out/Naomi.glb"
 reopen export "$out/Naomi-ears.glb" --ears
 reopen check "$out/review/imports" "$out/Naomi.glb" "$out/Naomi-ears.glb"
@@ -41,6 +41,7 @@ reopen render "$out/review/close" relief 1000 0 45
 reopen render "$out/review/close" wire 1080 31
 reopen render "$out/review/close" ears 900 0 45 90 180
 "${PYTHON:-python3}" "$here/measure.py" "$out/review/close"
+"${PYTHON:-python3}" "$here/front_check.py" "$out/review"
 "${PYTHON:-python3}" "$here/sheets.py" "$out/review" "${REFERENCES:-$here/../local/refs}"
 if [[ "${VIDEO:-1}" == 1 ]]; then
     reopen orbit "$work/orbit" 900

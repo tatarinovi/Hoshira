@@ -109,16 +109,16 @@ if (folder/'before').exists():
     if (refs/'head.png').exists():
         # Масштаб соответствует исходному листу. В 45° сохраняем центр головы
         # и настоящий поворот камер, даже если поворот на рисунке меньше.
-        windows=[(0,32,94,232,314),(45,404,91,596,311),
-                 (90,790,94,973,314),(180,26,694,223,914)]
-        page=Image.new('RGB',(1388,2340),PAPER)
-        label(page,(28,36),'Наоми    /    Предыдущий и финальный варианты',30)
-        label(page,(28,79),'На листе №1 поворот подписан 45°. Оба рендера в этом ряду сняты при точных 45°.',18,True)
-        for j,caption in enumerate(['Эталон · лист №1','До','После']):
+        windows=[(0,32,94,232,314),(45,404,91,596,311),(-45,795,691,997,911),
+                 (90,790,94,973,314),(-90,410,691,615,911),(180,26,694,223,914)]
+        page=Image.new('RGB',(1388,3428),PAPER)
+        label(page,(28,36),'Наоми    /    Доводка профиля и волос',30)
+        label(page,(28,79),'Единый масштаб. На поворотах в три четверти обе версии сняты при точных ±45°.',18,True)
+        for j,caption in enumerate(['Эталон · лист №1','До · 03','После · 04']):
             label(page,(308+j*426,132),caption,22,False,True)
         for i,(a,left,top,cx,cy) in enumerate(windows):
             y=159+544*i
-            label(page,(53,y+260),str(a)+'°',23,False,True)
+            label(page,(53,y+260),f'{a:+d}°'.replace('-','−') if abs(a) in (45,90) else f'{a}°',23,False,True)
             page.paste(reference.crop((left,top,left+400,top+520)),(108,y))
             for j,path in enumerate(('before','close')):
                 image=shot('toon',a,521,path)
@@ -128,6 +128,45 @@ if (folder/'before').exists():
             if i==0:
                 page.crop((0,108,1388,693)).save(folder/'front.png')
         page.save(folder/'history.png')
+
+        # Участок 48 × 51 мм. За исходную точку берём уровень глаз
+        # независимо от положения рта на конкретном рисунке.
+        page=Image.new('RGB',(1160,874),PAPER)
+        label(page,(22,30),'Наоми    /    Нижняя губа и переход к подбородку',25)
+        for j,caption in enumerate(('Эталон · лист №1','До · 03','После · 04')):
+            label(page,(262+352*j,81),caption,20,False,True)
+        for i,(sign,rx,ry) in enumerate(((1,973,314),(-1,615,911))):
+            y=107+i*375
+            label(page,(45,y+184),'+90°' if sign>0 else '−90°',19,False,True)
+            for j,path in enumerate((None,'before','close')):
+                if path:
+                    img=shot('toon',sign*90,group=path)
+                    scale=img.width/434
+                    cx,cy=img.width/2,img.height/2-33*scale
+                else:
+                    img=reference
+                    cx,cy,scale=rx,ry,1.2
+                x=cx-77*sign*scale
+                crop=img.crop((round(x-24*scale),round(cy+49*scale),
+                               round(x+24*scale),round(cy+100*scale)))
+                page.paste(crop.resize((346,368),Image.Resampling.LANCZOS),(89+352*j,y))
+        page.save(folder/'lips.png')
+
+    # Прямая проверка изменений с одинаковым полем обзора обеих версий.
+    for mode,output,title in [('toon','details.png','Чёлка, профиль и затылок'),
+                              ('clay','detail_clay.png','Те же ракурсы в сером материале')]:
+        page=Image.new('RGB',(1716,1308),PAPER)
+        label(page,(20,28),'Наоми    /    '+title,26)
+        label(page,(20,64),'Сверху версия 03, снизу версия 04. Один масштаб и одни камеры в обоих рядах.',17,True)
+        for i,angle in enumerate((90,180,-90)):
+            x=18+i*564
+            label(page,(x+274,100),{90:'+90°',180:'180°',-90:'−90°'}[angle],19,False,True)
+            for j,group in enumerate(('before','close')):
+                img=shot(mode,angle,group=group)
+                left={90:193,180:135,-90:77}[angle]
+                page.paste(img.crop((left,25,left+802,879)).resize(
+                    (550,586),Image.Resampling.LANCZOS),(x,122+j*594))
+        page.save(folder/output)
 
 if (folder/'before'/'relief_+000.png').exists():
     page=Image.new('RGB',(1684,800),PAPER)
