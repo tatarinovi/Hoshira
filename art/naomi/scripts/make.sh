@@ -22,8 +22,8 @@ reopen() {
     shift
     blender_cli "$out/master.blend" -P "$here/$script.py" -- "$@"
 }
-checkpoint="$here/../checkpoints/03/master.blend"
-blender_cli "$checkpoint" -P "$here/detail.py" -- "$out/master.blend"
+checkpoint="$here/../checkpoints/04/master.blend"
+blender_cli "$checkpoint" -P "$here/ribbons.py" -- "$out/master.blend"
 reopen export "$out/Naomi.glb"
 reopen export "$out/Naomi-ears.glb" --ears
 reopen check "$out/review/imports" "$out/Naomi.glb" "$out/Naomi-ears.glb"
@@ -32,6 +32,10 @@ for style in toon clay; do
     blender_cli "$checkpoint" -P "$here/render.py" -- "$out/review/before" "$style" 1080 0 45 90 180 -45 -90
     reopen render "$out/review/desktop" "$style" 120
     reopen render "$out/review/close" "$style" 1080 0 45 90 135 180 -90 -45 31
+done
+for style in smile sculpt; do
+    blender_cli "$checkpoint" -P "$here/render.py" -- "$out/review/before" "$style" 900 0 45 -45 90 -90
+    reopen render "$out/review/close" "$style" 900 0 45 -45 90 -90
 done
 reopen render "$out/review/close" bare 1080 0 90 45 -45 -90
 blender_cli "$checkpoint" -P "$here/render.py" -- "$out/review/before" anatomy 768 0 45 90 180 -45 -90
@@ -42,6 +46,7 @@ reopen render "$out/review/close" wire 1080 31
 reopen render "$out/review/close" ears 900 0 45 90 180
 "${PYTHON:-python3}" "$here/measure.py" "$out/review/close"
 "${PYTHON:-python3}" "$here/front_check.py" "$out/review"
+"${PYTHON:-python3}" "$here/profile_check.py" "$out/review"
 "${PYTHON:-python3}" "$here/sheets.py" "$out/review" "${REFERENCES:-$here/../local/refs}"
 if [[ "${VIDEO:-1}" == 1 ]]; then
     reopen orbit "$work/orbit" 900

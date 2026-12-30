@@ -6,6 +6,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from studio import VIEWS, lin
 args=sys.argv[sys.argv.index('--')+1:]
 dest,mode,size=args[:3]
+style=mode
+if mode=='sculpt':
+    mode='anatomy'
 angles=list(map(int,args[3:])) or VIEWS
 sc=bpy.context.scene
 sc.render.resolution_x=sc.render.resolution_y=int(size)
@@ -63,6 +66,9 @@ if mode in ('clay','base','anatomy','wire','relief'):
     sc.cycles.samples=6 if int(size)<600 else 12
     sc.cycles.max_bounces=1
     lamps=[(-.45,-.55,.65),(.25,.55,.3)]
+    if style=='sculpt':
+        lamps=[(-.39,-.52,.22),(.45,-.06,.15)]
+        sc.cycles.samples=16
     if mode=='relief':
         lamps=[(-.49,-.16,.27),(.32,-.58,-.32)]
         sc.render.resolution_y=round(int(size)*.43)
@@ -77,6 +83,11 @@ if mode in ('clay','base','anatomy','wire','relief'):
         sc.collection.objects.link(ob)
         ob.location=xyz
         aim=-ob.location
+        if style=='sculpt':
+            aim.y-=.056
+            aim.z-=.078
+            light.energy=[8,3.5][i]
+            light.size=.245
         if mode=='relief':
             aim.z-=.158
             light.energy=[15,3][i]
@@ -84,8 +95,14 @@ if mode in ('clay','base','anatomy','wire','relief'):
         ob.rotation_euler=aim.to_track_quat('-Z','Y').to_euler()
 for angle in angles:
     sc.camera=next(o for o in sc.objects if o.type=='CAMERA' and o['angle']==angle)
+    if style in ('smile','sculpt'):
+        # Та же ортографическая ось. Поле 125 × 95 мм вокруг нижней челюсти.
+        sc.camera.location.y-=.056
+        sc.camera.location.z=-.078
+        sc.camera.data.ortho_scale=.125
+        sc.render.resolution_y=round(int(size)*.76)
     if mode=='relief':
         sc.camera.location.z=-.159
         sc.camera.data.ortho_scale=.364
-    sc.render.filepath=str(Path(dest).resolve()/f'{mode}_{angle:+04d}.png')
+    sc.render.filepath=str(Path(dest).resolve()/f'{style}_{angle:+04d}.png')
     bpy.ops.render.render(write_still=True)

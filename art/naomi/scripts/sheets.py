@@ -112,9 +112,9 @@ if (folder/'before').exists():
         windows=[(0,32,94,232,314),(45,404,91,596,311),(-45,795,691,997,911),
                  (90,790,94,973,314),(-90,410,691,615,911),(180,26,694,223,914)]
         page=Image.new('RGB',(1388,3428),PAPER)
-        label(page,(28,36),'Наоми    /    Доводка профиля и волос',30)
+        label(page,(28,36),'Наоми    /    Улыбка, челюсть и направление прядей',30)
         label(page,(28,79),'Единый масштаб. На поворотах в три четверти обе версии сняты при точных ±45°.',18,True)
-        for j,caption in enumerate(['Эталон · лист №1','До · 03','После · 04']):
+        for j,caption in enumerate(['Эталон · лист №1','До · 04','После · 05']):
             label(page,(308+j*426,132),caption,22,False,True)
         for i,(a,left,top,cx,cy) in enumerate(windows):
             y=159+544*i
@@ -132,8 +132,8 @@ if (folder/'before').exists():
         # Участок 48 × 51 мм. За исходную точку берём уровень глаз
         # независимо от положения рта на конкретном рисунке.
         page=Image.new('RGB',(1160,874),PAPER)
-        label(page,(22,30),'Наоми    /    Нижняя губа и переход к подбородку',25)
-        for j,caption in enumerate(('Эталон · лист №1','До · 03','После · 04')):
+        label(page,(22,30),'Наоми    /    Обе губы и переход к подбородку',25)
+        for j,caption in enumerate(('Эталон · лист №1','До · 04','После · 05')):
             label(page,(262+352*j,81),caption,20,False,True)
         for i,(sign,rx,ry) in enumerate(((1,973,314),(-1,615,911))):
             y=107+i*375
@@ -157,7 +157,7 @@ if (folder/'before').exists():
                               ('clay','detail_clay.png','Те же ракурсы в сером материале')]:
         page=Image.new('RGB',(1716,1308),PAPER)
         label(page,(20,28),'Наоми    /    '+title,26)
-        label(page,(20,64),'Сверху версия 03, снизу версия 04. Один масштаб и одни камеры в обоих рядах.',17,True)
+        label(page,(20,64),'Сверху версия 04, снизу версия 05. Один масштаб и одни камеры в обоих рядах.',17,True)
         for i,angle in enumerate((90,180,-90)):
             x=18+i*564
             label(page,(x+274,100),{90:'+90°',180:'180°',-90:'−90°'}[angle],19,False,True)
@@ -226,3 +226,44 @@ for i,a in enumerate((-45,0,45,-90,180,90)):
     label(page,(x+254,y+16),caption(a),18,False,True)
     page.paste(shot('clay',a,508),(x,y+36))
 page.save(folder/'clay.png')
+
+# Свои крупные планы из Cycles, без цифрового увеличения кадров общего вида.
+# Реальная ширина 125 мм равна 150 пикселям исходного рисунка.
+def jaw_plate(style, angles, name, title, with_ref=False):
+    width=500
+    height=380
+    page=Image.new('RGB',(118+(width+12)*(3 if with_ref else 2),
+                         138+(height+12)*len(angles)),PAPER)
+    label(page,(26,31),'Наоми    /    '+title,27)
+    info=('Лист №1 и два рендера в одном масштабе. В ракурсе −90° часть челюсти скрыта волосами.'
+          if with_ref else 'Геометрия без пигмента, волос, штрихов и обводки. Одинаковое освещение на обеих версиях.')
+    if style=="smile" and not with_ref:
+        info="Цветные рендеры из Blender. Ширина кадра 125 мм, высота 95 мм."
+    label(page,(26,68),info,17,True)
+    columns=[('before','До · 04'),('close','После · 05')]
+    if with_ref:
+        columns.insert(0,(None,'Эталон · лист №1'))
+    for j,(key,cap) in enumerate(columns):
+        x=104+j*(width+12)
+        label(page,(x+width//2,105),cap,21,False,True)
+        for i,a in enumerate(angles):
+            y=130+i*(height+12)
+            if not j:
+                label(page,(54,y+height//2),caption(a),21,False,True)
+            if key:
+                frame=shot(style,a,group=key)
+            else:
+                # Центр крупного плана Y = −56, Z = −78 мм относительно глаз.
+                cx,cy={0:(232,314),90:(973,314),-90:(615,911)}[a]
+                left=round(cx-56*1.2*a/90-75)
+                top=round(cy+78*1.2-57)
+                frame=reference.crop((left,top,left+150,top+114))
+            page.paste(frame.resize((width,height),Image.Resampling.LANCZOS),(x,y))
+    page.save(folder/name)
+
+
+if (folder/'before'/'smile_+000.png').exists():
+    if (refs/'head.png').exists():
+        jaw_plate('smile',(0,90,-90),'jaw.png','Улыбка и нижняя челюсть',True)
+    jaw_plate('sculpt',(0,90,-90),'jaw_clay.png','Рельеф губ и нижняя дуга челюсти')
+    jaw_plate('smile',(45,-45),'smile_turn.png','Уголки губ на поворотах')
