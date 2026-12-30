@@ -15,7 +15,7 @@ RowLayout {
     property string suffix: ""
     signal edited(real number)
     Layout.fillWidth: true
-    spacing: 14
+    spacing: 12
     PageText {
         Layout.preferredWidth: 216
         Layout.minimumWidth: 116
@@ -38,11 +38,11 @@ RowLayout {
         onPressedChanged: if (!pressed && value !== row.current) row.edited(value)
     }
     PageText {
-        Layout.preferredWidth: 80
+        Layout.preferredWidth: 80 + Math.max(0, Tokens.delta) * 4
         horizontalAlignment: Text.AlignRight
         font.family: Tokens.numberFont
         font.pixelSize: Tokens.body
-        color: Tokens.accent
+        color: Tokens.text
         text: Number(slider.value.toFixed(2)).toLocaleString(Qt.locale("ru_RU"), "f", row.step < 0.1 ? 2 : row.step < 1 ? 1 : 0) + row.suffix
     }
     ResetButton {

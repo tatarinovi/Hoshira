@@ -35,10 +35,12 @@ ShellRoot {
                 mic.edited(false);
                 out.edited(false);
                 compare(view.changes, 2);
+                verify(view.hasChanges);
                 out.edited(true);
                 compare(view.changes, 1);
                 findChild(view, "applyAudio").click();
                 tryVerify(() => !view.busy && !view.changes);
+                verify(!view.hasChanges);
                 compare(findChild(view, "alsa_input.cam").current, false);
                 compare(findChild(view, "alsa_output.hdmi").current, true);
                 console.log("AUDIO_PAGE_PASS");

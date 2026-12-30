@@ -11,9 +11,9 @@ ColumnLayout {
     property var initial: options[0][0]
     signal chosen(var value)
     Layout.fillWidth: true
-    spacing: 6
+    spacing: 8
     RowLayout {
-        PageText { Layout.fillWidth: true; color: Tokens.text; font.pixelSize: Tokens.body; text: row.title }
+        PageText { Layout.fillWidth: true; color: Tokens.text; font.pixelSize: Tokens.body; text: row.title; wrapMode: Text.Wrap }
         ResetButton {
             field: row.title
             enabled: row.current !== row.initial
@@ -23,7 +23,7 @@ ColumnLayout {
     }
     Flow {
         Layout.fillWidth: true
-        spacing: 6
+        spacing: 8
         Repeater {
             model: row.options
             ActionButton {

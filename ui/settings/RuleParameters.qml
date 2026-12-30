@@ -25,7 +25,7 @@ ColumnLayout {
         edited({[field]:rows});
     }
     Layout.fillWidth: true
-    spacing: 10
+    spacing: 16
 
     SettingsGroup {
         heading: "Условия"
@@ -59,7 +59,7 @@ ColumnLayout {
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Достаточно одного условия. Внутри него должны совпасть все заполненные поля. Исключения имеют приоритет. Можно использовать регулярные выражения."
+                text: "Достаточно одного условия со всеми совпавшими полями. Исключения важнее. Допустимы регулярные выражения."
             }
             ConditionGroup { field: "matches" }
             ConditionGroup { field: "excludes" }
@@ -133,7 +133,7 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             readonly property var desk: form.spaces.find(s => s.name === form.values.workspace)
-            text: !form.values.workspace ? "Именованные столы можно создать в «Рабочих столах»."
+            text: !form.values.workspace ? "Задайте имена в разделе «Рабочие столы»"
                 : !desk ? "Стол «" + form.values.workspace + "» отсутствует в конфигурации."
                 : desk.output ? "Монитор стола · " + desk.output : "Монитор выбирает композитор."
         }
@@ -166,7 +166,7 @@ ColumnLayout {
         Layout.fillWidth: true
         readonly property bool active: form.values[field] != null
         readonly property real current: (form.values[field] ?? fallback)*factor
-        PageText { Layout.preferredWidth: 134; Layout.minimumWidth: 90; text: level.title; color: Tokens.text }
+        PageText { Layout.preferredWidth: 136; Layout.minimumWidth: 92; text: level.title; color: Tokens.text; wrapMode: Text.Wrap }
         LevelSlider {
             id: slider
             visible: level.active
@@ -182,8 +182,9 @@ ColumnLayout {
         }
         PageText {
             visible: level.active
-            Layout.preferredWidth: 58
-            horizontalAlignment: Text.AlignHCenter
+            Layout.preferredWidth: 60
+            font.family: Tokens.numberFont
+            horizontalAlignment: Text.AlignRight
             text: Math.round(slider.value) + level.unit
             color: Tokens.accent
         }

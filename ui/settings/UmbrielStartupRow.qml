@@ -15,7 +15,7 @@ RowLayout {
     signal edit()
     signal changed(var values)
     Layout.fillWidth: true
-    spacing: 6
+    spacing: 8
 
     function move(offset: int): void {
         const next = entries.slice();
@@ -27,7 +27,7 @@ RowLayout {
     PageText {
         text: String(row.index + 1)
         font.family: Tokens.numberFont
-        Layout.minimumWidth: 22
+        Layout.minimumWidth: 24
     }
     ColumnLayout {
         Layout.fillWidth: true
@@ -42,6 +42,7 @@ RowLayout {
         }
         PageText {
             Layout.fillWidth: true
+            font.pixelSize: Tokens.caption
             text: row.detail
             visible: !!text
             wrapMode: Text.Wrap
@@ -51,8 +52,8 @@ RowLayout {
         id: tool
         required property string glyph
         visible: !row.readOnly && !row.confirming
-        implicitWidth: 34
-        implicitHeight: 34
+        implicitWidth: 36
+        implicitHeight: 36
         Accessible.name: text + " · " + row.title
         contentItem: Glyph { kind: tool.glyph; size: 16 }
         Hint { showing: tool.hovered || tool.visualFocus; text: tool.text }

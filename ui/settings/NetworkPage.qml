@@ -22,14 +22,14 @@ ColumnLayout {
     SettingsGroup {
         heading: "WireGuard"
         icon: "lock"
-        description: "Выберите профиль для кнопки в центре управления. При импорте подключение и автозапуск выключены."
+        description: "Импорт .conf без подключения и автозапуска"
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             ActionButton {
                 text: "Добавить профиль"
                 leadingGlyph: "plus"
-                selected: true
+                selected: !page.wireguard.profiles.length
                 enabled: page.wireguard.canChoose
                 onClicked: picker.browse(StandardPaths.writableLocation(StandardPaths.DownloadLocation), false)
             }
@@ -48,10 +48,9 @@ ColumnLayout {
                 const wg = page.wireguard;
                 if (wg.busy) return "Запрос к NetworkManager…";
                 if (wg.error) return wg.error;
-                if (!wg.profiles.length) return "Добавьте файл .conf от поставщика VPN.";
+                if (!wg.profiles.length) return "";
                 if (!wg.selected && wg.preferred) return "Выбранный профиль недоступен. Выберите другой.";
-                if (!wg.selected) return "Выберите профиль для быстрого подключения.";
-                return "";
+                return wg.selected ? "Профиль в центре управления" : "Выберите профиль для центра управления";
             }
         }
         Repeater {
@@ -61,7 +60,7 @@ ColumnLayout {
                 required property var modelData
                 readonly property bool chosen: page.wireguard.selected?.uuid === modelData.uuid
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: 8
                 ActionButton {
                     id: profileButton
                     Layout.fillWidth: true
@@ -71,7 +70,7 @@ ColumnLayout {
                     text: row.modelData.name
                     enabled: page.wireguard.canChoose
                     onClicked: page.wireguard.choose(row.modelData.uuid)
-                    Hint { showing: profileButton.hovered; text: row.modelData.name + " · " + row.modelData.uuid.slice(0,8) }
+                    Hint { showing: profileButton.hovered || profileButton.visualFocus; text: row.modelData.name + " · " + row.modelData.uuid.slice(0,8) }
                 }
                 PageText {
                     text: row.modelData.changing ? "Ожидание" : row.modelData.active ? "Подключён" : "Отключён"

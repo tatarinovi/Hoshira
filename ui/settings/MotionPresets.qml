@@ -25,7 +25,7 @@ GridLayout {
             selected: presets.current === percent
             onClicked: presets.chosen(percent)
             contentItem: Column {
-                spacing: 5
+                spacing: 4
                 Item {
                     width: parent.width
                     height: 54

@@ -120,7 +120,7 @@ ShellRoot {
                 tryCompare(core, "ready", true);
                 tryCompare(second, "ready", true);
                 tryVerify(() => colors.colors.length > 0);
-                page.part = 2;
+                page.part = 1;
                 for (const key of ["ui", "heading", "numbers", "mono"])
                     verify(findChild(page, "fontSample-" + key).visible);
                 compare(Tokens.monoFont, "monospace");
@@ -151,7 +151,6 @@ ShellRoot {
                 wait(50);
                 mouseClick(find(page,"Светлая"));
                 tryVerify(() => Tokens.light);
-                page.part = 1;
                 wait(50);
                 mouseClick(find(page,"Из обоев"));
                 tryVerify(() => core.preferences.auto_accent && core.preferences.auto_tint);

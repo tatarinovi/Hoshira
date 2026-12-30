@@ -10,7 +10,7 @@ ColumnLayout {
     id: page
     required property CoreLink link
     enabled: link.ready
-    spacing: 12
+    spacing: 16
     readonly property var labels: Nav.indicators.reduce((result, pair) => { result[pair[0]] = pair[1]; return result; }, {
         workspaces: "Рабочие столы", island: "Остров", tray: "Трей",
         ai_usage: "Лимиты ИИ", keyboard: "Раскладка", control: "Центр управления", tasks: "Приложения", notifications: "Уведомления"
@@ -104,7 +104,7 @@ ColumnLayout {
             color: Tokens.text
         }
         selected: page.chosen === modelData
-        implicitHeight: 29
+        implicitHeight: 32
         readonly property string symbol: ({control:"rules", notifications:"bell", tasks:"window", keyboard:"keyboard"})[modelData] ?? (Panels.icons.includes(modelData) ? modelData : "")
         leftPadding: symbol ? 38 : 20
         Glyph {
@@ -112,8 +112,8 @@ ColumnLayout {
             kind: chip.symbol
             x: 18
             anchors.verticalCenter: parent.verticalCenter
-            size: 15
-            ink: Tokens.accent
+            size: 16
+            ink: Tokens.muted
         }
         rightPadding: 5
         implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
@@ -192,7 +192,7 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: "Порядок сверху вниз соответствует расположению слева направо. Перетащите значок в другую зону или в «Скрыты». Значки устройств появляются по мере доступности."
+            text: "Перетащите значок в зону или в «Скрыты». Верхний значок будет слева."
         }
         GridLayout {
             columns: 3
@@ -349,7 +349,6 @@ ColumnLayout {
             }
         }
     }
-    OsdSettings { link: page.link }
     SettingsGroup {
         heading: "Фон панелей"
         icon: "palette"
@@ -372,4 +371,5 @@ ColumnLayout {
             }
         }
     }
+    OsdSettings { link: page.link }
 }

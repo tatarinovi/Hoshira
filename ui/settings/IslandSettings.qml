@@ -42,7 +42,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Карточки острова"
         icon: "modules"
-        description: "Пример с демоданными. На панели появляются только доступные карточки. В раскрытом острове активные операции идут в том же порядке."
+        description: "Предпросмотр. На панели видны только доступные карточки."
         Rectangle {
             id: preview
             Layout.alignment: Qt.AlignHCenter
@@ -130,7 +130,7 @@ ColumnLayout {
                 required property int index
                 readonly property string key: page.order[index] ?? ""
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 8
                 Repeater {
                     model: [-1, 1]
                     ActionButton {
@@ -139,9 +139,9 @@ ColumnLayout {
                         objectName: "moveCard-" + row.key + "-" + modelData
                         enabled: modelData < 0 ? row.index > 0 : row.index < page.order.length - 1
                         Accessible.name: (modelData < 0 ? "Выше · " : "Ниже · ") + page.labels[row.key]
-                        implicitWidth: 30
-                        implicitHeight: 30
-                        contentItem: Glyph { kind: arrow.modelData < 0 ? "up" : "down"; size: 15 }
+                        implicitWidth: 32
+                        implicitHeight: 32
+                        contentItem: Glyph { kind: arrow.modelData < 0 ? "up" : "down"; size: 16 }
                         onClicked: page.move(row.index, modelData)
                     }
                 }
@@ -156,12 +156,12 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true; wrapMode: Text.Wrap;
             color: Tokens.muted
-            text: "Подтверждения OpenCode показываются всегда. Если скрыть таймер записи, кнопка остановки останется в шапке раскрытого острова."
+            text: "Запросы OpenCode видны всегда. Остановить запись можно в раскрытом острове даже без таймера."
         }
     }
     SettingsGroup {
-        heading: "Плеер и календарь"
-        icon: "clock"
+        heading: "Плеер"
+        icon: "music"
         SettingToggle {
             text: "Уменьшать плеер на паузе"
             current: page.island.compact_player ?? true
@@ -176,22 +176,10 @@ ColumnLayout {
             resetValue: 30
             onEdited: value => page.edit("pause_seconds", Math.round(value))
         }
-        SettingRange {
-            title: "Напоминание о встрече"
-            minimum: 0; maximum: 60; suffix: " мин"
-            current: page.island.meeting_minutes ?? 10
-            resetValue: 10
-            onEdited: value => page.edit("meeting_minutes", Math.round(value))
-        }
-        PageText {
-            Layout.fillWidth: true; wrapMode: Text.Wrap
-            text: "Время до начала встречи. Выберите 0, чтобы скрыть напоминание."
-            color: Tokens.muted
-        }
     }
     SettingsGroup {
         heading: "Управление"
-        icon: "modules"
+        icon: "mouse"
         SettingToggle {
             text: "Лиса следит за курсором"
             current: page.prefs.fox_tracking ?? true

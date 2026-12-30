@@ -18,15 +18,13 @@ ColumnLayout {
     enabled: link.ready && !link.needsUpdate
     spacing: 16
 
-    ColumnLayout {
-        Layout.fillWidth: true
-        Layout.leftMargin: clothing.inset
-        Layout.rightMargin: clothing.inset
-        spacing: 4
+    SettingsGroup {
+        heading: "На рабочем столе"
+        icon: "modules"
         RowLayout {
             id: appearance
             Layout.fillWidth: true
-            spacing: page.width < 610 ? 6 : 14
+            spacing: page.width < 610 ? 8 : 12
             SettingToggle {
                 Layout.preferredWidth: 210
                 spacing: appearance.spacing
@@ -55,14 +53,15 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Наоми надевает наушники под музыку и снимает через 1,8 с паузы."
+            visible: accessory.current
+            text: "Наоми надевает наушники под музыку и снимает через 1,8 с паузы"
         }
         PageText {
             visible: page.link.umbriel && page.link.conceals("naomi", "")
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Tokens.warning
-            text: "Приватность скрывает Наоми постоянно. В Umbriel Hoshira не определяет трансляции. Чтобы вернуть персонажа, включите «Показывать Наоми» и отключите скрытие. Изменение действует во всех сеансах, в том числе при трансляции."
+            text: "Защита в Umbriel всегда скрывает Наоми. Если отключить скрытие, Наоми будет видна и при трансляции в других сеансах."
         }
         ActionButton {
             visible: page.link.umbriel && page.link.conceals("naomi", "")
@@ -110,14 +109,14 @@ ColumnLayout {
             PageText {
                 anchors { left: portrait.right; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 wrapMode: Text.Wrap
-                text: "Выключите базовый образ, чтобы вернуть выбранную одежду и обувь."
+                text: "Выключите базовый образ, чтобы вернуть одежду и обувь"
             }
         }
         RowLayout {
             visible: !base.current
             enabled: visible
             Layout.fillWidth: true
-            spacing: 14
+            spacing: 12
             Repeater {
                 model: [["cargo", "Карго"], ["iris", "Ирис"]]
                 ActionButton {
@@ -180,7 +179,7 @@ ColumnLayout {
                             height: 20
                             radius: 10
                             color: Tokens.accent
-                            Glyph { anchors.centerIn: parent; kind: "check"; size: 15; ink: Tokens.accentInk }
+                            Glyph { anchors.centerIn: parent; kind: "check"; size: 16; ink: Tokens.accentInk }
                         }
                     }
                 }
@@ -198,7 +197,7 @@ ColumnLayout {
             visible: !base.current && page.outfit === "cargo"
             enabled: visible
             Layout.fillWidth: true
-            spacing: 14
+            spacing: 12
             PageText {
                 Layout.fillWidth: true
                 text: upperRow.title
@@ -206,7 +205,7 @@ ColumnLayout {
                 font.pixelSize: Tokens.body
             }
             Row {
-                spacing: 6
+                spacing: 8
                 Repeater {
                     model: [["top", "Топ"], ["tank", "Майка"]]
                     ActionButton {
@@ -242,10 +241,9 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            color: page.missing ? Tokens.warning : Tokens.muted
-            text: page.missing
-                ? "Подключите выбранный монитор или выберите другой."
-                : "При переключении окон Наоми остаётся на выбранном экране."
+            visible: page.missing
+            color: Tokens.warning
+            text: "Подключите выбранный монитор или выберите другой"
         }
         SettingRange {
             title: "Размер Наоми"

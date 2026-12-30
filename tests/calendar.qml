@@ -142,6 +142,12 @@ ShellRoot {
             }
             function checkCalendar() {
                 tryCompare(core, "ready", true);
+                const reminder = findChild(controls, "meetingReminder");
+                compare(reminder.current, 10);
+                reminder.edited(20);
+                tryCompare(reminder, "current", 20);
+                reminder.edited(10);
+                tryCompare(reminder, "current", 10);
                 const calendar = core.calendar;
                 const first = Quickshell.env("FIRST") === "yes";
                 if (first) {

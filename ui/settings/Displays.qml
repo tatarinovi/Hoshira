@@ -37,7 +37,7 @@ ColumnLayout {
     readonly property var rects: names.map(n => rect(plan[n]))
     readonly property bool overlap: rects.some((r,i) => rects.some((t,j) => i < j && r.x < t.right && r.right > t.x && r.y < t.bottom && r.bottom > t.y))
     readonly property bool dirty: JSON.stringify(before) !== JSON.stringify(plan)
-    spacing: 14
+    spacing: 16
 
     function resolution(m: var): string {
         return m ? m.width + " × " + m.height : "";
@@ -219,12 +219,137 @@ ColumnLayout {
         heading: "Расположение"
         icon: "monitor"
         description: page.readOnly
-            ? "Параметры экранов доступны только для чтения. Чтобы изменить расположение или режим, откройте config.toml Umbriel. Здесь можно выбрать основной экран Hoshira."
+            ? "Здесь можно выбрать основной экран Hoshira. Остальные параметры задаются в config.toml Umbriel."
             : ""
-        RowLayout {
-            Item { Layout.fillWidth: true }
+        Rectangle {
+            id: canvas
+            Popup {
+                parent: Overlay.overlay
+                anchors.centerIn: parent
+                modal: true
+                focus: true
+                closePolicy: Popup.NoAutoClose
+                visible: page.remaining > 0
+                padding: 20
+                width: Math.min(390, parent?.width ?? 390)
+                background: PopupSurface {}
+                Overlay.modal: Rectangle {color:Tokens.scrim}
+                contentItem: ColumnLayout {
+                    spacing: 16
+                    Keys.onEscapePressed: page.respond(false)
+                    PageText {
+                        Layout.fillWidth: true
+                        text: "Сохранить настройки экранов?"
+                        heading: true
+                        wrapMode: Text.Wrap
+                    }
+                    PageText {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: "Через " + page.remaining + " с вернётся прежний режим."
+                    }
+                    RowLayout {
+                        ActionButton {
+                            Layout.fillWidth: true
+                            text: "Вернуть"
+                            onClicked: page.respond(false)
+                        }
+                        ActionButton {
+                            Layout.fillWidth: true
+                            text: "Сохранить"
+                            selected: true
+                            onClicked: page.respond(true)
+                        }
+                    }
+                }
+            }
+            Layout.fillWidth: true
+            visible: page.names.length > 0
+            implicitHeight: page.names.length > 1 ? 192 : 144
+            color: Tokens.surface
+            radius: Tokens.radius
+            clip: true
+            readonly property real leftEdge: page.names.length ? Math.min(...page.rects.map(r => r.x)) : 0
+            readonly property real topEdge: page.names.length ? Math.min(...page.rects.map(r => r.y)) : 0
+            readonly property real wide: page.names.length ? Math.max(...page.rects.map(r => r.right)) - leftEdge : 1
+            readonly property real tall: page.names.length ? Math.max(...page.rects.map(r => r.bottom)) - topEdge : 1
+            readonly property real factor: Math.max(0.0001, Math.min((width-32)/wide, (height-32)/tall))
+            Repeater {
+                model: page.names
+                Rectangle {
+                    id: monitor
+                    required property string modelData
+                    required property int index
+                    readonly property var box: page.rects[index] ?? page.rect(null)
+                    readonly property bool chosen: page.selected === modelData
+                    x: (canvas.width - canvas.wide * canvas.factor)/2 + (box.x-canvas.leftEdge)*canvas.factor + drag.translation.x + 2
+                    y: (canvas.height - canvas.tall * canvas.factor)/2 + (box.y-canvas.topEdge)*canvas.factor + drag.translation.y + 2
+                    width: Math.max(4,box.w*canvas.factor - 4)
+                    height: Math.max(4,box.h*canvas.factor - 4)
+                    radius: Math.min(Tokens.radius,width/4,height/4)
+                    border.color: page.overlap ? Tokens.warning : chosen ? Tokens.accent : Tokens.divider
+                    color: chosen ? Tokens.panelSelection : drag.containsMouse ? Tokens.hover : Tokens.surface
+                    z: chosen ? 1 : 0
+                    clip: true
+                    Column {
+                        anchors.centerIn: parent
+                        width: Math.max(0,parent.width-12)
+                        spacing: 4
+                        PageText {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            font.family: Tokens.numberFont
+                            font.pixelSize: 24
+                            color: monitor.chosen ? Tokens.accent : Tokens.text
+                            text: page.connectors.indexOf(monitor.modelData) + 1
+                        }
+                        PageText {
+                            visible: monitor.height > 60
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            text: monitor.modelData + (monitor.modelData === page.primary ? "  ·  Основной" : "")
+                        }
+                        PageText {
+                            width: parent.width
+                            horizontalAlignment: Text.AlignHCenter
+                            visible: monitor.height > 89
+                            text: page.resolution(page.plan[monitor.modelData]?.mode)
+                        }
+                    }
+                    MouseArea {
+                        id: drag
+                        hoverEnabled: true
+                        enabled: !job.running
+                        property point start
+                        property point translation
+                        anchors.fill: parent
+                        preventStealing: true
+                        cursorShape: page.readOnly ? Qt.PointingHandCursor : pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                        onPressed: mouse => {
+                            page.selected = monitor.modelData;
+                            start = mapToItem(canvas, mouse.x, mouse.y);
+                        }
+                        onPositionChanged: mouse => {
+                            if (pressed && !page.readOnly) {
+                                const pos = mapToItem(canvas, mouse.x, mouse.y);
+                                translation = Qt.point(pos.x-start.x,pos.y-start.y);
+                            }
+                        }
+                        onReleased: {
+                            if (!page.readOnly && Math.hypot(translation.x,translation.y) > 3)
+                                page.dropAt(translation.x/canvas.factor, translation.y/canvas.factor);
+                            translation = Qt.point(0,0);
+                        }
+                        onCanceled: translation = Qt.point(0,0)
+                    }
+                }
+            }
+        }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 8
             ActionButton {
-                text: "Номера"
+                text: "Показать номера"
                 Accessible.name: "Показать номера экранов"
                 enabled: !job.running && page.names.length > 0
                 onClicked: badges.identify()
@@ -263,132 +388,19 @@ ColumnLayout {
                 page.message = "Профиль загружен. Проверьте расположение.";
             }
         }
-        Rectangle {
-            id: canvas
-            Popup {
-                parent: Overlay.overlay
-                anchors.centerIn: parent
-                modal: true
-                focus: true
-                closePolicy: Popup.NoAutoClose
-                visible: page.remaining > 0
-                padding: 22
-                width: Math.min(390, parent?.width ?? 390)
-                background: PopupSurface {}
-                Overlay.modal: Rectangle {color:Tokens.scrim}
-                contentItem: ColumnLayout {
-                    spacing: 14
-                    Keys.onEscapePressed: page.respond(false)
-                    PageText {
-                        Layout.fillWidth: true
-                        text: "Сохранить настройки экранов?"
-                        heading: true
-                        wrapMode: Text.Wrap
-                    }
-                    PageText {
-                        Layout.fillWidth: true
-                        wrapMode: Text.Wrap
-                        text: "Через " + page.remaining + " с вернётся прежний режим."
-                    }
-                    RowLayout {
-                        ActionButton {
-                            Layout.fillWidth: true
-                            text: "Вернуть"
-                            onClicked: page.respond(false)
-                        }
-                        ActionButton {
-                            Layout.fillWidth: true
-                            text: "Сохранить"
-                            selected: true
-                            onClicked: page.respond(true)
-                        }
-                    }
-                }
-            }
-            Layout.fillWidth: true
-            implicitHeight: 196
-            color: Tokens.surface
-            radius: Tokens.radius
-            clip: true
-            readonly property real leftEdge: page.names.length ? Math.min(...page.rects.map(r => r.x)) : 0
-            readonly property real topEdge: page.names.length ? Math.min(...page.rects.map(r => r.y)) : 0
-            readonly property real wide: page.names.length ? Math.max(...page.rects.map(r => r.right)) - leftEdge : 1
-            readonly property real tall: page.names.length ? Math.max(...page.rects.map(r => r.bottom)) - topEdge : 1
-            readonly property real factor: Math.max(0.0001, Math.min((width-48)/wide, (height-40)/tall))
-            Repeater {
-                model: page.names
-                Rectangle {
-                    id: monitor
-                    required property string modelData
-                    required property int index
-                    readonly property var box: page.rects[index] ?? page.rect(null)
-                    readonly property bool chosen: page.selected === modelData
-                    x: (canvas.width - canvas.wide * canvas.factor)/2 + (box.x-canvas.leftEdge)*canvas.factor + drag.translation.x + 2
-                    y: (canvas.height - canvas.tall * canvas.factor)/2 + (box.y-canvas.topEdge)*canvas.factor + drag.translation.y + 2
-                    width: Math.max(4,box.w*canvas.factor - 4)
-                    height: Math.max(4,box.h*canvas.factor - 4)
-                    radius: Math.min(10,width/4,height/4)
-                    border.color: page.overlap ? Tokens.warning : chosen ? Tokens.accent : Tokens.divider
-                    color: chosen ? Tokens.panelSelection : Tokens.hover
-                    z: chosen ? 1 : 0
-                    clip: true
-                    Column {
-                        anchors.centerIn: parent
-                        spacing: 3
-                        PageText {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            font.family: Tokens.numberFont
-                            font.pixelSize: 24
-                            color: monitor.chosen ? Tokens.accent : Tokens.text
-                            text: page.connectors.indexOf(monitor.modelData) + 1
-                        }
-                        PageText {
-                            visible: monitor.height > 55
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: monitor.modelData + (monitor.modelData === page.primary ? "  ·  Основной" : "")
-                        }
-                    }
-                    MouseArea {
-                        id: drag
-                        enabled: !job.running
-                        property point start
-                        property point translation
-                        anchors.fill: parent
-                        preventStealing: true
-                        cursorShape: page.readOnly ? Qt.PointingHandCursor : pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                        onPressed: mouse => {
-                            page.selected = monitor.modelData;
-                            start = mapToItem(canvas, mouse.x, mouse.y);
-                        }
-                        onPositionChanged: mouse => {
-                            if (pressed && !page.readOnly) {
-                                const pos = mapToItem(canvas, mouse.x, mouse.y);
-                                translation = Qt.point(pos.x-start.x,pos.y-start.y);
-                            }
-                        }
-                        onReleased: {
-                            if (!page.readOnly && Math.hypot(translation.x,translation.y) > 3)
-                                page.dropAt(translation.x/canvas.factor, translation.y/canvas.factor);
-                            translation = Qt.point(0,0);
-                        }
-                        onCanceled: translation = Qt.point(0,0)
-                    }
-                }
-            }
-        }
         PageText {
             Layout.fillWidth: true
             visible: !page.readOnly && page.names.length > 1
             color: page.overlap ? Tokens.warning : Tokens.muted
-            text: page.overlap ? "Экраны перекрываются. Раздвиньте их или нажмите «В ряд»." : "Перетащите экраны так, как они стоят на столе. Края притягиваются."
+            text: page.overlap ? "Экраны перекрываются. Раздвиньте их или нажмите «В ряд»." : "Перетащите экраны в нужное положение. Края притягиваются."
             wrapMode: Text.Wrap
         }
     }
 
     component Choice: ComboBox {
         id: picker
-        implicitHeight: 38
-        implicitWidth: 145
+        implicitHeight: 40
+        implicitWidth: 144
         Layout.fillWidth: true
         Layout.minimumWidth: 0
         leftPadding: 12
@@ -407,7 +419,7 @@ ColumnLayout {
             required property string modelData
             required property int index
             width: picker.width - 8
-            height: 34
+            height: 36
             contentItem: PageText { text: option.modelData; font: picker.font; color: Tokens.text }
             background: Rectangle {
                 radius: Tokens.gap
@@ -415,7 +427,7 @@ ColumnLayout {
             }
         }
         popup: Popup {
-            y: picker.height + 3
+            y: picker.height + 4
             width: picker.width
             implicitHeight: Math.min(224, rows.contentHeight + 8)
             padding: 4
@@ -432,18 +444,19 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: "Выбор экрана"
-        icon: "panels"
+        heading: page.outputs[page.selected]?.model || page.selected || "Выбор экрана"
+        icon: "settings"
+        visible: !!page.connectors.length || !!page.primary
         Flow {
             Layout.fillWidth: true
             visible: page.connectors.length > 1 || !page.current
-            spacing: 6
+            spacing: 8
             Repeater {
                 model: page.connectors
                 ActionButton {
                     required property string modelData
                     required property int index
-                    text: (index + 1) + "  ·  " + modelData + (page.plan[modelData] ? "" : "  ·  Выкл.")
+                    text: (index + 1) + " · " + modelData + (page.plan[modelData] ? "" : " · Выкл.")
                     selected: page.selected === modelData
                     enabled: !job.running
                     onClicked: page.selected = modelData
@@ -454,9 +467,7 @@ ColumnLayout {
             visible: page.readOnly && !!page.selected
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: [page.selected, page.outputs[page.selected]?.model,
-                page.current && page.outputs[page.selected]?.powered === false ? "Экран погашен" : ""].filter(Boolean).join("  ·  ")
-            heading: true
+            text: [page.selected, page.current && page.outputs[page.selected]?.powered === false ? "Экран погашен" : ""].filter(Boolean).join(" · ")
         }
         PageText {
             visible: page.readOnly && !!page.current
@@ -478,58 +489,15 @@ ColumnLayout {
             resetHint: "Состояние до редактирования"
             onEdited: state => page.switchOutput(state)
         }
-        SettingToggle {
-            visible: !!page.link && (!page.readOnly || !!page.selected) && (!!page.before[page.selected] || page.primary === page.selected)
-            enabled: !!page.link?.ready && !job.running
-            text: "Основной для Hoshira"
-            current: !!page.primary && page.primary === page.selected
-            onEdited: state => page.link.setOption("primary_output", state ? page.selected : "")
-        }
-        ActionButton {
-            visible: !!page.primary && !page.connectors.includes(page.primary)
-            text: "Забыть отключённый основной экран " + page.primary
-            onClicked: page.link.setOption("primary_output", "")
-        }
-    }
-    SettingsGroup {
-        heading: "Режим экрана"
-        icon: "settings"
-        visible: !page.readOnly && !!page.current
         ColumnLayout {
-            visible: !!page.current
+            visible: !page.readOnly && !!page.current
             enabled: !job.running
             Layout.fillWidth: true
-            spacing: 9
-            RowLayout {
-                PageText {
-                    Layout.fillWidth: true
-                    text: page.selected + "   ·   " + (page.outputs[page.selected]?.model ?? "").trim()
-                    heading: true
-                }
-                PageText { text: "X"; visible: page.names.length > 1 }
-                Coordinate { axis: "x" }
-                ResetButton {
-                    visible: page.names.length > 1
-                    field: "Координата X"
-                    hint: "Как сейчас · " + (page.original?.x ?? 0)
-                    enabled: page.current?.x !== page.original?.x
-                    onClicked: page.patch({x: page.original.x})
-                }
-                PageText { text: "Y"; visible: page.names.length > 1 }
-                Coordinate { axis: "y" }
-                ResetButton {
-                    visible: page.names.length > 1
-                    field: "Координата Y"
-                    hint: "Как сейчас · " + (page.original?.y ?? 0)
-                    enabled: page.current?.y !== page.original?.y
-                    onClicked: page.patch({y: page.original.y})
-                }
-            }
+            spacing: 8
             component Coordinate: Field {
                 id: input
                 required property string axis
-                visible: page.names.length > 1
-                Layout.preferredWidth: 74
+                Layout.preferredWidth: 92
                 font.family: Tokens.numberFont
                 Accessible.name: "Координата " + axis
                 validator: IntValidator { bottom: -100000; top: 100000 }
@@ -547,7 +515,7 @@ ColumnLayout {
                 property string hint: "Текущее значение монитора"
                 signal reset()
                 Layout.fillWidth: true
-                PageText { text: header.title; Layout.fillWidth: true }
+                PageText { text: header.title; color: Tokens.text; Layout.fillWidth: true }
                 ResetButton {
                     field: header.title
                     hint: header.hint
@@ -557,11 +525,12 @@ ColumnLayout {
             }
             GridLayout {
                 Layout.fillWidth: true
-                columns: width < 620 ? 2 : 4
-                columnSpacing: Tokens.gap
-                rowSpacing: Tokens.gap
+                columns: width > 680 ? 4 : 2
+                columnSpacing: 8
+                rowSpacing: 8
                 ColumnLayout {
                     Layout.fillWidth: true
+                    spacing: 4
                     ChoiceHeader {
                         title: "Разрешение"
                         hint: "Вернуть разрешение монитора и совместимую частоту"
@@ -580,6 +549,7 @@ ColumnLayout {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
+                    spacing: 4
                     ChoiceHeader {
                         title: "Частота"
                         hint: "Вернуть частоту монитора и совместимое разрешение"
@@ -595,6 +565,7 @@ ColumnLayout {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
+                    spacing: 4
                     ChoiceHeader {
                         title: "Масштаб"
                         changed: page.current?.scale !== page.original?.scale
@@ -611,6 +582,7 @@ ColumnLayout {
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
+                    spacing: 4
                     ChoiceHeader {
                         title: "Поворот"
                         changed: page.current?.transform !== page.original?.transform
@@ -624,9 +596,42 @@ ColumnLayout {
                     }
                 }
             }
+            RowLayout {
+                visible: page.names.length > 1
+                spacing: 8
+                PageText { text: "Координаты"; Layout.fillWidth: true; color: Tokens.text }
+                PageText { text: "X" }
+                Coordinate { axis: "x" }
+                ResetButton {
+                    field: "Координата X"
+                    hint: "Как сейчас · " + (page.original?.x ?? 0)
+                    enabled: page.current?.x !== page.original?.x
+                    onClicked: page.patch({x: page.original.x})
+                }
+                PageText { text: "Y" }
+                Coordinate { axis: "y" }
+                ResetButton {
+                    field: "Координата Y"
+                    hint: "Как сейчас · " + (page.original?.y ?? 0)
+                    enabled: page.current?.y !== page.original?.y
+                    onClicked: page.patch({y: page.original.y})
+                }
+            }
         }
         SettingToggle {
-            visible: !!page.current
+            visible: !!page.link && (!page.readOnly || !!page.selected) && (!!page.before[page.selected] || page.primary === page.selected)
+            enabled: !!page.link?.ready && !job.running
+            text: "Основной для Hoshira · применяется сразу"
+            current: !!page.primary && page.primary === page.selected
+            onEdited: state => page.link.setOption("primary_output", state ? page.selected : "")
+        }
+        ActionButton {
+            visible: !!page.primary && !page.connectors.includes(page.primary)
+            text: "Забыть отключённый основной экран " + page.primary
+            onClicked: page.link.setOption("primary_output", "")
+        }
+        SettingToggle {
+            visible: !page.readOnly && !!page.current
             enabled: !!page.outputs[page.selected]?.vrr_supported && !job.running
             opacity: enabled ? 1 : 0.55
             text: page.outputs[page.selected]?.vrr_supported ? "Переменная частота обновления (VRR)" : "VRR недоступна на этом экране"
@@ -649,7 +654,7 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "На подтверждение нового режима будет 20 секунд."
+            text: "На подтверждение режима будет 20 секунд"
         }
         ActionButton {
             visible: page.dirty

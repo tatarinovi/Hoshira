@@ -14,7 +14,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Размытие фона"
         icon: "effects"
-        description: "Umbriel размывает фон по правилам окон и слоёв или по запросу приложения."
+        description: "По правилам окон и слоёв или по запросу приложения"
         UmbrielMotionToggle {
             id: blur
             source: page.source
@@ -35,7 +35,7 @@ ColumnLayout {
             UmbrielMotionToggle {
                 source: page.source
                 path: "appearance.blur.optimized"
-                text: "Размывать только обои для снижения нагрузки"
+                text: "Размывать только обои"
                 fallback: true
             }
             UmbrielMotionNumber {
@@ -76,7 +76,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Визуальные фильтры"
         icon: "palette"
-        description: "Выбор штатного эффекта добавляет его файл в список подключений Umbriel. При отключении файл остаётся доступен другим правилам."
+        description: "Файл встроенного эффекта остаётся подключённым для других правил даже после отключения эффекта"
         UmbrielMotionPreset {
             id: borderEffect
             source: page.source
@@ -89,12 +89,12 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: borderEffect.current === "audio"
-            text: "Для реакции на звук нужен внешний источник спектра effect-audio v2."
+            text: "Нужен источник спектра effect-audio v2"
         }
         UmbrielMotionToggle {
             source: page.source
             path: "effects.border_unfocused"
-            text: "Показывать эффект рамки и у неактивных окон"
+            text: "Анимировать рамки неактивных окон"
             fallback: false
         }
         UmbrielMotionPreset {
@@ -129,14 +129,14 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "При значении 0 эффекты следуют частоте обновления монитора."
+            text: "0 — частота монитора"
         }
     }
 
     SettingsGroup {
         heading: "Захват экрана"
         icon: "capture"
-        description: "Во время демонстрации этот фильтр заменяет обычный фильтр экрана на захваченном мониторе."
+        description: "При демонстрации заменяет фильтр выбранного монитора"
         UmbrielMotionPreset {
             source: page.source
             path: "effects.screen_cast"

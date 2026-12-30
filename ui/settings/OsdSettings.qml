@@ -23,7 +23,7 @@ SettingsGroup {
         spacing: 16
         Grid {
             columns: 3
-            spacing: 3
+            spacing: 4
             Repeater {
                 model: 9
                 ActionButton {

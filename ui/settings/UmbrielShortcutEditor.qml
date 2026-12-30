@@ -16,7 +16,7 @@ ColumnLayout {
     required property string modifier
     signal done()
     Layout.fillWidth: true
-    spacing: 12
+    spacing: 16
     enabled: source.ready && !source.busy
 
     readonly property bool globalBinding: !!entry.global

@@ -9,7 +9,7 @@ ColumnLayout {
     required property var source
     required property var link
     Layout.fillWidth: true
-    spacing: 12
+    spacing: 16
 
     // Leave defaults in the included profile so future changes still propagate.
     function write(key: string, value: var, fallback: var): void {
@@ -58,6 +58,11 @@ ColumnLayout {
         Flag { text: "Показывать обои на каждом столе"; configKey: "overview.workspace_wallpaper" }
         Flag { text: "Заголовки окон"; configKey: "overview.titles" }
         Flag { text: "Кнопки закрытия окон"; configKey: "overview.close_buttons" }
+    }
+
+    SettingsGroup {
+        heading: "Навигация в обзоре"
+        icon: "input"
         Flag { text: "Выбирать окна по меткам клавиш"; configKey: "overview.shortcuts"; id: badges }
         PresetText {
             id: keys
@@ -88,7 +93,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Обзор окон"
         icon: "window"
-        description: "Режим Spread раскладывает окна рядом. Его можно назначить на горячий угол."
+        description: "Spread раскладывает окна рядом. Его можно назначить на горячий угол."
         Flag { text: "Показывать окна со всех рабочих столов"; configKey: "overview.spread.all_workspaces" }
         Flag { text: "Собирать окна всех мониторов на одном экране"; configKey: "overview.spread.all_outputs" }
         Flag { text: "Показывать ленту рабочих столов"; configKey: "overview.spread.workspace_strip" }
@@ -97,7 +102,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Окна и запуск"
         icon: "home"
-        Flag { text: "Показывать подсказку с сочетаниями клавиш при входе"; configKey: "general.show_cheatsheet" }
+        Flag { text: "Показывать сочетания клавиш при входе"; configKey: "general.show_cheatsheet" }
         Flag { text: "Перемещать диалоги вместе с родительским окном"; configKey: "general.attach_modal_dialogs" }
         Flag { text: "Восстанавливать развёрнутые окна по запросу приложения"; configKey: "general.honor_restored_maximize"; fallback: false }
         Flag { text: "Разрешить приложениям перехватывать фокус без действия пользователя"; configKey: "general.focus_on_activate"; fallback: false }
@@ -106,7 +111,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Демонстрация экрана"
         icon: "shield"
-        description: "При первой смене окна или монитора во время трансляции Umbriel может запросить подтверждение."
+        description: "Только при первой смене окна или монитора в трансляции"
         SettingToggle {
             objectName: "screencast.disable_dynamic_confirmation"
             text: "Подтверждать смену источника при демонстрации"
@@ -117,9 +122,9 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: "Приложения X11 и NVIDIA"
+        heading: "Приложения X11"
         icon: "monitor"
-        description: "Параметры XWayland вступят в силу при следующем входе. Выбор монитора и синхронизация NVIDIA применяются сразу."
+        description: "Монитор меняется сразу, остальные параметры XWayland — при следующем входе"
         Flag { id: x11; text: "Запускать XWayland для приложений X11"; configKey: "general.xwayland" }
         Flag {
             visible: x11.current
@@ -144,11 +149,16 @@ ColumnLayout {
             initial: page.source.inherited(key, "")
             onChosen: value => page.write(key, value, "")
         }
+    }
+
+    SettingsGroup {
+        heading: "Синхронизация NVIDIA"
+        icon: "monitor"
         Flag { text: "Дожидаться отрисовки на NVIDIA"; configKey: "general.nvidia_sync_workaround" }
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Для мониторов без явной синхронизации. Если заметны рывки или пропуски кадров, попробуйте отключить."
+            text: "Для мониторов без явной синхронизации. При рывках попробуйте отключить."
         }
     }
 }

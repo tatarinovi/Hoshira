@@ -31,12 +31,12 @@ RowLayout {
     readonly property var glyphs: ["modules","autostart","window","workspace","monitor","sound","settings","command"]
     readonly property var sorted: groups.reduce((all,name) => all.concat(matches.filter(row => row.group === name)),[])
     readonly property var actions: Info.catalog(entries, executable, Quickshell.shellDir, desks.value ?? [])
-    spacing: 12
+    spacing: 16
 
     function edit(key: string, type = 0, template = ""): void {
         const item = entries.find(e => e.key === key);
         if (item?.readonly || item?.action.startsWith("release ")) {
-            source.feedback = item?.readonly ? "Сочетание управляется переключателем окон Alt+Tab." : "Двойной Alt обрабатывает служба лупы. Параметры доступны в «Устройствах ввода».";
+            source.feedback = item?.readonly ? "Сочетание закреплено за переключателем окон Alt+Tab" : "Двойной Alt включает лупу. Настройки находятся в «Устройствах ввода».";
             return;
         }
         initial = item ?? {};
@@ -78,12 +78,14 @@ RowLayout {
         Layout.preferredWidth: 480
         Layout.alignment: Qt.AlignTop
         visible: page.width >= 750 || !page.editing
-        spacing: 12
+        spacing: 16
         RowLayout {
+            spacing: 8
             Field {
                 id: search
                 Layout.fillWidth: true
-                placeholderText: "Найти действие или сочетание"
+                placeholderText: "Действие или сочетание"
+                Accessible.name: "Поиск сочетаний"
                 enabled: !page.editing
             }
             ActionButton {
@@ -101,7 +103,7 @@ RowLayout {
             }
         }
         SettingsGroup {
-            heading: "Быстрые шаблоны"
+            heading: "Шаблоны"
             icon: "keyboard"
             visible: !search.text && !page.singleBinding
             RowLayout {
@@ -115,10 +117,10 @@ RowLayout {
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.preferredWidth: 100
-                        implicitHeight: 66
+                        implicitHeight: 64
                         text: modelData[0]
                         contentItem: ColumnLayout {
-                            Glyph { Layout.alignment: Qt.AlignHCenter; kind: quick.modelData[1]; ink: Tokens.accent }
+                            Glyph { Layout.alignment: Qt.AlignHCenter; kind: quick.modelData[1]; ink: Tokens.muted }
                             PageText { Layout.alignment: Qt.AlignHCenter; text: quick.text; color: Tokens.text }
                         }
                         onClicked: page.edit("new",modelData[2],modelData[3])
@@ -135,7 +137,7 @@ RowLayout {
         }
         ListView {
             id: list
-            spacing: 3
+            spacing: 4
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(contentHeight, Math.max(300,(page.Window.window?.height ?? 820) - (search.text ? 170 : 314)))
             model: page.sorted
@@ -146,7 +148,7 @@ RowLayout {
             section.delegate: PageText {
                 required property string section
                 text: section
-                height: 42
+                height: 40
                 heading: true
             }
             delegate: ActionButton {
@@ -154,7 +156,7 @@ RowLayout {
                 opacity: enabled ? 1 : 0.85
                 required property var modelData
                 width: list.width - 8
-                height: 43
+                height: 44
                 selected: page.editing === modelData.key
                 enabled: !source.busy && (!page.editing || selected)
                 Accessible.name: modelData.label + " · " + modelData.key
@@ -172,7 +174,7 @@ RowLayout {
                         id: logo
                     }
                     Glyph {
-                        size: 17
+                        size: 18
                         visible: !logo.visible
                         kind: Info.symbol(summary.modelData.action) || page.glyphs[page.groups.indexOf(summary.modelData.group)] || "command"
                         ink: Tokens.muted
@@ -184,9 +186,9 @@ RowLayout {
                         Rectangle {
                             id: cap
                             required property string modelData
-                            implicitWidth: Math.max(26,label.implicitWidth+14)
-                            implicitHeight: 26
-                            radius: 7
+                            implicitWidth: Math.max(28,label.implicitWidth+16)
+                            implicitHeight: 28
+                            radius: 8
                             color: Qt.alpha(Tokens.text,0.075)
                             PageText { id: label; anchors.centerIn: parent; text: cap.modelData; color: Tokens.text; font.pixelSize: Tokens.caption }
                         }

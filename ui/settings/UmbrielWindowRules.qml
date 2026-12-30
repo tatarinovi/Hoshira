@@ -11,7 +11,7 @@ ColumnLayout {
     required property var link
     property string ruleTarget: ""
     Layout.fillWidth: true
-    spacing: 12
+    spacing: 16
     enabled: available
 
     readonly property bool available: !!source?.ready && !source.busy
@@ -92,9 +92,9 @@ ColumnLayout {
 
     SettingsGroup {
         visible: page.listing
-        heading: "Правила окон"
+        heading: "Порядок правил"
         icon: "rules"
-        description: "Сначала действуют правила из подключённых файлов, затем местные. Если свойство задано несколько раз, побеждает последнее совпадение."
+        description: "Сначала применяются подключённые правила, затем местные. Из совпадений действует последнее значение каждого параметра."
         RowLayout {
             Layout.fillWidth: true
             Field {
@@ -149,7 +149,7 @@ ColumnLayout {
             color: Tokens.accent
             wrapMode: Text.Wrap
         }
-        PageText { visible: !list.entries.length; text: "Совпадений нет" }
+        PageText { visible: !list.entries.length; text: "Нет совпадений" }
         Repeater {
             model: page.listing ? list.entries : []
             ActionButton {
@@ -247,7 +247,7 @@ ColumnLayout {
             property bool picking: false
             heading: "Выбор окна"
             icon: "shot_select"
-            description: page.creating ? "Укажите точный ID или заголовок. Изменить условия можно после добавления."
+            description: page.creating ? "Введите ID приложения или заголовок окна"
                 : "Выбор заменит ID и заголовок в условиях. Остальные поля сохранятся."
             ActionButton {
                 text: picker.picking ? "Закрыть список" : "Открытые окна  ·  " + page.windows.length

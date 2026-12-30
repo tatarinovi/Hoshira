@@ -135,7 +135,7 @@ FocusScope {
                     color: ocr.translationIssue ? Tokens.warning : Tokens.muted
                     textFormat: Text.PlainText
                     text: ocr.translationIssue || (ocr.translating ? "Переводим локально…"
-                        : !ocr.directions.length ? "Перевод · Настройки → Языковые модели"
+                        : !ocr.directions.length ? "Настройки → Текст и перевод"
                         : result.selectedText ? "Перевести выделение локально" : "Перевести текст локально")
                 }
                 Repeater {

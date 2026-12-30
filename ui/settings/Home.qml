@@ -5,17 +5,19 @@ import QtQuick.Layouts
 import Quickshell
 import "../design"
 import "../services"
+import "Navigation.js" as Nav
 
 ColumnLayout {
     id: page
     required property CoreLink link
     required property StatusService indicators
+    required property var recent
     signal navigate(int index, string label, int tab)
     readonly property string wallpaper: link.wallpapers[Screen.name] ?? link.wallpapers["*"] ?? ""
     readonly property var network: indicators.rows.find(r => ["wifi", "wired", "offline"].includes(r.icon))
     readonly property var keyboards: link.desktop?.keyboard_layouts ?? []
     readonly property bool automatic: !!link.preferences.auto_accent
-    spacing: 10
+    spacing: 12
     Component.onCompleted: link.account.refresh()
 
     // Clip the photo and the contrast gradient together, including on bright wallpapers.
@@ -37,8 +39,8 @@ ColumnLayout {
     Rounded {
         id: banner
         Layout.fillWidth: true
-        implicitHeight: Math.round(Math.max(152, Math.min(232, page.width * 0.30)))
-        radius: Tokens.radius + 5
+        implicitHeight: Math.max(120, Math.min(184, Math.round(page.width / 20) * 4))
+        radius: Tokens.radius + 4
         Image {
             id: picture
             objectName: "homeWallpaper"
@@ -74,17 +76,17 @@ ColumnLayout {
             objectName: "profileInfo"
             anchors.left: parent.left
             anchors.bottom: parent.bottom
-            anchors.margins: 17
-            width: Math.min(parent.width - 34, implicitWidth)
-            spacing: 14
+            anchors.margins: 16
+            width: Math.min(parent.width - 144, implicitWidth)
+            spacing: 12
             Rectangle {
-                implicitWidth: Math.round(Math.min(104, page.width * 0.15))
+                implicitWidth: page.width < 640 ? 64 : 80
                 implicitHeight: implicitWidth
                 radius: width / 2
                 color: "white"
                 Rounded {
                     anchors.fill: parent
-                    anchors.margins: 3
+                    anchors.margins: 2
                     radius: width / 2
                     Rectangle {
                         anchors.fill: parent
@@ -112,7 +114,10 @@ ColumnLayout {
                     Canvas {
                         anchors.fill: parent
                         visible: avatar.software && avatar.status === Image.Ready
-                        onVisibleChanged: if (visible) loadImage(avatar.source)
+                        onVisibleChanged: if (visible) {
+                            if (isImageLoaded(avatar.source)) requestPaint();
+                            else loadImage(avatar.source);
+                        }
                         onImageLoaded: requestPaint()
                         onPaint: {
                             if (!visible || !isImageLoaded(avatar.source)) return;
@@ -132,14 +137,14 @@ ColumnLayout {
             ColumnLayout {
                 Layout.minimumWidth: 0
                 Layout.fillWidth: true
-                spacing: 3
+                spacing: 4
                 PageText {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     heading: true
                     text: page.link.account.username
                     color: "white"
-                    font.pixelSize: 25 + Tokens.delta
+                    font.pixelSize: 24 + Tokens.delta
                 }
                 PageText {
                     Layout.fillWidth: true
@@ -150,29 +155,39 @@ ColumnLayout {
                 }
             }
         }
+        ActionButton {
+            id: wallpaperButton
+            anchors { right: parent.right; bottom: parent.bottom; margins: 16 }
+            text: "Обои"
+            onClicked: page.navigate(2, "", -1)
+            contentItem: RowLayout {
+                spacing: 8
+                Glyph { kind: "wallpaper"; size: 16; ink: "white" }
+                PageText { text: wallpaperButton.text; color: "white" }
+            }
+            background: Rectangle {
+                radius: Tokens.radius
+                color: Qt.alpha("black", wallpaperButton.hovered ? 0.75 : 0.55)
+                border.color: wallpaperButton.visualFocus ? "white" : Qt.alpha("white", 0.24)
+            }
+        }
     }
 
     component Section: PageText {
-        Layout.topMargin: 8
+        Layout.topMargin: 4
         heading: true
-        font.pixelSize: 21 + Tokens.delta
+        font.pixelSize: Tokens.title
     }
-    Section { text: "Быстрые настройки" }
-    ShortcutRow {
-        visible: page.link.umbriel
-        text: "Приватность"
-        glyph: "shield"
-        detail: page.link.privacyActive ? "Постоянное скрытие на всех экранах" : "Скрытие выключено"
-        onClicked: page.navigate(26, "Приватность", -1)
-    }
+
     GridLayout {
         Layout.fillWidth: true
-        columns: page.width < 510 + 12 * Tokens.delta ? 1 : 2
+        columns: page.width < 488 + 12 * Tokens.delta ? 1 : 2
         columnSpacing: 12
+        rowSpacing: 12
         uniformCellWidths: true
         SettingsGroup {
             heading: "Тема"
-            icon: "monitor"
+            icon: "brightness"
             RowLayout {
                 spacing: 4
                 Repeater {
@@ -201,7 +216,7 @@ ColumnLayout {
             }
             RowLayout {
                 visible: !page.automatic
-                spacing: 6
+                spacing: 4
                 Repeater {
                     model: ["#a8e6d2", "#8bd3ff", "#c1b2ff", "#f2accc", "#ffbb95", "#f5d686"]
                     ActionButton {
@@ -215,57 +230,122 @@ ColumnLayout {
                         onClicked: if (!page.automatic) page.link.setOption("accent", modelData)
                         background: Rectangle {
                             color: "transparent"
-                            radius: 11
+                            radius: Tokens.radius
                             border.width: swatch.selected || swatch.visualFocus || swatch.hovered ? 2 : 0
                             border.color: swatch.selected || swatch.visualFocus ? Tokens.text : Tokens.divider
-                            Rectangle { anchors.fill: parent; anchors.margins: 4; radius: 8; color: swatch.modelData }
+                            Rectangle { anchors.fill: parent; anchors.margins: 4; radius: Math.max(0, Tokens.radius - 4); color: swatch.modelData }
                         }
                     }
                 }
             }
         }
     }
-    Section { text: "Рабочее место" }
+
+    Section { visible: page.recent.length > 0; text: "Недавние" }
+    RowLayout {
+        visible: page.recent.length > 0
+        Layout.fillWidth: true
+        spacing: 8
+        Repeater {
+            model: page.recent
+            ActionButton {
+                id: destination
+                required property int index
+                required property var modelData
+                readonly property int pageId: modelData.index
+                readonly property var info: pageId === 0 ? Nav.styleViews[modelData.tab] : Nav.pages[pageId]
+                objectName: "recent-" + index
+                text: info[0]
+                leadingGlyph: page.width < 640 ? "" : info[pageId === 0 ? 1 : 2]
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredWidth: 1
+                Layout.maximumWidth: 280
+                Hint { showing: destination.hovered || destination.visualFocus; text: destination.text }
+                onClicked: page.navigate(pageId, "", modelData.tab)
+            }
+        }
+    }
+
+    Section { text: "Быстрый доступ" }
     component ShortcutRow: ActionButton {
         id: shortcut
         required property string glyph
         required property string detail
-        implicitHeight: 50 + Tokens.delta
+        implicitHeight: 60 + 2 * Tokens.delta
         Layout.fillWidth: true
-        leftPadding: 17
-        rightPadding: 17
-        Accessible.name: text + " · " + detail
+        Layout.preferredWidth: 1
+        leftPadding: 16
+        rightPadding: 16
+        Accessible.description: detail
+        Hint { showing: (shortcut.hovered || shortcut.visualFocus) && value.truncated; text: shortcut.detail }
         contentItem: RowLayout {
-            spacing: 13
-            Glyph { kind: shortcut.glyph }
-            PageText { heading: true; text: shortcut.text }
-            PageText {
+            spacing: 12
+            Glyph { kind: shortcut.glyph; size: 20; ink: Tokens.muted }
+            ColumnLayout {
+                spacing: 2
                 Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                horizontalAlignment: Text.AlignRight
-                font.pixelSize: Tokens.body
-                text: shortcut.detail
+                PageText {
+                    Layout.fillWidth: true
+                    heading: true
+                    font.pixelSize: Tokens.body
+                    text: shortcut.text
+                }
+                PageText {
+                    id: value
+                    Layout.fillWidth: true
+                    color: Qt.alpha(Tokens.text, 0.74)
+                    text: shortcut.detail
+                }
             }
-            Glyph { kind: "next"; size: 16 }
+            Glyph { kind: "next"; size: 16; ink: Tokens.muted }
         }
     }
-    ShortcutRow {
-        text: "Мониторы"
-        glyph: "monitor"
-        readonly property int count: Quickshell.screens.length
-        detail: count + (count === 1 ? " экран" : count >= 2 && count <= 4 ? " экрана" : " экранов")
-        onClicked: page.navigate(4, "", -1)
-    }
-    ShortcutRow {
-        text: "Сеть"
-        glyph: page.network?.icon ?? "wifi"
-        detail: page.network?.icon === "wired" ? page.network.title : page.network?.value ?? "Недоступно"
-        onClicked: page.navigate(16, "", -1)
-    }
-    ShortcutRow {
-        text: "Раскладки"
-        glyph: "keyboard"
-        detail: page.keyboards.map(name => page.indicators.layoutLabel(name)).join(" · ") || page.indicators.layoutLabel(page.indicators.keyboard) || "Недоступно"
-        onClicked: page.navigate(11, page.link.umbriel ? "Настройки Umbriel" : "Раскладки XKB", 0)
+    GridLayout {
+        Layout.fillWidth: true
+        columns: 2
+        uniformCellWidths: true
+        columnSpacing: 12
+        rowSpacing: 8
+        ShortcutRow {
+            text: "Мониторы"
+            glyph: "monitor"
+            readonly property int count: Quickshell.screens.length
+            detail: count + (count === 1 ? " экран" : count >= 2 && count <= 4 ? " экрана" : " экранов")
+            onClicked: page.navigate(4, "", -1)
+        }
+        ShortcutRow {
+            text: "Звук"
+            glyph: "sound"
+            detail: page.indicators.rows.find(r => r.icon === "sound")?.value || "Выходы и микрофоны"
+            onClicked: page.navigate(Nav.audio, "", -1)
+        }
+        ShortcutRow {
+            text: "Сеть"
+            glyph: page.network?.icon ?? "wifi"
+            detail: page.network?.icon === "wired" ? page.network.title : page.network?.value ?? "Профили VPN"
+            onClicked: page.navigate(16, "", -1)
+        }
+        ShortcutRow {
+            text: "Раскладки"
+            glyph: "keyboard"
+            detail: page.keyboards.map(name => page.indicators.layoutLabel(name)).join(" · ") || page.indicators.layoutLabel(page.indicators.keyboard) || "Клавиатура"
+            onClicked: page.navigate(11, "Раскладки XKB", 0)
+        }
+        ShortcutRow {
+            text: "Уведомления"
+            readonly property bool quiet: page.link.quiet || page.indicators.rows.some(r => r.icon === "quiet")
+            glyph: quiet ? "quiet" : "bell"
+            detail: quiet ? "Не беспокоить" : "Баннеры и звуки"
+            onClicked: page.navigate(9, "", -1)
+        }
+        ShortcutRow {
+            text: "Приватность"
+            glyph: "shield"
+            detail: page.link.umbriel ? (page.link.privacyActive ? "Всегда на всех экранах" : "Скрытие выключено")
+                : page.link.privacyActive ? "Скрытие включено"
+                : (page.link.preferences.privacy?.enabled ?? true) ? "При демонстрации" : "Скрытие выключено"
+            onClicked: page.navigate(26, page.link.umbriel ? "Приватность" : "Приватность при демонстрации", -1)
+        }
     }
 }

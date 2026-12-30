@@ -15,7 +15,7 @@ ColumnLayout {
         ["lens", "Линза", "Кромка преломляет рисунок обоев"],
         ["prism", "Призма", "Цветные блики вдоль кромки"]
     ]
-    spacing: 6
+    spacing: 8
     Layout.fillWidth: true
 
     RowLayout {

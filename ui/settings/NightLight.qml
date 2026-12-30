@@ -13,15 +13,15 @@ ColumnLayout {
     readonly property bool mono: prefs.night_filter === "mono"
     readonly property int kelvin: prefs.night_kelvin ?? 4500
     enabled: link.ready && !link.needsUpdate
-    spacing: 12
+    spacing: 16
 
     SettingsGroup {
         heading: ""
         icon: "night_light"
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
-            Glyph { kind: "night_light"; ink: Tokens.accent }
+            spacing: 8
+            Glyph { kind: "night_light"; size: 18; ink: Tokens.muted }
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
@@ -52,7 +52,7 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             Repeater {
                 model: [["warm", "Тёплый"], ["mono", "Оттенки серого"]]
                 NightLightSample {
@@ -77,7 +77,7 @@ ColumnLayout {
                     text: temperature.value + " К"
                     font.family: Tokens.numberFont
                     font.pixelSize: Tokens.body
-                    color: Tokens.accent
+                    color: Tokens.text
                 }
                 ResetButton {
                     field: temperature.Accessible.name
@@ -122,8 +122,8 @@ ColumnLayout {
             }
             Flow {
                 Layout.fillWidth: true
-                Layout.topMargin: 6
-                spacing: 6
+                Layout.topMargin: 8
+                spacing: 8
                 Repeater {
                     model: [[3000, "Янтарный"], [4500, "Тёплый"], [5600, "Слегка жёлтый"]]
                     ActionButton {
@@ -143,8 +143,8 @@ ColumnLayout {
         icon: "clock"
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
-            Glyph { kind: "clock"; ink: Tokens.accent }
+            spacing: 8
+            Glyph { kind: "clock"; size: 18; ink: Tokens.muted }
             PageText { Layout.fillWidth: true; heading: true; text: "По расписанию" }
             QuickSwitch {
                 objectName: "night-schedule"
@@ -213,7 +213,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: page.scheduled
             wrapMode: Text.Wrap
-            text: "Время местное. Ручное переключение действует до следующего включения или выключения по расписанию."
+            text: "Время местное. Ручной выбор действует до ближайшей смены по расписанию."
         }
         ActionButton {
             objectName: "night-resume"

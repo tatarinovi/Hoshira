@@ -8,13 +8,14 @@ import "../services"
 ColumnLayout {
     id: group
     required property CoreLink link
+    property AssistantService assistant: null
     readonly property bool master: link.preferences.ai_usage_enabled ?? true
     readonly property bool chat: link.preferences.ai_chatgpt ?? true
     readonly property bool router: link.preferences.ai_openrouter ?? true
-    spacing: 14
+    spacing: 16
     SettingsGroup {
-        heading: "Лимиты ИИ"
-        icon: "ai_usage"
+        heading: "Лимиты ИИ на панели"
+        icon: "panels"
         SettingToggle {
             objectName: "aiUsageEnabled"
             text: "Показывать модуль на панели"
@@ -24,7 +25,7 @@ ColumnLayout {
         }
         PageText {
             visible: group.master && !group.chat && !group.router
-            text: "Включите хотя бы один сервис, чтобы значок появился на панели."
+            text: "Включите ChatGPT или OpenRouter, чтобы показать значок"
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
@@ -42,7 +43,7 @@ ColumnLayout {
         icon: "code"
         SettingToggle {
             objectName: "aiChat"
-            text: "Показывать лимиты ChatGPT"
+            text: "Показывать лимиты"
             current: group.chat
             resetValue: true
             onEdited: state => group.link.setOption("ai_chatgpt",state)
@@ -61,7 +62,7 @@ ColumnLayout {
         icon: "openrouter"
         SettingToggle {
             objectName: "aiRouter"
-            text: "Показывать баланс и расходы OpenRouter"
+            text: "Показывать баланс и расходы"
             current: group.router
             resetValue: true
             onEdited: state => group.link.setOption("ai_openrouter",state)
@@ -73,6 +74,7 @@ ColumnLayout {
                 objectName: "openRouterKey"
                 Layout.fillWidth: true
                 placeholderText: "Ключ API OpenRouter"
+                Accessible.name: placeholderText
                 echoMode: TextInput.Password
                 passwordMaskDelay: 0
                 inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
@@ -99,7 +101,7 @@ ColumnLayout {
             visible: group.router
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: writer.notice || "Ключ сохраняется в системном хранилище паролей. Переменная OPENROUTER_API_KEY имеет приоритет."
+            text: writer.notice || "Ключ хранится в связке паролей. OPENROUTER_API_KEY имеет приоритет."
             color: Tokens.muted
         }
     }
@@ -119,4 +121,6 @@ ColumnLayout {
             notice = code === 0 ? "Ключ сохранён. Нажмите «Обновить» в меню лимитов." : "Не удалось сохранить ключ. Проверьте secret-tool и разблокируйте хранилище паролей.";
         }
     }
+    OpenCodeSettings { link: group.link; assistant: group.assistant; Layout.fillWidth: true }
+    AiIntegration { link: group.link }
 }

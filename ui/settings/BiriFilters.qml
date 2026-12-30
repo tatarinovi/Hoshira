@@ -17,7 +17,7 @@ ColumnLayout {
         updated[key]=value;
         draft=updated;
     }
-    spacing: 12
+    spacing: 8
     SettingChoices {
         title: "Фильтр экрана"
         options: editor.choices
@@ -27,14 +27,7 @@ ColumnLayout {
     PageText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: "Фильтр действует на весь экран в прямой сессии Biri (DRM). Ночной режим уменьшает долю синего."
-    }
-    SettingRange {
-        visible: editor.values.display==="warm" || editor.values.window==="warm"
-        title: "Температура белого"
-        minimum: 2500; maximum: 6500; step: 100; suffix: " К"
-        current: editor.values.kelvin; resetValue: 4000
-        onEdited: value => editor.edit("kelvin",value)
+        text: "Фильтр экрана работает в прямом сеансе Biri с DRM"
     }
     SettingChoices {
         title: "Шейдер окна"
@@ -57,7 +50,7 @@ ColumnLayout {
     Flow {
         visible: editor.values.window!=="off"
         Layout.fillWidth: true
-        spacing: 5
+        spacing: 8
         Repeater {
             model: [...new Set(editor.windows.map(w=>w.app_id).filter(a=>a && /^[A-Za-z0-9._-]{1,55}$/.test(a)))]
             ActionButton {
@@ -68,15 +61,25 @@ ColumnLayout {
             }
         }
     }
-    RowLayout {
+    SettingRange {
+        visible: editor.values.display==="warm" || editor.values.window==="warm"
+        title: "Температура белого"
+        minimum: 2500; maximum: 6500; step: 100; suffix: " К"
+        current: editor.values.kelvin; resetValue: 4000
+        onEdited: value => editor.edit("kelvin",value)
+    }
+    Flow {
+        Layout.fillWidth: true
+        spacing: 8
         ActionButton {
             text:"Применить фильтры"
+            selected: enabled
             enabled: editor.dirty && (editor.values.window==="off" || !!editor.values.app)
             onClicked: editor.apply(editor.values)
         }
         ActionButton { text:"Отменить";visible:editor.dirty;onClicked:editor.draft=null }
         ActionButton {
-            text:"Сбросить всё"
+            text:"Сбросить фильтры"
             visible: editor.values.app!=="" || editor.values.kelvin!==4000 || editor.values.display!=="off" || editor.values.window!=="off"
             onClicked: editor.draft=({app:"",kelvin:4000,display:"off",window:"off"})
         }

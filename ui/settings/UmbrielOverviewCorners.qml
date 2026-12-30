@@ -8,7 +8,7 @@ SettingsGroup {
     required property var source
     heading: "Горячие углы"
     icon: "input"
-    description: "Выберите угол и назначьте действие. Настройка действует на каждом мониторе."
+    description: "Одни и те же действия на всех мониторах"
     readonly property var positions: [
         ["top_left", "Слева вверху"], ["top_right", "Справа вверху"],
         ["bottom_left", "Слева внизу"], ["bottom_right", "Справа внизу"]
@@ -47,8 +47,8 @@ SettingsGroup {
     GridLayout {
         Layout.fillWidth: true
         columns: 2
-        rowSpacing: 6
-        columnSpacing: 6
+        rowSpacing: 8
+        columnSpacing: 8
         Repeater {
             model: corners.positions
             ActionButton {
@@ -69,7 +69,7 @@ SettingsGroup {
                 Accessible.name: text + " · " + detail
                 onClicked: corners.selectedIndex = index
                 contentItem: RowLayout {
-                    spacing: 10
+                    spacing: 8
                     Rectangle {
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 20

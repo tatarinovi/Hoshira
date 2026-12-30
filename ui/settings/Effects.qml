@@ -47,7 +47,7 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: page.issue || page.feedback || "Файл cfg/animation.kdl"
+            text: page.issue || page.feedback || "cfg/animation.kdl"
             color: page.issue ? Tokens.warning : Tokens.muted
         }
         ActionButton { text: "Обновить"; enabled: !job.running && !page.dirty; onClicked: page.run(["get"]) }
@@ -60,7 +60,7 @@ ColumnLayout {
         SettingsGroup {
             heading: page.fork ? "Упругое движение окон" : "Размытие"
             icon: page.fork ? "biri" : "effects"
-            description: page.fork ? "При перетаскивании края окна слегка отстают от указателя." : "Размытие применяется к поверхностям, которые его запрашивают."
+            description: page.fork ? "При перетаскивании края окна отстают от указателя" : "Только для поверхностей, запросивших размытие"
             SettingToggle {
                 visible: page.fork
                 text: "Деформировать окно при перетаскивании"

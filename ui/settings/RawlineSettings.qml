@@ -11,12 +11,13 @@ SettingsGroup {
     required property CoreLink link
     heading: "Rawline"
     icon: "shield"
-    description: "Локальный API · 127.0.0.1:9095. При подключении Hoshira включает TUN и запускает последний профиль или предлагает выбрать его."
+    description: "При подключении Hoshira включает TUN и запускает последний профиль или предлагает выбрать его"
     Component.onCompleted: throne.inspect()
     RowLayout {
         visible: group.throne.installed
         Layout.fillWidth: true
-        PageText { Layout.fillWidth: true; text: "Фоновый процесс" }
+        spacing: 8
+        PageText { Layout.fillWidth: true; color: Tokens.text; font.pixelSize: Tokens.body; text: "Фоновый процесс" }
         QuickSwitch {
             objectName: "rawlineBackground"
             text: "Фоновый процесс Rawline"
@@ -28,7 +29,8 @@ SettingsGroup {
     RowLayout {
         visible: group.throne.installed
         Layout.fillWidth: true
-        PageText { Layout.fillWidth: true; text: "Запускать при входе в систему" }
+        spacing: 8
+        PageText { Layout.fillWidth: true; color: Tokens.text; font.pixelSize: Tokens.body; text: "Запускать при входе" }
         QuickSwitch {
             objectName: "rawlineAutostart"
             text: "Автозапуск Rawline"
@@ -38,19 +40,25 @@ SettingsGroup {
         }
     }
     PageText {
-        visible: group.throne.installed
+        visible: group.throne.installed && group.throne.background
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: group.throne.background && group.throne.available && group.throne.active
-            ? "Перед остановкой фонового процесса отключите VPN."
-            : "Для открытия окна Rawline остановите фоновый процесс. Автозапуск действует со следующего входа."
+        text: group.throne.available && group.throne.active
+            ? "Сначала отключите VPN, затем остановите фоновый процесс"
+            : "Чтобы открыть окно Rawline, остановите фоновый процесс"
         color: Tokens.muted
+    }
+    PageText {
+        Layout.topMargin: 8
+        text: "Локальный API · 127.0.0.1:9095"
+        color: Tokens.text
+        font.pixelSize: Tokens.body
     }
     Field {
         id: keyField
         objectName: "rawlineKey"
         Layout.fillWidth: true
-        placeholderText: group.throne.needsKey ? "Ключ API Rawline" : "Введите новый ключ для замены"
+        placeholderText: group.throne.needsKey ? "Ключ API Rawline" : "Новый ключ API"
         echoMode: TextInput.Password
         passwordMaskDelay: 0
         inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
@@ -60,6 +68,7 @@ SettingsGroup {
     }
     RowLayout {
         Layout.fillWidth: true
+        spacing: 8
         ActionButton {
             id: save
             objectName: "rawlineSave"
@@ -82,6 +91,7 @@ SettingsGroup {
     PageText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
+        visible: !!text
         text: writer.issue || group.throne.unitError || group.throne.error || (group.throne.busy ? "Проверяем подключение…"
             : group.throne.available ? "API доступен · VPN " + (group.throne.active ? "включён" : "выключен")
                 + " · TUN " + (group.throne.tunEnabled ? "включён" : "выключен") : group.throne.installed && !group.throne.background ? "Фоновый процесс остановлен" : "")
@@ -90,7 +100,7 @@ SettingsGroup {
     PageText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: "Ключ хранится в отдельном файле с доступом только для вашего пользователя. Если копировали ключ, удалите его из истории буфера обмена."
+        text: "Ключ хранится в отдельном файле с доступом только для вас. После вставки удалите его из истории буфера обмена."
     }
     Process {
         id: writer

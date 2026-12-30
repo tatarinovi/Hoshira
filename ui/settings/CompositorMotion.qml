@@ -25,7 +25,7 @@ SettingsGroup {
     })
     heading: "Движение окон"
     icon: "window"
-    description: "Настройки " + (saved.biri ? "Biri" : "Niri") + " сохраняются отдельно после проверки cfg/animation.kdl. Сброс поля возвращает прочитанное значение."
+    description: "Параметры " + (saved.biri ? "Biri" : "Niri") + " сохраняются отдельно. Сброс возвращает значение из cfg/animation.kdl."
 
     function run(apply: bool): void {
         if (busy || !executable) return;
@@ -104,7 +104,7 @@ SettingsGroup {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Для переходов с параметрами в файле доступны дополнительные поля. Пружины и шейдеры сохраняются."
+            text: "Дополнительные поля зависят от файла. Пружины и шейдеры сохраняются."
         }
         Repeater {
             model: ["Окна", "Рабочие столы и обзор"]
@@ -118,7 +118,7 @@ SettingsGroup {
                 Layout.fillWidth: true
                 Flow {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: 8
                     ActionButton {
                         objectName: "compositor-group-" + block.index
                         text: block.modelData + " · " + block.rows.length

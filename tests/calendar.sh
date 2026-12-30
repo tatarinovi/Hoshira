@@ -16,7 +16,7 @@ trap cleanup EXIT
 export HOME=$home XDG_RUNTIME_DIR=$home/run XDG_CONFIG_HOME=$home/config
 export XDG_CACHE_HOME=$home/cache XDG_STATE_HOME=$home/state XDG_DATA_HOME=$home/data
 mkdir -m700 "$XDG_RUNTIME_DIR" "$home/bin"
-unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION DBUS_SESSION_BUS_ADDRESS
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET UMBRIEL_SOCKET XDG_SESSION_DESKTOP XDG_CURRENT_DESKTOP SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION DBUS_SESSION_BUS_ADDRESS
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software PATH="$home/bin:$PATH"
 mkdir -p "$home/.local/lib/hoshira/calendar/bin"
 printf '#!/bin/bash\nexec %q "$@"\n' "$python" > "$home/.local/lib/hoshira/calendar/bin/python"

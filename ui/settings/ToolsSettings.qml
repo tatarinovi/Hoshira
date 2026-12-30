@@ -12,7 +12,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Скриншотер"
         icon: "capture"
-        description: page.prefs.shot_color ? "Новые снимки используют выбранный цвет." : "Цвет разметки следует за системным акцентом."
+        description: page.prefs.shot_color ? "" : "По умолчанию разметка использует цвет акцента"
         SettingChoices {
             title: "Толщина разметки"
             current: page.prefs.shot_weight ?? 3
@@ -31,7 +31,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Запись экрана"
         icon: "record"
-        description: "Сжатие создаёт отдельную копию в MP4. Оригинал остаётся на диске."
+        description: "Сжатие сохраняет копию в MP4 и оставляет оригинал"
         GridLayout {
             Layout.fillWidth: true
             enabled: page.link.ready && !page.link.needsUpdate
@@ -58,7 +58,8 @@ ColumnLayout {
             Field {
                 id: limit
                 Accessible.name: "Лимит вложения, МБ"
-                Layout.preferredWidth: 90
+                Layout.preferredWidth: 92
+                font.family: Tokens.numberFont
                 maximumLength: 4
                 validator: IntValidator { bottom: 1; top: 2000 }
                 text: String(page.prefs.attachment_limit_mb ?? 20)
@@ -82,8 +83,8 @@ ColumnLayout {
         icon: "shield"
         enabled: page.link.ready && !page.link.needsUpdate
         description: page.link.umbriel
-            ? "В Umbriel Hoshira не определяет начало и конец трансляции. Выбранные данные скрыты постоянно на всех экранах, пока защита включена. Чтобы вернуть Наоми, выключите «Скрывать Наоми». Настройки общие для всех сеансов."
-            : "При показе или записи одного экрана защищается только он. Для окна, нескольких потоков или неизвестного источника защищаются все экраны."
+            ? "В Umbriel Hoshira не определяет трансляции. Пока защита включена, данные скрыты на всех экранах. Настройки общие для всех сеансов."
+            : "При показе или записи одного экрана защищён только он. Во всех остальных случаях защита действует на всех экранах."
         SettingToggle {
             text: page.link.umbriel ? "Скрывать выбранные данные" : "Включать автоматически"
             current: page.prefs.privacy?.enabled ?? true
@@ -119,7 +120,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Буфер обмена"
         icon: "clipboard"
-        description: "До 50 записей в памяти. После перезапуска оболочки запись возобновится с пустой историей."
+        description: "До 50 записей в памяти. Перезапуск оболочки очищает историю."
         SettingToggle {
             text: "Записывать историю"
             current: !!page.prefs.clipboard_history

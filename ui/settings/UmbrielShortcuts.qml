@@ -11,7 +11,7 @@ ColumnLayout {
     required property var link
     property string shortcutTarget: ""
     Layout.fillWidth: true
-    spacing: 12
+    spacing: 16
     enabled: available
 
     readonly property bool available: !!source?.ready && !source.busy
@@ -70,10 +70,10 @@ ColumnLayout {
 
     SettingsGroup {
         visible: !page.editing
-        heading: "Горячие клавиши"
+        heading: "Сочетания"
         icon: "keyboard"
-        description: page.configuredMod ? "Mod — " + page.modifier + ". Для изменения выберите сочетание."
-            : "Mod — Super. Во вложенном сеансе по умолчанию используется Alt."
+        description: page.configuredMod ? "Mod — " + page.modifier
+            : "Mod — Super, во вложенном сеансе — Alt"
         RowLayout {
             Layout.fillWidth: true
             Field {
@@ -94,7 +94,7 @@ ColumnLayout {
         }
         Flow {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 8
             Repeater {
                 model: [["","Все"],["local","Локальные"],["include","Из include"],["spawn","Запуск"],
                     ["locked","При блокировке"],["global","Приложения"],["conflict","Конфликты"]]
@@ -117,7 +117,7 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: page.matches.length ? "Показано " + page.matches.length + " из " + page.entries.length
+            text: page.matches.length ? page.matches.length + " из " + page.entries.length
                 : page.entries.length ? "Нет совпадений" : "В файлах нет сочетаний"
         }
         Repeater {
@@ -128,16 +128,16 @@ ColumnLayout {
                 required property var modelData
                 readonly property var bind: Info.unpack(modelData.value)
                 Layout.fillWidth: true
-                implicitHeight: Math.max(54, contentItem.implicitHeight + 12)
+                implicitHeight: Math.max(56, contentItem.implicitHeight + 12)
                 text: modelData.name
                 Accessible.name: [text, modelData.key || "Отключено", modelData.origin,
                     modelData.conflict ? "Конфликт" : ""].join(" · ")
                 onClicked: page.edit(page.matches[index])
                 contentItem: RowLayout {
-                    spacing: 9
+                    spacing: 8
                     Glyph {
                         kind: summary.modelData.icon
-                        ink: summary.modelData.conflict ? Tokens.warning : Tokens.accent
+                        ink: summary.modelData.conflict ? Tokens.warning : Tokens.muted
                         size: 18
                     }
                     ColumnLayout {
@@ -163,7 +163,7 @@ ColumnLayout {
                         Layout.maximumWidth: Math.max(108, summary.width * 0.43)
                         implicitWidth: cap.implicitWidth + 16
                         implicitHeight: 28
-                        radius: 7
+                        radius: 8
                         color: Qt.alpha(Tokens.text, 0.075)
                         PageText {
                             id: cap
