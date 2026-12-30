@@ -118,7 +118,7 @@ pub(super) struct Inbox {
     unread_count: usize,
     #[serde(default)]
     snoozed: Vec<Entry>,
-    #[serde(skip)]
+    #[serde(default, skip_serializing, rename = "notification_storage_error")]
     storage_error: bool,
 }
 
@@ -193,18 +193,16 @@ impl Inbox {
     }
 
     pub(super) fn restore(handover: Option<Self>, prefs: &Preferences) -> Self {
-        let mut inbox = if prefs.persist_notifications {
-            // The last disk commit may be newer than the managed restart snapshot.
-            Self::load().unwrap_or_else(|_| Self {
+        let memory = handover.unwrap_or_default();
+        let mut inbox = if prefs.persist_notifications && !memory.storage_error {
+            // Prefer the last disk commit unless the previous Core could not save.
+            Self::load().unwrap_or(Self {
                 storage_error: true,
-                ..Default::default()
+                ..memory
             })
         } else {
-            handover.unwrap_or_default()
+            memory
         };
-        if inbox.storage_error {
-            return inbox;
-        }
         // Validate the envelope once, including snapshots from an older Core.
         inbox.notifications.retain(|n| n.remind_ms.is_none());
         inbox.snoozed.retain(|n| n.remind_ms.is_some());
@@ -214,7 +212,10 @@ impl Inbox {
         let before = inbox.notifications.len() + inbox.snoozed.len();
         inbox.advance(prefs, now_ms());
         let purged = before > inbox.notifications.len() + inbox.snoozed.len();
-        inbox.storage_error = inbox.save(prefs.persist_notifications, purged).is_err();
+        // Preserve an unreadable archive until the next explicit change.
+        if !inbox.storage_error || !prefs.persist_notifications {
+            inbox.storage_error = inbox.save(prefs.persist_notifications, purged).is_err();
+        }
         inbox
     }
 

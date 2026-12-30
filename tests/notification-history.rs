@@ -213,7 +213,12 @@ fn managed_handover() {
     }
     let expected = f.list();
     assert_eq!(expected["unread_count"], 49);
-    let mut saved = expected.clone();
+    restart_with_handover(&mut f, expected.clone());
+    assert_eq!(f.list(), expected);
+    assert!(!f.file().exists());
+}
+
+fn restart_with_handover(f: &mut Fixture, mut saved: Value) {
     saved["performance"] = Value::Null;
     f.stop();
     let listener = UnixListener::bind(f.dir.join("hoshira.handover")).unwrap();
@@ -223,8 +228,28 @@ fn managed_handover() {
     });
     f.start();
     worker.join().unwrap();
+}
+
+#[test]
+fn handover_when_archive_is_stale() {
+    let mut f = Fixture::new();
+    f.prefs(json!({"persist_notifications":true}));
+    f.notify("saved", "Chat");
+    let temp = f.file().with_extension("tmp");
+    fs::create_dir(&temp).unwrap();
+    f.snooze("saved", "1h");
+    f.notify("recent", "Mail");
+    let expected = f.list();
+    assert_eq!(expected["notification_storage_error"], true);
+    restart_with_handover(&mut f, expected.clone());
     assert_eq!(f.list(), expected);
-    assert!(!f.file().exists());
+    fs::remove_dir(temp).unwrap();
+    f.notify("latest", "Mail");
+    assert_eq!(f.list()["notification_storage_error"], false);
+    let recovered = f.list();
+    f.stop();
+    f.start();
+    assert_eq!(f.list(), recovered);
 }
 
 #[test]
