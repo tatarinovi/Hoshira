@@ -118,8 +118,12 @@ pub fn doctor() -> Value {
     }
     if reply["ok"] == true {
         let api = reply["core"]["ui_api"].as_u64().unwrap_or_default();
+        let ui = crate::release::installed_ui_api();
+        let matched = api == u64::from(ipc::UI_API)
+            && ipc::REVISION
+                .is_none_or(|rev| reply["core"]["revision"] == rev && ui == Some(ipc::UI_API));
         reply["compatibility"] = json!({"cli_api":ipc::UI_API,"core_api":api,
-            "matched":api==u64::from(ipc::UI_API)});
+            "ui_api":ui,"cli_revision":ipc::REVISION,"matched":matched});
     }
     reply["environment"] = json!({"wayland":std::env::var("WAYLAND_DISPLAY").ok(),"tools":tools,"services":services,
        "screencast_portal":screencast_portal(),

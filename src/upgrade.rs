@@ -2,13 +2,12 @@
 mod progress;
 use crate::{
     config::{Error, Result},
-    rebuild, session, updates,
+    rebuild, updates,
 };
 use serde_json::{Value, json};
 use std::{
-    fs::{self, File},
     io::{self, IsTerminal},
-    path::{Path, PathBuf},
+    path::Path,
     process::{Command, Stdio},
 };
 
@@ -46,13 +45,7 @@ fn clean_main(dir: &Path) -> Result<String> {
     }
     git(dir, &["rev-parse", "HEAD"])
 }
-struct Stage(PathBuf);
-impl Drop for Stage {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-fn shell(gui: bool, json_output: bool) -> Result<Value> {
+fn shell(gui: bool) -> Result<Value> {
     let repo = updates::project()?;
     let previous = clean_main(&repo)?;
     if !gui {
@@ -68,7 +61,7 @@ fn shell(gui: bool, json_output: bool) -> Result<Value> {
         ],
     )?;
     let next = git(&repo, &["rev-parse", "refs/remotes/origin/main"])?;
-    if previous == next {
+    if previous == next && crate::ipc::REVISION.is_none_or(|rev| rev == next) {
         return Ok(json!({"v":1,"ok":true,"changed":false}));
     }
     if git(&repo, &["merge-base", &previous, &next])? != previous {
@@ -77,77 +70,18 @@ fn shell(gui: bool, json_output: bool) -> Result<Value> {
             "Локальные коммиты сохранены. Согласуйте историю main вручную.",
         ));
     }
-    let scratch = repo
-        .join("target")
-        .join(format!("upgrade-{}", std::process::id()));
-    fs::create_dir_all(repo.join("target"))?;
-    fs::create_dir(&scratch)?;
-    let stage = Stage(scratch);
-    let src = stage.0.join("src");
     if !gui {
-        eprintln!("Собираю {next} в отдельном каталоге…");
+        eprintln!("Собираю ядро и интерфейс из {next}…");
     }
-    git(
-        &stage.0,
-        &[
-            "clone",
-            "--local",
-            "--no-checkout",
-            "--",
-            repo.to_str()
-                .ok_or_else(|| Error::new("path", "Путь должен быть UTF-8"))?,
-            "src",
-        ],
-    )?;
-    git(&src, &["checkout", "--detach", &next])?;
-    let target = stage.0.join("build");
-    let mut cargo = Command::new("cargo");
-    if gui {
-        // Reloading the UI can close both pipes while this user service still builds.
-        cargo
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-    }
-    if !gui && json_output {
-        cargo.stdout(io::stderr());
-    }
-    let status = cargo
-        .current_dir(&src)
-        .args([
-            "build",
-            "--release",
-            "--locked",
-            "--bin",
-            "hoshira",
-            "--target-dir",
-        ])
-        .arg(&target)
-        .status()?;
-    if !status.success() {
-        return Err(Error::new(
-            "build",
-            "Ошибка сборки. Рабочая копия не изменилась.",
-        ));
-    }
-    let local = crate::config::absolute("HOME")
-        .ok_or_else(|| Error::new("session", "Не задан HOME"))?
-        .join(".local");
-    let bin = local.join("bin/hoshira");
-    let lock = File::open(local.join("lib/hoshira"))?;
-    lock.try_lock().map_err(|e| Error::new("busy", e))?;
-    if !bin.is_file()
-        || bin.is_symlink()
-        || clean_main(&repo)? != previous
-        || repo != updates::project()?
-    {
+    let candidate = rebuild::build(&next)?;
+    if clean_main(&repo)? != previous || repo != updates::project()? {
         return Err(Error::new(
             "conflict",
             "Установка изменилась во время сборки.",
         ));
     }
     git(&repo, &["merge", "--ff-only", &next])?;
-    let result = rebuild::publish(&bin, &target.join("release/hoshira")).map_err(|e| {
+    let result = candidate.publish().map_err(|e| {
         Error::new(
             "upgrade",
             format!(
@@ -156,7 +90,6 @@ fn shell(gui: bool, json_output: bool) -> Result<Value> {
             ),
         )
     })?;
-    session::manage("reload", Some("ui"))?;
     Ok(json!({"v":1,"ok":true,"changed":true,"commit":next,"core":result}))
 }
 
@@ -164,7 +97,7 @@ fn graphical(target: &str) -> Result<Value> {
     // Fixed command strings only. A private PTY enables pacman progress without
     // a visible terminal, log file, or an interactive password fallback.
     let command = match target {
-        "hoshira" => return shell(true, true),
+        "hoshira" => return shell(true),
         "system" => "exec pkexec --disable-internal-agent /usr/bin/pacman -Syu --noconfirm",
         // Paru's combined mode runs -Sy and -Su separately. Let pacman do
         // both in one authorization. The AUR build still runs as the user.
@@ -245,7 +178,7 @@ pub fn run(args: &[&str], json_output: bool) -> Result<Value> {
         cmd
     };
     let status = match target {
-        "hoshira" => return shell(false, json_output),
+        "hoshira" => return shell(false),
         "system" => interactive("sudo").args(["pacman", "-Syu"]).status()?,
         "all" => match interactive("paru").arg("-Syu").status() {
             Err(e) if e.kind() == io::ErrorKind::NotFound => interactive("yay")

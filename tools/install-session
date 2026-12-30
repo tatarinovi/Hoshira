@@ -1,65 +1,214 @@
 #!/usr/bin/env bash
-# Install only Hoshira's own user files. No start, enable or global Qt changes.
+# A release is a self-contained checkout snapshot. Only "current" selects a version.
 set -euo pipefail
-cd "$(dirname "$0")/.."
-qs=${1:-$(command -v quickshell)}
+umask 077
+project=$(cd "$(dirname "$0")/.." && pwd -P)
+if [[ -L $(dirname "$0")/source && -f $(dirname "$0")/revision ]]; then
+    project=$(readlink -f "$(dirname "$0")/source" || :)
+fi
 lib=$HOME/.local/lib/hoshira
-bin=$HOME/.local/bin
+cli=$HOME/.local/bin/hoshira
+legacy=$HOME/.local/lib/hoshira-umbriel
 units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
-"$qs" --private-check-compat
-test -x target/release/hoshira
-cli=$bin/hoshira
-mkdir -p "$lib" "$bin" "$units"
-# Serialize installation with rebuild and upgrade on the same directory.
+profile=${XDG_CONFIG_HOME:-$HOME/.config}/hoshira
+backups=${XDG_STATE_HOME:-$HOME/.local/state}/hoshira/installations
+fail() { echo "$*" >&2; exit 1; }
+exists() { [[ -e $1 || -L $1 ]]; }
+mkdir -p "$lib/releases"
 exec 9<"$lib"
-flock -n 9 || { echo 'Установка Hoshira занята' >&2; exit 1; }
-# Never execute an unknown file. Accept an identical copy on partial retries
-# or recognize a previous build by its installed layout and native IPC names.
-managed_cli() {
-    [[ -f $cli && -x $cli && ! -L $cli ]] || return 1
-    cmp -s target/release/hoshira "$cli" && return 0
-    [[ -L $lib/ui ]] && grep -aFq 'hoshira.sock' "$cli" &&
-        grep -aFq 'hoshira-core.service' "$cli"
+flock -n 9 || fail 'Установка Hoshira занята'
+
+stage() {
+    local qs=$1 ref=${2:-HEAD} revision tmp src
+    if [[ -L $lib/current && $qs -ef $lib/current/session/quickshell ]]; then qs=$lib/current/quickshell; fi
+    qs=$(readlink -e "$qs")
+    "$qs" --private-check-compat >&2
+    [[ -d $project && -e $project/.git ]] || fail 'Для сборки нужен исходный репозиторий'
+    revision=$(git -C "$project" rev-parse --verify --end-of-options "$ref^{commit}")
+    tmp=$(mktemp -d "$lib/releases/.build.XXXXXXXX")
+    trap 'rm -rf -- "$tmp"' EXIT
+    src=$tmp/src
+    mkdir "$src"
+    git -C "$project" archive "$revision" Cargo.toml Cargo.lock src ui integrations \
+        tools/build-naomi tools/build-motion tools/install-session | tar -x -C "$src"
+    # Both inputs come from the same Git tree, regardless of changes during the build.
+    (cd "$src"
+        HOSHIRA_BUILD_REVISION=$revision cargo build --locked --release --bin hoshira \
+            --target-dir "$project/target/session" >&2
+        tools/build-naomi "$tmp" >&2
+    )
+    mkdir "$tmp/release"
+    (
+        cd "$tmp/release"
+        install -m755 "$project/target/session/release/hoshira" hoshira
+        install -m755 "$qs" quickshell
+        if [[ -x $tmp/motion/hoshira-motion ]]; then
+            install -m755 "$tmp/motion/hoshira-motion" hoshira-motion
+        fi
+        mv "$src/ui" "$src/integrations/systemd" "$src/integrations/session" .
+        mv "$src/tools/install-session" .
+        printf '%s\n' "$revision" >revision
+        ln -sT "$project" source
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum >SHA256SUMS
+        ./hoshira --json __release check >&2
+    )
+    candidate="$lib/releases/$revision-${tmp##*.}"
+    mv -T "$tmp/release" "$candidate"
+    rm -rf -- "$tmp"
+    trap - EXIT
 }
-fresh=1
-if [[ -e $cli || -L $cli ]]; then
-    if ! managed_cli; then
-        echo "Не заменяю посторонний файл или ссылку $cli" >&2
-        exit 1
-    fi
-    fresh=0
+
+mode=${1:-}
+case "$mode" in
+    --activate|--apply)
+        [[ $# == 2 ]] || fail 'Укажите каталог выпуска'
+        if [[ $mode == --apply ]]; then
+            [[ $(readlink -e "$lib/current") == "${HOSHIRA_EXPECTED_RELEASE:?}" ]] || fail 'Установка изменилась'
+        fi
+        candidate=$(readlink -e "$2")
+        [[ ${candidate%/*} == "$lib/releases" && -f $candidate/revision ]] || fail 'Неизвестный выпуск'
+        ;;
+    --rollback) ;;
+    --stage|'')
+        if [[ -n $mode ]]; then shift; fi
+        [[ $# -le 2 ]] || fail 'Укажите Quickshell и при необходимости коммит'
+        stage "${1:-$(command -v quickshell)}" "${2:-HEAD}"
+        if [[ $mode == --stage ]]; then echo "$candidate"; exit 0; fi
+        ;;
+    -*) fail 'tools/install-session [--stage [QUICKSHELL [COMMIT]] | --activate DIR | --rollback | QUICKSHELL]' ;;
+    *) [[ $# == 1 ]] || fail 'Лишние аргументы'; stage "$mode" ;;
+esac
+
+# Never touch an unmanaged running session. Live updates require an already unified pair.
+: "${XDG_RUNTIME_DIR:?Запустите из пользовательского сеанса}"
+live=0
+exec 8>>"$XDG_RUNTIME_DIR/hoshira.lock"
+if ! flock -n 8 ||
+   systemctl --user is-active --quiet hoshira-core.service hoshira-ui.service; then
+    exec 8>&-
+    [[ $mode == --apply && -L $lib/current ]] || fail 'Остановите Hoshira перед миграцией или откатом'
+    "$lib/current/hoshira" --json __release health >&2
+    live=1
 fi
-if [[ -e $lib/ui && ! -L $lib/ui ]]; then
-    echo "$lib/ui уже существует и не является ссылкой" >&2
-    exit 1
+
+# Snapshot exactly the managed entries (including symlinks). No KDL or TOML writes.
+paths=("$cli" "$lib/ui" "$lib/quickshell" "$lib/legacy-ui" "$lib/hoshira-motion"
+       "$units/hoshira-core.service" "$units/hoshira-ui.service"
+       "$legacy/session" "$legacy/hoshira" "$lib/current")
+keys=(cli ui quickshell legacy-ui motion core.service ui.service umbriel-session umbriel-cli current)
+save() {
+    local i
+    for i in "${!paths[@]}"; do
+        if exists "${paths[i]}"; then cp -a -- "${paths[i]}" "$1/${keys[i]}"; fi
+    done
+    for name in config.json config.bak; do
+        if exists "$profile/$name"; then cp -a -- "$profile/$name" "$1/$name"; fi
+    done
+}
+restore() {
+    local i path
+    for i in "${!paths[@]}"; do
+        path=${paths[i]}
+        if exists "$1/${keys[i]}"; then
+            cp -a -- "$1/${keys[i]}" "$path.restore.$$" && mv -Tf "$path.restore.$$" "$path" || return 1
+        elif exists "$path"; then
+            unlink "$path" || return 1
+        fi
+    done
+    systemctl --user daemon-reload
+}
+mkdir -p "$backups" "$units" "$HOME/.local/bin"
+if [[ $mode == --rollback ]]; then
+    prior=$(readlink -e "$backups/previous") || fail 'Не найдена копия установки'
+    [[ ${prior%/*} == "$backups" && -f $prior/installed &&
+       $(cat "$prior/installed") == "$(readlink "$lib/current")" ]] || fail 'Копия относится к другой установке'
+    # Preserve newer preferences. Refuse to point at an incompatible old unified release.
+    previous="$prior/current"
+    if [[ -L "$previous" ]]; then "$previous/hoshira" --json __release check >&2; fi
+    save "$(mktemp -d "$backups/before-rollback.XXXXXXXX")"
+    restore "$prior"
+    echo "Установка восстановлена из $prior" >&2
+    exit 0
 fi
-tools/build-naomi
-staged=
-trap 'if [[ -n $staged ]]; then rm -f -- "$staged"; fi' EXIT
-publish() {
-    staged=$(mktemp "$2.XXXXXXXX")
-    install -m "$3" -- "$1" "$staged"
-    if [[ $2 == "$cli" && $fresh == 1 ]]; then
-        # Publish without clobbering a file created since the check above.
-        ln -T -- "$staged" "$cli"
-        unlink "$staged"
+"$candidate/hoshira" --json __release check >&2
+if exists "$lib/current"; then
+    [[ -L $lib/current && $(readlink "$lib/current") == "$lib/releases/"* ]] || fail "Занят $lib/current"
+fi
+if exists "$cli"; then
+    if [[ -L $cli ]]; then
+        [[ $(readlink "$cli") == "$lib/current/hoshira" ]] || fail "Посторонняя ссылка $cli"
     else
-        mv -fT -- "$staged" "$2"
+        [[ -f $cli && -x $cli && -L $lib/ui ]] && grep -aFq 'hoshira.sock' "$cli" &&
+            grep -aFq 'hoshira-core.service' "$cli" || fail "Неизвестный файл $cli"
     fi
-    staged=
-}
-publish target/release/hoshira "$cli" 755
-publish "$qs" "$lib/quickshell" 755
-if [[ -x target/motion/hoshira-motion ]]; then
-    publish target/motion/hoshira-motion "$lib/hoshira-motion" 755
 fi
-ln -sfnT "$PWD/ui" "$lib/ui"
-for service in hoshira-core.service hoshira-ui.service; do
-    publish "integrations/systemd/$service" "$units/$service" 644
+if exists "$lib/ui" && [[ ! -L $lib/ui ]]; then fail "Занят $lib/ui"; fi
+migrate=0
+if exists "$legacy/session" || exists "$legacy/hoshira"; then
+    [[ -f $legacy/revision && -x $legacy/hoshira && -f $legacy/session ]] &&
+        { [[ $(readlink "$legacy/session" || :) == "$lib/current/session/umbriel" ]] ||
+          { grep -Fq hoshira-umbriel-start.lock "$legacy/session" && grep -aFq hoshira.sock "$legacy/hoshira"; }; } ||
+        fail 'Неизвестная установка Umbriel'
+    migrate=1
+fi
+backup=$(mktemp -d "$backups/transaction.XXXXXXXX")
+save "$backup"
+echo "$candidate" >"$backup/installed"
+echo "Копия установки и профиля: $backup" >&2
+rollback() {
+    local status=$?
+    trap - EXIT
+    if ((status != 0)); then
+        echo 'Ошибка установки. Возвращаю предыдущий выпуск.' >&2
+        if ((live)); then systemctl --user stop hoshira-ui.service hoshira-core.service || exit 1; fi
+        restore "$backup" || fail "Ошибка отката. Копия — $backup"
+        if ((live)); then
+            for name in config.json config.bak; do
+                if [[ -f "$backup/$name" ]]; then
+                    cp -a "$backup/$name" "$profile/$name.restore.$$"
+                    mv -Tf "$profile/$name.restore.$$" "$profile/$name"
+                elif exists "$profile/$name"; then unlink "$profile/$name"; fi
+            done
+            "$cli" --json start >&2 && "$cli" --json __release health >&2 || fail "Проверьте состояние служб. Копия — $backup"
+        fi
+    fi
+    exit "$status"
+}
+link() {
+    if exists "$2"; then
+        ln -sT -- "$1" "$2.new.$$"
+        mv -Tf -- "$2.new.$$" "$2"
+    else
+        ln -sT -- "$1" "$2"
+    fi
+}
+# Reserve a fresh CLI without overwriting a competing installer.
+if ! exists "$cli"; then ln -sT "$lib/current/hoshira" "$cli"; fi
+trap rollback EXIT
+if [[ -L $lib/ui && ! -L $lib/current ]]; then
+    old_ui=$(readlink -f "$lib/ui" || readlink "$lib/ui")
+    link "$old_ui" "$lib/legacy-ui"
+fi
+link "$lib/current/hoshira" "$cli"
+link "$lib/current/ui" "$lib/ui"
+link "$lib/current/session/quickshell" "$lib/quickshell"
+if [[ -x $candidate/hoshira-motion ]]; then link "$lib/current/hoshira-motion" "$lib/hoshira-motion"; fi
+if ((migrate)); then
+    link "$lib/current/session/umbriel" "$legacy/session"
+    link "$lib/current/hoshira" "$legacy/hoshira"
+fi
+for name in hoshira-core.service hoshira-ui.service; do
+    link "$lib/current/systemd/$name" "$units/$name"
 done
+link "$candidate" "$lib/current"
 systemctl --user daemon-reload
 systemd-analyze --user verify "$units"/hoshira-{core,ui}.service
-
+if ((live)); then
+    "$cli" --json restart
+    "$cli" --json __release health
+fi
+link "$backup" "$backups/previous"
+trap - EXIT
 # The default Niri/Biri portal needs the GNOME backend even with another file picker.
 desktop=${XDG_CURRENT_DESKTOP:-}
 if [[ -n ${NIRI_SOCKET:-} || :${desktop,,}: =~ :(niri|biri): ]] &&

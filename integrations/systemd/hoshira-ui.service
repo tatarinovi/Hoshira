@@ -2,14 +2,13 @@
 Description=Hoshira Shell
 PartOf=graphical-session.target
 After=hoshira-core.service
-ConditionEnvironment=WAYLAND_DISPLAY
 
 [Service]
 Type=exec
+EnvironmentFile=%t/hoshira-session.env
+UnsetEnvironment=NIRI_CONFIG= NIRI_SOCKET= UMBRIEL_SOCKET= UMBRIEL_CONFIG= DISPLAY= XDG_CONFIG_HOME= XDG_STATE_HOME= XDG_DATA_HOME= XDG_CACHE_HOME=
 Environment=HOSHIRA_DEV_RELOAD=1
-WorkingDirectory=%h/.local/lib/hoshira/ui
-ExecStartPre=%h/.local/lib/hoshira/quickshell --private-check-compat
-ExecStart=%h/.local/lib/hoshira/quickshell --no-duplicate -p .
-ExecReload=%h/.local/lib/hoshira/quickshell ipc --pid $MAINPID call hoshiraDev reload
+ExecStart=%h/.local/lib/hoshira/current/hoshira --json __release ui
+ExecReload=%h/.local/lib/hoshira/current/quickshell ipc --pid $MAINPID call hoshiraDev reload
 Restart=on-failure
 RestartSec=2

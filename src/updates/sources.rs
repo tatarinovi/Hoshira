@@ -104,7 +104,7 @@ pub(super) fn hoshira() -> Result<Source> {
             .map_err(|_| missing("git"))
     };
     let head = git(&["rev-parse", "--verify", "HEAD"])?;
-    let current = text(&head)?.to_owned();
+    let current = crate::ipc::REVISION.unwrap_or(text(&head)?).to_owned();
     if !head.status.success() || !hash(&current) {
         return Err(Error::new(
             "checkout",

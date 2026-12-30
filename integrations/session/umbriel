@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Existing config.toml bindings remain valid after migration.
+set -eu
+release=$(readlink -e "$HOME/.local/lib/hoshira/current")
+case ${1:-} in
+    start) exec "$release/hoshira" start ;;
+    ipc) shift; exec "$release/quickshell" ipc -p "$release/ui" call "$@" ;;
+    *) exit 2 ;;
+esac

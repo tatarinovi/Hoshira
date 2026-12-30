@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Niri bindings may still point at the original checkout. Leave unrelated shells alone.
+set -eu
+lib="$HOME/.local/lib/hoshira"
+release=$(readlink -e "$lib/current")
+if [[ ${1:-} == ipc && ${2:-} == -p && -n ${3:-} ]]; then
+    linked=$(readlink "$lib/legacy-ui" || :)
+    if [[ $3 == "$linked" || $3 == "$lib/ui" || $3 == "$release/source/ui" ||
+          $3 == "$(readlink "$release/source")/ui" ]]; then
+        shift 3
+        exec "$release/quickshell" ipc -p "$release/ui" "$@"
+    fi
+fi
+exec "$release/quickshell" "$@"

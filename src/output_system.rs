@@ -829,7 +829,7 @@ pub fn render(args: &[&str], r: &Value) -> Option<String> {
             }
         }
         ["rebuild"] => {
-            out.section("Ядро пересобрано");
+            out.section("Ядро и интерфейс обновлены");
             core_result(&mut out, r);
         }
         [action @ ("start" | "stop" | "restart" | "reload"), ..] => {

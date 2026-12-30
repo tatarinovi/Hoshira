@@ -13,7 +13,10 @@ unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS
 mkdir -p "$root/.local/lib/hoshira" "$root/.local/bin" "$root/mock" "$root/repo/ui" "$root/repo/src"
 bin="$root/.local/bin/hoshira"
 cp "${CARGO_TARGET_DIR:-target}/debug/hoshira" "$bin"
-ln -s "$root/repo/ui" "$root/.local/lib/hoshira/ui"
+release=$root/.local/lib/hoshira/releases/installed
+mkdir -p "$release"
+ln -s "$root/repo" "$release/source"
+ln -s "$release" "$root/.local/lib/hoshira/current"
 cd "$root/repo"
 git init -qb main
 git config user.name Tester
@@ -37,21 +40,23 @@ cat >"$root/mock/git" <<'SH'
 if [[ $1 == fetch ]]; then exec "$REAL_GIT" update-ref refs/remotes/origin/main refs/heads/upstream; fi
 exec "$REAL_GIT" "$@"
 SH
-cat >"$root/mock/systemctl" <<'SH'
+cat >"$release/install-session" <<'SH'
 #!/usr/bin/env bash
 set -eu
-if [[ $* == "--user reload hoshira-ui.service" ]]; then touch "$HOME/reloaded"; exit; fi
-[[ $* == "--user restart hoshira-core.service" ]]
-"$HOME/.local/bin/hoshira" core >"$HOME/log" 2>&1 </dev/null &
-echo $! >"$HOME/pid"
+case "$1" in
+    --stage)
+        [[ $(git -C "$HOME/repo" show "$3:ui/shell.qml") == update && ! -e "$HOME/fail-build" ]]
+        mkdir -p "$HOME/.local/lib/hoshira/releases/test"
+        echo "$3" >"$HOME/.local/lib/hoshira/releases/test/revision"
+        echo "$HOME/.local/lib/hoshira/releases/test";;
+    --apply)
+        [[ "$HOSHIRA_EXPECTED_RELEASE" == "$HOME/.local/lib/hoshira/releases/installed" ]]
+        [[ $(cat "$2/revision") == "$(git -C "$HOME/repo" rev-parse HEAD)" ]]
+        touch "$HOME/reloaded";;
+    *) exit 2;;
+esac
 SH
-cat >"$root/mock/cargo" <<'SH'
-#!/usr/bin/env bash
-set -eu
-[[ $(cat ui/shell.qml) == update && ! -e "$HOME/fail-build" ]]
-mkdir -p "${!#}/release"
-cp "$HOME/.local/bin/hoshira" "${!#}/release/hoshira"
-SH
+chmod +x "$release/install-session"
 for tool in pkexec pacman sudo paru yay; do
     printf '#!/bin/sh\necho "%s $*" >>"$HOME/packages"\necho "(2/8) upgrading linux [##] 100%%"\necho "private-build-log"\nexit "${FAKE_EXIT:-0}"\n' "$tool" >"$root/mock/$tool"
 done
@@ -98,11 +103,7 @@ grep '"build"' "$root/out"
 test "$(git rev-parse HEAD)" = "$base"
 rm "$root/fail-build"
 git remote set-url origin https://github.com/tatarinovi/Hoshira.git
-old=$(stat -c %i "$bin")
-"$bin" upgrade hoshira --gui </dev/null
-[[ -x $bin && ! -L $bin ]]
-[[ $(stat -c %i "$bin") != "$old" ]]
-"$bin" --json config get | jq -e .ok
+ "$bin" upgrade hoshira --gui </dev/null | jq -e '.ok and .changed'
 test -e "$root/reloaded"
 test "$(git rev-parse HEAD)" = "$(git rev-parse upstream)"
 echo UPGRADE_PASS

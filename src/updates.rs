@@ -132,7 +132,7 @@ fn save(path: &Path, cache: &Cache) -> Result<()> {
     Ok(result?)
 }
 
-/// Resolve only the installed UI link. Never use the caller's working directory.
+/// Prefer the release source. Accept the legacy UI link for read-only checks. Never use the caller's working directory.
 pub(crate) fn project() -> Result<PathBuf> {
     let missing = || {
         Error::new(
@@ -143,10 +143,21 @@ pub(crate) fn project() -> Result<PathBuf> {
     let link = absolute("HOME")
         .ok_or_else(missing)?
         .join(".local/lib/hoshira/ui");
+    let current = link.with_file_name("current");
+    let link = if current.is_symlink() {
+        current.join("source")
+    } else {
+        link
+    };
     if !link.is_symlink() {
         return Err(missing());
     }
-    let ui = link.canonicalize().map_err(|_| missing())?;
+    let resolved = link.canonicalize().map_err(|_| missing())?;
+    let ui = if current.is_symlink() {
+        resolved.join("ui")
+    } else {
+        resolved
+    };
     let repo = ui.parent().ok_or_else(missing)?;
     if !ui.is_dir()
         || ui.file_name().is_none_or(|s| s != "ui")

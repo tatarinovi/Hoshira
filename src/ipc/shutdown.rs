@@ -34,6 +34,19 @@ pub(super) fn install(listener: &UnixListener) -> io::Result<()> {
             return Err(io::Error::last_os_error());
         }
     }
+    if super::REVISION.is_some() {
+        // Umbriel can run outside graphical-session.target. The display connection
+        // survives compositor IPC restarts and closes on logout, without polling.
+        let display = std::env::var_os("WAYLAND_DISPLAY").ok_or(io::ErrorKind::NotFound)?;
+        let runtime = super::absolute("XDG_RUNTIME_DIR").ok_or(io::ErrorKind::NotFound)?;
+        let mut socket = std::os::unix::net::UnixStream::connect(runtime.join(display))?;
+        std::thread::Builder::new()
+            .name("session-end".into())
+            .spawn(move || {
+                let _ = io::copy(&mut socket, &mut io::sink());
+                stop(0);
+            })?;
+    }
     Ok(())
 }
 

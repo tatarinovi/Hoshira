@@ -33,6 +33,12 @@ fn api(source: &str) -> Result<u32> {
         .ok_or_else(|| invalid("Не удалось определить API интерфейса"))
 }
 
+pub fn installed_ui_api() -> Option<u32> {
+    ipc::REVISION?;
+    let source = fs::read_to_string(directory().ok()?.join("ui/services/CoreLink.qml")).ok()?;
+    api(&source).ok()
+}
+
 fn check(root: &Path) -> Result<&'static str> {
     let commit = ipc::REVISION.ok_or_else(|| invalid("Нужна сборка из tools/install-session"))?;
     if fs::read_to_string(root.join("revision"))?.trim() != commit
@@ -78,13 +84,16 @@ fn probe() -> Result<()> {
     if compositor::name() == "none" {
         return Err(invalid("Сеанс Niri, Biri или Umbriel не обнаружен"));
     }
-    for _ in 0..40 {
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    loop {
         if compositor::probe().is_ok() {
             return Ok(());
         }
+        if std::time::Instant::now() >= deadline {
+            return Err(invalid("Нет ответа IPC текущего композитора"));
+        }
         thread::sleep(Duration::from_millis(100));
     }
-    Err(invalid("Нет ответа IPC текущего композитора"))
 }
 
 fn quoted(value: &str) -> Result<String> {
@@ -140,7 +149,11 @@ pub fn prepare(restart: bool) -> Result<()> {
         };
         file.push_str(&format!("{key}={}\n", quoted(&value)?));
     }
-    let lock = fs::File::open(&runtime)?;
+    let lock = fs::File::options()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(runtime.join("hoshira-session.lock"))?;
     lock.try_lock().map_err(|e| Error::new("busy", e))?;
     config::replace(&runtime.join("hoshira-session.env"), file.as_bytes())
 }
@@ -198,7 +211,8 @@ pub fn run(action: &str) -> Result<Value> {
         "health" => {
             let core = await_core(&root)?;
             result["pid"] = core["pid"].clone();
-            for _ in 0..80 {
+            let deadline = std::time::Instant::now() + Duration::from_secs(14);
+            while std::time::Instant::now() < deadline {
                 let status = Command::new("timeout")
                     .arg("1")
                     .arg(root.join("quickshell"))
@@ -207,7 +221,7 @@ pub fn run(action: &str) -> Result<Value> {
                     .args(["call", "hoshiraSession", "ready"])
                     .output()?;
                 if status.status.success()
-                    && String::from_utf8_lossy(&status.stdout).trim() == commit
+                    && String::from_utf8_lossy(&status.stdout).lines().last() == Some(commit)
                 {
                     return Ok(result);
                 }
