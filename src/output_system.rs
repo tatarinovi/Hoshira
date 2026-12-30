@@ -136,6 +136,8 @@ fn label(key: &str) -> &str {
         "hidden_tray" => "Скрыто в трее",
         "notice_rules" => "Правила уведомлений",
         "notice_sound" => "Звук уведомлений",
+        "persist_notifications" => "История уведомлений на диске",
+        "quiet_until_ms" => "Временная тишина до (Unix, мс)",
         "retention_minutes" => "Хранение уведомлений",
         "quiet_schedule" => "Тишина по расписанию",
         "quiet_start" => "Начало тишины",
@@ -274,7 +276,8 @@ fn setting(key: &str, v: &Value) -> String {
             "fps" => format!("{n} кадров/с"),
             "update_interval_hours" if n == 0 => "вручную".into(),
             "update_interval_hours" => format!("каждые {n} ч"),
-            "retention_minutes" if n == 0 => "без ограничения времени".into(),
+            "retention_minutes" if n == 0 => "по умолчанию".into(),
+            "quiet_until_ms" if n == 0 => "выключена".into(),
             key if key.ends_with("_minutes") && n == 0 => "выключено".into(),
             key if key.ends_with("_minutes") => format!("{n} мин"),
             "cursor_size" if n == 0 => "системный".into(),
@@ -327,8 +330,15 @@ fn category(key: &str) -> &'static str {
         "activity_tracking" | "mic_ducking" | "auto_width" | "primary_output"
         | "gallery_folder" | "rotation_folder" | "rotation_minutes" | "widgets"
         | "weather_city" | "calendar" | "clock_12h" | "date_format" | "island" => "Рабочий стол",
-        "notice_rules" | "notice_sound" | "quiet_schedule" | "quiet_start" | "quiet_end"
-        | "retention_minutes" | "banner_seconds" => "Уведомления",
+        "notice_rules"
+        | "notice_sound"
+        | "quiet_schedule"
+        | "quiet_start"
+        | "quiet_end"
+        | "retention_minutes"
+        | "banner_seconds"
+        | "persist_notifications"
+        | "quiet_until_ms" => "Уведомления",
         "opencode_model" | "opencode_activity" | "recent_models" | "pinned_models"
         | "pinned_sessions" => "OpenCode",
         "shot_color"

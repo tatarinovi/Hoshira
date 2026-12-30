@@ -23,6 +23,7 @@ use std::{
 };
 
 mod handover;
+mod notices;
 mod shutdown;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
@@ -61,7 +62,17 @@ enum Command {
         app: String,
         summary: String,
         body: String,
+        #[serde(default)]
+        transient: bool,
     },
+    SnoozeNotification {
+        key: String,
+        delay: notices::Delay,
+    },
+    QuietNotifications {
+        delay: notices::Delay,
+    },
+    TakeNotificationReminders {},
     DismissNotification {
         key: String,
     },
@@ -171,8 +182,7 @@ struct Core {
     capabilities: Value,
     executable: PathBuf,
     performance: Arc<Mutex<crate::performance::History>>,
-    notices: Vec<Value>,
-    unread_count: usize,
+    inbox: notices::Inbox,
     history: Option<Arc<History>>,
     activity: crate::activity::Activity,
     desktop: Value,
@@ -186,51 +196,6 @@ struct Core {
 }
 
 impl Core {
-    fn notice_event(&mut self) {
-        self.broadcast(
-            json!({"v":1,"ok":true,"event":"notifications","notifications":self.notices,
-            "unread":self.unread_count>0,"unread_count":self.unread_count}),
-            false,
-        );
-    }
-
-    fn dismiss(&mut self, keys: &[String]) -> Result<bool> {
-        if keys.len() > 50 || keys.iter().any(|key| key.is_empty() || key.len() > 128) {
-            return Err(Error::new("invalid_value", "Invalid notification keys"));
-        }
-        let keep = |item: &Value| !keys.iter().any(|key| item["key"] == key.as_str());
-        let before = self.notices.len();
-        self.unread_count = self.notices[..self.unread_count]
-            .iter()
-            .filter(|n| keep(n))
-            .count();
-        self.notices.retain(keep);
-        Ok(before != self.notices.len())
-    }
-
-    fn expire(&mut self, now: u64) -> Option<Duration> {
-        let ttl = u64::from(self.store.current.preferences.retention_minutes) * 60000;
-        if ttl == 0 {
-            return None;
-        }
-        let mut removed = false;
-        while let Some(last) = self.notices.last() {
-            if last["received_ms"].as_u64()?.saturating_add(ttl) > now {
-                break;
-            }
-            self.notices.pop();
-            removed = true;
-        }
-        if removed {
-            self.unread_count = self.unread_count.min(self.notices.len());
-            self.notice_event();
-        }
-        let oldest = self.notices.last()?["received_ms"].as_u64()?;
-        Some(Duration::from_millis(
-            oldest.saturating_add(ttl).saturating_sub(now).min(ttl),
-        ))
-    }
-
     fn refresh_game(&mut self) {
         let before = self.game.deadline();
         self.game.refresh(
@@ -295,87 +260,24 @@ impl Core {
                 self.broadcast(json!({"v":1,"ok":true,"event":"usage"}), false);
                 return Ok(reply);
             }
+            Command::QuietNotifications { delay } => {
+                return self.handle(
+                    id,
+                    stream,
+                    Command::Set {
+                        key: "preferences".into(),
+                        value: json!({"quiet_until_ms":delay.deadline(notices::now_ms())?}),
+                    },
+                );
+            }
             Command::Notifications {}
             | Command::Notify { .. }
+            | Command::SnoozeNotification { .. }
+            | Command::TakeNotificationReminders {}
             | Command::DismissNotification { .. }
             | Command::DismissNotifications { .. }
             | Command::ReadNotifications {}
-            | Command::ClearNotifications {} => {
-                let update = !matches!(command, Command::Notifications {});
-                match command {
-                    Command::Notify {
-                        key,
-                        icon,
-                        app,
-                        summary,
-                        body,
-                    } => {
-                        if key.is_empty() || key.len() > 128 {
-                            return Err(Error::new("invalid_value", "Invalid notification key"));
-                        }
-                        if self
-                            .store
-                            .current
-                            .preferences
-                            .notice_rules
-                            .get(&app)
-                            .is_some_and(|r| !r.history)
-                        {
-                            return Ok(reply);
-                        }
-                        // Retain a theme name, never a path or a temporary image provider URL.
-                        let icon = if icon.len() <= 256
-                            && icon
-                                .chars()
-                                .all(|c| c.is_alphanumeric() || "._-+".contains(c))
-                        {
-                            icon
-                        } else {
-                            String::new()
-                        };
-                        // Unread entries always form the newest prefix of the list.
-                        let replacing_unread = self.notices[..self.unread_count]
-                            .iter()
-                            .any(|n| n["key"] == key);
-                        self.notices.retain(|n| n["key"] != key);
-                        self.notices.insert(
-                            0,
-                            json!({"key":key,"app":app,"icon":icon,"summary":summary,"body":body,"received_ms":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis()}),
-                        );
-                        self.notices.truncate(50);
-                        if !replacing_unread {
-                            self.unread_count = (self.unread_count + 1).min(self.notices.len());
-                        }
-                    }
-                    Command::DismissNotification { key } => {
-                        if !self.dismiss(&[key])? {
-                            return Ok(reply);
-                        }
-                    }
-                    Command::DismissNotifications { keys } => {
-                        if !self.dismiss(&keys)? {
-                            return Ok(reply);
-                        }
-                    }
-                    Command::ReadNotifications {} => self.unread_count = 0,
-                    Command::ClearNotifications {} => {
-                        self.notices.clear();
-                        self.unread_count = 0;
-                    }
-                    _ => (),
-                }
-                if update {
-                    self.notice_event();
-                    if self.store.current.preferences.retention_minutes != 0 {
-                        let _ = self.timer.try_send(());
-                    }
-                } else {
-                    reply["notifications"] = json!(self.notices);
-                    reply["unread"] = json!(self.unread_count > 0);
-                    reply["unread_count"] = json!(self.unread_count);
-                }
-                return Ok(reply);
-            }
+            | Command::ClearNotifications {} => return self.notice_command(command),
             Command::Get {} => (),
             Command::NightLight { action } => {
                 let prefs = &self.store.current.preferences;
@@ -434,9 +336,7 @@ impl Core {
                     },
                 );
                 if notifications {
-                    reply["notifications"] = json!(self.notices);
-                    reply["unread"] = json!(self.unread_count > 0);
-                    reply["unread_count"] = json!(self.unread_count);
+                    self.inbox.describe(&mut reply);
                     reply["executable"] = json!(self.executable);
                 }
                 if desktop {
@@ -473,8 +373,7 @@ impl Core {
                 if !compositor::umbriel() && prefs.auto_width != previous.auto_width {
                     niri::set_auto_width(prefs.auto_width);
                 }
-                if prefs.retention_minutes != previous.retention_minutes
-                    || prefs.rotation_minutes != previous.rotation_minutes
+                if prefs.rotation_minutes != previous.rotation_minutes
                     || prefs.rotation_folder != previous.rotation_folder
                     || (changed && key == "wallpapers")
                 {
@@ -490,6 +389,7 @@ impl Core {
                     let event =
                         json!({"v":1,"ok":true,"event":"changed","config":self.store.current});
                     self.broadcast(event, false);
+                    self.notice_preferences(&previous);
                 }
             }
             Command::Doctor {} => {
@@ -672,10 +572,9 @@ pub fn run() -> Result<()> {
         night_wake,
         executable,
         performance: crate::performance::History::start(saved.performance)?,
+        inbox: notices::Inbox::restore(saved.inbox, &store.current.preferences),
         store,
         timer,
-        notices: saved.notifications,
-        unread_count: saved.unread_count,
         history: History::load().ok().map(Arc::new),
         activity: Default::default(),
         desktop: Value::Null,
