@@ -205,9 +205,15 @@ def bodice(rig, skin):
         [295, 53, 44, 43, 32], [306, 54, 42, 43, 32],
     ])
 
+    def dart(h, a):
+        # Парные складки сходят с плеча к пройме и затухают у груди.
+        d = (abs(sin(a))-.77-.0017*(h-205))/.058
+        return g((h-216)/27)*(g(d-.8)-.82*g(d+.35))
+
     def surface(h, a, pad=0):
         width, front, back, opening = [np.interp(h, knots[:, 0], col) for col in knots[:, 1:].T]
         pleat = smooth((h-218)/100)*(1.48*sin(9*a) + .88*cos(13*a-.011*h))
+        pleat += 1.15*dart(h, a)
         c = cos(a)
         depth = back
         if c > 0:
@@ -227,7 +233,8 @@ def bodice(rig, skin):
         lo = opening(h)
         row = []
         for a in np.linspace(lo, tau-lo, 73):
-            tone = .98-.06*cos(9*a-.2)-.12*g((h-301)/3)-.08*g((h-189)/7)
+            tone = .96-.06*cos(9*a-.2)-.12*g((h-301)/3)-.08*g((h-189)/7)
+            tone += .18*dart(h, a) - .16*g((abs(sin(a))-.59)/.042)
             row.append(coat.v(surface(h, a), tone))
         rows.append(row)
     coat.grid(rows, wrap=False)
@@ -242,41 +249,60 @@ def bodice(rig, skin):
             row.append(coat.v([(1-t)*x+t*dx, (1-t)*y+t*dy, z-1.2*t], .93))
         cap.append(row)
     coat.grid(cap, wrap=False, reverse=True)
-    coat.armscye(lambda x, y, h: h < 195 or (h > 241 and y > 21) or
+    coat.armscye(lambda x, y, h: h < 195 or (h > 241 and y > 21) or (x < 0 and h > 257+y) or
                   ((abs(y-9)/(27.3+7*g((h-231)/16)))**2 + ((h-226)/45)**4 > 1 or abs(x) < 45.5))
     # Припуск на спинке перекрывает пройму, не задевая дельтовидную мышцу.
     for p in coat.points:
         x, y, h = p
+        if x < -46 and y < 19:
+            p[0] += 5.7*smooth((h-234)/15)*smooth((278-h)/12)*smooth((y+21)/11)
         if y > 22:
             ease = smooth((abs(x)-27)/16)*smooth((h-200)/17)*smooth((255-h)/13)
             p[0] += np.sign(x)*8*ease
             p[1] = max(y, 36*ease)
     coat.clear_seam(skin)
-    # Центральный шов стойки идёт по затылку. Борта выходят на грудную клетку.
+    # От затылка до низа борта идёт одно полотно. По ширине даны смещение,
+    # высота валика и тон нити. Обе кромки загнуты внутрь.
+    profile = [(-9., -.35, .27), (-8.8, .16, .42), (-8.1, .47, 1.48),
+               (-7.65, .26, 1.15), (-7.3, .05, .5), (-6.85, .12, .82),
+               (-4., .38, 1.04), (-1.5, .19, .92), (-.6, .02, .64),
+               (-.15, .1, .88), (.4, .48, 1.32), (1.35, .21, .72), (1.7, -.25, .36)]
     for sign, _ in SIDES:
-        rows = []
-        for h in np.linspace(187, 310, 42):
-            arc = sign*opening(h)
+        def facing(h, off, lift):
+            x, y, z = surface(h, sign*opening(h), .9)
+            y += off*(.12 + .23*smooth((h-202)/24))
+            y -= 1.14*smooth((h-260)/21)
+            if sign < 0:
+                y += 1.4*g((h-212)/9.8) + 2*g((h-219)/5.4)*smooth((-off+2)/7)
+                y -= .92*g((h-217)/9.5)*smooth((off+5)/5)
+            return np.array((x+sign*off, y-lift, z))
+
+        def collar(a, off, lift):
+            f = (off+9)/10.7
+            r = 25.8+lift+1.6*f*f
+            return np.array((sign*r*sin(a), 10+(r+2)*cos(a), 175+10.5*f+sin(a/2)))
+
+        rows = [[lapel.v(collar(a, o, lift), tone) for o, lift, tone in profile]
+                for a in np.linspace(0, 2.25, 28)]
+        for u in np.linspace(.1, .9, 9):
             row = []
-            for off, tone in [(-9, .64), (-8, 1.01), (-4, 1.1), (.3, .92), (1, .59)]:
-                p = list(surface(h, arc, .9))
-                p[0] += sign*off
-                p[1] += off*(.12 + .23*smooth((h-202)/24))
-                if sign < 0:
-                    p[1] += 1.4*g((h-212)/9.8) + 2*g((h-219)/5.4)*smooth((-off+2)/7)
+            for off, lift, tone in profile:
+                root = collar(2.25, off, lift)
+                end = facing(193, off, lift)
+                fold = np.array((end[0]-.85*sign, -14.8-lift, root[2]))
+                p = (1-u)**2*root + 2*u*(1-u)*fold + u*u*end
                 row.append(lapel.v(p, tone))
             rows.append(row)
+        for h in np.linspace(193, 310, 40):
+            rows.append([lapel.v(facing(h, o, lift), tone*(1-.32*g((h-310)/1.6)))
+                         for o, lift, tone in profile])
         lapel.grid(rows, wrap=False, reverse=sign < 0)
+        # Короткие стежки на внешнем крае борта повторяют изгиб ткани.
+        for h in np.arange(226, 307, 4):
+            hem.tube([facing(h+dh, -1.5, .5) for dh in (0, 1., 2.2)], .245, IVORY, sides=4)
         rows = []
-        for h in np.linspace(176, 185.8, 6):
-            row = []
-            for a in np.linspace(0, pi-.53, 30):
-                p = (sign*26*sin(a), 10+28*cos(a), h+sin(a/2))
-                row.append(lapel.v(p, .91))
-            rows.append(row)
-        lapel.grid(rows, wrap=False, reverse=sign > 0)
-        rows = []
-        for offset, shade in [(-5, .74), (-4.25, 1.), (4.25, .96), (5, .73)]:
+        for offset, shade in [(-5, .46), (-4.35, 1.32), (-3.8, .88), (0, 1.03),
+                              (3.7, .91), (4.38, 1.24), (5, .49)]:
             row = []
             # Внутренняя лента уходит под внешнюю. Край внешней повторяет низ спинки.
             start = -.242 + offset*.015 if sign < 0 else .006
@@ -298,7 +324,7 @@ def bodice(rig, skin):
         hem.grid(rows, wrap=False, reverse=sign < 0)
     for front in [False, True]:
         r = 5.4 if front else 7.8
-        cx, h = (39, 225) if front else (0, 221)
+        cx, h = (41, 225) if front else (0, 221)
 
         def patch(x, z):
             width = np.interp(z, knots[:, 0], knots[:, 1])
@@ -310,7 +336,8 @@ def bodice(rig, skin):
         if not front:
             for j in range(-4, 5):
                 x, z = j*4.9, h+21-j*j*.64
-                emblem.tube([patch(x-.46, z), patch(x, z), patch(x+.46, z)], .84, sides=7)
+                radius = 1.31-.18*abs(j)
+                emblem.tube([patch(x-.46, z), patch(x, z), patch(x+.46, z)], radius, sides=7)
     for piece in (coat, lapel, hem, emblem):
         obj = piece.finish()
         _assign(obj, rig, [shoulder_weights(*p) for p in piece.points])
@@ -354,6 +381,9 @@ def sleeves(rig, sign, side, tree):
         angle *= 1-.20*taper
         drape *= 1.12
         pleat = (1.67*sin(5*a-1.64*t) + .78*sin(9*a+2.5*t)) * t**1.3
+        # Натяжение от плечевого шва, более мягкие складки над манжетой.
+        fold = g((t-.48)/.24)*(g((sin(a)-.24+.57*t)/.17)-.86*g((sin(a)-.47+.57*t)/.13))
+        pleat += 1.45*fold + .78*g((t-.74)/.20)*cos(8*a-4*t)
         dx = sin(a)*(w+pad+pleat)
         dy = -cos(a)*(depth+pad+pleat)
         dz = -angle*sin(a)-drape*cos(a) + 2.9*t*t*sin(3*a+.4)
@@ -365,11 +395,10 @@ def sleeves(rig, sign, side, tree):
         if sign < 0:
             dy += 5.3*g((t-.16)/.113)*smooth(-dy/16)
         dy -= (9.2*g((t-.424)/.142) + 1.65*g((t-.208)/.068))*smooth(-dy/18)
-        # Правый сгиб перекрывает пройму. Левый оставляем свободным для взмаха.
-        if sign < 0:
-            dy -= 16*g((t-.62)/.15)*smooth((-sin(a)-.21)/.5)*smooth(-dy/17)
+        # Сгиб перекрывает нижнюю дугу проймы в обоих ракурсах.
+        dy -= 16*g((t-.62)/.15)*smooth((-sin(a)-.21)/.5)*smooth(-dy/17)
         dz -= 3.9*g((t-.12)/.13)
-        return (sign*(x+dx), y+dy, h+dz), shade*(.97+.044*pleat-.06*sin(a+pi/4))
+        return (sign*(x+dx), y+dy, h+dz), shade*(.94+.054*pleat+.11*fold-.06*sin(a+pi/4))
 
     def ring(panel, rows, reverse=False):
         grid = []
@@ -379,31 +408,36 @@ def sleeves(rig, sign, side, tree):
 
     ring(cloth, [(t, 0, 1-.17*g((t-.25)/.09)) for t in np.linspace(0, 1, 36)])
     ring(lining, [(t, -.98, .7+.37*t) for t in np.linspace(.4, 1, 22)], True)
-    ring(bands, [(.898, .48, .75), (.902, .76, .98), (.953, .78, .86),
-                 (.997, .69, 1.), (1.002, .5, .8), (1.002, -1.1, .6)])
-    ring(bands, [(.823, .55, .79), (.828, .68, .96), (.844, .66, .96), (.85, .55, .76)])
+    ring(bands, [(.898, .48, .48), (.903, .97, 1.3), (.91, .69, .75), (.953, .94, 1.),
+                 (.978, .77, .8), (.982, .65, .52), (.987, 1.04, 1.35),
+                 (.997, .89, .85), (1.002, .5, .45), (1.002, -1.1, .38)])
+    ring(bands, [(.823, .55, .48), (.828, .68, .98), (.844, .66, .94), (.85, .55, .52)])
     for panel in (cloth, lining):
         panel.armscye(lambda x, y, h: abs(x) > 50.5 or h < 191 or
                       ((y-8)/(25.5-12*smooth((h-204)/17)*smooth((y-8)/12)))**2 + ((h-227)/46)**4 > 1)
         panel.clear_seam(tree)
     # На тёмной стороне вышивки четыре луча у крупных звёзд и тонкие нити между ними.
     patterns = [[(1.49, .88), (1.83, .75), (2.27, .82), (2.49, .68)],
-                [(2.65, .92), (3.01, .89), (3.39, .935), (3.86, .89), (4.38, .91)],
+                [(2.65, .94), (3.01, .89), (3.39, .965), (3.86, .89), (4.38, .95)],
                 [(4.58, .94), (4.76, .78), (4.97, .87)]]
     for pattern in patterns:
         link = []
         for j, (a, t) in enumerate(pattern):
-            size = 3.2 if j % 2 else 2.1
-            for d in [0., pi/2]:
+            size = 4.1 if j % 2 else 2.4
+            for ray in ([0, 1, 2, 3] if j % 2 else [0, 2]):
+                d = ray*pi/4
+                length = size*(.52 if ray%2 else 1.)
                 path = [surface(t+sin(d)*u/175, a+cos(d)*u/39, -1.82)[0]
-                        for u in np.linspace(-size, size, 5)]
-                stars.tube(path, lambda i: .07+.67*sin(i*pi/4), sides=5)
+                        for u in np.linspace(-length, length, 5)]
+                stars.tube(path, lambda i: .06+.74*sin(i*pi/4)**2, sides=5)
             if link:
                 link.extend(surface(u, b, -1.48)[0] for b, u in np.linspace(prev, (a, t), 6)[1:])
             else:
                 link.append(surface(t, a, -1.48)[0])
             prev = a, t
-        stars.tube(link, .082, sides=4)
+        stars.tube(link, .16, MOON, sides=4)
+    for a, t in [(2.8, .865), (3.02, .957), (3.56, .874), (3.68, .969), (4.16, .89)]:
+        stars.tube([surface(t, a+da, -1.7)[0] for da in (-.012, 0, .012)], .53, sides=5)
 
     def weights(x, y, h):
         reach = .52*(abs(x)-51.7)+.85*(h-220.4)
@@ -455,13 +489,18 @@ def obi(rig):
     tails = Panel('Obi.Ties', SASH, 'Silk', .45, accent=True)
     jewel = Panel('Obi.Crescent', 'eadff2', 'Silver', .33, accessory=True)
     rows = []
-    for h, tone in [(324, .39), (325, .61), (328, 1.), (331, .89), (334, .98), (337, .63), (338, .42)]:
+    # Две обмётанные кромки и мягкая складка, стянутая к узлу.
+    for h, tone, pad in [(324, .28, 0), (325, .5, .38), (325.7, 1.46, .72),
+                         (326.3, .65, .31), (328, 1.1, .54), (331, .75, .12),
+                         (334, 1.04, .55), (335.8, .68, .38), (336.4, 1.39, .75),
+                         (337.2, .51, .36), (338, .29, 0)]:
         row = []
         for a in np.arange(88)*tau/88:
-            w = 51.8+.45*(h-324)
-            d = 38.9+.21*(h-324)
+            w = 51.8+.45*(h-324)+pad
+            d = 38.9+.21*(h-324)+pad
             crease = sin(3*a+.13*h)
-            p = (w*sin(a), 1.-d*cos(a)*(1+.18*sin(a)**2), h+1.65*cos(a))
+            gather = g((a-.51)/.33)*(332-h)*.22
+            p = (w*sin(a), 1.-d*cos(a)*(1+.18*sin(a)**2), h+1.65*cos(a)+gather)
             row.append(sash.v(p, tone*(.91+.1*crease)))
         rows.append(row)
     sash.grid(rows)
@@ -472,6 +511,9 @@ def obi(rig):
                  [27+12*s, -40, 348], [27+8*s, -40, 349], [27, -36, 337]]
         tails.tube(list(sample(paths, 4)), lambda i: 1.4+.86*sin(i*pi/20))
     tails.tube(list(sample([[26, -38, 329], [27, -40, 334], [27, -40, 340]], 5)), 4.6)
+    for h in (332, 336):
+        tails.tube([(27+4.63*cos(a), -40+4.63*sin(a), h+.55*cos(a))
+                    for a in np.arange(20)*tau/20], .55, MOON, loop=True, sides=6)
     for path in [
         [(27, -38, 335, 3), (23, -43, 354, 5), (23, -44, 378, 5.6), (20, -42, 399, 6.2)],
         [(28, -38, 335, 3), (31, -42, 359, 5), (34, -44, 396, 6),
@@ -480,8 +522,8 @@ def obi(rig):
         rows = []
         for x, y, h, w in sample(path, 7):
             row = []
-            for u in [-1, -.94, -.7, -.25, .25, .67, .94, 1.]:
-                tone = .98 + .11*cos(5*u) - .3*g((abs(u)-1)/.05)
+            for u in [-1, -.94, -.84, -.7, -.25, .25, .67, .84, .94, 1.]:
+                tone = .95 + .18*cos(5*u) - .48*g((abs(u)-1)/.05) + .56*g((abs(u)-.84)/.06)
                 row.append(tails.v((x+u*w, y+.86*u*cos(.09*h)+.29*cos(5*u), h-.44*w*u), tone))
             rows.append(row)
         tails.grid(rows, wrap=False)
