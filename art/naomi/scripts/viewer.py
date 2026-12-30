@@ -323,7 +323,7 @@ def main():
         parser.error("Укажите отдельный файл для HTML")
     page = PAGE
     if args.body:
-        page = (page.replace('Эскиз 3D', 'Тело 01').replace('Голова Наоми.', 'Наоми в полный рост.')
+        page = (page.replace('Эскиз 3D', 'Тело 02').replace('Голова Наоми.', 'Наоми в полный рост.')
                 .replace('vec3(0.,.033,0.)', 'vec3(0.,.68263,0.)')
                 .replace('Math.min(h,w*1.3)/.434', 'Math.min(h,w*1.90)/1.8408')
                 .replace('Math.min(5,zoom*factor)', 'Math.min(14,zoom*factor)')

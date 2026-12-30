@@ -1,4 +1,4 @@
-"""Наоми • Тело 01. Граница берётся непосредственно из утверждённого портрета."""
+"""Наоми • Тело 02. Граница берётся непосредственно из утверждённого портрета."""
 from collections import defaultdict
 import hashlib
 from pathlib import Path
@@ -144,8 +144,17 @@ def relief(B):
     # Небольшой рельеф живота, гребней таза и трапеций.
     y+=((1.85*g(x/2.1)*g((h-327)/3.4)+.68*g(x/4.5)*g((h-306)/19)
         -.72*g((abs(x)-13)/9)*g((h-323)/22))*(y<-8))
-    y+=(1.76*g((abs(x)-27-(h-220)*.28)/10)*g((h-219)/18)
-        -.93*g(x/6)*g((h-255)/55))*(y>16)*(h>195)
+    # Ость лопатки идёт от акромиона к позвоночнику. Рельеф сходит
+    # на нет у подмышки и не задевает окат или боковой контур талии.
+    u=abs(x)
+    blade=g((u-24+.24*(h-222))/11)*g((h-224)/21)
+    spine=g(x/4.5)*(.7*g((h-244)/46)+1.85*g((h-303)/24))
+    lumbar=g((u-11)/7)*g((h-301)/31)
+    crest=g((h-216+.38*(u-23))/5.1)*g((u-27)/14)
+    angle=g((u-19)/7)*g((h-240)/9)
+    inset=g((u-12+.15*(h-224))/4.2)*g((h-222)/16)
+    mask=np.clip((y-17)/12,0,1)*np.clip((h-195)/13,0,1)*np.clip((340-h)/14,0,1)
+    y+=mask*(2.83*blade+1.18*crest+1.2*angle-.83*inset+1.1*lumbar-spine)
     # Свод ладони и поворот запястья сохраняют видимость межпальцевых промежутков.
     hand=(abs(x)>114)&(h>358)&(h<456)
     u=.92*(abs(x)-141)-.39*(h-375)
@@ -158,25 +167,18 @@ def relief(B):
     x+=.92*shift*np.sign(x)
     h-=.39*shift
     # Переход к грудной клетке, наружные углы коленной чашечки и свод стопы.
-    y+=(1.55*g(x/3.5)*g((h-243)/13)-1.65*g((abs(x)-10)/7)*g((h-246)/14))*(y<-20)
     y+=1.27*g((abs(abs(x)-27)-10)/3.5)*g((h-537)/10)*(y<13)
     y-=.73*g((abs(x)-27)/8)*g((h-540)/9)*(y<12)
-    # Согласование подъёма с профилем. Носок и подошва остаются на полу,
-    # над плюсной растёт высота. Подушечки пальцев сохраняют округлую форму.
-    ramp=lambda a:.5-.5*np.cos(np.pi*np.clip(a,0,1))
-    instep=ramp((h-707)/25)*ramp((21-y)/22)
-    height=ramp((770-h)/16)
-    toes=ramp((-y-23)/14)
-    h-=instep*((6.25-2.8*toes)*height+.35*toes*ramp((770-h)/8))
-    y-=1.3*ramp((h-694)/19)*ramp((757-h)/33)*ramp((28-y)/12)
     # Перераспределить ряды на окате, сохранить границу с портретом.
     F=np.asarray(B.faces)
     i,j=F.ravel(),np.roll(F,-1,axis=1).ravel()
     a=np.r_[i,j]
     b=np.r_[j,i]
     count=np.maximum(np.bincount(a),1)
-    w=np.clip((h-196)/7,0,1)*g((abs(x)-45)/15)*g((h-215)/22)*.52
-    w+=g((abs(x)-79)/15)*g((h-257)/25)*.42
+    w=np.clip((h-194)/7,0,1)*g((abs(x)-45)/15)*g((h-215)/22)*.72
+    w+=g((abs(x)-79)/16)*g((h-257)/25)*.54
+    w+=.26*g((h-241)/18)*g((abs(x)-43)/8)*np.clip(-y/17,0,1)
+    w+=.22*g((h-264)/14)*g((abs(x)-21)/18)*np.clip((-y-20)/17,0,1)
     w+=g((abs(x)-141)/10)*g((h-375)/6)*.24
     w+=.73*g((h-417)/17)*np.clip((y-32)/13,0,1)*g((abs(x)-29)/24)
     w+=.26*g((h-531)/16)
@@ -231,7 +233,9 @@ def body_color(B):
     fade=np.clip((h-194)/16,0,1)
     color[:,:3]*=1-(np.minimum(shade,1.32)*fade)[:,None]*np.array([.073,.31,.34])
     for name,ids in B.groups.items():
-        if 'Nail' in name:
+        if name.startswith('ToeNail'):
+            color[list(ids),:3]=.72*color[list(ids),:3]+.28*np.array(lin('ffd2c9'))
+        elif 'Nail' in name:
             color[list(ids),:3]=lin('ffd2c9')
     return color
 
@@ -290,9 +294,10 @@ def install(obj,B,edge,uv,border):
             if a.name=='InkWidth':
                 x,y,h=B.p.T
                 added[(abs(x)>122)&(h>355)]=.69
+                added[(h>253)&(h<275)&(y<-16)&(abs(x)<46)]=.82
                 added[h>733]=.67
                 toes=(h>745)&(y<-22)
-                added[toes]=.055+.34*np.clip((-y[toes]-31)/11,0,1)
+                added[toes]=.052+.255*np.clip((-y[toes]-31)/11,0,1)
             if a.name=='InkDepth':
                 x,y,h=B.p.T
                 added+=.006*np.clip((h-731)/18,0,1)*np.clip((-y-12)/10,0,1)
@@ -364,7 +369,7 @@ def studio():
 
 
 def build(dest):
-    import lower,extremities
+    import lower,hands,feet
     if dest.exists() or hashlib.sha256(Path(bpy.data.filepath).read_bytes()).hexdigest()!=EXPECTED:
         raise ValueError('Нужны свободный выходной путь и контрольная копия 06')
     obj=bpy.data.objects[HEAD]
@@ -383,9 +388,9 @@ def build(dest):
         B.section='Arm'+label
         wrist=thorax.arm(B,roots,sign)
         B.section='Hand'+label
-        extremities.hand(B,wrist,sign)
+        hands.hand(B,wrist,sign)
         B.section='Foot'+label
-        extremities.foot(B,legs[sign],sign)
+        feet.foot(B,legs[sign],sign)
     edge=B.refine(top)
     B.p[edge]=sample(21440,192)
     relief(B)

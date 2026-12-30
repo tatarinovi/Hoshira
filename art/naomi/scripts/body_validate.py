@@ -40,6 +40,21 @@ def main():
     preview=(out/'preview.html').read_bytes()
     assert base64.b64encode((out/'Naomi-body-ears.glb').read_bytes()) in preview
     report=dict(master=digest(out/'master.blend'),imports=check['imports'])
+    assert not json.loads((review/'delta.json').read_text())['errors']
+    for name in ('joints_01', 'joints'):
+        audit=json.loads((review/(name+'.json')).read_text())
+        assert len(audit['sections'])==28 and not audit['errors']
+        assert not audit['rig']['skin_armature_modifiers']
+    stats=audit['support']
+    assert stats['forefoot_both_on_plane'] and stats['heel_both_on_plane']
+    assert all(stats[side]['Toe'+str(n)]['on_plane'] for n in range(1,6) for side in ('.L','.R'))
+    report['joint_regions']=len(audit['sections'])
+    report['before_pairs']=0
+    for file in (review/'before').glob('*.png'):
+        with Image.open(file) as before, Image.open(review/'raw'/file.name) as after:
+            assert before.size==after.size
+        report['before_pairs']+=1
+    assert report['before_pairs']==79
     if (out/'Naomi-body-360.mp4').is_file():
         report['video']=video(out/'Naomi-body-360.mp4')
     png=list(review.rglob('*.png'))

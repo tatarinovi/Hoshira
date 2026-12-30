@@ -28,20 +28,20 @@
   },
   "digits": {
     "Thumb.L": 645,
-    "Index.L": 553,
-    "Middle.L": 553,
-    "Ring.L": 553,
-    "Little.L": 553,
+    "Index.L": 585,
+    "Middle.L": 585,
+    "Ring.L": 585,
+    "Little.L": 585,
     "Toe1.L": 425,
     "Toe2.L": 425,
     "Toe3.L": 425,
     "Toe4.L": 425,
     "Toe5.L": 425,
     "Thumb.R": 645,
-    "Index.R": 553,
-    "Middle.R": 553,
-    "Ring.R": 553,
-    "Little.R": 553,
+    "Index.R": 585,
+    "Middle.R": 585,
+    "Ring.R": 585,
+    "Little.R": 585,
     "Toe1.R": 425,
     "Toe2.R": 425,
     "Toe3.R": 425,
@@ -107,15 +107,15 @@
     }
   },
   "skin": {
-    "vertices": 59449,
-    "edges": 118916,
-    "faces": 59469,
+    "vertices": 60345,
+    "edges": 120708,
+    "faces": 60365,
     "components": 1,
     "largest_components": [
-      59449
+      60345
     ],
     "euler": 2,
-    "signed_volume_m3": 0.043733274937847795,
+    "signed_volume_m3": 0.044115187381645195,
     "non_manifold_vertices": 0,
     "open_edges": 0,
     "multi_face_edges": 0,
@@ -128,17 +128,17 @@
   },
   "body_faces": {
     "center_below_z_m": -0.19,
-    "faces": 32804,
+    "faces": 33708,
     "by_sides": {
-      "4": 32804
+      "4": 33708
     },
     "quad_ratio": 1.0
   },
   "symmetry": {
     "below_z_m": -0.19,
-    "vertices": 32777,
+    "vertices": 33677,
     "tolerance_mm": 0.001,
-    "max_mm": 1.1800047834653241e-15,
+    "max_mm": 5.3800178592209255e-16,
     "unmatched": 0,
     "examples": []
   },

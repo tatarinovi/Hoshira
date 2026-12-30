@@ -33,3 +33,6 @@ body/review/imports/
 body/review/compare_*.png
 body/review/pose.png
 body/review/clavicle.png
+checkpoints/body01/*
+!checkpoints/body01/master.blend
+body/review/before/

@@ -23,13 +23,18 @@ reopen() {
     blender_cli "$out/master.blend" -P "$here/$script.py" -- "$@"
 }
 checkpoint="$here/../checkpoints/06/master.blend"
+previous="$here/../checkpoints/body01/master.blend"
 blender_cli "$checkpoint" -P "$here/figure.py" -- "$out/master.blend"
 reopen body_audit "$out/review/audit.json"
+reopen joints "$out/review/joints.json"
+blender_cli "$previous" -P "$here/joints.py" -- "$out/review/joints_01.json"
+reopen body_delta "$out/review/delta.json"
 reopen export "$out/Naomi-body.glb"
 reopen export "$out/Naomi-body-ears.glb" --ears
 reopen check "$out/review/imports" "$out/Naomi-body.glb" "$out/Naomi-body-ears.glb"
 "${PYTHON:-python3}" -I "$here/viewer.py" --body "$out/Naomi-body-ears.glb" "$out/preview.html"
 source "$here/body_capture.sh"
+capture_before
 capture_body
 blender_cli "$checkpoint" -P "$here/render.py" -- "$work/portrait" toon 1080 0 45 -90
 for angle in +000 +045 -090; do

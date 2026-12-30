@@ -25,7 +25,7 @@ def label(page,x,y,s,size=21,weight=True,color=dark,anchor='lm'):
     ImageDraw.Draw(page).text((x,y),s,fill=color,font=font,anchor=anchor)
 
 
-def title(w,h,text,note,tag='01'):
+def title(w,h,text,note,tag='02'):
     im=Image.new('RGB',(w,h),paper)
     label(im,30,33,text,29)
     label(im,30,74,note,17,False,soft)
@@ -39,7 +39,9 @@ def degrees(a):
 
 
 def load(kind,a):
-    return Image.open(raw/f'{kind}_{a:+04d}.png').convert('RGB')
+    directory=out/'before' if kind.startswith('v1/') else raw
+    key=kind.removeprefix('v1/')
+    return Image.open(directory/f'{key}_{a:+04d}.png').convert('RGB')
 
 
 def resize(image,w):
@@ -67,38 +69,91 @@ def full(kind,a):
     return im.crop(((im.width-w)//2,0,(im.width+w)//2,im.height))
 
 
+def trio(style,a):
+    n=columns[a][0]
+    caption='№7   ·   эталон' if n==7 else '№3   ·   A-поза'
+    if a==90:
+        caption='№7   ·   −90°'
+    left=reference(a)
+    return [(caption,left),('01   ·   до',full('v1/'+style,a)),('02   ·   после',full(style,a))]
+
+
 def compare():
     folder=out/'pairs'
     folder.mkdir(exist_ok=True)
-    for a in (*angles,-135):
-        n=columns[a][0]
-        labeltext='Лист №7  ·  Пропорции' if n==7 else 'Лист №3  ·  A-поза'
-        if a==90:
-            labeltext='Лист №7   ·   встречный профиль'
-        k=580
-        plate=title(3*k+84,131+round(k*1.95)+48,'Тело    /    '+degrees(a),
-            'Одинаковая высота фигур. Камера модели ортографическая. Исходный рисунок сохранён без отражения.')
-        for j,(name,img) in enumerate(((labeltext,reference(a)),('Blender   /   цвет',full('color',a)),
-                                     ('Blender   /   clay',full('clay',a)))):
-            u=30+j*(k+12)
-            label(plate,u+k//2,127,name,22,True,dark,'mm')
-            plate.paste(resize(img,k),(u,151))
-        plate.save(folder/f'view_{a:+04d}.png')
-    (out/'views.json').write_text(json.dumps(meta,indent=2)+'\n')
     for style in ('color','clay'):
-        w=260
-        step=w*2+24
-        v=round(w*1.95)+62
-        plate=title(3*step+36,119+v*2,
-            'Пропорции    /    '+('цвет' if style=='color' else 'clay'),
-            'В каждой паре слева рисунок, справа модель. №7 задаёт пропорции. Для +45° взят №3. Для +90° показан встречный профиль №7.')
-        for j,a in enumerate(angles):
-            x=30+step*(j%3)
-            y=104+v*(j//3)
-            label(plate,x+w-8,y+24,('№7   −90°    ↔    +90°' if a==90 else '№'+str(columns[a][0])+'     /     '+degrees(a)),20,True,dark,'mm')
-            plate.paste(resize(reference(a),w),(x,y+47))
-            plate.paste(resize(full(style,a),w),(x+w+3,y+47))
-        plate.save(out/f'compare_{style}.png')
+        name='Цвет' if style=='color' else 'Clay'
+        k=308
+        row=round(k*1.95)+104
+        step=3*k+38
+        grid=title(2*step+40,118+3*row,'Пропорции    /    '+name,
+            'В каждой тройке слева рисунок, в центре Body 01, справа Body 02. Для +45° взят лист №3. У +90° показан встречный профиль №7.')
+        for j,a in enumerate((0,180,-45,45,-90,90,-135)):
+            width=672
+            images=trio(style,a)
+            note=('На исходных ростовых листах только профиль −90°. Рисунок не отражён. Модели показаны со стороны открытого уха.'
+                  if a==90 else 'Одно поле камеры для обеих сцен Blender. Эталон приведён к общей высоте от макушки до пола.')
+            plate=title(3*width+84,180+round(width*1.95),name+'    /    '+degrees(a),note)
+            x=30+step*(j%2)
+            y=110+row*(j//2)
+            if j<6:
+                label(grid,x,y+22,degrees(a),24,True,dark)
+                ImageDraw.Draw(grid).line((x+87,y+22,x+3*k+8,y+22),pale,width=2)
+            for i,(text,im) in enumerate(images):
+                u=30+i*(width+12)
+                label(plate,u+width//2,127,text,22,True,dark,'mm')
+                plate.paste(resize(im,width),(u,151))
+                if j<6:
+                    left=x+i*(k+5)
+                    label(grid,left+k//2,y+56,text,18,True,soft,'mm')
+                    grid.paste(resize(im,k),(left,y+78))
+            prefix='view' if style=='color' else 'clay'
+            plate.save(folder/f'{prefix}_{a:+04d}.png')
+        grid.save(out/f'compare_{style}.png')
+    (out/'views.json').write_text(json.dumps(meta,indent=2)+'\n')
+
+
+def before_after(name,title_text,desc,kind,views,captions,size):
+    # Для каждой версии свой ряд. Проекция и линейный масштаб одинаковы.
+    rows=[[resize(load(ver+kind,a),size) for a in views] for ver in ('v1/','')]
+    h=rows[0][0].height
+    step=size+10
+    page=title(len(views)*step+56,2*h+255,title_text,desc)
+    for j,(tag,images) in enumerate(zip(('01     /     до','02     /     после'),rows)):
+        y=110+j*(h+68)
+        label(page,30,y+23,tag,22)
+        for i,(im,cap) in enumerate(zip(images,captions)):
+            x=30+i*step
+            label(page,x+size-6,y+24,cap,18,True,soft,'rm')
+            page.paste(im,(x,y+49))
+    page.save(out/(name+'.png'))
+
+
+def changes():
+    angles=[0,-45,-90]
+    titles=['Анфас','−45°','Профиль']
+    for key,name,desc,source in (
+        ('thorax','Грудная клетка    /    геометрия','Отключены волосы, топ, обводка и окраска. Нейтральный материал Cycles.','surface'),
+        ('top','Временный топ    /    крой и объём','Только меш Fit.Top. Для проверки формы без тела сняты обводка и окраска.','jersey'),
+        ('fit','Посадка топа    /    лист №7','Одинаковые ракурсы, материалы и освещение. Волосы отключены для проверки проймы.','fitted')):
+        before_after(key,name,desc,source+'_torso',angles,titles,600)
+    before_after('arms_delta','Руки    /    от плеча до запястья','Угол A-позы сохранён. Показан рельеф без обводки и окраски.',
+                 'surface_arm',[0,105,180],['Анфас','+105°','Сзади'],490)
+    before_after('back_delta','Спина    /    лопатки и поясница','Положение камеры, направление света и диффузный материал общие для двух сцен.',
+                 'surface_scapula',[145,180],['+145°','Сзади'],698)
+    for part,caption,aa,cc in [
+            ('hand','Кисть',[0,47,90,180],['Ладонь','+47°','Профиль','Тыл кисти']),
+            ('feet','Стопы',[0,60,90,180],['Анфас','+60°','Профиль','Пятки'])]:
+        for mode,tag,suffix in [('close','цвет',''),('clayclose','clay','_clay')]:
+            before_after(part+'_delta'+suffix,caption+'    /    '+tag,
+                         'Одинаковая постановка в сцене. Масштаб, направление камеры и свет совпадают.',
+                         mode+'_'+part,aa,cc,470)
+    before_after('instep','Стопы    /    вид сверху','Камера наклонена на 45°. Видны длины пальцев и очертания пяток.',
+                 'surface_instep',[0,140],['Спереди','Сзади под углом'],750)
+    before_after('level','Опора стоп    /    высота пола','Горизонтальные камеры. Верхняя грань рейки на отметке −1523,97 мм. Стопы в профиль перекрываются.',
+                 'level_ground',[0,-90,180],['Анфас','−90°','Сзади'],695)
+    details('loops_lower','Сетка    /    ноги и локоть','Показаны рёбра базовой геометрии без материала и контура.',
+            ['Стопы 32°','Колено 90°','Локоть 10°'],[[('wire_feet',32),('wire_knee',90),('wire_elbow',10)]],600)
 
 
 def strip(style,views,w,file):
@@ -260,6 +315,7 @@ if __name__=='__main__':
     for style in ('color','clay','desk'):
         strip(style,(-135,-90,-45,0,45,90,135,180),290,style if style!='desk' else 'desktop')
     closeups()
+    changes()
     head()
     if (refs/'rig.png').is_file():
         pose()

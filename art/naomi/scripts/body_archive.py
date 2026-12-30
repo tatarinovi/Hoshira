@@ -6,7 +6,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 NAMES=['body_archive.py','body_audit.py','body_capture.sh','body_render.py','body_sheets.py',
        'body_validate.py','check.py','encode.sh','export.py','extremities.py','figure.py',
-       'finish.py','fitting.py','lower.py','make_body.sh','render.py','studio.py','thorax.py','viewer.py']
+       'finish.py','fitting.py','lower.py','make_body.sh','render.py','studio.py','thorax.py','viewer.py',
+       'feet.py','hands.py','joints.py','body_delta.py']
 
 
 def sha(data):
@@ -14,7 +15,7 @@ def sha(data):
 
 
 def pack(root,refs,destination):
-    files=[root/'checkpoints/06/master.blend']
+    files=[root/'checkpoints/06/master.blend',root/'checkpoints/body01/master.blend']
     files.extend(root/'scripts'/f for f in NAMES)
     files.extend(root/'body'/s for s in ('README.md','master.blend','Naomi-body.glb','Naomi-body-ears.glb',
                                           'preview.html','Naomi-body-360.mp4'))
@@ -25,7 +26,7 @@ def pack(root,refs,destination):
         if (refs/name).is_file():
             members['references/'+name]=refs/name
     assert all(f.is_file() and not f.is_symlink() for f in members.values())
-    changes=(root/'journal.md').read_text().split('## Техническая доводка 06')[0]
+    changes=(root/'journal.md').read_text().split('## Тело 01')[0]
     manifest={'journal.md':sha(changes.encode())}
     with ZipFile(destination,'x',ZIP_DEFLATED,compresslevel=5) as archive:
         archive.writestr('journal.md',changes)

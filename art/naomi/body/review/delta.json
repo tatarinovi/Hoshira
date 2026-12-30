@@ -1,0 +1,98 @@
+{
+  "checkpoint": "7e336ea4509c8f9208b2ee0ca155614ba3b2cc34a38d75649efbf0881edfb767",
+  "before": {
+    "wrist_to_tip_mm": {
+      "Thumb.L": 119.2846,
+      "Index.L": 161.6521,
+      "Middle.L": 170.7227,
+      "Ring.L": 161.2542,
+      "Little.L": 141.7104,
+      "Thumb.R": 119.2846,
+      "Index.R": 161.6521,
+      "Middle.R": 170.7227,
+      "Ring.R": 161.2542,
+      "Little.R": 141.7104
+    },
+    "waist_width_mm": 170.02761363983154,
+    "hip_width_mm": 319.9348747730255,
+    "chest_projection_mm": 124.80244040489197
+  },
+  "after": {
+    "wrist_to_tip_mm": {
+      "Thumb.L": 124.8125,
+      "Index.L": 162.9501,
+      "Middle.L": 170.7196,
+      "Ring.L": 160.8667,
+      "Little.L": 142.1669,
+      "Thumb.R": 124.8125,
+      "Index.R": 162.9501,
+      "Middle.R": 170.7196,
+      "Ring.R": 160.8667,
+      "Little.R": 142.1669
+    },
+    "waist_width_mm": 170.02756893634796,
+    "hip_width_mm": 319.9348747730255,
+    "chest_projection_mm": 124.68792498111725
+  },
+  "distances": {
+    "PelvisToShin": {
+      "before": 8334,
+      "after": 8334,
+      "max_mm": 0.15078,
+      "front_max_mm": 6.1e-05
+    },
+    "Legs": {
+      "before": 7485,
+      "after": 7485,
+      "max_mm": 0.001259
+    },
+    "Briefs": {
+      "before": 547,
+      "after": 547,
+      "max_mm": 0.042161,
+      "front_max_mm": 0.002787
+    },
+    "Waist": {
+      "before": 96,
+      "after": 96,
+      "max_mm": 2.455078,
+      "front_max_mm": 0.003794
+    },
+    "Join.06": {
+      "before": 192,
+      "after": 192,
+      "max_mm": 0.0
+    },
+    "Knee.L": {
+      "before": 912,
+      "after": 912,
+      "max_mm": 0.0
+    },
+    "Knee.R": {
+      "before": 912,
+      "after": 912,
+      "max_mm": 0.0
+    },
+    "Wrist.375.L": {
+      "before": 40,
+      "after": 40,
+      "max_mm": 0.003673
+    },
+    "Wrist.375.R": {
+      "before": 40,
+      "after": 40,
+      "max_mm": 0.003673
+    },
+    "Ankle.L": {
+      "before": 48,
+      "after": 48,
+      "max_mm": 2.311792
+    },
+    "Ankle.R": {
+      "before": 48,
+      "after": 48,
+      "max_mm": 2.311792
+    }
+  },
+  "errors": []
+}

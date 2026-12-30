@@ -87,25 +87,49 @@ def render(out,mode,size,angles):
     sc.cycles.use_animated_seed=False
     sc.render.dither_intensity=0
     cam=sc.camera
-    if mode in ('clay','clayclose','wire','anatomy'):
+    if mode in ('clay','clayclose','wire','anatomy','surface','jersey','probe','level'):
         clay(sc,mode=='wire')
-    if mode in ('wire','anatomy'):
+    if mode=='level':
+        # Тонкая рейка на уровне пола, только в сеансе технического рендера.
+        # Высоту задаёт система координат, она не зависит от вершин стоп.
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(0.,0.,(EYE-770)*UNIT-.001))
+        plane=bpy.context.object
+        plane.dimensions=(.7,.7,.002)
+        material=bpy.data.materials.new('Datum')
+        material.use_nodes=True
+        tree=material.node_tree
+        node=tree.nodes.new('ShaderNodeEmission')
+        node.inputs[0].default_value=(*lin('5a456c'),1)
+        tree.links.new(node.outputs[0],next(n for n in tree.nodes if n.type=='OUTPUT_MATERIAL').inputs[0])
+        plane.data.materials.append(material)
+        plane.visible_diffuse=False
+        plane.visible_shadow=False
+    if mode in ('wire','anatomy','surface','probe'):
         bpy.data.collections['03 Hair'].hide_render=True
         bpy.data.collections['06 Fitting'].hide_render=True
+    if mode in ('jersey','fitted'):
+        bpy.data.collections['03 Hair'].hide_render=True
+        if mode=='jersey':
+            for obj in sc.objects:
+                if obj.type=='MESH' and obj.name!='Fit.Top':
+                    obj.hide_render=True
     out.mkdir(parents=True,exist_ok=True)
     # Ширина и высота поля в единицах листа.
     views={'full':(0,0,413.5,468,780),'hand':(153,-5,406,96,100),
            'dorsal':(-153,-5,406,96,100),'shoulder':(0,2,197,200,128),
            'feet':(0,3,730,185,126),'knee':(0,10,531,155,155),
            'elbow':(95,8,288,98,113),'back':(0,0,238,239,200),
-           'portrait':(0,0,EYE+.033/UNIT,.434/UNIT,.434/UNIT)}
+           'portrait':(0,0,EYE+.033/UNIT,.434/UNIT,.434/UNIT),
+           'torso':(0,-11,241,148,114),'scapula':(0,12,265,183,185),
+           'arm':(90,7,281,158,211),'instep':(0,-1,747,160,124),
+           'ground':(0,0,747,129,66)}
     def shot(zone,a,filename):
         x,y,h,w,t=views[zone]
         if mode=='wire':
             bpy.data.objects['Skin.CrownToFeet'].modifiers['Cage'].thickness=.00036 if zone=='hand' else .00072
         focus=Vector((x,y,EYE-h))*UNIT
         ang=math.radians(a)
-        pitch=math.radians(15 if zone=='feet' else 0)
+        pitch=math.radians({'feet':15,'instep':45}.get(zone,0))
         pivot=PORTRAIT
         cam.location=pivot+1.8*Vector((math.sin(ang)*math.cos(pitch),-math.cos(ang)*math.cos(pitch),math.sin(pitch)))
         cam.rotation_euler=(pivot-cam.location).to_track_quat('-Z','Y').to_euler()
@@ -136,6 +160,16 @@ def render(out,mode,size,angles):
                 'hand':[0,180],'shoulder':[0,45,180],'knee':[0,90],'elbow':[10],'feet':[32]}
         if mode=='footcheck':
             zones={'feet':[0,60,90,180]}
+        if mode=='level':
+            zones={'ground':[0,-90,180]}
+        if mode in ('surface','fitted','jersey','probe'):
+            zones={'torso':angles or [0,-45,-90]}
+            if mode in ('surface','probe'):
+                zones.update(scapula=[145,180],arm=[0,105,180])
+            if mode=='surface':
+                zones.update(instep=[0,140])
+            if mode=='probe':
+                sc.cycles.samples=5
         if mode=='port':
             sc.cycles.samples=20
             zones={'portrait':[0,45,-90]}

@@ -1,6 +1,7 @@
 """Проверочный комплект по силуэту листа 7. Оба слоя отделяются от кожи."""
 import bpy
 import numpy as np
+from collections import Counter, defaultdict
 from studio import collection,lin,material
 from finish import line_mat
 
@@ -21,10 +22,19 @@ def borders(p,top):
     u=abs(x)
     if top:
         front=np.clip((11-y)/32,0,1)
-        upper=229.3+33*(1-np.sin(min(u/36,1)*np.pi/2))+min(4,max(u-36,0)*.34)
+        upper=229+34.9*(1-np.sin(min((np.hypot(u,4.5)-4.5)/38,1)*np.pi/2))**1.61
+        upper+=.070*max(u-38,0)**2
         start=interpolate(240,upper,front)
-        end=interpolate(264,273.4-5.2*np.exp(-(u/11)**2),front)
-        return h-start,end-h,2-.032*(h-251)**2-y
+        # На боку вырез идёт по глубине, поэтому низ не заворачивается
+        # под объёмом чашки даже в профиль.
+        hem=273.75-6.7*np.exp(-(u/12.6)**2)-.007*max(0,u-24)**2
+        depth=np.clip((2-y)/35,0,1)
+        end=interpolate(259.5,hem,depth*depth*(3-2*depth))
+        side=1.5-.034*(h-249)**2-y
+        # Углы бокового шва скруглены на расстоянии нескольких рёбер.
+        def blend(a,b):
+            return min(a,b)-max(0.,9-abs(a-b))**2/36
+        return blend(h-start,side),blend(end-h,side),side
     else:
         front=np.clip((25-y)/43,0,1)
         t=min(1,u/60)
@@ -96,6 +106,23 @@ def fabric():
     return mat
 
 
+def relax_edge(pos,faces):
+    # После обрезки сетки граница состоит из отрезков разной длины.
+    # Сглаживаем только край, взвешивая соседей по длине дуги.
+    edges=Counter(tuple(sorted((a,b))) for q in faces for a,b in zip(q,q[1:]+q[:1]))
+    neighbors=defaultdict(list)
+    for (a,b),count in edges.items():
+        if count==1:
+            neighbors[a].append(b)
+            neighbors[b].append(a)
+    for _ in range(3):
+        old=pos.copy()
+        for i,(l,r) in neighbors.items():
+            a,b=old[l]-old[i],old[r]-old[i]
+            u,v=np.linalg.norm(a),np.linalg.norm(b)
+            pos[i]+=.47*(a*v+b*u)/(u+v)
+
+
 def piece(B,top):
     from figure import orient
     P,N,tex,faces=pattern(B,top)
@@ -109,7 +136,8 @@ def piece(B,top):
         dist-=.00087*g(x/11)*g((h-416)/24)
     pos=(P-[0,0,124.25])*[.00236,.00236,-.00236]+dist[:,None]*N
     if top:
-        pos[:,1]-=.003*g(x/9)*g((h-258)/14)*(y<0)
+        pos[:,1]-=.009*g(x/7)*g((h-261)/10)*(y<0)
+        relax_edge(pos,faces)
     else:
         pos[:,1]+=.009*g(x/11)*g((h-393)/20)*np.clip((y-27)/16,0,1)
         pos[:,1]-=.004*g(x/13)*g((h-399)/11)*(y<-5)
@@ -146,4 +174,12 @@ def piece(B,top):
     mod.thickness=.00135
     mod.offset=1.
     mod.material_offset=1
+    if top:
+        # Открытая кайма не должна давать вторую кромку в три четверти.
+        # Уменьшаем толщину только на последних двух рядах обводки.
+        group=obj.vertex_groups.new(name='InkFalloff')
+        for i,p in enumerate(P):
+            group.add([i],float(np.clip(min(borders(p,True))/4.4,0,1)),'REPLACE')
+        mod.vertex_group=group.name
+        mod.thickness_vertex_group=.07
     mod.show_viewport=False
