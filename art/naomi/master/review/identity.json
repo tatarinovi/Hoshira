@@ -1,0 +1,76 @@
+{
+  "file": "Naomi_Master.blend",
+  "sha256": "1119b876bbbad0ed7837eebdb7a30e059b0ccd2e7fd95200bb321ae0ac993c42",
+  "body02": "5aacfff04e7a4986df308c7535212348cc4d401ecfa87a5e4aa819b4ba682bc4",
+  "head06": "4020d8f868752375d3a52853c6d8228beddb30e7d7fcf00594915276f5a2e9f9",
+  "vertices": 60345,
+  "equal_coordinates": 60345,
+  "max_change_mm": 0.0,
+  "edges": 120708,
+  "faces": 60365,
+  "uv_loops": 241416,
+  "head_vertices": 24602,
+  "head_equal": true,
+  "content_match": true,
+  "mismatch": [],
+  "channel_checks": {
+    "coordinates": "ee17dfea0e73f75d507d01d94553ad713edf809d9dcdf1a6f710e5d8f171d430",
+    "corners": "a28f20e486f8ea6a00ad40f16a1a29d5aac0774b690ef605766aec950f0d0121",
+    "polygons": "885a8f05313ba783b019f6c971d1abb6fc3d7629eb990033337f8f4795a42b83",
+    "UV/Atelier": "d14f5d15e9757a2f7fd4050bea8ba6dc4158646f330d719016d8c108388c1346",
+    "Pigment/POINT/FLOAT_COLOR": "e51b5182f0fef5117429e190ba04b66e38771bc6ca100f55a40c90c210ee6b8a",
+    "edges": "b1d31b3debb8d17c1f2bbe2d103295345003ee9a1c9434e27b5a277b52e93cc3",
+    "loop_edges": "86f20833d456d85c13b88ea0764e1112e5f0cbd71ff5fecf142a09f9cd9f48df",
+    "seams": "e9d080c1225af178a7c919534916ed112dc85effdf6bb1e5d6aed7fc909674e6",
+    "sharp": "5f122aecb953d6b637b51a90779609f1e2ce5f840ac4a5fd03f22a8ac30be03a",
+    "polygon_material_index": "fe2e2a78f98fd070d18ecc2a845ffa6cca04ef7560514f2a4fde27d0042e0e0f",
+    "smooth": "b68f762805bbddbdff6eebc386d0b5daa9269f1e8510af29725f0edbe41d09da",
+    "light_response": "c9b9e08f86d066ccb58c3b2a6486d8da1a25bf7e44b0d3329086cc6362cce50d",
+    "materials": [
+      [
+        "Naomi • Skin",
+        [
+          1.0,
+          0.5906188488006592,
+          0.4677838087081909,
+          1.0
+        ],
+        "4665d7ef54ef9fce5400b287293757ff421feb8042e24da99352775c13666911"
+      ],
+      [
+        "Sepia",
+        [
+          0.08865558356046677,
+          0.022173885256052017,
+          0.03433980792760849,
+          1.0
+        ],
+        "13f913e3f8dbeeeac07e3dadc22c43bc6b41c65bbf69a41a93050b641333ef22"
+      ]
+    ]
+  },
+  "base_mesh_deltas": [],
+  "evaluated_rest_error_mm": 0.0001374324201606214,
+  "armatures": 1,
+  "bones": 81,
+  "actions": [
+    "QC.Body",
+    "QC.Face",
+    "QC.Hair",
+    "QC.Voice"
+  ],
+  "groups": {
+    "05 Cameras": 9,
+    "01 Anatomy": 5,
+    "02 Features": 36,
+    "03 Hair": 62,
+    "04 Cat ears": 16,
+    "06 Fitting": 2,
+    "07 Body cameras": 8,
+    "08 Anatomy detail": 3,
+    "09 Rig": 1,
+    "10 Eclipse": 50,
+    "11 Clips": 2,
+    "12 Headphones": 3
+  }
+}

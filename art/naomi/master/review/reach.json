@@ -1,0 +1,62 @@
+[
+  {
+    "mode": "DQ",
+    "angle_deg": 101.0,
+    "self_contacts": 0,
+    "eclipse": {}
+  },
+  {
+    "mode": "DQ",
+    "angle_deg": 104.0,
+    "self_contacts": 0,
+    "eclipse": {}
+  },
+  {
+    "mode": "DQ",
+    "angle_deg": 107.0,
+    "self_contacts": 0,
+    "eclipse": {}
+  },
+  {
+    "mode": "DQ",
+    "angle_deg": 110.0,
+    "self_contacts": 0,
+    "eclipse": {}
+  },
+  {
+    "mode": "DQ",
+    "angle_deg": 113.0,
+    "self_contacts": 0,
+    "eclipse": {}
+  },
+  {
+    "mode": "LBS",
+    "angle_deg": 101.0,
+    "self_contacts": 0,
+    "eclipse": {}
+  },
+  {
+    "mode": "LBS",
+    "angle_deg": 104.0,
+    "self_contacts": 0,
+    "eclipse": {}
+  },
+  {
+    "mode": "LBS",
+    "angle_deg": 107.0,
+    "self_contacts": 0,
+    "eclipse": {}
+  },
+  {
+    "mode": "LBS",
+    "angle_deg": 110.0,
+    "self_contacts": 0,
+    "eclipse": {}
+  },
+  {
+    "mode": "LBS",
+    "angle_deg": 113.0,
+    "self_contacts": 0,
+    "eclipse": {}
+  }
+]

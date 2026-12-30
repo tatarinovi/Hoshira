@@ -1,0 +1,51 @@
+{
+  "sha256": "f42b3941c56a21d52643eef10d655144254debffb47a0e25d47af2ae234579b8",
+  "bytes": 29251572,
+  "vertices_with_uv_seams": 319092,
+  "triangles": 587630,
+  "meshes": 153,
+  "by_group": {
+    "base": 5,
+    "face": 36,
+    "hair": 62,
+    "eclipse": 50
+  },
+  "joints": 73,
+  "skins": 1,
+  "max_weight_error": 1.7881393432617188e-07,
+  "morphs": 200,
+  "material_count": 12,
+  "alpha": [
+    "OPAQUE"
+  ],
+  "actions": {
+    "QC.Body": 2,
+    "QC.Face": 38,
+    "QC.Hair": 1,
+    "QC.Voice": 13
+  },
+  "channels": {
+    "QC.Body": {
+      "translation": 1,
+      "rotation": 57,
+      "scale": 8,
+      "weights": 1
+    },
+    "QC.Face": {
+      "rotation": 1,
+      "weights": 37
+    },
+    "QC.Hair": {
+      "rotation": 11
+    },
+    "QC.Voice": {
+      "rotation": 3,
+      "weights": 12
+    }
+  },
+  "displacement_m": [
+    0.92945,
+    0.53704
+  ],
+  "private_layer": false
+}

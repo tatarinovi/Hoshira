@@ -1,0 +1,6 @@
+same: 153 parts, 587,630 triangles
+changed: 0
+gone: 0
+new: 21 Cat.Shell.L Cat.Tuft.01.L Cat.Tuft.02.L Cat.Tuft.03.L Cat.Tuft.04.L Cat.Tuft.05.L Cat.Tuft.06.L Cat.Tuft.07.L Cat.Shell.R Cat.Tuft.01.R Cat.Tuft.02.R Cat.Tuft.03.R Cat.Tuft.04.R Cat.Tuft.05.R Cat.Tuft.06.R Cat.Tuft.07.R Clip.Crescent.L Clip.Crescent.R Headphones.Cup.L Headphones.Cup.R Headphones.Band
+triangles 587,630 -> 620,486, file 29.25 -> 30.70 MB
+outside the allowed parts: none

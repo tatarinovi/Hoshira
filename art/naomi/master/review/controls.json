@@ -1,0 +1,72 @@
+{
+  "controls": [
+    "Face.Neutral",
+    "Face.SoftSmile",
+    "Face.Blink",
+    "Face.Content",
+    "Face.Surprised",
+    "Face.Wink",
+    "Face.Wink.L",
+    "Gaze.X",
+    "Gaze.Z",
+    "Jaw.Open",
+    "Lid.Close.L",
+    "Lid.Wide.L",
+    "Brow.Lift.L",
+    "Brow.Tilt.L",
+    "Lid.Close.R",
+    "Lid.Wide.R",
+    "Brow.Lift.R",
+    "Brow.Tilt.R",
+    "Viseme.A",
+    "Viseme.I",
+    "Viseme.E",
+    "Viseme.U",
+    "Viseme.O",
+    "Viseme.M",
+    "Viseme.F"
+  ],
+  "meshes": 37,
+  "morphs": 200,
+  "drivers": 218,
+  "samples": [
+    {
+      "Face.SoftSmile": 0.54,
+      "Lid.Close.L": 0.38,
+      "Lid.Close.R": 0.38,
+      "Gaze.X": -0.42,
+      "Brow.Lift.L": 0.38
+    },
+    {
+      "Face.Wink.L": 0.92,
+      "Viseme.E": 0.42,
+      "Gaze.X": 0.28,
+      "Brow.Tilt.R": 0.35
+    },
+    {
+      "Face.Surprised": 0.52,
+      "Face.Content": 0.23,
+      "Viseme.O": 0.33,
+      "Jaw.Open": 0.21,
+      "Gaze.Z": 0.54
+    },
+    {
+      "Lid.Close.R": 0.75,
+      "Gaze.X": 0.67,
+      "Gaze.Z": -0.37,
+      "Viseme.M": 0.3,
+      "Face.SoftSmile": 0.7
+    },
+    {}
+  ],
+  "active_shapes": [
+    74,
+    65,
+    86,
+    68,
+    0
+  ],
+  "hair_frames": 181,
+  "headband_ear_contacts": [],
+  "margin_without_ink_px": 30.9
+}

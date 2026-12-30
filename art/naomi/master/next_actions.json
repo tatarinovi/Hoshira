@@ -1,0 +1,25 @@
+{
+  "status": "planned_only",
+  "gate": "После утверждения NaomiRig и посадки Eclipse",
+  "source": "Naomi_Master.blend",
+  "armature": "NaomiRig",
+  "fps": 30,
+  "rules": [
+    "Один Action на клип. Новые копии тела или скелета не создаются.",
+    "Каждый переход начинается и заканчивается позой соответствующего цикла. Выравнивать корень, опоры, направление взгляда и вес IK.",
+    "При запекании проверять обе системы деформации, одежду, контакт рук с волосами и независимое отключение аксессуаров.",
+    "Публикация и интеграция в Hoshira требуют отдельного решения."
+  ],
+  "queue": [
+    {"name": "Standing.Idle", "type": "loop", "target": "Дыхание, небольшое перераспределение веса, свободные пальцы. Стопы неподвижны."},
+    {"name": "Petting", "type": "reaction", "target": "Привязка взгляда к контакту, смыкание век, наклон головы и запаздывание прядей. Проверять с ушками и без них."},
+    {"name": "Edge.Lean", "type": "loop", "target": "Опора на край по двум целям кистей, без смещения точек контакта."},
+    {"name": "Sitting", "type": "loop", "target": "Контакт таза с сиденьем, опора стоп, положение кистей и подола."},
+    {"name": "Transition.StandToSit", "type": "transition", "from": "Standing.Idle", "to": "Sitting"},
+    {"name": "Transition.SitToStand", "type": "transition", "from": "Sitting", "to": "Standing.Idle"},
+    {"name": "Transition.StandToLean", "type": "transition", "from": "Standing.Idle", "to": "Edge.Lean"},
+    {"name": "Transition.LeanToStand", "type": "transition", "from": "Edge.Lean", "to": "Standing.Idle"},
+    {"name": "Music.Nod", "type": "reaction", "target": "Мягкий кивок с привязкой к доле, без встроенного аудио."},
+    {"name": "Music.Sway", "type": "loop", "target": "Перенос веса в ритм с управлением фазой и амплитудой."}
+  ]
+}

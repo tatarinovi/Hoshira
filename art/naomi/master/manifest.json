@@ -1,0 +1,149 @@
+{
+  "version": "1.0-rc3",
+  "status": "На согласовании рига и костюма. Готовы только контрольные Actions.",
+  "master": {
+    "path": "Naomi_Master.blend",
+    "sha256": "1119b876bbbad0ed7837eebdb7a30e059b0ccd2e7fd95200bb321ae0ac993c42",
+    "private": true,
+    "published": false
+  },
+  "baseline": {
+    "anatomy02": "a068e8be006544b443e58756ddf5401e479255b492302ea0c283ff857d03b409",
+    "body02": "5aacfff04e7a4986df308c7535212348cc4d401ecfa87a5e4aa819b4ba682bc4",
+    "head06": "4020d8f868752375d3a52853c6d8228beddb30e7d7fcf00594915276f5a2e9f9",
+    "immutable": [
+      "../checkpoints/body02/master.blend",
+      "../checkpoints/06/master.blend"
+    ]
+  },
+  "contract": {
+    "file": "contract.md",
+    "rest": "review/skeleton.json",
+    "orientation": "Z up / -Y forward",
+    "units": "m",
+    "rig": "NaomiRig",
+    "bones": 81,
+    "skin": "Skin.CrownToFeet",
+    "mesh_count_body": 1,
+    "fps": 30,
+    "qc": [
+      "QC.Body",
+      "QC.Face",
+      "QC.Hair",
+      "QC.Voice"
+    ],
+    "motion_queue": "next_actions.json"
+  },
+  "collections": {
+    "05 Cameras": 9,
+    "01 Anatomy": 5,
+    "02 Features": 36,
+    "03 Hair": 62,
+    "04 Cat ears": 16,
+    "06 Fitting": 2,
+    "07 Body cameras": 8,
+    "08 Anatomy detail": 3,
+    "09 Rig": 1,
+    "10 Eclipse": 50,
+    "11 Clips": 2,
+    "12 Headphones": 3
+  },
+  "dependencies": {
+    "blender": "5.3.1 / 6dba84d904e6",
+    "engine": "Cycles",
+    "skill": "blender-anime-reconstruction 5 (2026-12-25)",
+    "skill_hashes": {
+      "SKILL.md": "6f6ef968f73d798446a19800086ee5eb80cdbd6b3e5821f8843193491f780913",
+      "scripts/weights.py": "0dfac1714b94025a304dca1cd188f893cc20206935ab83bb15e5c88cd41ec0d0",
+      "scripts/same.py": "58eb4d741ad31f8e13460e9aeae6f6b9b959547855e57788c965feb8db439eb8"
+    },
+    "python_qa": "3.14.10",
+    "numpy_qa": "2.5.5",
+    "pillow_qa": "13.0.0",
+    "ffmpeg": "n9.1",
+    "helium": "159.0.8154.112",
+    "playwright": "1.62.1",
+    "node": "26.15.0",
+    "viewer": "WebGL2, JavaScript, без внешних ресурсов",
+    "runtime_glb": "2.0 / KHR_materials_unlit, 4 influences / vertex"
+  },
+  "log": [
+    "Проверены Anatomy 02, Body 02 и Head 06. Для пяти разделов созданы идентичные временные копии.",
+    "RC1. Единый скелет, Eclipse, мимика, управление волосами и независимые аксессуары.",
+    "RC2. Уточнены обод и движение длинной пряди. Две конфигурации GLB и автономная проверка в браузере.",
+    "RC3. После независимой проверки изменены веса колена и плеча, положение сустава плеча. Добавлены ShoulderLift и PupilArc, уточнено раскрытие глаз, увеличен запас кадра над ушками."
+  ],
+  "runtime_excluded": [
+    "06 Fitting",
+    "08 Anatomy detail",
+    "контроллеры IK/FK",
+    "камеры",
+    "обводка Ink"
+  ],
+  "review_files": {
+    "Naomi.glb": "f42b3941c56a21d52643eef10d655144254debffb47a0e25d47af2ae234579b8",
+    "Naomi.html": "7775bf889f0ff573cb9cb96cabfee231e0e1e77a0d4e0227d9a50c1e1de1c466",
+    "review/turnaround.png": "1bc93343fec4636f11a32d674e3cc8c21197f151797d6a3bb3af9b7d7098d25f",
+    "review/poses.png": "f2989528d2e456af084f7360efb00300bd70c1d99d696f99a49329f9a62819db",
+    "review/hands.png": "6802912fdb576eb63aec7677451e1d75121656b51e46f3df01e4862998fc7a6b",
+    "review/cover.png": "e84a07aa035c38ab6995f801a316953fdf30b7ee053d07f250a27f5be6485da6",
+    "review/boots.png": "269419428dac6136dc0488b5dfcd8a8613d1a0148ec5b7826509499f8860e35e",
+    "review/detail.png": "9a67bfbb530f9b47269b0c56dc81fd57ee05eb9ec5c95a77c8fd535bbc62c2a6",
+    "review/expressions.png": "c4fbc63b0eb37e83aff4d6c5951538c591e10a26bf2419c3656271e05f013d90",
+    "review/voice.png": "51ffd5a41e1ca441e4301c369c6e52440f99cfad4930d7703641d0822e9c8ac5",
+    "review/accessories.png": "7d38b76212692c2891c0a5c7eff9a9b791475456749ce070405d5f530ee87d32",
+    "review/mix.png": "799a5c8dfab57d329e27629d23119c89a6eb369ffee6b5995bd68899ebd5a63c",
+    "review/reach.png": "a2f07acc102f4176fb89fe3a42d1416dfd6c60abde0b73e3dfefa9d1e8db4a08",
+    "review/desktop.png": "13149d7f977e790f544d3afb37fe14694b27c51c2653beb29e7470850365d2be",
+    "review/runtime.png": "384e4893151b035d0b000a707f968272f066c755ef9aeb393473e6205cbbdeae",
+    "review/Body.mp4": "259276bb37be3c97c5d42a49adda94ce5491483e4a2e6d63b64216034fea4f5c",
+    "review/Face.mp4": "43171757aeaca4ca673594b92594b1c69e389f8458f6fbd91fd221ea557d3ee0",
+    "review/Hair.mp4": "b928c5f69dad24d3cf89e8590c6e4286970b353a3973695890a633a5c57c69d9"
+  },
+  "scripts": {
+    "assemble.py": "3080c0fcea641c2dca6fc0ece314fb7141c860672d91e7f1b66711c9aec7b125",
+    "benchmark.cjs": "7131751207438f97ded5eff953e31b5e36cfdb5a7c7c813dd67ce9d184d17af0",
+    "contract.md": "6d158afb66738f8cc9174b42d7ca1bfd71f72bf93d3434c9e8d58166f13df17f",
+    "controls.py": "f779d62999aae3dc4894c05680a75912149663a4f7801c3f3722892b0b663be5",
+    "eclipse/check_eclipse.py": "bfa10132810334f742c03f00b94779ada9da29c7bc1000e6c9a290b5cd8fec7b",
+    "eclipse/naomi_eclipse.py": "64818336d0bed438815c673ebf994d0050c63e4aab41031c8b4cd250fadb6e2a",
+    "face/naomi_face.py": "6fd270d7bae6aaf45cb32b0e412b3b451d0c3bca37d362a5b6e80378b927588b",
+    "hair/naomi_hair.py": "f46a801c40e07ed3c7c34cf60a5b6e4ce2acd76005246e6e4ed0afc2b872a35a",
+    "next_actions.json": "becd58fe7d0a086f8bb6ec5eb2287e0bdcc53f464cedde99491d685242aa8137",
+    "package_review.py": "945d0584243a30ffc3395a3eec6236808989b983f94773955cf8c1087863bbf4",
+    "portable.py": "5e691922f5e4614c5cf48709f96bfd65a6d58b5ff8ec389fdf65f25c428dd71e",
+    "reach.py": "0c74d7f6185f1e84d71847257a5b10342996ce442ef68a492db234d5f0872dbb",
+    "reimport.py": "44518f8e931d2b4dbdeccf539f814aa793925fa3bccbb5d97024de4e12503368",
+    "rig/naomi_rig.py": "5dc4125fa1f8b3ec96c8d40e732068d8f71bd992416f3495e184eb039ca00ca3",
+    "rig/verify_rig.py": "3c7ba64e4cf631f760adffcb69017117c3bbb2f55b635daf49a9d3214c68b8e6",
+    "runtime/verify.cjs": "e00322008182ff477c828be5053635cadcfba9594e6e614ad3e79d0428055848",
+    "runtime/viewer.py": "101edc0173a739889609da70f96fa307654bdafd045edb59f68cd8218ac82862",
+    "sheets.py": "f689233274b0a48135f3b889608cd984b1a3dd605e7103534c2f825f1d4d85a5",
+    "shoulder.py": "e957abd9462025100ecf161cbfe8a4f76c0f01e9ea62a24c330c08702ee0c700",
+    "stage.py": "fc391786d0e0e967a5cef8e1d43f757ddb03d6bbf313a4f840ef7b4b90efa175",
+    "validate_pose.py": "261a719a6165fc46aedb09f01c241eef65168c54bca512ec5a4165024bbe4250",
+    "validate_runtime.py": "c3a0de0d777d7e2ee2fb36dd3f1783901490461eda27dc8914542533fe519764",
+    "verify.py": "f0effc6678c259a33366fa12cba68fa2a807bfc950b951429373f893c89476c1"
+  },
+  "measurements": {
+    "approved.json": "1c630e78610861c5658ecd823f3e6587384486d12612bc8fddd37268f2b14e73",
+    "clips.json": "6351ff432f92f521603e0ca431ec1974d8cb8bac11d111a85f106b345bf610b9",
+    "controls.json": "4da2897111392548720a27a4937a58d310cac2a493124faa9b124330d296bcae",
+    "glb.json": "41f703500c629de54243cbe18776bc8295cbfce481229181fcc6841f561b6d70",
+    "identity.json": "ffba34d81f933645d3c28b6d298d5b099a242d64518858e20a43c3f1153a3889",
+    "input.json": "56000c79fd2dc7787e61eaf5adade9daf2432d4bf7302c9aed0d1258944e622b",
+    "poses.json": "1a48cb2be3f9f489092f2844e0d19323e67a1614fa1eec6d5bf6924c7caaee0a",
+    "reach.json": "d3b4be4640d4847f2259596ae690497f1c19040e4d32a27eba94e551ee23afff",
+    "rig.json": "3678f6ea9b187c1f073a6faccc0464de9b19f5d0817304ec784133ad5bf9c06e",
+    "runtime.json": "b15f015649cdc7ba7ebe65e64648b8e2b8cb5e1b593342b7c7f1a1bb1bf9a0fd",
+    "skeleton.json": "057bdea2058090c298a9270bd937fc382e3db381fcbb93f9fa72be5121adde70",
+    "static.json": "21e1b577a42e2292c1b5f9ffdca1f08c3976ce5352b79fa80ae170c8795d67b8",
+    "studio.json": "cd2695f231ae81cbfcae78e764fb4c9b3cfbefb5203a695a2aef44cf6913cd4e",
+    "switches.json": "a33a49af5805d913ebf0fe375f8797c41e922f087f4428384d23cfe7a9c83ece",
+    "viewer.json": "f43e7dd961b64b61e0f570df738949114ffc40825bb391b1d5ca9b06804b4efe"
+  },
+  "time_utc": {
+    "start": "2026-12-30T21:07:33+00:00",
+    "packaged": "2026-12-30T21:38:34+00:00"
+  }
+}

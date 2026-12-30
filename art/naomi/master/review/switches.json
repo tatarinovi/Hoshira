@@ -1,0 +1,18 @@
+{
+  "changed_pixels": {
+    "0": {
+      "ears": 15717,
+      "clips": 2668,
+      "phones": 27046,
+      "all": 42619,
+      "reset": 0
+    },
+    "60": {
+      "ears": 11959,
+      "clips": 1886,
+      "phones": 24625,
+      "all": 37629,
+      "reset": 0
+    }
+  }
+}

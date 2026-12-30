@@ -1,0 +1,85 @@
+{
+  "glErrors": [],
+  "errors": [],
+  "external": [],
+  "layers": [
+    "ears",
+    "clips",
+    "headphones"
+  ],
+  "clips": [
+    {
+      "clip": "QC.Body",
+      "paused": 110,
+      "seek": 61
+    },
+    {
+      "clip": "QC.Face",
+      "paused": 62,
+      "seek": 31
+    },
+    {
+      "clip": "QC.Voice",
+      "paused": 62,
+      "seek": 49
+    },
+    {
+      "clip": "QC.Hair",
+      "paused": 116,
+      "seek": 91
+    }
+  ],
+  "steps": [
+    1,
+    31,
+    61,
+    31,
+    1
+  ],
+  "sizes": [
+    {
+      "w": 320,
+      "width": 320,
+      "height": 476
+    },
+    {
+      "w": 390,
+      "width": 390,
+      "height": 473
+    },
+    {
+      "w": 700,
+      "width": 700,
+      "height": 473
+    },
+    {
+      "w": 850,
+      "width": 850,
+      "height": 249
+    },
+    {
+      "w": 960,
+      "width": 960,
+      "height": 525
+    },
+    {
+      "w": 1280,
+      "width": 1280,
+      "height": 525
+    }
+  ],
+  "browser": "159.0.8154.112",
+  "ok": true,
+  "glb_sha256": "3f7b143943a058f6be19140a7f554b79e82166befd16b675e6d046c476334504",
+  "changed_pixels": {
+    "ears": 14888,
+    "clips": 2720,
+    "headphones": 27020,
+    "all": 41807,
+    "restored": 0,
+    "Face": 4362,
+    "Hair": 142600,
+    "Voice": 3835,
+    "Body": 22559
+  }
+}

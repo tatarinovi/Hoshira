@@ -1,4 +1,10 @@
-# Наоми · Тело 02 на согласование
+# Наоми · единая мастер-модель
+
+Единственный рабочий источник — приватная [Naomi_Master.blend](master/Naomi_Master.blend). См. [инструкцию и проверки](master/README.md), [манифест](master/manifest.json), [Eclipse](master/review/turnaround.png) и [автономное превью](master/Naomi.html). Бинарный мастер и локальная поставка исключены из Git.
+
+## Архив до объединения
+
+Голова 06 и тело 02 утверждены и заморожены. Дальнейшие правки делаются в единой сцене. Сведения ниже относятся к истории проекта.
 
 **Отключаемый анатомический слой 02** · [Сцена Blender](natural/master.blend) · [Управление и журнал](natural/README.md) · [Посадка комплекта](natural/review/fit.png) · [Первая редакция слоя](anatomy/master.blend) · [Checkpoint Body 02](checkpoints/body02/master.blend)
 

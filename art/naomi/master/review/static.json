@@ -1,0 +1,59 @@
+{
+  "mode": "static",
+  "browser": "159.0.8154.112",
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Ti/PCIe/SSE2, OpenGL ES 3.2)",
+  "canvas": [
+    960,
+    748
+  ],
+  "webglError": 0,
+  "text": "Наоми\nТЕЛО 02\nЦвет\nБелая модель\nКошачьи ушки\nТяните для поворота · Shift и перетаскивание для сдвига · Колесо для масштаба\n-135°\n-90°\n-45°\n0°\n+45°\n+90°\n+135°\n180°\n−\n100%\n+\nСбросить вид",
+  "wall_s": 6.023,
+  "frames": 361,
+  "fps": 60,
+  "p95_ms": 16.7,
+  "cpu_all_browser_processes_pct_of_core": 39.52,
+  "logical_cores": 20,
+  "gpu_device_pct": 40.29,
+  "vram_device_mib": 3695.71,
+  "vram_gpu_process_mib": 90.71,
+  "samples": [
+    {
+      "gpu_total_pct": 42,
+      "vram_total_mib": 3697,
+      "browser_gpu_mib": 92
+    },
+    {
+      "gpu_total_pct": 40,
+      "vram_total_mib": 3697,
+      "browser_gpu_mib": 92
+    },
+    {
+      "gpu_total_pct": 40,
+      "vram_total_mib": 3697,
+      "browser_gpu_mib": 92
+    },
+    {
+      "gpu_total_pct": 42,
+      "vram_total_mib": 3696,
+      "browser_gpu_mib": 91
+    },
+    {
+      "gpu_total_pct": 38,
+      "vram_total_mib": 3695,
+      "browser_gpu_mib": 90
+    },
+    {
+      "gpu_total_pct": 39,
+      "vram_total_mib": 3694,
+      "browser_gpu_mib": 89
+    },
+    {
+      "gpu_total_pct": 41,
+      "vram_total_mib": 3694,
+      "browser_gpu_mib": 89
+    }
+  ],
+  "errors": [],
+  "gl_error": 0
+}

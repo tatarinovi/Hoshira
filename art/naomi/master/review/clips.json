@@ -1,0 +1,35 @@
+{
+  "Body": {
+    "codec_name": "h264",
+    "codec_type": "video",
+    "width": 608,
+    "height": 896,
+    "r_frame_rate": "30/1",
+    "duration": "6.000000",
+    "frames": 180,
+    "unique_frames": 180,
+    "sha256": "259276bb37be3c97c5d42a49adda94ce5491483e4a2e6d63b64216034fea4f5c"
+  },
+  "Face": {
+    "codec_name": "h264",
+    "codec_type": "video",
+    "width": 720,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "duration": "6.000000",
+    "frames": 180,
+    "unique_frames": 180,
+    "sha256": "43171757aeaca4ca673594b92594b1c69e389f8458f6fbd91fd221ea557d3ee0"
+  },
+  "Hair": {
+    "codec_name": "h264",
+    "codec_type": "video",
+    "width": 720,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "duration": "6.000000",
+    "frames": 180,
+    "unique_frames": 180,
+    "sha256": "b928c5f69dad24d3cf89e8590c6e4286970b353a3973695890a633a5c57c69d9"
+  }
+}

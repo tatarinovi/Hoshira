@@ -1,0 +1,128 @@
+{
+  "ik": {
+    "Hand.L": {
+      "rest_m": 1.7134077779277335e-06,
+      "goal_m": 1.5874417953831874e-05,
+      "fk_m": 5.528637051454123e-08
+    },
+    "AnkleFoot.L": {
+      "rest_m": 1.0511459612702528e-06,
+      "goal_m": 2.3800094588351917e-05,
+      "fk_m": 6.376669842237119e-08
+    },
+    "Hand.R": {
+      "rest_m": 1.0319054126739502e-06,
+      "goal_m": 1.589901702566155e-05,
+      "fk_m": 8.298706043491312e-08
+    },
+    "AnkleFoot.R": {
+      "rest_m": 1.0335112829533421e-06,
+      "goal_m": 2.3895559191680174e-05,
+      "fk_m": 5.637387167819424e-08
+    }
+  },
+  "checks": {
+    "DQ": {
+      "frames": 181,
+      "step": 1,
+      "sole_range_m": [
+        -1.564090371131897,
+        -1.5640897750854492
+      ],
+      "loop_area_ratio": {
+        "Elbow.291.L": [
+          1.0,
+          1.0015
+        ],
+        "Elbow.291.R": [
+          1.0,
+          1.0015
+        ],
+        "Knee.L": [
+          1.0,
+          1.0703
+        ],
+        "Knee.R": [
+          1.0,
+          1.0703
+        ]
+      }
+    },
+    "LBS": {
+      "frames": 181,
+      "step": 1,
+      "sole_range_m": [
+        -1.564090371131897,
+        -1.5640896558761597
+      ],
+      "loop_area_ratio": {
+        "Elbow.291.L": [
+          0.9697,
+          1.0
+        ],
+        "Elbow.291.R": [
+          0.9697,
+          1.0
+        ],
+        "Knee.L": [
+          0.9395,
+          1.0074
+        ],
+        "Knee.R": [
+          0.9395,
+          1.0074
+        ]
+      }
+    },
+    "Face": {
+      "frames": 61,
+      "active_morph_names": [
+        "Blink.L",
+        "Blink.R",
+        "BrowUp.L",
+        "BrowUp.R",
+        "CheekLift.L",
+        "CheekLift.R",
+        "Content.L",
+        "Content.R",
+        "EyeWide.L",
+        "EyeWide.R",
+        "JawOpen",
+        "LipRoll",
+        "Neutral",
+        "PupilArc",
+        "SoftSmile",
+        "Viseme.O"
+      ]
+    },
+    "Voice": {
+      "frames": 61,
+      "active_morph_names": [
+        "BrowUp.L",
+        "JawOpen",
+        "LipRoll",
+        "LookDown",
+        "LookLeft",
+        "LookRight",
+        "LookUp",
+        "Viseme.A",
+        "Viseme.E",
+        "Viseme.F",
+        "Viseme.I",
+        "Viseme.M",
+        "Viseme.O",
+        "Viseme.U"
+      ]
+    },
+    "Hair": {
+      "frames": 61,
+      "active_morph_names": []
+    }
+  },
+  "contacts": [],
+  "weights": {
+    "objects": 176,
+    "maximum": 4,
+    "largest_normalization_error": 4.7957655624486506e-08
+  }
+}

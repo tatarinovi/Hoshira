@@ -40,3 +40,14 @@ checkpoints/body02/*
 !checkpoints/body02/master.blend
 anatomy/review/raw/
 natural/review/raw/
+
+master/*/work/
+master/Naomi_Master.blend
+master/review/raw/
+master/review/*.mp4
+master/*.glb
+master/*.html
+
+master/review/*-motion.png
+master/review/static.png
+master/review/runtime.png
