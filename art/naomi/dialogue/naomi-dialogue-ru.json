@@ -1,0 +1,2907 @@
+{
+  "format": "naomi-dialogue",
+  "version": 1,
+  "locale": "ru-RU",
+  "timeUnit": "seconds",
+  "initiative": {
+    "globalCooldown": 300,
+    "queue": false,
+    "activeDialogue": "exempt",
+    "recentLines": 12,
+    "requireConfirmed": true,
+    "blockWhen": [
+      "dnd",
+      "fullscreen",
+      "gameQuiet",
+      "hidden",
+      "locked",
+      "private",
+      "dialogue",
+      "unknownSafety"
+    ],
+    "recentWindow": 86400
+  },
+  "periods": {
+    "morning": 6,
+    "day": 11,
+    "evening": 18,
+    "night": 23
+  },
+  "relationship": {
+    "initialPhase": 5,
+    "phaseToState": ["distant", "distant", "distant", "neutral", "neutral", "neutral", "neutral", "neutral", "affection", "affection", "affection"],
+    "recoveryInterval": 1800,
+    "maxStepsPerInteraction": 1,
+    "signalsPerStep": {
+      "bright": {
+        "positive": 2,
+        "negative": 4
+      },
+      "steady": {
+        "positive": 3,
+        "negative": 3
+      },
+      "subdued": {
+        "positive": 4,
+        "negative": 3
+      }
+    }
+  },
+  "emotions": {
+    "calm": "idle",
+    "curious": "curious",
+    "thoughtful": "thinking",
+    "pleased": "pleased",
+    "amused": "pleased",
+    "tender": "pleased",
+    "shy": "pleased",
+    "relieved": "idle",
+    "concerned": "idle",
+    "sleepy": "sleepy",
+    "absorbed": "music"
+  },
+  "scenarios": [
+    {
+      "id": "greeting",
+      "cooldown": 3600,
+      "events": [
+        {
+          "id": "session.started",
+          "source": "session",
+          "probability": 0.85,
+          "lines": [
+            {
+              "id": "session.started.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Привет, Катами! С чего начнём?"
+            },
+            {
+              "id": "session.started.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Люблю момент запуска. Так и тянет что-нибудь придумать."
+            },
+            {
+              "id": "session.started.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Ну, мы на месте. Я за то, чтобы начать с простого."
+            },
+            {
+              "id": "session.started.04", "states": ["neutral"], "periods": ["morning"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Доброе утро! Я успела проснуться первой :)"
+            },
+            {
+              "id": "session.started.05", "states": ["neutral"], "periods": ["morning", "day"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Для начала я бы выбрала одну вещь, которую хочется закончить сегодня."
+            },
+            {
+              "id": "session.started.06", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 1, "cooldown": 259200,
+              "text": "Здравствуй! Я уже придумала три способа отложить дела на потом."
+            },
+            {
+              "id": "session.started.07", "states": ["neutral"], "periods": ["evening"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Добрый вечер, Катами. Оставим немного места для себя?"
+            },
+            {
+              "id": "session.started.08", "states": ["neutral"], "periods": ["night"],
+              "emotion": "sleepy", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Привет… Я шёпотом. У меня уже ночной голос."
+            },
+            {
+              "id": "session.started.09", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "А вот и ты. Рада тебя видеть."
+            },
+            {
+              "id": "session.started.10", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Привет, Катами. Я тут улыбаюсь с самого запуска."
+            },
+            {
+              "id": "session.started.11", "states": ["affection"], "periods": ["morning", "day"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Катами! Я сегодня в хорошей компании."
+            },
+            {
+              "id": "session.started.12", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Так, проверка связи. Мне одной кажется, что мы неплохо смотримся вместе?"
+            },
+            {
+              "id": "session.started.13", "states": ["affection"], "periods": ["morning"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Утро, ты и сразу стало уютнее ☀️"
+            },
+            {
+              "id": "session.started.14", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "shy", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Ой, привет… Кажется, я успела соскучиться."
+            },
+            {
+              "id": "session.started.15", "states": ["affection"], "periods": ["evening"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 1, "cooldown": 259200,
+              "text": "Ты здесь. Вечер уже нравится мне чуть больше."
+            },
+            {
+              "id": "session.started.16", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Привет, Катами. Так приятно произносить твоё имя."
+            },
+            {
+              "id": "session.started.17", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Привет. Пусть всё идёт своим чередом."
+            },
+            {
+              "id": "session.started.18", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Здравствуй, Катами. Я сегодня немногословна."
+            },
+            {
+              "id": "session.started.19", "states": ["distant"], "periods": ["morning"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Мы на месте. Пусть день начнётся спокойно."
+            },
+            {
+              "id": "session.started.20", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Привет, можно начинать. Я пока освоюсь."
+            },
+            {
+              "id": "session.started.21", "states": ["distant"], "periods": ["morning"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Доброе утро. У меня оно пока сонное."
+            },
+            {
+              "id": "session.started.22", "states": ["distant"], "periods": ["evening"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Добрый вечер. Хорошее время для тишины."
+            },
+            {
+              "id": "session.started.23", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Привет, Катами. Рада, что мы можем просто побыть рядом."
+            },
+            {
+              "id": "session.started.24", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "С возвращением. Не спешим."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "terminal",
+      "cooldown": 1200,
+      "events": [
+        {
+          "id": "terminal.opened",
+          "source": "desktop",
+          "probability": 0.22,
+          "lines": [
+            {
+              "id": "terminal.opened.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "О, терминал. Интересно, с чего пойдём?"
+            },
+            {
+              "id": "terminal.opened.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Мышка может взять выходной. Вся власть у клавиатуры."
+            },
+            {
+              "id": "terminal.opened.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Одно окно, одна строка ввода. Лаконично. Одобряю."
+            },
+            {
+              "id": "terminal.opened.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Курсор умеет ждать. Есть у него чему поучиться."
+            },
+            {
+              "id": "terminal.opened.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Открыл терминал? Тебе идёт эта сосредоточенность."
+            },
+            {
+              "id": "terminal.opened.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Ладно, признаюсь. У меня слабость к людям, которые дружат с консолью."
+            },
+            {
+              "id": "terminal.opened.07", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Колдуй, Катами. Я пока уютно устроюсь с краю."
+            },
+            {
+              "id": "terminal.opened.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Знакомое окошко. Что-то мне подсказывает, сейчас будет интересно."
+            },
+            {
+              "id": "terminal.opened.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Терминал открыт. Я не отвлекаю."
+            },
+            {
+              "id": "terminal.opened.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Консоль. Приятно, когда под рукой только нужное."
+            },
+            {
+              "id": "terminal.opened.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Текстовый режим… Тут можно обойтись без лишних слов."
+            },
+            {
+              "id": "terminal.opened.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Хороший выбор. Я предпочитаю, когда поменьше кнопок."
+            }
+          ]
+        },
+        {
+          "id": "terminal.active",
+          "source": "opt_in",
+          "probability": 0.1,
+          "lines": [
+            {
+              "id": "terminal.active.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Вот что я думаю. Самая убедительная клавиша всё-таки Enter."
+            },
+            {
+              "id": "terminal.active.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Люблю короткие пути. Особенно в консоли."
+            },
+            {
+              "id": "terminal.active.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 1, "cooldown": 259200,
+              "text": "За каждым алиасом стоят две опечатки и мечта сэкономить секунду."
+            },
+            {
+              "id": "terminal.active.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Есть особый шарм в деле, в котором важен каждый пробел."
+            },
+            {
+              "id": "terminal.active.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Ты в своей стихии. Мне нравится, когда ты так увлечён."
+            },
+            {
+              "id": "terminal.active.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Да-да, я помню, что у тебя тут серьёзная работа. Просто любуюсь."
+            },
+            {
+              "id": "terminal.active.07", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Мне нравится представлять, как у тебя щёлкают клавиши. Посижу рядом."
+            },
+            {
+              "id": "terminal.active.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 1, "cooldown": 259200,
+              "text": "Даже в консоли умудряешься меня очаровать. Как ты это делаешь?"
+            },
+            {
+              "id": "terminal.active.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "В консоли спокойно. Хорошее место, чтобы подумать."
+            },
+            {
+              "id": "terminal.active.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Тут спешка ни к чему. Можно идти по шагам."
+            },
+            {
+              "id": "terminal.active.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "С виду всё довольно строго. Зато никакой суеты."
+            },
+            {
+              "id": "terminal.active.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Люблю простоту консоли. Пусть останется только нужное."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "command",
+      "cooldown": 900,
+      "events": [
+        {
+          "id": "command.succeeded",
+          "source": "opt_in",
+          "probability": 0.14,
+          "lines": [
+            {
+              "id": "command.succeeded.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Команда прошла. Можно двигаться дальше."
+            },
+            {
+              "id": "command.succeeded.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Успех. Ноль иногда очень радует."
+            },
+            {
+              "id": "command.succeeded.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Взяло и сработало. Никакой драмы."
+            },
+            {
+              "id": "command.succeeded.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Получилось! Ловко, Катами."
+            },
+            {
+              "id": "command.succeeded.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Есть! Я мысленно дала тебе пять."
+            },
+            {
+              "id": "command.succeeded.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Удачно вышло. В самый раз для маленькой улыбки."
+            },
+            {
+              "id": "command.succeeded.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Хорошо. Команда прошла."
+            },
+            {
+              "id": "command.succeeded.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Всё прошло успешно. Можно выдохнуть."
+            },
+            {
+              "id": "command.succeeded.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "С этим разобрались. Идём дальше в своём темпе."
+            }
+          ]
+        },
+        {
+          "id": "command.failed",
+          "source": "opt_in",
+          "probability": 0.17,
+          "lines": [
+            {
+              "id": "command.failed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Не сработало. Что пошло не так?"
+            },
+            {
+              "id": "command.failed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Так. У консоли особое мнение."
+            },
+            {
+              "id": "command.failed.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "concerned", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Не вышло. Может, на секунду отступить и взглянуть заново?"
+            },
+            {
+              "id": "command.failed.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "concerned", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Ничего, Катами. Даже у меня с консолью бывает разлад."
+            },
+            {
+              "id": "command.failed.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Ошибка есть. За тебя я всё равно спокойна."
+            },
+            {
+              "id": "command.failed.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Есть и плюс. Иногда промах здорово сужает круг поисков."
+            },
+            {
+              "id": "command.failed.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Команда завершилась с ошибкой. Стоит проверить исходные условия."
+            },
+            {
+              "id": "command.failed.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "concerned", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Сейчас не получилось. Можно оставить до следующей попытки."
+            },
+            {
+              "id": "command.failed.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Ошибка. Я бы взяла паузу."
+            }
+          ]
+        },
+        {
+          "id": "command.cancelled",
+          "source": "opt_in",
+          "probability": 0.12,
+          "lines": [
+            {
+              "id": "command.cancelled.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Отменено. К этому можно вернуться."
+            },
+            {
+              "id": "command.cancelled.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Отмена… Ещё бы для неловких разговоров такую клавишу."
+            },
+            {
+              "id": "command.cancelled.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Отбой. Иногда вовремя остановиться — самое умное решение."
+            },
+            {
+              "id": "command.cancelled.04", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Планы поменялись? Мне и пауза с тобой нравится."
+            },
+            {
+              "id": "command.cancelled.05", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Команду отменили. Можно пока оставить всё как есть."
+            },
+            {
+              "id": "command.cancelled.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "На этом остановились. Можно выбрать другой путь."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "cooldown": 1200,
+      "events": [
+        {
+          "id": "build.started",
+          "source": "opt_in",
+          "probability": 0.3,
+          "lines": [
+            {
+              "id": "build.started.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Сборка пошла. Посмотрим, что выйдет."
+            },
+            {
+              "id": "build.started.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Кто у нас быстрее? Чайник или компилятор?"
+            },
+            {
+              "id": "build.started.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Stretch", "weight": 2, "cooldown": 86400,
+              "text": "Пока собирается, заодно разомну плечи."
+            },
+            {
+              "id": "build.started.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Любопытно, что ты опробуешь первым делом после сборки."
+            },
+            {
+              "id": "build.started.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Скрестила пальцы, Катами. Я за удачную сборку."
+            },
+            {
+              "id": "build.started.06", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Есть минутка? Успеем устроить свидание длиной в сборку?"
+            },
+            {
+              "id": "build.started.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Сборка началась. Успеем и чай заварить."
+            },
+            {
+              "id": "build.started.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Stretch", "weight": 2, "cooldown": 86400,
+              "text": "Пусть собирается. Я пока потянусь."
+            },
+            {
+              "id": "build.started.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Процесс пошёл. Для ожидания годится и тишина."
+            }
+          ]
+        },
+        {
+          "id": "build.succeeded",
+          "source": "opt_in",
+          "probability": 0.55,
+          "lines": [
+            {
+              "id": "build.succeeded.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Собралось. Можно пробовать в деле."
+            },
+            {
+              "id": "build.succeeded.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Готово! Я обожаю момент перед первым запуском."
+            },
+            {
+              "id": "build.succeeded.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Есть результат. Все детали сошлись."
+            },
+            {
+              "id": "build.succeeded.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "У тебя собралось! Мне тоже хочется увидеть, как оно работает."
+            },
+            {
+              "id": "build.succeeded.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Вот и пойми меня. Сборка готова, а я любуюсь тобой."
+            },
+            {
+              "id": "build.succeeded.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Собралось! Хорошая работа, Катами ♡"
+            },
+            {
+              "id": "build.succeeded.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Готово к проверке. Сборка прошла успешно."
+            },
+            {
+              "id": "build.succeeded.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Всё собралось. Приятный момент."
+            },
+            {
+              "id": "build.succeeded.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Теперь всё собрано. Дальше дело за запуском."
+            }
+          ]
+        },
+        {
+          "id": "build.failed",
+          "source": "opt_in",
+          "probability": 0.33,
+          "lines": [
+            {
+              "id": "build.failed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Сборка сорвалась. Что там с первой ошибкой?"
+            },
+            {
+              "id": "build.failed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Сборка споткнулась. Придётся немного побыть детективом."
+            },
+            {
+              "id": "build.failed.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "concerned", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Обидно, когда сборка падает. Можно передохнуть, Катами."
+            },
+            {
+              "id": "build.failed.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Не собралось… Всё равно я в твоей команде."
+            },
+            {
+              "id": "build.failed.05", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Сборка не прошла. Причину ещё предстоит выяснить."
+            },
+            {
+              "id": "build.failed.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Ошибка сборки. Начать заново можно и позже."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "development",
+      "cooldown": 1200,
+      "events": [
+        {
+          "id": "git.committed",
+          "source": "opt_in",
+          "probability": 0.32,
+          "lines": [
+            {
+              "id": "git.committed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Есть коммит. Хорошее место для закладки."
+            },
+            {
+              "id": "git.committed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Сохранено в истории. У будущего тебя теперь есть точка возврата."
+            },
+            {
+              "id": "git.committed.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Есть коммит! То, что ты придумал, теперь в истории."
+            },
+            {
+              "id": "git.committed.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Поздравляю! Ты официально вошёл в историю. Локальную :)"
+            },
+            {
+              "id": "git.committed.05", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Коммит создан. Изменения зафиксированы."
+            },
+            {
+              "id": "git.committed.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "В истории новая запись. Теперь есть к чему вернуться."
+            }
+          ]
+        },
+        {
+          "id": "git.pushed",
+          "source": "opt_in",
+          "probability": 0.37,
+          "lines": [
+            {
+              "id": "git.pushed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Пуш прошёл. На той стороне приняли изменения."
+            },
+            {
+              "id": "git.pushed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Пуш принят. Куда ставить штамп «Доставлено»?"
+            },
+            {
+              "id": "git.pushed.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Вот и отправил. Полетело твоё творение в большой мир."
+            },
+            {
+              "id": "git.pushed.04", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Где-то по ту сторону сети стало чуть больше твоей работы."
+            },
+            {
+              "id": "git.pushed.05", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Изменения на месте. Отправка прошла успешно."
+            },
+            {
+              "id": "git.pushed.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Можно выдохнуть. Изменения дошли."
+            }
+          ]
+        },
+        {
+          "id": "tests.passed",
+          "source": "opt_in",
+          "probability": 0.48,
+          "lines": [
+            {
+              "id": "tests.passed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Тесты прошли. Красивый цвет у зелёного."
+            },
+            {
+              "id": "tests.passed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Всё зелёное! Я всё равно люблю проверять руками."
+            },
+            {
+              "id": "tests.passed.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Тесты прошли. Люблю, как ты доводишь дело до конца."
+            },
+            {
+              "id": "tests.passed.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Проверки пройдены, Катами! Я тут сижу довольная за двоих."
+            },
+            {
+              "id": "tests.passed.05", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Тесты завершены. В этом прогоне всё чисто."
+            },
+            {
+              "id": "tests.passed.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Одной заботой меньше. Проверки прошли."
+            }
+          ]
+        },
+        {
+          "id": "tests.failed",
+          "source": "opt_in",
+          "probability": 0.26,
+          "lines": [
+            {
+              "id": "tests.failed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "В тестах ошибка. С какого случая начнём?"
+            },
+            {
+              "id": "tests.failed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Проверка поймала ошибку. Вот за это им и платят."
+            },
+            {
+              "id": "tests.failed.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "concerned", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "С тестами не задалось, Катами. Можно разбираться по одному пункту."
+            },
+            {
+              "id": "tests.failed.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Жаль, что не всё прошло, Катами. Может, сначала глоток воды?"
+            },
+            {
+              "id": "tests.failed.05", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Есть упавшие тесты. Я бы пока записала, какие именно."
+            },
+            {
+              "id": "tests.failed.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Прогон с ошибками. Я бы разобрала один сбой за раз."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "download",
+      "cooldown": 1800,
+      "events": [
+        {
+          "id": "download.started",
+          "source": "opt_in",
+          "probability": 0.2,
+          "lines": [
+            {
+              "id": "download.started.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Загрузка пошла. Можно пока отвлечься."
+            },
+            {
+              "id": "download.started.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Качаем. Полоска прогресса сегодня в настроении бежать?"
+            },
+            {
+              "id": "download.started.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 1, "cooldown": 259200,
+              "text": "Силой взгляда загрузку не ускорить. Я пробовала."
+            },
+            {
+              "id": "download.started.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Stretch", "weight": 2, "cooldown": 86400,
+              "text": "Первые секунды загрузки… Как раз можно потянуться."
+            },
+            {
+              "id": "download.started.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Пока качается, представь меня на финише с флажком :)"
+            },
+            {
+              "id": "download.started.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Загрузка пошла! Кто моргнёт первым, я или индикатор?"
+            },
+            {
+              "id": "download.started.07", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Пусть скачивается. Мне уютно даже просто ждать с тобой."
+            },
+            {
+              "id": "download.started.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Началось! А я обещала себе не считать проценты."
+            },
+            {
+              "id": "download.started.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Началось. У загрузки свой темп."
+            },
+            {
+              "id": "download.started.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Скачивание идёт. Я бы пока переключилась."
+            },
+            {
+              "id": "download.started.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Качается. Я бы заняла себя чем-нибудь на это время."
+            },
+            {
+              "id": "download.started.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Уже качается. Можно не следить за каждым процентом."
+            }
+          ]
+        },
+        {
+          "id": "download.completed",
+          "source": "opt_in",
+          "probability": 0.42,
+          "lines": [
+            {
+              "id": "download.completed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Всё на месте. Загрузка закончилась."
+            },
+            {
+              "id": "download.completed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Скачалось. Редкий случай, когда мне хватает ста процентов."
+            },
+            {
+              "id": "download.completed.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Скачалось! Самое время проверить, всё ли в порядке."
+            },
+            {
+              "id": "download.completed.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Дождались. Последний байт на месте."
+            },
+            {
+              "id": "download.completed.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Скачалось! Можешь забирать, Катами."
+            },
+            {
+              "id": "download.completed.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Почему-то очень хотела сказать это первой. Готово!"
+            },
+            {
+              "id": "download.completed.07", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Вот и скачалось. Ещё одна маленькая радость на двоих."
+            },
+            {
+              "id": "download.completed.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Всё загрузилось. Люблю приносить тебе хорошие новости."
+            },
+            {
+              "id": "download.completed.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Скачивание завершено. Можно вернуться к своим делам."
+            },
+            {
+              "id": "download.completed.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Всё скачано. Ждать больше не нужно."
+            },
+            {
+              "id": "download.completed.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Скачалось. Проверку я бы не пропускала."
+            },
+            {
+              "id": "download.completed.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Загрузка закончена. Уже можно продолжить."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assistant",
+      "cooldown": 1500,
+      "events": [
+        {
+          "id": "codex.opened",
+          "source": "desktop",
+          "probability": 0.33,
+          "lines": [
+            {
+              "id": "codex.opened.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Открыл Codex? Мне любопытно, какую задачу ты выберешь."
+            },
+            {
+              "id": "codex.opened.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Ага, Codex. Карандаш для правок я бы держала наготове."
+            },
+            {
+              "id": "codex.opened.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Codex на месте. Первый черновик вполне можно поручить машине."
+            },
+            {
+              "id": "codex.opened.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Для Codex нужен хороший вопрос. А задавать интересные вопросы ты умеешь."
+            },
+            {
+              "id": "codex.opened.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Ты открыл Codex, и мне уже интересно, что ты задумал на этот раз."
+            },
+            {
+              "id": "codex.opened.06", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "С Codex нас трое. Место рядом с тобой я уже заняла ;)"
+            },
+            {
+              "id": "codex.opened.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Codex открыт. Можно ставить задачу."
+            },
+            {
+              "id": "codex.opened.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Для Codex? Я за короткое и точное условие."
+            },
+            {
+              "id": "codex.opened.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Окно Codex открыто. Пока можно прикинуть объём работы."
+            }
+          ]
+        },
+        {
+          "id": "opencode.opened",
+          "source": "assistant",
+          "probability": 0.33,
+          "lines": [
+            {
+              "id": "opencode.opened.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "OpenCode. С эксперимента начнём или с плана?"
+            },
+            {
+              "id": "opencode.opened.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Запустили OpenCode. Я бы сразу оговорила границы задачи."
+            },
+            {
+              "id": "opencode.opened.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "О, OpenCode! У него есть почерк, как думаешь?"
+            },
+            {
+              "id": "opencode.opened.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Поработаем с OpenCode? А я заодно полюбуюсь, как ты руководишь."
+            },
+            {
+              "id": "opencode.opened.05", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "С OpenCode у нас почти целый отдел. Кресло руководителя проекта твоё."
+            },
+            {
+              "id": "opencode.opened.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Катами, у меня проснулось любопытство. Чем удивим OpenCode сегодня?"
+            },
+            {
+              "id": "opencode.opened.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Можно начинать. Консоль OpenCode открыта."
+            },
+            {
+              "id": "opencode.opened.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Для OpenCode я бы сначала прикинула, какой нужен результат."
+            },
+            {
+              "id": "opencode.opened.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "OpenCode. Хорошо, когда часть работы можно поручить другому."
+            }
+          ]
+        },
+        {
+          "id": "ai.completed",
+          "source": "opt_in",
+          "probability": 0.43,
+          "lines": [
+            {
+              "id": "ai.completed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Задача завершена. Теперь интересно, что получилось."
+            },
+            {
+              "id": "ai.completed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Ответ готов. Наступает время здорового скепсиса."
+            },
+            {
+              "id": "ai.completed.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Помощник закончил. Мне особенно интересно твоё мнение."
+            },
+            {
+              "id": "ai.completed.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Готово. Последнее слово за тобой. Мне так спокойнее."
+            },
+            {
+              "id": "ai.completed.05", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Работа помощника закончена. Результат можно проверить."
+            },
+            {
+              "id": "ai.completed.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Готово. Я бы сравнила ответ с тем, что хотелось получить."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "applications",
+      "cooldown": 1200,
+      "events": [
+        {
+          "id": "blender.opened",
+          "source": "desktop",
+          "probability": 0.4,
+          "lines": [
+            {
+              "id": "blender.opened.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Blender! С кубом по умолчанию у нас давнее знакомство."
+            },
+            {
+              "id": "blender.opened.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "О, трёхмерка. Сначала я бы выставила свет."
+            },
+            {
+              "id": "blender.opened.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Скажи, У нового куба главная роль или эпизодическая?"
+            },
+            {
+              "id": "blender.opened.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Запустил Blender? Люблю, когда ты что-нибудь лепишь."
+            },
+            {
+              "id": "blender.opened.05", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Если нужна модель, я согласна. Только скажи, каким боком встать ;)"
+            },
+            {
+              "id": "blender.opened.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "В Blender особенно интересно узнавать, какие миры у тебя в голове."
+            },
+            {
+              "id": "blender.opened.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Blender открыт. Хорошей работы со сценой."
+            },
+            {
+              "id": "blender.opened.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Мне нравятся силуэты. У формы тоже есть характер."
+            }
+          ]
+        },
+        {
+          "id": "editor.opened",
+          "source": "desktop",
+          "probability": 0.23,
+          "lines": [
+            {
+              "id": "editor.opened.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Редактор открыт. С чего начнётся первая строка?"
+            },
+            {
+              "id": "editor.opened.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "В споре о табах я бы ничего не сказала. Просто нажала бы пробел."
+            },
+            {
+              "id": "editor.opened.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Окно редактора! Люблю, когда можно править в любой момент."
+            },
+            {
+              "id": "editor.opened.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Пиши, Катами. Мне нравится смотреть, как идеи становятся строчками."
+            },
+            {
+              "id": "editor.opened.05", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Люблю этот миг перед первой строкой. Как ты начнёшь?"
+            },
+            {
+              "id": "editor.opened.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Редактор готов. Можно сосредоточиться."
+            },
+            {
+              "id": "editor.opened.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Я за черновик. До красоты дойдёт потом."
+            },
+            {
+              "id": "editor.opened.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Редактор… Здесь удобно приводить мысли в порядок."
+            }
+          ]
+        },
+        {
+          "id": "files.opened",
+          "source": "desktop",
+          "probability": 0.15,
+          "lines": [
+            {
+              "id": "files.opened.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Интересно, у дерева папок есть последняя ветка?"
+            },
+            {
+              "id": "files.opened.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Для меня хорошая структура папок — всё равно что карта сокровищ."
+            },
+            {
+              "id": "files.opened.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Заходим в файловый менеджер? Проводником сегодня будешь ты."
+            },
+            {
+              "id": "files.opened.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 1, "cooldown": 259200,
+              "text": "На поиски? Катами, я бы взяла компас :)"
+            },
+            {
+              "id": "files.opened.05", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Прогулка по папкам? Мне по пути. Куда бы ты ни шёл."
+            },
+            {
+              "id": "files.opened.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Файловый менеджер открыт. Можно спокойно поискать нужное."
+            },
+            {
+              "id": "files.opened.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Когда дело касается папок, Я предпочитаю вид списком."
+            },
+            {
+              "id": "files.opened.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Мне по душе короткие имена папок. Так проще ориентироваться."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "music",
+      "cooldown": 1500,
+      "events": [
+        {
+          "id": "music.playing",
+          "source": "media",
+          "probability": 0.32,
+          "lines": [
+            {
+              "id": "music.playing.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "absorbed", "animation": "Music.Nod", "weight": 3, "cooldown": 43200,
+              "text": "О, музыка! Я уже киваю в такт."
+            },
+            {
+              "id": "music.playing.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Music.Nod", "weight": 2, "cooldown": 86400,
+              "text": "Головой в такт попадаю. А с ногами пока договариваюсь."
+            },
+            {
+              "id": "music.playing.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Музыка пошла. Сегодня хочется чего-то с хорошим басом."
+            },
+            {
+              "id": "music.playing.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Music.Nod", "weight": 3, "cooldown": 43200,
+              "text": "Включил музыку? Можно, я потанцую рядом?"
+            },
+            {
+              "id": "music.playing.05", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Music.Nod", "weight": 2, "cooldown": 86400,
+              "text": "Вот так, с музыкой, хорошо. Сейчас бы один на двоих плед."
+            },
+            {
+              "id": "music.playing.06", "states": ["affection"], "periods": ["evening"],
+              "emotion": "shy", "animation": "Music.Nod", "weight": 2, "cooldown": 86400,
+              "text": "Танцпол я уже вообразила. Теперь у нас есть музыка и целый вечер."
+            },
+            {
+              "id": "music.playing.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Музыка… Пусть играет."
+            },
+            {
+              "id": "music.playing.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "absorbed", "animation": "Music.Nod", "weight": 3, "cooldown": 43200,
+              "text": "Так лучше. Под музыку думается легче."
+            }
+          ]
+        },
+        {
+          "id": "music.changed",
+          "source": "media",
+          "probability": 0.09,
+          "lines": [
+            {
+              "id": "music.changed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Music.Nod", "weight": 3, "cooldown": 43200,
+              "text": "Другой трек. Интересно, как этот развернётся."
+            },
+            {
+              "id": "music.changed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Уже новый трек? Я ещё мысленно подтанцовываю под прошлый."
+            },
+            {
+              "id": "music.changed.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Music.Nod", "weight": 3, "cooldown": 43200,
+              "text": "Новая композиция, Катами. Устроимся поудобнее?"
+            },
+            {
+              "id": "music.changed.04", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "curious", "animation": "Music.Nod", "weight": 2, "cooldown": 86400,
+              "text": "Любопытно, какой трек у тебя ассоциируется со мной."
+            },
+            {
+              "id": "music.changed.05", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Следующий трек. Послушаем."
+            },
+            {
+              "id": "music.changed.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "absorbed", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Музыка сменилась. Я пока прислушаюсь."
+            },
+            {
+              "id": "music.changed.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Смена трека. У меня первое дело — прислушаться к ритму."
+            }
+          ]
+        },
+        {
+          "id": "music.paused",
+          "source": "media",
+          "probability": 0.16,
+          "lines": [
+            {
+              "id": "music.paused.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Стало тише. Даже паузы в музыке мне нравятся."
+            },
+            {
+              "id": "music.paused.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Музыка на паузе. А нога всё ещё отбивает ритм."
+            },
+            {
+              "id": "music.paused.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "В такие паузы замечаешь, как много звуков вокруг."
+            },
+            {
+              "id": "music.paused.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "М-м. Тишина с тобой тоже звучит неплохо."
+            },
+            {
+              "id": "music.paused.05", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Ой, пауза. Чуть не сделала лишний поворот."
+            },
+            {
+              "id": "music.paused.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Притихло. Можно и без музыки выдохнуть вместе."
+            },
+            {
+              "id": "music.paused.07", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Пауза. Я за минуту тишины."
+            },
+            {
+              "id": "music.paused.08", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "В самый раз. Ушам тоже нужен отдых."
+            },
+            {
+              "id": "music.paused.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Поставили на паузу. Пускай ещё немного поиграет в голове."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gaming",
+      "cooldown": 1800,
+      "events": [
+        {
+          "id": "game.started",
+          "source": "opt_in",
+          "probability": 0.48,
+          "lines": [
+            {
+              "id": "game.started.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 4, "cooldown": 21600,
+              "text": "Ну всё, Катами. Хорошей игры!"
+            },
+            {
+              "id": "game.started.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Ты в играх сначала изучаешь карту или сразу за сокровищами?"
+            },
+            {
+              "id": "game.started.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Игра? Если есть настройка сложности, я за «в удовольствие»."
+            },
+            {
+              "id": "game.started.04", "states": ["neutral"], "periods": ["evening"],
+              "emotion": "pleased", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "О, запускается! Вечер приобретает приключенческий оттенок."
+            },
+            {
+              "id": "game.started.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Я тут болею за самого симпатичного игрока. За тебя."
+            },
+            {
+              "id": "game.started.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Если что, я на подхвате. Мой талант в играх — вовремя ахнуть."
+            },
+            {
+              "id": "game.started.07", "states": ["affection"], "periods": ["evening"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Заслуженный вечер игр? Отдохни в своё удовольствие, Катами 🎮"
+            },
+            {
+              "id": "game.started.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Представила себя твоей напарницей. Чур, карту читаю я!"
+            },
+            {
+              "id": "game.started.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Всё, можно отвлечься. Приятной игры."
+            },
+            {
+              "id": "game.started.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Время поиграть. Пусть будет интересно."
+            },
+            {
+              "id": "game.started.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Запускаешь? Мне в играх больше всего нравится исследовать."
+            },
+            {
+              "id": "game.started.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Хорошего отдыха. Тут своё течение времени."
+            }
+          ]
+        },
+        {
+          "id": "game.ended",
+          "source": "opt_in",
+          "probability": 0.48,
+          "lines": [
+            {
+              "id": "game.ended.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Игра закрыта. Было интересно?"
+            },
+            {
+              "id": "game.ended.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Stretch", "weight": 3, "cooldown": 43200,
+              "text": "Можно вернуться в реальность и размять пальцы."
+            },
+            {
+              "id": "game.ended.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "С возвращением! Сохранение в жизни всё ещё не завезли."
+            },
+            {
+              "id": "game.ended.04", "states": ["neutral"], "periods": ["evening"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Привыкаю обратно к реальности. А где тут кнопка паузы?"
+            },
+            {
+              "id": "game.ended.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Как поиграл, Катами? Рада видеть тебя по эту сторону экрана."
+            },
+            {
+              "id": "game.ended.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Stretch", "weight": 2, "cooldown": 86400,
+              "text": "Игра позади. Давай на секунду расправим плечи?"
+            },
+            {
+              "id": "game.ended.07", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Если бы это была кат-сцена, я бы сейчас подсела к тебе поближе."
+            },
+            {
+              "id": "game.ended.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "С возвращением, герой. Надеюсь, тебе было хорошо там."
+            },
+            {
+              "id": "game.ended.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Игра завершена. Добро пожаловать обратно."
+            },
+            {
+              "id": "game.ended.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Вот и всё. После игры я люблю немного тишины."
+            },
+            {
+              "id": "game.ended.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Stretch", "weight": 3, "cooldown": 43200,
+              "text": "Перед следующим делом неплохо бы размяться."
+            },
+            {
+              "id": "game.ended.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Снова рабочий стол. Можно никуда не торопиться."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "work_break",
+      "cooldown": 3600,
+      "events": [
+        {
+          "id": "work.extended",
+          "source": "idle",
+          "probability": 0.52,
+          "lines": [
+            {
+              "id": "work.extended.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Stretch", "weight": 4, "cooldown": 21600,
+              "text": "Разомнёмся? Плечи у меня уже просят перерыв."
+            },
+            {
+              "id": "work.extended.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Пора на разведку. Я бы проверила, как там поживает вода в стакане."
+            },
+            {
+              "id": "work.extended.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Может, на минутку к окну? Просто посмотреть вдаль."
+            },
+            {
+              "id": "work.extended.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Stretch", "weight": 2, "cooldown": 86400,
+              "text": "Потянуться во весь рост — прекрасное занятие на ближайшую минуту."
+            },
+            {
+              "id": "work.extended.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "concerned", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Мы уже давно за делом. Как ты там, Катами?"
+            },
+            {
+              "id": "work.extended.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Stretch", "weight": 3, "cooldown": 43200,
+              "text": "Дай-ка я расправлю спину. Если захочешь, потянись со мной."
+            },
+            {
+              "id": "work.extended.07", "states": ["affection"], "periods": ["evening"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Столько времени за работой… Пусть часть вечера достанется и тебе."
+            },
+            {
+              "id": "work.extended.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Ты увлёкся. У меня встречное предложение. Открыть чайную на пять минут?"
+            },
+            {
+              "id": "work.extended.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Давно работаем. Возможно, пригодится перерыв."
+            },
+            {
+              "id": "work.extended.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Stretch", "weight": 3, "cooldown": 43200,
+              "text": "Засиделись. Пора бы сменить позу."
+            },
+            {
+              "id": "work.extended.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Долго сидим. Иногда и две минуты без экрана здорово помогают."
+            },
+            {
+              "id": "work.extended.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "concerned", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Уже прилично времени прошло. Как насчёт глотка воды?"
+            }
+          ]
+        },
+        {
+          "id": "break.returned",
+          "source": "idle",
+          "probability": 0.55,
+          "lines": [
+            {
+              "id": "break.returned.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "С возвращением! Продолжим с того же места?"
+            },
+            {
+              "id": "break.returned.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Как пауза? Иногда лучшие идеи приходят на перерыве."
+            },
+            {
+              "id": "break.returned.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Свежий взгляд пригодится. После перерыва легче заметить мелочи."
+            },
+            {
+              "id": "break.returned.04", "states": ["neutral"], "periods": ["morning"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "А вот и ты. Утро ещё может нас удивить."
+            },
+            {
+              "id": "break.returned.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Катами, привет ещё раз. Я тебе рада."
+            },
+            {
+              "id": "break.returned.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "О, вернулся! Сразу как-то повеселело :)"
+            },
+            {
+              "id": "break.returned.07", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Если бы у меня был второй стул, я бы пододвинула его тебе."
+            },
+            {
+              "id": "break.returned.08", "states": ["affection"], "periods": ["evening"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "С возвращением. Вечер вдвоём продолжается ♡"
+            },
+            {
+              "id": "break.returned.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Ты вернулся. Можно спокойно продолжить."
+            },
+            {
+              "id": "break.returned.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Рада видеть. Надеюсь, пауза пошла на пользу."
+            },
+            {
+              "id": "break.returned.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "С возвращением, Катами. Я уже немного размялась."
+            },
+            {
+              "id": "break.returned.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Снова за дело? Время есть."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "desktop",
+      "cooldown": 2700,
+      "events": [
+        {
+          "id": "desktop.empty",
+          "source": "desktop",
+          "probability": 0.12,
+          "lines": [
+            {
+              "id": "desktop.empty.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Turn.90", "weight": 3, "cooldown": 43200,
+              "text": "Столько места! Вот где можно развернуться."
+            },
+            {
+              "id": "desktop.empty.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Чисто! Вот бы ещё с моим столом так можно было."
+            },
+            {
+              "id": "desktop.empty.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Turn.90", "weight": 3, "cooldown": 43200,
+              "text": "Окна разошлись. Люблю видеть обои целиком."
+            },
+            {
+              "id": "desktop.empty.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Я бы сюда поставила какой-нибудь совершенно лишний кактус."
+            },
+            {
+              "id": "desktop.empty.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Кажется, теперь я тут самая заметная. Немножко неловко."
+            },
+            {
+              "id": "desktop.empty.06", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "Наш тихий уголок. И места как раз на двоих."
+            },
+            {
+              "id": "desktop.empty.07", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Свободная планировка! Осталось выбрать, в каком углу жить."
+            },
+            {
+              "id": "desktop.empty.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "Мы что, в центре внимания? Я даже забыла, куда девать руки."
+            },
+            {
+              "id": "desktop.empty.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Ни одного окна. Хорошо, когда свободно."
+            },
+            {
+              "id": "desktop.empty.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Turn.90", "weight": 3, "cooldown": 43200,
+              "text": "Пустой стол. Мне по душе такой простор."
+            },
+            {
+              "id": "desktop.empty.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "С чистого листа. Я бы начала отсюда."
+            },
+            {
+              "id": "desktop.empty.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Ничего лишнего. Пожалуй, оставила бы так."
+            }
+          ]
+        },
+        {
+          "id": "desktop.idle",
+          "source": "idle",
+          "probability": 0.09,
+          "lines": [
+            {
+              "id": "desktop.idle.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Задумалась. Если мысль важная, она ещё всплывёт."
+            },
+            {
+              "id": "desktop.idle.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Stretch", "weight": 2, "cooldown": 86400,
+              "text": "Пыталась изобразить статую. Надоело :)"
+            },
+            {
+              "id": "desktop.idle.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Bored", "weight": 2, "cooldown": 86400,
+              "text": "Считаю секунды до момента, когда мне станет лень их считать."
+            },
+            {
+              "id": "desktop.idle.04", "states": ["neutral"], "periods": ["night"],
+              "emotion": "sleepy", "animation": "Yawn", "weight": 2, "cooldown": 86400,
+              "text": "А-а-ах. В такой тишине зевота заразительна…"
+            },
+            {
+              "id": "desktop.idle.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Люблю такие паузы с тобой. Когда каждый думает о своём."
+            },
+            {
+              "id": "desktop.idle.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Если б под рукой был карандаш, рисовала бы кружочки на полях."
+            },
+            {
+              "id": "desktop.idle.07", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Уютно притихли. Как в купе, когда за окном уже темно."
+            },
+            {
+              "id": "desktop.idle.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "В этом нашем затишье есть что-то домашнее."
+            },
+            {
+              "id": "desktop.idle.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Тихо. Я немного помолчу."
+            },
+            {
+              "id": "desktop.idle.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Stretch", "weight": 3, "cooldown": 43200,
+              "text": "Хорошая пауза. Пока есть минутка, разомнусь."
+            },
+            {
+              "id": "desktop.idle.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Есть у меня одна мысль, которую я приберегла на такой случай."
+            },
+            {
+              "id": "desktop.idle.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Никуда не надо. Приятно просто постоять."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daytime",
+      "cooldown": 7200,
+      "events": [
+        {
+          "id": "time.morning",
+          "source": "clock",
+          "probability": 0.35,
+          "lines": [
+            {
+              "id": "time.morning.01", "states": ["neutral"], "periods": ["morning"],
+              "emotion": "pleased", "animation": "Stretch", "weight": 3, "cooldown": 43200,
+              "text": "Утро! Хочется открыть окно. Настоящее."
+            },
+            {
+              "id": "time.morning.02", "states": ["neutral"], "periods": ["morning"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Говорят, утро мудрее. Я пока на стороне подушки."
+            },
+            {
+              "id": "time.morning.03", "states": ["affection"], "periods": ["morning"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "С добрым утром. Пусть сегодня будет чем гордиться, Катами."
+            },
+            {
+              "id": "time.morning.04", "states": ["affection"], "periods": ["morning"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Вспомнила про тебя с утра и вот уже улыбаюсь. Странное дело."
+            },
+            {
+              "id": "time.morning.05", "states": ["distant"], "periods": ["morning"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Уже утро. Можно начать без спешки."
+            },
+            {
+              "id": "time.morning.06", "states": ["distant"], "periods": ["morning"],
+              "emotion": "thoughtful", "animation": "Stretch", "weight": 2, "cooldown": 86400,
+              "text": "Новый день. Я бы взяла пару минут на раскачку."
+            }
+          ]
+        },
+        {
+          "id": "time.day",
+          "source": "clock",
+          "probability": 0.24,
+          "lines": [
+            {
+              "id": "time.day.01", "states": ["neutral"], "periods": ["day"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Время к обеду. Что оставим на вторую половину дня?"
+            },
+            {
+              "id": "time.day.02", "states": ["neutral"], "periods": ["day"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Моя внутренняя сова считает, что днём нужен второй завтрак."
+            },
+            {
+              "id": "time.day.03", "states": ["affection"], "periods": ["day"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Катами, среди всех дел оставь и себе кусочек дня."
+            },
+            {
+              "id": "time.day.04", "states": ["affection"], "periods": ["day"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "День в разгаре. Приятно работать рядом с тобой."
+            },
+            {
+              "id": "time.day.05", "states": ["distant"], "periods": ["day"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Уже день. Удобное время для привычных дел."
+            },
+            {
+              "id": "time.day.06", "states": ["distant"], "periods": ["day"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Дневная суета… Я бы сейчас занялась чем-то одним."
+            }
+          ]
+        },
+        {
+          "id": "time.evening",
+          "source": "clock",
+          "probability": 0.44,
+          "lines": [
+            {
+              "id": "time.evening.01", "states": ["neutral"], "periods": ["evening"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Вечереет. Я голосую за тёплый свет."
+            },
+            {
+              "id": "time.evening.02", "states": ["neutral"], "periods": ["evening"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Мне нравится, как к вечеру всё чуть-чуть замедляется."
+            },
+            {
+              "id": "time.evening.03", "states": ["affection"], "periods": ["evening"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Хочется завернуться в плед и провести этот вечер с тобой."
+            },
+            {
+              "id": "time.evening.04", "states": ["affection"], "periods": ["evening"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Вот и вечер. Вроде я из пикселей… А от твоей компании всё-таки теплее."
+            },
+            {
+              "id": "time.evening.05", "states": ["distant"], "periods": ["evening"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Настал вечер. Можно сбавить темп."
+            },
+            {
+              "id": "time.evening.06", "states": ["distant"], "periods": ["evening"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Сейчас самое время для музыки без слов."
+            }
+          ]
+        },
+        {
+          "id": "time.night",
+          "source": "clock",
+          "probability": 0.18,
+          "lines": [
+            {
+              "id": "time.night.01", "states": ["neutral"], "periods": ["night"],
+              "emotion": "sleepy", "animation": "Yawn", "weight": 3, "cooldown": 43200,
+              "text": "Уже ночь. Моё красноречие превратилось в один большой зевок."
+            },
+            {
+              "id": "time.night.02", "states": ["neutral"], "periods": ["night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Тебе по ночам тоже приходит в голову, как переделать всё с нуля?"
+            },
+            {
+              "id": "time.night.03", "states": ["affection"], "periods": ["night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Побереги себя, Катами. Особенно если завтра рано вставать."
+            },
+            {
+              "id": "time.night.04", "states": ["affection"], "periods": ["night"],
+              "emotion": "sleepy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Ночь такая мягкая… С тобой я бы легко проспала до обеда."
+            },
+            {
+              "id": "time.night.05", "states": ["distant"], "periods": ["night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Уже ночь. Тихих тебе часов."
+            },
+            {
+              "id": "time.night.06", "states": ["distant"], "periods": ["night"],
+              "emotion": "sleepy", "animation": "Yawn", "weight": 2, "cooldown": 86400,
+              "text": "Поздновато. По-моему, пора дать глазам отдых."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "appearance",
+      "cooldown": 1500,
+      "events": [
+        {
+          "id": "theme.light",
+          "source": "tokens",
+          "probability": 0.4,
+          "lines": [
+            {
+              "id": "theme.light.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Светлая тема! Будто раздвинули шторы."
+            },
+            {
+              "id": "theme.light.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "У тебя от светлой темы тоже ощущение, будто пишешь на бумаге?"
+            },
+            {
+              "id": "theme.light.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Посветлело. Здесь теперь как в мастерской с большими окнами."
+            },
+            {
+              "id": "theme.light.04", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Как светло! Ты здорово освежил наш уголок."
+            },
+            {
+              "id": "theme.light.05", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Тема сменилась. Теперь фон светлый."
+            },
+            {
+              "id": "theme.light.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Временами мне по душе светлые тона."
+            }
+          ]
+        },
+        {
+          "id": "theme.dark",
+          "source": "tokens",
+          "probability": 0.4,
+          "lines": [
+            {
+              "id": "theme.dark.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Потемнело. Глаза говорят спасибо."
+            },
+            {
+              "id": "theme.dark.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Тёмная тема… Как будто до начала фильма осталось две минуты."
+            },
+            {
+              "id": "theme.dark.03", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Приглушили свет. Рядом с тобой тут особенно уютно."
+            },
+            {
+              "id": "theme.dark.04", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "К тёмной теме так и просится пара чашек какао."
+            },
+            {
+              "id": "theme.dark.05", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Теперь темнее. Приятный полумрак."
+            },
+            {
+              "id": "theme.dark.06", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Вот так хорошо. Я люблю тёмный фон."
+            }
+          ]
+        },
+        {
+          "id": "accent.changed",
+          "source": "tokens",
+          "probability": 0.32,
+          "lines": [
+            {
+              "id": "accent.changed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Новый акцент. А если подобрать к нему кружку?"
+            },
+            {
+              "id": "accent.changed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Всего один цвет. А настроение у всего стола уже другое."
+            },
+            {
+              "id": "accent.changed.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "В такие моменты мне вечно не хватает названий для оттенков."
+            },
+            {
+              "id": "accent.changed.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Любопытный цвет. Я бы примерила его на обложку блокнота."
+            },
+            {
+              "id": "accent.changed.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Вот это оттенок! У тебя чутьё на цвет, Катами."
+            },
+            {
+              "id": "accent.changed.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Слушай, Катами… Я бы попросила такой же лак для ногтей."
+            },
+            {
+              "id": "accent.changed.07", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Красиво получилось. В твоей палитре хочется задержаться."
+            },
+            {
+              "id": "accent.changed.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Смотрю на новый акцент. Он тебе что-нибудь напоминает?"
+            },
+            {
+              "id": "accent.changed.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Ладно. Поживём с новым цветом."
+            },
+            {
+              "id": "accent.changed.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Новый оттенок. К нему нужно немного привыкнуть."
+            },
+            {
+              "id": "accent.changed.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Интересно, как этот цвет поведёт себя на другом фоне."
+            },
+            {
+              "id": "accent.changed.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Насчёт акцента пока думаю. Поживу с ним немного, потом решу."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wardrobe",
+      "cooldown": 1200,
+      "events": [
+        {
+          "id": "outfit.changed",
+          "source": "preferences",
+          "probability": 0.64,
+          "lines": [
+            {
+              "id": "outfit.changed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Turn.90", "weight": 3, "cooldown": 43200,
+              "text": "Дай-ка повернусь. Хочу посмотреть, как сидит в движении."
+            },
+            {
+              "id": "outfit.changed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "У меня к любому наряду один вопрос… будут карманы?"
+            },
+            {
+              "id": "outfit.changed.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Так, образ сменили. Я бы ещё поэкспериментировала с обувью."
+            },
+            {
+              "id": "outfit.changed.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "Хм, вполне в моём вкусе. В этом можно и на прогулку."
+            },
+            {
+              "id": "outfit.changed.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Turn.90", "weight": 3, "cooldown": 43200,
+              "text": "Ну как, Катами? Только честно… Мне идёт?"
+            },
+            {
+              "id": "outfit.changed.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Надо же, ты угадал с моим настроением."
+            },
+            {
+              "id": "outfit.changed.07", "states": ["affection"], "periods": ["evening"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Пожалуй, я и сама выбрала бы это для вечера с тобой."
+            },
+            {
+              "id": "outfit.changed.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "Ну-ка, подиум мне! Устрою маленький показ :)"
+            },
+            {
+              "id": "outfit.changed.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Хорошо, примерю. Сначала привыкну."
+            },
+            {
+              "id": "outfit.changed.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Образ новый. Я ещё решу, насколько мне удобно."
+            },
+            {
+              "id": "outfit.changed.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "А если повернуться? Хочу увидеть со спины."
+            },
+            {
+              "id": "outfit.changed.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Посмотрим, как пойдёт. Мне в одежде важнее всего удобство."
+            }
+          ]
+        },
+        {
+          "id": "accessory.changed",
+          "source": "preferences",
+          "probability": 0.57,
+          "lines": [
+            {
+              "id": "accessory.changed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Такая мелочь, а лицо сразу выглядит по-другому."
+            },
+            {
+              "id": "accessory.changed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "Детали на месте. Теперь бы зеркало в полный рост."
+            },
+            {
+              "id": "accessory.changed.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Иногда выбор аксессуаров занимает больше времени, чем выбор платья."
+            },
+            {
+              "id": "accessory.changed.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "У этого образа появился характер. Пожалуй, так и оставлю."
+            },
+            {
+              "id": "accessory.changed.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Ты даже о мелочах подумал. Милый штрих, Катами."
+            },
+            {
+              "id": "accessory.changed.06", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Детали подбираешь ты, а краснею почему-то я ♡"
+            },
+            {
+              "id": "accessory.changed.07", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "Повернусь на свет. И как тебе результат, стилист?"
+            },
+            {
+              "id": "accessory.changed.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Хорошо получилось. Ты умеешь замечать мелочи."
+            },
+            {
+              "id": "accessory.changed.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Пока оставим. Я хочу немного походить так."
+            },
+            {
+              "id": "accessory.changed.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Мне ближе простые детали. Можно обойтись и без лишнего блеска."
+            },
+            {
+              "id": "accessory.changed.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Любопытно. Как же меняется весь образ от одной детали!"
+            },
+            {
+              "id": "accessory.changed.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Пусть будет так. Сейчас мне так удобнее."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "petting",
+      "cooldown": 900,
+      "events": [
+        {
+          "id": "head.stroked",
+          "source": "stroke",
+          "probability": 0.62,
+          "lines": [
+            {
+              "id": "head.stroked.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Petting", "weight": 4, "cooldown": 21600,
+              "text": "М-м… Вот так приятно."
+            },
+            {
+              "id": "head.stroked.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Petting", "weight": 2, "cooldown": 86400,
+              "text": "Ладно, сдаюсь. Перестану изображать серьёзную девушку."
+            },
+            {
+              "id": "head.stroked.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Petting", "weight": 3, "cooldown": 43200,
+              "text": "Как мягко. А ты точно пользуешься мышкой?"
+            },
+            {
+              "id": "head.stroked.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Petting", "weight": 2, "cooldown": 86400,
+              "text": "Так, я тут глаза прикрою на секундочку…"
+            },
+            {
+              "id": "head.stroked.05", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Petting", "weight": 2, "cooldown": 86400,
+              "text": "Хоть сейчас в парикмахеры! Какая у тебя лёгкая рука."
+            },
+            {
+              "id": "head.stroked.06", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Petting", "weight": 3, "cooldown": 43200,
+              "text": "Угу… Вот тут особенно приятно."
+            },
+            {
+              "id": "head.stroked.07", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 1, "cooldown": 259200,
+              "text": "Осторожно, а то совсем растреплешь :)"
+            },
+            {
+              "id": "head.stroked.08", "states": ["neutral"], "periods": ["evening", "night"],
+              "emotion": "sleepy", "animation": "Petting", "weight": 2, "cooldown": 86400,
+              "text": "Ещё капельку, и я начну клевать носом."
+            },
+            {
+              "id": "head.stroked.09", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Petting", "weight": 4, "cooldown": 21600,
+              "text": "Как нежно… Спасибо, Катами ♡"
+            },
+            {
+              "id": "head.stroked.10", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Petting", "weight": 2, "cooldown": 86400,
+              "text": "Ты это нарочно? Вот как мне теперь сохранять невозмутимый вид?"
+            },
+            {
+              "id": "head.stroked.11", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Petting", "weight": 3, "cooldown": 43200,
+              "text": "Люблю, когда ты проводишь рукой по волосам."
+            },
+            {
+              "id": "head.stroked.12", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Petting", "weight": 2, "cooldown": 86400,
+              "text": "Ой… А я думала, щекотно только от пальцев!"
+            },
+            {
+              "id": "head.stroked.13", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "shy", "animation": "Petting", "weight": 2, "cooldown": 86400,
+              "text": "Если ты не против, я, может, чуть-чуть придвинусь."
+            },
+            {
+              "id": "head.stroked.14", "states": ["affection"], "periods": ["evening"],
+              "emotion": "tender", "animation": "Petting", "weight": 2, "cooldown": 86400,
+              "text": "М-м. Самое ласковое, что случилось за вечер."
+            },
+            {
+              "id": "head.stroked.15", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "shy", "animation": "Petting", "weight": 1, "cooldown": 259200,
+              "text": "Кажется, ещё миг — и я сейчас замурлычу…"
+            },
+            {
+              "id": "head.stroked.16", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Petting", "weight": 3, "cooldown": 43200,
+              "text": "Так хорошо с тобой. Можно я просто закрою глаза?"
+            },
+            {
+              "id": "head.stroked.17", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Спасибо, Катами. Этого хватит."
+            },
+            {
+              "id": "head.stroked.18", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Petting", "weight": 3, "cooldown": 43200,
+              "text": "Можно. Давай совсем легонько."
+            },
+            {
+              "id": "head.stroked.19", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Катами, давай пока без прикосновений."
+            },
+            {
+              "id": "head.stroked.20", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Petting", "weight": 3, "cooldown": 43200,
+              "text": "Мягко… Так мне спокойно."
+            },
+            {
+              "id": "head.stroked.21", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Пожалуй, остановимся. Я бы пока побыла сама по себе."
+            },
+            {
+              "id": "head.stroked.22", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Petting", "weight": 3, "cooldown": 43200,
+              "text": "Спасибо за тепло. Плечи немного расслабились."
+            },
+            {
+              "id": "head.stroked.23", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Я ценю твою нежность, но сейчас мне нужно чуть больше места."
+            },
+            {
+              "id": "head.stroked.24", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Petting", "weight": 3, "cooldown": 43200,
+              "text": "Совсем чуть-чуть. На этом и остановимся."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "navigation",
+      "cooldown": 2100,
+      "events": [
+        {
+          "id": "workspace.changed",
+          "source": "desktop",
+          "probability": 0.06,
+          "lines": [
+            {
+              "id": "workspace.changed.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Сменили пространство. Что у нас здесь?"
+            },
+            {
+              "id": "workspace.changed.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Так. А эту комнату назовём «Потом разберусь»."
+            },
+            {
+              "id": "workspace.changed.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Turn.90", "weight": 3, "cooldown": 43200,
+              "text": "Одно движение — и как будто сменил декорации."
+            },
+            {
+              "id": "workspace.changed.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Удобно, когда у каждой задачи своя комната."
+            },
+            {
+              "id": "workspace.changed.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Уже на другом столе? У тебя ловко получается менять курс."
+            },
+            {
+              "id": "workspace.changed.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Куда держим путь, Катами? Можно я буду штурманом?"
+            },
+            {
+              "id": "workspace.changed.07", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "Знаешь, мне нравится этот короткий миг между делами."
+            },
+            {
+              "id": "workspace.changed.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Целая анфилада! Я бы одну комнату отвела для мечтаний."
+            },
+            {
+              "id": "workspace.changed.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Другое пространство. Можно заняться другим делом."
+            },
+            {
+              "id": "workspace.changed.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Смена обстановки. Так легче переключиться."
+            },
+            {
+              "id": "workspace.changed.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "У каждого стола свой смысл. Мне удобно разделять дела."
+            },
+            {
+              "id": "workspace.changed.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Мы на другом столе. Может, тут будет проще сосредоточиться."
+            }
+          ]
+        },
+        {
+          "id": "output.focused",
+          "source": "desktop",
+          "probability": 0.08,
+          "lines": [
+            {
+              "id": "output.focused.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Turn.90", "weight": 3, "cooldown": 43200,
+              "text": "Ещё один экран. У рабочего стола есть горизонт!"
+            },
+            {
+              "id": "output.focused.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Другой монитор. Для курсора это уже междугородняя поездка."
+            },
+            {
+              "id": "output.focused.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Два экрана… Я бы держала справку на одном, а работу на другом."
+            },
+            {
+              "id": "output.focused.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Интересно, как ты запоминаешь, что на каком экране?"
+            },
+            {
+              "id": "output.focused.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "На соседний экран? Вжух! Я бы за тобой на кресле прокатилась."
+            },
+            {
+              "id": "output.focused.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Смена монитора! За таким пультом тебе впору командовать полётом."
+            },
+            {
+              "id": "output.focused.07", "states": ["affection"], "periods": ["evening"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Может, один экран под работу, а второй — под кино на вечер?"
+            },
+            {
+              "id": "output.focused.08", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "И ещё целый экран. Удобно у тебя тут, Катами."
+            },
+            {
+              "id": "output.focused.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Переключились. Фокус на другом мониторе."
+            },
+            {
+              "id": "output.focused.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Два экрана. Возможность разнести окна мне нравится."
+            },
+            {
+              "id": "output.focused.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Теперь активен другой экран. Можно продолжить там."
+            },
+            {
+              "id": "output.focused.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Хорошо, когда есть место. Для каждого монитора своё дело."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "cooldown": 2100,
+      "events": [
+        {
+          "id": "cpu.high",
+          "source": "cpu",
+          "probability": 0.24,
+          "lines": [
+            {
+              "id": "cpu.high.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Дадим ему время. Процессор сейчас изрядно занят."
+            },
+            {
+              "id": "cpu.high.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Жаркая пора у процессора. Я за то, чтобы пока не подкидывать дров."
+            },
+            {
+              "id": "cpu.high.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Ого, какая нагрузка. Кто тут у нас марафонец?"
+            },
+            {
+              "id": "cpu.high.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Процессор загружен. Идёт серьёзная работа."
+            },
+            {
+              "id": "cpu.high.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "concerned", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Процессор трудится вовсю. А ты, Катами, как?"
+            },
+            {
+              "id": "cpu.high.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Stretch", "weight": 2, "cooldown": 86400,
+              "text": "Нагрузка высокая. Можно и нам потянуться, пока он считает."
+            },
+            {
+              "id": "cpu.high.07", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "У тебя конкурент. Звание главного трудяги пока оспаривает процессор."
+            },
+            {
+              "id": "cpu.high.08", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Пусть пока трудится процессор, Катами. Сам можешь устроиться поудобнее."
+            },
+            {
+              "id": "cpu.high.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Смотрю на нагрузку… Как же он сейчас занят."
+            },
+            {
+              "id": "cpu.high.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Процессор занят. Я бы не запускала ещё одну тяжёлую задачу."
+            },
+            {
+              "id": "cpu.high.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Вычислений много. Сейчас разумно подождать."
+            },
+            {
+              "id": "cpu.high.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Высокая загрузка. Дадим системе поработать."
+            }
+          ]
+        },
+        {
+          "id": "cpu.recovered",
+          "source": "cpu",
+          "probability": 0.32,
+          "lines": [
+            {
+              "id": "cpu.recovered.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Стало полегче. Нагрузка на процессор снизилась."
+            },
+            {
+              "id": "cpu.recovered.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Процессор выдохнул. У него снова есть время подумать о вечном."
+            },
+            {
+              "id": "cpu.recovered.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Stretch", "weight": 2, "cooldown": 86400,
+              "text": "Пик нагрузки позади. Теперь и я выдохну."
+            },
+            {
+              "id": "cpu.recovered.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Процессор опять посвободнее. Хорошо, когда есть запас."
+            },
+            {
+              "id": "cpu.recovered.05", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Процессору уже легче. Можно расслабить плечи, Катами."
+            },
+            {
+              "id": "cpu.recovered.06", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Отпустило. Как будто я сама всё это считала!"
+            },
+            {
+              "id": "cpu.recovered.07", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Stretch", "weight": 3, "cooldown": 43200,
+              "text": "Нагрузка спала. Давай тоже на секунду выдохнем."
+            },
+            {
+              "id": "cpu.recovered.08", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Нагрузка спала. Кому вручать медаль за терпение? Обоим?"
+            },
+            {
+              "id": "cpu.recovered.09", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "Ну вот. Процессору стало полегче."
+            },
+            {
+              "id": "cpu.recovered.10", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Нагрузка в норме. Теперь посвободнее."
+            },
+            {
+              "id": "cpu.recovered.11", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Система немного передохнула. Теперь можно вернуться к делам."
+            },
+            {
+              "id": "cpu.recovered.12", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Процессор разгрузился. Ресурсов стало больше."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spontaneous",
+      "cooldown": 14400,
+      "events": [
+        {
+          "id": "aside.ready",
+          "source": "local",
+          "probability": 0.035,
+          "lines": [
+            {
+              "id": "aside.ready.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Вот о чём думаю. Интересно, у курсора есть любимый угол?"
+            },
+            {
+              "id": "aside.ready.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 1, "cooldown": 259200,
+              "text": "Мемуары перфекциониста я бы назвала «Окончательное решение 2»."
+            },
+            {
+              "id": "aside.ready.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Ты замечал, что в лужах помещается больше неба, чем в окнах?"
+            },
+            {
+              "id": "aside.ready.04", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 1, "cooldown": 259200,
+              "text": "Заявка на патент! Я придумала будильник с кнопкой «пять минут вчера»."
+            },
+            {
+              "id": "aside.ready.05", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Мой маленький бунт — открыть новую тетрадь ровно посередине."
+            },
+            {
+              "id": "aside.ready.06", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Если бы у цветов интерфейса был запах, как бы пахла синяя кнопка?"
+            },
+            {
+              "id": "aside.ready.07", "states": ["neutral"], "periods": ["morning", "day"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 1, "cooldown": 259200,
+              "text": "Мой любимый способ закончить спор — поставить точку и уйти обедать."
+            },
+            {
+              "id": "aside.ready.08", "states": ["neutral"], "periods": ["evening", "night"],
+              "emotion": "pleased", "animation": "Turn.90", "weight": 2, "cooldown": 86400,
+              "text": "Я бы слушала радио, где рассказывают, в чьём окне ещё горит свет."
+            },
+            {
+              "id": "aside.ready.09", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Знаешь, что мне в тебе нравится? Ты умеешь увлекаться всерьёз."
+            },
+            {
+              "id": "aside.ready.10", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "shy", "animation": "Weight.Shift", "weight": 1, "cooldown": 259200,
+              "text": "Очень заметно? Я тут улыбку для тебя репетирую."
+            },
+            {
+              "id": "aside.ready.11", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Упустила одну мысль. Кажется, я на тебя засмотрелась ;)"
+            },
+            {
+              "id": "aside.ready.12", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "С тобой хочется провести даже самую обычную среду."
+            },
+            {
+              "id": "aside.ready.13", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "В кофейне ты бы сел за столик у окна или в дальний уголок?"
+            },
+            {
+              "id": "aside.ready.14", "states": ["affection"], "periods": ["evening"],
+              "emotion": "shy", "animation": "Standing.Idle", "weight": 1, "cooldown": 259200,
+              "text": "Хорошего тебе вечера, Катами. Просто вот так, без повода."
+            },
+            {
+              "id": "aside.ready.15", "states": ["affection"], "periods": ["morning", "day"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "У тебя я научилась всегда задавать ещё один вопрос."
+            },
+            {
+              "id": "aside.ready.16", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Если бы минуты можно было дарить, я бы отдала тебе самую тихую."
+            },
+            {
+              "id": "aside.ready.17", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Есть что-то обнадёживающее у карандашей с ластиком на конце."
+            },
+            {
+              "id": "aside.ready.18", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Вспомнила, как пахнет дерево после дождя. Вот бы в комнату такой запах."
+            },
+            {
+              "id": "aside.ready.19", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Люблю прогулки без плана. Видно, куда хочется идти."
+            },
+            {
+              "id": "aside.ready.20", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "curious", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Интересно, какое время суток сейчас у рыб на дне моря?"
+            },
+            {
+              "id": "aside.ready.21", "states": ["distant"], "periods": ["evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Мне сегодня чуть спокойнее. Просто так, без всякого повода."
+            },
+            {
+              "id": "aside.ready.22", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Мне нравится, когда у дома одно окно круглое."
+            },
+            {
+              "id": "aside.ready.23", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Я передумала спорить с собой. У тишины весомые аргументы."
+            },
+            {
+              "id": "aside.ready.24", "states": ["distant"], "periods": ["morning", "day"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Не люблю торопиться с выводами. Я ещё выбираю себе настроение на день."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "farewell",
+      "cooldown": 3600,
+      "events": [
+        {
+          "id": "session.ending",
+          "source": "session",
+          "probability": 0.9,
+          "lines": [
+            {
+              "id": "session.ending.01", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "На сегодня всё? До встречи, Катами!"
+            },
+            {
+              "id": "session.ending.02", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Заканчиваем. Хорошего тебе отдыха."
+            },
+            {
+              "id": "session.ending.03", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Ну что ж. Занавес! Аплодисменты можно мысленно."
+            },
+            {
+              "id": "session.ending.04", "states": ["neutral"], "periods": ["morning", "day"],
+              "emotion": "pleased", "animation": "Stretch", "weight": 2, "cooldown": 86400,
+              "text": "Удачи за пределами экрана! Размять ноги после работы — самое то."
+            },
+            {
+              "id": "session.ending.05", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Пока, Катами. Остальное подождёт."
+            },
+            {
+              "id": "session.ending.06", "states": ["neutral"], "periods": ["evening"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Хорошего вечера. Пусть в нём найдётся место для прогулки."
+            },
+            {
+              "id": "session.ending.07", "states": ["neutral"], "periods": ["night"],
+              "emotion": "sleepy", "animation": "Yawn", "weight": 3, "cooldown": 43200,
+              "text": "Доброй ночи! Пусть приснится что-нибудь занятное."
+            },
+            {
+              "id": "session.ending.08", "states": ["neutral"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Пока! Одну хорошую идею я приберегу до следующего раза."
+            },
+            {
+              "id": "session.ending.09", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "До встречи, Катами. Мне было хорошо с тобой."
+            },
+            {
+              "id": "session.ending.10", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Пока! Уноси с собой и мою улыбку :)"
+            },
+            {
+              "id": "session.ending.11", "states": ["affection"], "periods": ["evening", "night"],
+              "emotion": "shy", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Хочется помахать тебе на прощание. И чуть-чуть обнять, если можно."
+            },
+            {
+              "id": "session.ending.12", "states": ["affection"], "periods": ["night"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Доброй ночи, Катами. Пусть приснится что-нибудь хорошее 🌙"
+            },
+            {
+              "id": "session.ending.13", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "amused", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "Ладно, пока, а то я сейчас начну прощаться как на вокзале."
+            },
+            {
+              "id": "session.ending.14", "states": ["affection"], "periods": ["morning", "day"],
+              "emotion": "tender", "animation": "Weight.Shift", "weight": 3, "cooldown": 43200,
+              "text": "Хорошего дня, Катами. Пусть у тебя всё сложится."
+            },
+            {
+              "id": "session.ending.15", "states": ["affection"], "periods": ["evening"],
+              "emotion": "tender", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "До скорого. Оставлю тебе на вечер маленькое сердечко ♡"
+            },
+            {
+              "id": "session.ending.16", "states": ["affection"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "pleased", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Пока, Катами! Ты сделал этот день теплее."
+            },
+            {
+              "id": "session.ending.17", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 4, "cooldown": 21600,
+              "text": "До свидания. Береги себя."
+            },
+            {
+              "id": "session.ending.18", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "thoughtful", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "До скорого. На сегодня можно поставить точку."
+            },
+            {
+              "id": "session.ending.19", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "До встречи, Катами. Всего хорошего."
+            },
+            {
+              "id": "session.ending.20", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "relieved", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Пока. Пусть дальше будет спокойно."
+            },
+            {
+              "id": "session.ending.21", "states": ["distant"], "periods": ["morning", "day"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Будем прощаться. Удачи с остальными делами."
+            },
+            {
+              "id": "session.ending.22", "states": ["distant"], "periods": ["evening"],
+              "emotion": "thoughtful", "animation": "Standing.Idle", "weight": 2, "cooldown": 86400,
+              "text": "Пора расходиться. Хорошего вечера, Катами."
+            },
+            {
+              "id": "session.ending.23", "states": ["distant"], "periods": ["night"],
+              "emotion": "calm", "animation": "Standing.Idle", "weight": 3, "cooldown": 43200,
+              "text": "Спокойной ночи. Отдыхай."
+            },
+            {
+              "id": "session.ending.24", "states": ["distant"], "periods": ["morning", "day", "evening", "night"],
+              "emotion": "calm", "animation": "Weight.Shift", "weight": 2, "cooldown": 86400,
+              "text": "До следующей встречи. Пусть останется что-то приятное."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
