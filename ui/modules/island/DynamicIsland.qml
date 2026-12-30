@@ -290,6 +290,8 @@ Item {
             opacity: 1 - island.lyricReveal
             visible: opacity > 0
             active: visible && !island.reducedMotion
+            fullscreen: !!island.media?.coreLink?.ready
+                && !!island.media.coreLink.desktop?.perches?.[island.outputName]?.fullscreen
             anchors.verticalCenter: parent.verticalCenter
             x: island.clockOnly ? parent.width - width - 10 : (parent.width - width) / 2
             media: island.media

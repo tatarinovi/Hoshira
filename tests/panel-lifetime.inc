@@ -1,6 +1,10 @@
 # Sourced only inside the disposable tests/ui.sh KWin and PipeWire session.
 [[ $HOME == /tmp/hoshira-ui.* && $XDG_RUNTIME_DIR == "$HOME/run" ]]
 export HOSHIRA_MOTION=0 HOSHIRA_PROFILE_GPU=0
+cp tests/frame-guard.qml "$HOME/probe/"
+timeout 10 quickshell -p "$HOME/probe/frame-guard.qml" >"$HOME/guard.log" 2>&1
+grep FRAME_GUARD_PASS "$HOME/guard.log"
+if grep -E 'ReferenceError|TypeError|Error:|Binding loop|Unable to assign' "$HOME/guard.log"; then exit 1; fi
 sed -i '/^    LoginSync {/d;s/city: core.preferences.weather_city ?? ""/city: ""/' "$HOME/probe/shell.qml"
 if [[ ${HOSHIRA_TEST_FOX_ACTIVE:-0} == 1 ]]; then
     # Fix only the controller input in this disposable UI, not system load.

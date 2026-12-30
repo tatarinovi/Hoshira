@@ -9,10 +9,16 @@ Item {
     id: root
     required property var spec
     property bool preview: false
+    property bool fullscreen: false
     readonly property string style: spec.visualizer_style ?? "wave"
     readonly property bool aura: style === "aura"
     readonly property bool bars: style === "bars"
-    readonly property bool live: visible && !preview && !Tokens.userReducedMotion && !AudioHistory.suspended
+    readonly property bool live: visible && !preview && !Tokens.userReducedMotion && !AudioHistory.suspended && !guard.stalled
+    FrameGuard {
+        id: guard
+        window: root.Window.window
+        enabled: root.fullscreen && root.visible && !root.preview
+    }
     property bool subscribed: false
     function subscribe(wanted: bool): void {
         if (wanted === subscribed) return;
@@ -51,6 +57,7 @@ Item {
     }
     AuraMotion {
         id: auraMotion
+        onBandsChanged: if (active && root.fullscreen) guard.expectFrame()
         cfg: root.cfg
         // Inactive bindings still receive every FFT frame, even with the timer stopped.
         sourceAudio: active ? AudioHistory : null
@@ -61,6 +68,7 @@ Item {
     }
     Motion {
         id: motion
+        onLevelsChanged: if (active && root.fullscreen) guard.expectFrame()
         cfg: root.cfg
         sourceAudio: active ? AudioHistory : null
         frameRate: 30

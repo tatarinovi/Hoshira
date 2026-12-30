@@ -45,6 +45,8 @@ Rectangle {
         sourceComponent: AudioVisualizer {
             objectName: "audioVisualizer"
             spec: face.spec
+            fullscreen: !!face.media?.coreLink?.ready
+                && !!face.media.coreLink.desktop?.perches?.[face.outputName]?.fullscreen
         }
     }
     ColumnLayout {
