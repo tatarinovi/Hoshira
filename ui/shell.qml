@@ -13,6 +13,7 @@ import "services/island"
 ShellRoot {
     id: shell
     Binding { target: AudioHistory; property: "executable"; value: core.executable }
+    Binding { target: AudioHistory; property: "suspended"; value: sessionLock.secured }
     DesktopTools {id: deskTools; link:core;activeOutput:shell.activeOutput;timeSource:clock;weather:weatherService;media:sharedMedia}
     WeatherService { id: weatherService; city: core.preferences.weather_city ?? "" }
     FileShelf { id: fileShelf }
