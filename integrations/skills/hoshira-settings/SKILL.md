@@ -36,4 +36,4 @@ hoshira --json config get | jq -e '.ok and .config.preferences.banner_seconds ==
 
 Обычные правки действуют сразу. Если изменений не видно, проверь `hoshira --json status`, `hoshira --json doctor` и переопределения монитора. Не перезапускай оболочку для обычной записи. Не выводи приватные конфиги, ключи или историю целиком.
 
-Пути `docs/` указаны от корня исходников Hoshira. Если исходники доступны через установку, найди корень по `readlink -f "$HOME/.local/lib/hoshira/ui"`, поднявшись на каталог выше.
+Пути `docs/` указаны от корня исходников Hoshira. Если исходники доступны через установку, найди корень по `readlink -f "$HOME/.local/lib/hoshira/current/source"`.

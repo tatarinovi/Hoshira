@@ -112,12 +112,12 @@ quickshell ipc -p "$PWD/ui" call launcher toggle
 quickshell ipc -p "$PWD/ui" call launcher screen DP-1
 ```
 
-Для привязки клавиши в Niri укажите в аргументе `-p` полный путь из `readlink -f "$HOME/.local/lib/hoshira/ui"`. Вставьте результат в KDL. При смене каталога установки обновите этот путь в командах лаунчера и медиаклавиш. Если запущены несколько экземпляров, замените `-p "$PWD/ui"` на `--pid PID` нужного процесса Quickshell.
+Для привязки клавиши в Niri укажите в аргументе `-p` абсолютный путь к стабильной ссылке `~/.local/lib/hoshira/ui`. Сохраните саму ссылку, чтобы клавиши работали после обновления. Если запущены несколько экземпляров, замените `-p "$PWD/ui"` на `--pid PID` нужного процесса Quickshell.
 
-Пример для блока `binds` в `~/.config/niri/config.kdl` для Biri или Niri. Укажите свой путь к проекту. Параметр `repeat=false` предотвращает повторное переключение при удержании клавиш.
+Пример для блока `binds` в `~/.config/niri/config.kdl` для Biri или Niri. Подставьте имя пользователя. Параметр `repeat=false` предотвращает повторное переключение при удержании клавиш.
 
 ```kdl
-Alt+Space repeat=false { spawn "/home/user/.local/lib/hoshira/quickshell" "ipc" "-p" "/home/user/Projects/Hoshira/ui" "call" "launcher" "toggle"; }
+Alt+Space repeat=false { spawn "/home/user/.local/lib/hoshira/quickshell" "ipc" "-p" "/home/user/.local/lib/hoshira/ui" "call" "launcher" "toggle"; }
 ```
 
 ### Матовое стекло

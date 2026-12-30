@@ -2,14 +2,16 @@
 
 Поддержка экспериментальная. Цель — [Umbriel v1.1.0](https://github.com/noctalia-dev/umbriel/releases/tag/v1.1.0). Учтены также команды [проверенной ревизии main](https://github.com/noctalia-dev/umbriel/tree/14b09b8e8231be075804a789e670290c999ccb80). Протокол проверен на тестовых сокетах. Работа панелей, фокуса, блокировки и питания на реальном композиторе ещё требует проверки.
 
+Для обычного входа используйте [общий выпуск Hoshira](session.md). Отдельные бинарники для Umbriel больше не требуются. Ниже описан запуск для разработки.
+
 ## Первый запуск без установки Hoshira
 
 1. Войдите в сеанс **Umbriel** через экран входа. Откройте терминал внутри него. Для первого запуска используйте один экземпляр оболочки. Одновременно запущенные Noctalia и Hoshira могут конкурировать за панели, уведомления и горячие клавиши. Завершите предыдущий ручной запуск Hoshira через Ctrl+C.
 2. Понадобятся Bash, findmnt, Rust 1.89+ с Cargo и Quickshell для установленной версии Qt 6. Скрипт использует локальную сборку Quickshell из `~/.local/lib/hoshira`, если она есть. [Общие требования](testing.md#запуск).
-3. Перейдите в корень **копии с поддержкой Umbriel**. Для ветки `research/umbriel-readiness` в рабочей копии автора команды такие
+3. Перейдите в корень проекта и запустите отдельный экземпляр для разработки
 
 ```bash
-cd ~/Projects/Hoshira/target/worktrees/umbriel-research
+cd ~/Projects/Hoshira
 ./dev umbriel
 ```
 
@@ -54,10 +56,10 @@ cd ~/Projects/Hoshira/target/worktrees/umbriel-research
 
 ```toml
 [keybinds]
-"Mod+Space" = { action = "spawn /home/USER/Projects/Hoshira/target/worktrees/umbriel-research/dev ipc launcher toggle", repeat = false }
-"Mod+V" = { action = "spawn /home/USER/Projects/Hoshira/target/worktrees/umbriel-research/dev ipc desktop clipboard", repeat = false }
-"Print" = { action = "spawn /home/USER/Projects/Hoshira/target/worktrees/umbriel-research/dev ipc desktop screenshot", repeat = false }
-"Shift+Print" = { action = "spawn /home/USER/Projects/Hoshira/target/worktrees/umbriel-research/dev ipc desktop record", repeat = false }
+"Mod+Space" = { action = "spawn /home/USER/Projects/Hoshira/dev ipc launcher toggle", repeat = false }
+"Mod+V" = { action = "spawn /home/USER/Projects/Hoshira/dev ipc desktop clipboard", repeat = false }
+"Print" = { action = "spawn /home/USER/Projects/Hoshira/dev ipc desktop screenshot", repeat = false }
+"Shift+Print" = { action = "spawn /home/USER/Projects/Hoshira/dev ipc desktop record", repeat = false }
 ```
 
 Вариант `./dev ipc` адресует интерфейс из этой копии. Команды установленного `hoshira settings` и `hoshira desktop open` обращаются к установленному UI. Не добавляйте временную рабочую копию в автозапуск. Скрипты установки привязок KDL предназначены для Niri/Biri.

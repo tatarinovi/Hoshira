@@ -28,4 +28,4 @@ description: Настроить пользовательские интегра�
 - Найди активный профиль Zen через about:profiles или zen/profiles.ini. В about:config параметр `widget.use-xdg-desktop-portal.file-picker` равен 1 для принудительного портала. Проверь user.js активного профиля, он задаёт параметр при запуске. Не перезаписывай prefs.js работающего браузера.
 - Проверь через «Обзор», затем `niri msg --json windows | jq '.[] | select(.app_id=="io.github.lgse.Strata.FileChooser") | {app_id,is_floating}'`. Для плавающего диалога правило относится только к FileChooser. Обычный менеджер имеет app_id io.github.lgse.Strata.
 
-Пути `docs/` указаны от корня исходников Hoshira. Если исходники доступны через установку, найди корень по `readlink -f "$HOME/.local/lib/hoshira/ui"`, поднявшись на каталог выше.
+Пути `docs/` указаны от корня исходников Hoshira. Если исходники доступны через установку, найди корень по `readlink -f "$HOME/.local/lib/hoshira/current/source"`.

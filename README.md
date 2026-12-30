@@ -49,15 +49,14 @@ quickshell ipc -p "$PWD/ui" call settings open
 Для постоянного использования с systemd остановите `./dev run` и выполните из корня проекта без `sudo`
 
 ```bash
-cargo build --release --locked --target-dir target
 tools/install-session
 ~/.local/bin/hoshira start
 ~/.local/bin/hoshira status
 ```
 
-Установщик размещает CLI в `~/.local/bin`, создаёт две пользовательские службы и ссылку на каталог `ui`. **Сохраните каталог проекта на месте.** Автозапуск подключается отдельно. [Управление сеансом, обновление и удаление](docs/session.md).
+Niri, Biri и Umbriel используют один выпуск из Git, один профиль Hoshira и две общие службы. Изменения в рабочем каталоге не перезагружают установленную оболочку. Автозапуск подключается отдельно. Если уже есть отдельная установка Umbriel, сначала выполните [переход с двух установок](docs/session.md#переход-с-двух-установок). [Управление сеансом, обновление и удаление](docs/session.md).
 
-Для остановки используйте `~/.local/bin/hoshira stop`. После обновления исходников пересоберите ядро командой `~/.local/bin/hoshira rebuild`. При проблемах с запуском начните с `~/.local/bin/hoshira doctor`.
+Для остановки используйте `~/.local/bin/hoshira stop`. После обновления исходников обновите ядро и UI командой `~/.local/bin/hoshira rebuild`. При проблемах с запуском начните с `~/.local/bin/hoshira doctor`.
 
 ### Навыки для Codex и OpenCode
 
