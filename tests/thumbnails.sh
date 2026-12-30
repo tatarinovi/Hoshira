@@ -15,6 +15,17 @@ touch -d '2001-01-01' "$file"
 second=$(thumb)
 [[ -s $second && $first != "$second" ]]
 if "$bin" wallpaper thumbnails relative.png >/dev/null; then exit 1; fi
+small="$tmp/компактный #2.png"
+ffmpeg -v error -f lavfi -i testsrc=size=3840x2160 -frames:v 1 -threads 1 "$small"
+revision() {
+    "$bin" --json wallpaper thumbnails "$file" "$small" "$tmp/absent.png" |
+        jq -er 'select(.files[0] != null and .files[1:] == [null,null] and .revisions[0] == null
+            and .revisions[2] == null) | .revisions[1] | select(test("^[a-f0-9]{16}$"))'
+}
+key=$(revision)
+[[ $(revision) == "$key" ]]
+touch -d '2001-01-01' "$small"
+[[ $(revision) != "$key" ]]
 dir=$(dirname "$first")
 for i in {1..256}; do printf -v key '%016x' "$i"; touch "$dir/$key.jpg"; done
 touch "$dir/user.jpg"
