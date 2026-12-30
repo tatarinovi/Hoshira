@@ -2,20 +2,16 @@
 //! IDs 1–7 are fixed, sources use monotonically increasing IDs from 8.
 //! Only the first seat's regular selection is recorded.
 mod paste;
-use super::{
-    socket::{self, Poll},
-    *,
-};
+use super::*;
+use crate::wayland::{self as socket, Poll, packet, string, word};
 use std::{
     collections::{HashMap, VecDeque},
-    env,
     fs::File,
     io::Read,
     os::{
         fd::{AsRawFd, OwnedFd},
         unix::net::UnixStream,
     },
-    path::PathBuf,
     time::{Duration, Instant},
 };
 const DISPLAY: u32 = 1;
@@ -30,36 +26,6 @@ const TIMEOUT: Duration = Duration::from_secs(3);
 
 fn invalid() -> Error {
     Error::new("clipboard_protocol", "Некорректное сообщение Wayland")
-}
-fn word(bytes: &[u8]) -> Result<u32> {
-    Ok(u32::from_ne_bytes(
-        bytes.get(..4).ok_or_else(invalid)?.try_into().unwrap(),
-    ))
-}
-fn string(bytes: &[u8]) -> Result<&str> {
-    let len = word(bytes)? as usize;
-    let data = bytes
-        .get(4..4 + len)
-        .and_then(|b| b.strip_suffix(&[0]))
-        .ok_or_else(invalid)?;
-    std::str::from_utf8(data).map_err(|_| invalid())
-}
-fn packet(id: u32, op: u32, first: &[u32], text: Option<&str>, last: &[u32]) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    for x in [id, op].iter().chain(first) {
-        bytes.extend(x.to_ne_bytes());
-    }
-    if let Some(s) = text {
-        bytes.extend(((s.len() + 1) as u32).to_ne_bytes());
-        bytes.extend(s.as_bytes());
-        bytes.resize((bytes.len() + 1).next_multiple_of(4), 0);
-    }
-    for x in last {
-        bytes.extend(x.to_ne_bytes());
-    }
-    let code = (bytes.len() as u32) << 16 | op;
-    bytes[4..8].copy_from_slice(&code.to_ne_bytes());
-    bytes
 }
 struct Input {
     socket: UnixStream,
@@ -424,17 +390,7 @@ pub(super) fn paste_image() -> Result<Option<(&'static str, Vec<u8>)>> {
 }
 
 fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, Vec<u8>)>> {
-    let display = env::var_os("WAYLAND_DISPLAY")
-        .map(PathBuf::from)
-        .ok_or_else(|| Error::new("no_wayland", "Нет сеанса Wayland"))?;
-    let path = if display.is_absolute() {
-        display
-    } else {
-        crate::config::absolute("XDG_RUNTIME_DIR")
-            .ok_or_else(invalid)?
-            .join(display)
-    };
-    let mut conn = UnixStream::connect(path)?;
+    let mut conn = socket::connect()?;
     conn.set_write_timeout(Some(TIMEOUT))?;
     conn.write_all(&packet(DISPLAY, 1, &[REGISTRY], None, &[]))?;
     conn.write_all(&packet(DISPLAY, 0, &[DISCOVER], None, &[]))?;

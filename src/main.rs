@@ -40,6 +40,7 @@ mod umbriel;
 mod updates;
 mod upgrade;
 mod wallpaper;
+mod wayland;
 use config::{Error, Result};
 use serde_json::{Value, json};
 use std::{
@@ -77,14 +78,6 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
             return Err(Error::new(
                 "unsupported",
                 "Настройки KDL доступны только в Niri/Biri",
-            ));
-        }
-        ["desktop", "capture" | "screenshot" | "record"] | ["capture", ..]
-            if compositor::umbriel() && !matches!(words, ["capture", "compress", ..]) =>
-        {
-            return Err(Error::new(
-                "unsupported",
-                "Встроенный захват экрана недоступен в Umbriel",
             ));
         }
         ["capture", rest @ ..] => return capture::run(rest),

@@ -1,8 +1,9 @@
-//! One-shot Niri screenshot and screencast commands. No long-lived state in the core.
+//! One-shot screenshot and screencast commands. No long-lived state in the core.
 mod audio;
 mod compress;
 mod freeze;
 mod region;
+mod umbriel;
 mod video;
 use crate::config::{Error, Result, absolute};
 use crate::preferences::RecordingOptions;
@@ -21,6 +22,27 @@ use std::{
 };
 
 fn screenshot(target: &str, pointer: &str) -> Result<Value> {
+    if crate::compositor::umbriel() {
+        match target {
+            "area" => {
+                return crate::session::open_ui("desktop", "screenshot").map(|mut r| {
+                    r["event"] = json!("requested");
+                    r
+                });
+            }
+            "screen" => {
+                let outputs = crate::umbriel::query("outputs")?;
+                let name = outputs
+                    .as_array()
+                    .and_then(|rows| rows.iter().find(|o| o["focused"] == true))
+                    .and_then(|o| o["name"].as_str())
+                    .ok_or_else(|| failure("Нет активного экрана"))?;
+                return capture(name, pointer, None, true, Audio::default());
+            }
+            "window" => return Err(window_error()),
+            _ => return Err(Error::new("invalid_value", "Неизвестный режим снимка")),
+        }
+    }
     let action = match target {
         "screen" => "screenshot-screen",
         "window" => "screenshot-window",
@@ -265,10 +287,44 @@ enum Encoding {
     Video(RecordingOptions, Audio),
 }
 
+fn window_error() -> Error {
+    Error::new(
+        "unsupported",
+        "В Umbriel выберите экран или область для захвата",
+    )
+}
+
+enum Source {
+    PipeWire(String, Cast),
+    Wayland(umbriel::Stream),
+}
+fn source(target: &str, pointer: &str, crop: Option<&Region>, picture: bool) -> Result<Source> {
+    if crate::compositor::umbriel() {
+        return Ok(Source::Wayland(umbriel::Stream::open(
+            target,
+            pointer,
+            crop.ok_or_else(|| failure("Нет размеров экрана"))?,
+        )?));
+    }
+    let socket = absolute("NIRI_SOCKET").ok_or_else(|| failure("Нет подключения к Niri"))?;
+    let mut cast = Cast::create(&socket)?;
+    let stream = cast.start(target, pointer, picture.then_some(&socket))?;
+    let node = node(&socket, cast.id, stream)?;
+    let source = if let Some(region) = crop {
+        format!(
+            "target-object={}",
+            region.serial(target, cast.id, stream, node)?
+        )
+    } else {
+        format!("path={node}")
+    };
+    Ok(Source::PipeWire(source, cast))
+}
+
 // Pass the file directly as stdout so that no user-controlled path can become
 // GStreamer pipeline syntax. The parent requests EOS with a line or an EOF.
 fn encode(
-    source: String,
+    source: Source,
     file: File,
     path: &Path,
     crop: Option<&Region>,
@@ -280,19 +336,28 @@ fn encode(
     if picture {
         command.args(["timeout", "-k", "2", "10"]);
     }
-    command.args([
-        "gst-launch-1.0",
-        "-q",
-        "-e",
-        "pipewiresrc",
-        &source,
-        "do-timestamp=true",
-        if picture {
-            "num-buffers=1"
-        } else {
-            "keepalive-time=100"
-        },
-    ]);
+    command.args(["gst-launch-1.0", "-q", "-e"]);
+    let (_cast, stream) = match source {
+        Source::PipeWire(source, cast) => {
+            command.args([
+                "pipewiresrc",
+                &source,
+                "do-timestamp=true",
+                if picture {
+                    "num-buffers=1"
+                } else {
+                    "keepalive-time=100"
+                },
+            ]);
+            command.stdin(Stdio::null());
+            (Some(cast), None)
+        }
+        Source::Wayland(stream) => {
+            stream.configure(&mut command);
+            command.stdin(Stdio::piped());
+            (None, Some(stream))
+        }
+    };
     if let Some(region) = crop {
         region.apply(&mut command);
     }
@@ -303,53 +368,72 @@ fn encode(
         if matches!(encoding, Encoding::EditorFrame) {
             command.arg("compression-level=0");
         }
-        let status = command
+        let mut child = command
             .args(["!", "fdsink", "fd=1", "sync=false"])
-            .stdin(Stdio::null())
             .stdout(file)
-            .status()?;
+            .spawn()?;
+        let sent = stream
+            .map(|s| s.feed(child.stdin.take().unwrap(), None))
+            .transpose();
+        let status = child.wait()?;
+        sent?;
         if !status.success() || !path.metadata().is_ok_and(|f| f.len() > 32) {
             return Err(failure(
-                "Не удалось получить PNG от Niri. Проверьте PipeWire и GStreamer.",
+                "Не удалось получить PNG. Проверьте источник и GStreamer.",
             ));
         }
         return Ok(());
     };
     video::pipeline(&mut command, options, &audio);
     let mut child = command
-        .stdin(Stdio::null())
         .stdout(file)
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|_| failure("Не удалось запустить GStreamer через setpriv"))?;
     let (tx, rx) = mpsc::channel();
     let finish = tx.clone();
+
+    if let Some(stream) = stream {
+        let input = child.stdin.take().unwrap();
+        let stop = tx.clone();
+        thread::spawn(move || {
+            if let Err(e) = stream.feed(input, Some(options.fps)) {
+                let _ = stop.send(Err(e));
+            }
+        });
+    }
     let mut errors = child.stderr.take().unwrap();
     thread::spawn(move || {
         let _ = std::io::copy(&mut errors, &mut std::io::stderr());
-        let _ = finish.send(false);
+        let _ = finish.send(Ok(false));
     });
     thread::spawn(move || {
         let _ = std::io::stdin().read_line(&mut String::new());
-        let _ = tx.send(true);
+        let _ = tx.send(Ok(true));
     });
     let _ = writeln!(
         std::io::stdout(),
         "{}",
         json!({"v":1,"ok":true,"event":"recording","path":path})
     );
-    if rx.recv() == Ok(true) && child.try_wait()?.is_none() {
+    let result = rx.recv().unwrap_or(Ok(false));
+    if !matches!(result, Ok(false)) && child.try_wait()?.is_none() {
         let signaled = Command::new("kill")
             .args(["-INT", &child.id().to_string()])
             .status()
             .is_ok_and(|s| s.success());
-        if !signaled || rx.recv_timeout(Duration::from_secs(8)).is_err() {
+        let deadline = Instant::now() + Duration::from_secs(8);
+        while signaled && child.try_wait()?.is_none() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+        }
+        if child.try_wait()?.is_none() {
             let _ = child.kill();
         }
     }
     if !child.wait()?.success() {
         return Err(options.format.recording_error(&audio));
     }
+    result?;
     let clip = video::probe(path, options.format).map_err(|e| failure(e.message))?;
     if !clip.matches(options.format, audio.enabled()) {
         return Err(failure(
@@ -366,31 +450,28 @@ fn capture(
     picture: bool,
     audio: Audio,
 ) -> Result<Value> {
-    let socket = absolute("NIRI_SOCKET").ok_or_else(|| failure("Нет подключения к Niri"))?;
     let encoding = if picture {
         Encoding::Png
     } else {
         Encoding::Video(video::options()?, audio)
     };
     let path = destination(&encoding)?;
-    let mut cast = Cast::create(&socket)?;
-    let stream = cast.start(target, pointer, picture.then_some(&socket))?;
-    let node = node(&socket, cast.id, stream)?;
-    let source = if let Some(region) = crop.as_ref() {
-        format!(
-            "target-object={}",
-            region.serial(target, cast.id, stream, node)?
-        )
+    let crop = if crate::compositor::umbriel() && crop.is_none() {
+        if target == "@window" {
+            return Err(window_error());
+        }
+        Some(Region::screen(target)?)
     } else {
-        format!("path={node}")
+        crop
     };
+    let source = source(target, pointer, crop.as_ref(), picture)?;
     let file = OpenOptions::new()
         .create_new(true)
         .write(true)
         .mode(0o600)
         .open(&path)?;
     let result = encode(source, file, &path, crop.as_ref(), encoding);
-    drop(cast);
+
     if let Err(mut err) = result {
         if picture || path.metadata().is_ok_and(|meta| meta.len() < 1024) {
             let _ = std::fs::remove_file(&path);

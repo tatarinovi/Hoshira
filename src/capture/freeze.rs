@@ -1,5 +1,5 @@
 //! The editor owns a private frame until save, cancel or IPC disconnect.
-use super::{Cast, Encoding, Region, Result, absolute, destination, encode, failure, node};
+use super::{Encoding, Region, Result, absolute, destination, encode, failure, source};
 use serde_json::{Value, json};
 use std::{
     fs::{self, OpenOptions},
@@ -17,7 +17,6 @@ impl Drop for Temporary {
 }
 
 pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
-    let socket = absolute("NIRI_SOCKET").ok_or_else(|| failure("Нет подключения к Niri"))?;
     let runtime = absolute("XDG_RUNTIME_DIR").ok_or_else(|| failure("Нет XDG_RUNTIME_DIR"))?;
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -29,23 +28,14 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
     let path = temp.0.join("frame.png");
     let edited = temp.0.join("result.png");
     let frame = Region::screen(target)?;
-    let mut cast = Cast::create(&socket)?;
-    let stream = cast.start(target, pointer, Some(&socket))?;
-    let id = node(&socket, cast.id, stream)?;
-    let serial = frame.serial(target, cast.id, stream, id)?;
+    let source = source(target, pointer, Some(&frame), true)?;
     let file = OpenOptions::new()
         .create_new(true)
         .write(true)
         .mode(0o600)
         .open(&path)?;
-    encode(
-        format!("target-object={serial}"),
-        file,
-        &path,
-        Some(&frame),
-        Encoding::EditorFrame,
-    )?;
-    drop(cast);
+    encode(source, file, &path, Some(&frame), Encoding::EditorFrame)?;
+
     println!(
         "{}",
         json!({"v":1,"ok":true,"event":"frozen","frame":path,"result":edited})

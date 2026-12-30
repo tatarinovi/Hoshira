@@ -153,3 +153,52 @@ pub(super) fn receive(
     }
     Ok(n as usize)
 }
+
+use crate::config::{Error, Result};
+use std::{env, path::PathBuf};
+fn invalid() -> Error {
+    Error::new("wayland_protocol", "Некорректное сообщение Wayland")
+}
+pub(crate) fn connect() -> Result<UnixStream> {
+    let display = env::var_os("WAYLAND_DISPLAY")
+        .map(PathBuf::from)
+        .ok_or_else(|| Error::new("no_wayland", "Нет сеанса Wayland"))?;
+    let path = if display.is_absolute() {
+        display
+    } else {
+        crate::config::absolute("XDG_RUNTIME_DIR")
+            .ok_or_else(invalid)?
+            .join(display)
+    };
+    Ok(UnixStream::connect(path)?)
+}
+pub(crate) fn word(bytes: &[u8]) -> Result<u32> {
+    Ok(u32::from_ne_bytes(
+        bytes.get(..4).ok_or_else(invalid)?.try_into().unwrap(),
+    ))
+}
+pub(crate) fn string(bytes: &[u8]) -> Result<&str> {
+    let len = word(bytes)? as usize;
+    let data = bytes
+        .get(4..4 + len)
+        .and_then(|b| b.strip_suffix(&[0]))
+        .ok_or_else(invalid)?;
+    std::str::from_utf8(data).map_err(|_| invalid())
+}
+pub(crate) fn packet(id: u32, op: u32, first: &[u32], text: Option<&str>, last: &[u32]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    for x in [id, op].iter().chain(first) {
+        bytes.extend(x.to_ne_bytes());
+    }
+    if let Some(s) = text {
+        bytes.extend(((s.len() + 1) as u32).to_ne_bytes());
+        bytes.extend(s.as_bytes());
+        bytes.resize((bytes.len() + 1).next_multiple_of(4), 0);
+    }
+    for x in last {
+        bytes.extend(x.to_ne_bytes());
+    }
+    let code = (bytes.len() as u32) << 16 | op;
+    bytes[4..8].copy_from_slice(&code.to_ne_bytes());
+    bytes
+}

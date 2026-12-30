@@ -56,6 +56,8 @@ cd ~/Projects/Hoshira/target/worktrees/umbriel-research
 [keybinds]
 "Mod+Space" = { action = "spawn /home/USER/Projects/Hoshira/target/worktrees/umbriel-research/dev ipc launcher toggle", repeat = false }
 "Mod+V" = { action = "spawn /home/USER/Projects/Hoshira/target/worktrees/umbriel-research/dev ipc desktop clipboard", repeat = false }
+"Print" = { action = "spawn /home/USER/Projects/Hoshira/target/worktrees/umbriel-research/dev ipc desktop screenshot", repeat = false }
+"Shift+Print" = { action = "spawn /home/USER/Projects/Hoshira/target/worktrees/umbriel-research/dev ipc desktop record", repeat = false }
 ```
 
 Вариант `./dev ipc` адресует интерфейс из этой копии. Команды установленного `hoshira settings` и `hoshira desktop open` обращаются к установленному UI. Не добавляйте временную рабочую копию в автозапуск. Скрипты установки привязок KDL предназначены для Niri/Biri.
@@ -65,7 +67,7 @@ cd ~/Projects/Hoshira/target/worktrees/umbriel-research
 - **Приватность.** Umbriel не сообщает Hoshira полный список трансляций. При включённой защите выбранные данные скрываются постоянно на всех экранах. В настройках откройте «Приватность». Чтобы видеть Наоми, включите её и снимите «Скрывать Наоми». Аналогично для буфера обмена, календаря, уведомлений и заметок. Эти исключения действуют также при демонстрации в Niri/Biri. Вставляйте скопированное вручную.
 - **Окна и ввод.** В v1.1.0 доступна следующая раскладка. По возможности используется адресный выбор. Рабочее пространство в стабильной версии выбирается по позиции на конкретном выходе после повторной проверки. При одновременном переупорядочении возможна гонка. Для Alt+Tab оставьте штатную привязку Umbriel, пока отдельно не проверены вспомогательные программы Hoshira. Миниатюры не гарантированы.
 - **Настройки композитора.** В сеансе Umbriel открываются редакторы TOML. Настройки KDL, эффекты Biri, лупа и автоширина Niri скрыты.
-- **Захват.** Встроенные снимки и запись Hoshira отключены. Для демонстрации из приложений проверьте [портал Umbriel](https://docs.noctalia.dev/umbriel/getting-started/#screen-sharing). Положительный ответ диагностики портала ещё не подтверждает передачу видео.
+- **Захват.** Для [снимков и записи](capture.md#umbriel) экрана и области используйте команды `./dev ipc desktop screenshot` и `./dev ipc desktop record` или назначьте Print и Shift+Print по примеру выше. Для демонстрации из приложений проверьте [портал Umbriel](https://docs.noctalia.dev/umbriel/getting-started/#screen-sharing). Положительный ответ диагностики портала ещё не подтверждает передачу видео.
 - **Блокировка и простой.** Сначала проверьте блокировку, снятие через PAM, пробуждение и горячее подключение мониторов в отдельном тестовом сеансе с возможностью восстановления. До этого не полагайтесь на Hoshira как единственное средство блокировки.
 
 ## Если запуск остановился

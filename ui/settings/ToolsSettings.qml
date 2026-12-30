@@ -10,7 +10,6 @@ ColumnLayout {
     readonly property var prefs: link.preferences
     spacing: 16
     SettingsGroup {
-        visible: !page.link.umbriel
         heading: "Скриншотер"
         icon: "capture"
         description: page.prefs.shot_color ? "Новые снимки используют выбранный цвет." : "Цвет разметки следует за системным акцентом."
@@ -30,7 +29,6 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        visible: !page.link.umbriel
         heading: "Запись экрана"
         icon: "record"
         description: "Сжатие создаёт отдельную копию в MP4. Оригинал остаётся на диске."
@@ -117,12 +115,6 @@ ColumnLayout {
                 : page.link.castOutput ? "Защищён экран " + page.link.castOutput : "Защищены все экраны"
             color: Tokens.accent
         }
-    }
-    PageText {
-        visible: page.link.umbriel
-        Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        text: "Встроенные снимки и запись экрана Hoshira в Umbriel недоступны."
     }
     SettingsGroup {
         heading: "Буфер обмена"

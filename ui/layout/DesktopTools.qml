@@ -83,10 +83,6 @@ Scope {
     function open(name:string,target:string):void {
         if(editing || !["tools","widgets","clipboard","screenshot","record"].includes(name))return;
         locate.stop();
-        if (link.umbriel && (name === "screenshot" || name === "record")) {
-            feedback.present("Снимки и запись экрана через Hoshira в Umbriel пока недоступны");
-            return;
-        }
         if (name === "clipboard" && link.conceals("clipboard", target || activeOutput)) {
             feedback.present(link.umbriel ? "Буфер обмена скрыт настройками приватности"
                                          : "Буфер обмена скрыт на время демонстрации");
@@ -142,8 +138,6 @@ Scope {
             if (!tools.link.umbriel) return;
             paste.stop();
             tools.clipboardTarget = "";
-            if (tools.selecting) tools.page = "";
-            if (recorder.busy) recorder.stop();
         }
         function onOpenTool(name:string,output:string){
             if (name === "clipboard" || name === "tools")

@@ -246,7 +246,7 @@ fn main_capabilities() {
 }
 
 #[test]
-fn no_kdl_or_capture() {
+fn no_kdl_or_window_capture() {
     let mut s = Session::new();
     let mut cmd = s.cmd();
     cmd.env("XDG_SESSION_DESKTOP", "umbriel");
@@ -259,8 +259,7 @@ fn no_kdl_or_capture() {
         &["displays", "preview", "{}"],
         &["displays", "profiles", "delete", "one"],
         &["open-app", "test", "--workspace", "main"],
-        &["capture", "freeze"],
-        &["desktop", "record"],
+        &["capture", "record", "@window", "false"],
         &["integrations", "preview", "system"],
         &["integrations", "preview", "frame"],
     ] {

@@ -4,7 +4,7 @@ use std::process::Command;
 
 #[derive(Debug, PartialEq)]
 pub(super) struct Region {
-    size: [u64; 2],
+    pub(super) size: [u64; 2],
     // Bounds are half-open in physical pixels of the transformed output.
     x: [u64; 2],
     y: [u64; 2],
@@ -60,10 +60,35 @@ fn read(command: &str, args: &[&str]) -> Result<Value> {
     serde_json::from_slice(&out.stdout).map_err(failure)
 }
 
+fn output(target: &str) -> Result<Value> {
+    if !crate::compositor::umbriel() {
+        return Ok(crate::niri::query("Outputs")?[target].clone());
+    }
+    let outputs = crate::umbriel::query("outputs")?;
+    let row = outputs
+        .as_array()
+        .and_then(|rows| {
+            rows.iter()
+                .find(|o| o["name"] == target && o["enabled"] == true && o["powered"] == true)
+        })
+        .ok_or_else(invalid)?;
+    let mode = row["modes"]
+        .as_array()
+        .and_then(|m| m.iter().position(|m| m["current"] == true))
+        .ok_or_else(invalid)?;
+    Ok(serde_json::json!({
+        "logical":{
+            "width":row["logical_size"]["width"],
+            "height":row["logical_size"]["height"],
+            "scale":row["scale"], "transform":row["transform"]
+        },
+        "current_mode":mode, "modes":row["modes"]
+    }))
+}
+
 impl Region {
     pub(super) fn screen(target: &str) -> Result<Self> {
-        let outputs = crate::niri::query("Outputs")?;
-        let output = &outputs[target];
+        let output = &output(target)?;
         let logical = &output["logical"];
         let w = logical["width"].as_u64().ok_or_else(invalid)?;
         let h = logical["height"].as_u64().ok_or_else(invalid)?;
@@ -84,8 +109,7 @@ impl Region {
         for (number, raw) in values.iter_mut().zip(args) {
             *number = raw.parse::<u64>().map_err(|_| invalid())?;
         }
-        let outputs = crate::niri::query("Outputs")?;
-        Self::geometry(&outputs[target], values, video)
+        Self::geometry(&output(target)?, values, video)
     }
 
     fn geometry(output: &Value, [x, y, w, h, cw, ch]: [u64; 6], video: bool) -> Result<Self> {

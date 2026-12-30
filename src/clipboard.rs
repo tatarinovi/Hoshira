@@ -1,6 +1,5 @@
 //! An opt-in per-UI clipboard manager. No clipboard payload enters the core socket.
 mod actions;
-mod socket;
 mod wayland;
 use crate::config::{Error, Result};
 use serde::Deserialize;

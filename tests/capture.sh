@@ -5,7 +5,7 @@ if [[ ${1:-} != --session ]]; then
  trap 'rm -rf -- "$root"' EXIT
  export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config XDG_CACHE_HOME=$root/cache XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data PIPEWIRE_RUNTIME_DIR=$root/run
  mkdir -m700 "$XDG_RUNTIME_DIR"
- unset PIPEWIRE_CONFIG_DIR PIPEWIRE_CONFIG_NAME DISPLAY WAYLAND_DISPLAY NIRI_SOCKET PIPEWIRE_REMOTE PIPEWIRE_CORE SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION
+ unset UMBRIEL_SOCKET XDG_SESSION_DESKTOP PIPEWIRE_CONFIG_DIR PIPEWIRE_CONFIG_NAME DISPLAY WAYLAND_DISPLAY NIRI_SOCKET PIPEWIRE_REMOTE PIPEWIRE_CORE SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION
  export XDG_CURRENT_DESKTOP=hoshira LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software
  cat >"$root/dbus.conf" <<'BUS'
 <busconfig>
@@ -52,6 +52,16 @@ gst-launch-1.0 -q audiotestsrc is-live=true volume=0.1 ! audioconvert ! pulsesin
 kwin_wayland --virtual --width 1024 --height 768 --socket virtual >"$HOME/kwin.log" 2>&1 &
 until_ok test -S "$XDG_RUNTIME_DIR/virtual"
 export WAYLAND_DISPLAY=virtual
+bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
+export HOSHIRA_CAPTURE_BIN=$(realpath "$bin")
+mkdir -p "$HOME/probe/"{modules,services}
+cp -r ui/{design,assets} "$HOME/probe/"
+cp ui/services/CaptureService.qml "$HOME/probe/services/"
+sed "s|\.\./ui/||g" tests/capture.qml >"$HOME/probe/shell.qml"
+if [[ ${HOSHIRA_TEST_UMBRIEL:-0} == 1 ]]; then
+ source tests/capture-umbriel.inc
+ exit
+fi
 cat >"$HOME/niri.kdl" <<KDL
 debug { dbus-interfaces-in-non-session-instances; }
 hotkey-overlay { skip-at-startup; }
@@ -61,12 +71,6 @@ niri -c "$HOME/niri.kdl" >"$HOME/niri.log" 2>&1 &
 until_ok test -S "$XDG_RUNTIME_DIR/wayland-1"
 export WAYLAND_DISPLAY=wayland-1
 export NIRI_SOCKET=$(echo "$XDG_RUNTIME_DIR"/niri.wayland-1.*.sock)
-bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
-export HOSHIRA_CAPTURE_BIN=$(realpath "$bin")
-mkdir -p "$HOME/probe/"{modules,services}
-cp -r ui/{design,assets} "$HOME/probe/"
-cp ui/services/CaptureService.qml "$HOME/probe/services/"
-sed "s|\.\./ui/||g" tests/capture.qml >"$HOME/probe/shell.qml"
 quickshell -p "$HOME/probe" >"$HOME/probe.log" 2>&1 & ui=$!
 ready() { niri msg --json focused-window | jq -e '.title=="Test"' >/dev/null; }
 until_ok ready
