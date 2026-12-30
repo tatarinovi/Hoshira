@@ -8,7 +8,7 @@ from .library import Pose, SIDES, direction, ease, pulse, rotation, solve, swing
 
 TURN = rotation(z=90)
 BASE = Vector((DISTANCE, .059, FLOOR))
-WRIST = BASE + Vector((-.683, -.302, .041))
+WRIST = BASE + Vector((-.649, -.302, .030))
 
 
 def legs(p, t, side, s):
@@ -48,32 +48,46 @@ def legs(p, t, side, s):
 def support(p, t, palm, tuck, a, b, c):
     """Правая ладонь принимает вес у края дока. Кости не растягиваются."""
     shoulder = p.tip('Shoulder.R')
-    goal = WRIST - shoulder
+    # Высота цели до общей поправки ground на разворот каблука и подола.
+    sink = .009*ease(t, 245, 254) + .009*pulse(t, 257, 269, 275, 296)
+    sink += .005*pulse(t, 284, 292, 295, 300)
+    wrist = WRIST - Vector((0, 0, sink))
+    goal = wrist - shoulder
     u, d = direction(p.bones['UpperArm.R']), direction(p.bones['Forearm.R'])
     limit = u.length + d.length - .004
-    end = goal.normalized()*min(limit, goal.length)
+    # Сглаживаем начало сгиба вблизи предельного выпрямления локтя.
+    gap = limit - goal.length
+    soft = .024
+    slack = (gap+soft)**2/(4*soft) if abs(gap) < soft else max(0., gap)
+    end = goal.normalized()*(limit-slack)
     i, j = solve(u, d, end, Vector((-.8, -.22, -.56)), TURN @ rotation(y=-20))
     a = a.slerp(i, palm)
-    b = b.slerp(j, palm)
-    c = c.slerp(rotation(90, 0, 201) @ rotation(y=-25), palm)
+    pronation = -18*pulse(t, 224, 238, 247, 260)
+    b = b.slerp(j @ Quaternion(d, radians(pronation)), palm)
+    axis = direction(p.bones['Hand.R'])
+    # Опускаем кисть на всю ладонь, большой палец уходит в сторону.
+    extension = 88-18*pulse(t, 219, 234, 239, 245)
+    spread = rotation(extension, 0, 229) @ rotation(y=-25) @ Quaternion(axis, radians(21))
+    c = c.slerp(spread, palm)
     if not tuck:
         return a, b, c
 
     # При переносе веса на локоть запястье движется по дуге перед лицом.
-    slide = ease(t, 285, 299)
-    z = max(-.166, FLOOR+.036-shoulder.z)
+    slide = ease(t, 283, 297)
+    z = max(-.172, FLOOR+.036-shoulder.z)
     reach_side = sqrt(u.length_squared-z*z)
     q = swing(u, Vector((-.18*reach_side, -.984*reach_side, z))) @ Quaternion(u, radians(15))
     a = a.slerp(q, slide)
     elbow = shoulder + a @ u
-    delta = WRIST - elbow
-    height = delta.z + .033*pulse(t, 284, 296, 299, 319)+.025*ease(t, 300, 321)
+    delta = wrist - elbow
+    # Пока локоть опускается, пальцы скользят по краю без упора кончиками.
+    height = delta.z + .053*ease(t, 291, 301) - .008*ease(t, 301, 321)
     azimuth = atan2(delta.y, delta.x)*(1-tuck) - radians(213)*tuck
     ray = rotation(y=-degrees(asin(height/d.length)), z=degrees(azimuth))
     fore = ray @ rotation(x=-102+65*tuck) @ swing(d, Vector((1, 0, 0)))
     b = b.slerp(fore, ease(t, 281, 298))
-    axis = direction(p.bones['Hand.R'])
-    c = rotation(90, 0, 201-157*tuck) @ rotation(y=-25) @ Quaternion(axis, radians(-175*tuck))
+    hand = rotation(88+2*tuck, 0, 229-185*ease(t, 278, 319)) @ rotation(y=-25)
+    c = hand @ Quaternion(axis, radians(21-196*ease(t, 290, 320)))
     return a, b, c
 
 
@@ -89,6 +103,8 @@ def arms(p, t, side, s, chest):
     reach = pulse(t, STOP, 222, 224, 250)
     settle = ease(t, 235, 283)
     lift = 9 + 2*brace + 4*lead + 4*reach + 3*settle
+    if s < 0:
+        lift -= 13*pulse(t, 218, 241, 248, 272)
     p.bone('Shoulder'+side, rotation(y=-s*lift))
     a = chain(arm, 3-29*brace, 8, 0, 16)
     b = chain(fore, -23-37*brace, 15, 0, 44)
@@ -120,7 +136,7 @@ def arms(p, t, side, s, chest):
         a = TURN @ a.slerp(chain(arm, -31, 11, 0, 11), reach)
         b = TURN @ b.slerp(chain(fore, -59, 18, -7, 42), reach)
         c = TURN @ c.slerp(chain(hand, -50, 18, -9, 68), reach)
-        palm = ease(t, 221, 252)
+        palm = ease(t, 211, 243)
         tuck = ease(t, 281, 320)
         if palm:
             a, b, c = support(p, t, palm, tuck, a, b, c)
@@ -142,7 +158,8 @@ def pose(rig, t):
     lean = pulse(t, 224, 248, 265, 307)
     shift = Vector((-.037*lean, .46*ease(t, STOP, 255), -.002-.798*down+.067*roll))
     pelvis = rotation(6*forward-36*ease(t, 214, 251)-54*roll, -6*lean) @ rotation(z=-91*roll)
-    chest = rotation(33*forward-36*sit-59*lie, -19*lean) @ rotation(z=-80*ease(t, 237, 308))
+    weight = pulse(t, 222, 241, 247, 267)
+    chest = rotation(33*forward-36*sit-59*lie, -19*lean-16*weight) @ rotation(z=-80*ease(t, 237, 308))
     head = rotation(13*forward-24*sit-69*ease(t, 270, 330), -10*lean) @ rotation(z=-87*ease(t, 232, 311))
     p.bone('Hips', pelvis, shift=shift)
     spine = pelvis.slerp(chest, .48)
