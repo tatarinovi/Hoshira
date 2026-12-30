@@ -13,13 +13,23 @@ Scope {
     signal openShortcutSettings(string key)
     signal openSettingField(int page, string label, int tab)
     // Значение до первого snapshot также защищает от унаследованного NIRI_SOCKET.
-    property string backendName: (Quickshell.env("UMBRIEL_SOCKET") ||
-        [Quickshell.env("XDG_CURRENT_DESKTOP"), Quickshell.env("XDG_SESSION_DESKTOP")]
-            .join(":").toLowerCase().split(":").includes("umbriel")) ? "umbriel" : ""
+    property string backendName: {
+        for (const key of ["XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP"]) {
+            for (const item of (Quickshell.env(key) || "").toLowerCase().split(":")) {
+                if (item === "umbriel") return "umbriel";
+                if (item === "niri" || item === "biri") return "niri";
+            }
+        }
+        return Quickshell.env("UMBRIEL_SOCKET") ? "umbriel" : "";
+    }
     readonly property bool umbriel: backendName === "umbriel"
-    readonly property bool biriDetected: !umbriel && compositor.biri
+    property var capabilities: null
+    readonly property bool biriDetected: !umbriel && (capabilities?.biri_effects ?? compositor.biri)
+    readonly property bool hasMagnifier: capabilities?.magnifier ?? (umbriel || biriDetected)
+    readonly property bool hasWindowPreviews: capabilities?.window_previews ?? !umbriel
+    property string revision: ""
     function detectBiri(refresh = false): void {
-        if (umbriel || !executable || compositor.running || (!refresh && compositor.checked === executable)) return;
+        if (capabilities || umbriel || !executable || compositor.running || (!refresh && compositor.checked === executable)) return;
         compositor.checked = executable;
         compositor.command = [executable, "effects", "detect"];
         compositor.running = true;
@@ -68,7 +78,7 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 36
+    readonly property int requiredApi: 37
     property bool magnifierActive: false
     property string magnifierError: ""
     function magnifierAction(action: string): void {
@@ -112,7 +122,7 @@ Scope {
         send({v: 1, op: "set", key: "game_rule", value: {app_id: id, rule}});
     }
     property int coreApi: 0
-    readonly property bool needsUpdate: ready && coreApi < requiredApi
+    readonly property bool needsUpdate: ready && coreApi !== requiredApi
     property int aiUsageMinutes: 5
     property bool aiUsagePercent: true
     property bool showSeconds: false
@@ -226,7 +236,10 @@ Scope {
             splitMarker: "\n"
             onRead: data => {
                 const message = JSON.parse(data);
+                if (message.capabilities !== undefined)
+                    root.capabilities = message.capabilities;
                 if (message.event === "snapshot") {
+                    root.revision = message.revision ?? "";
                     root.coreApi = message.ui_api ?? 0;
                     if (message.compositor)
                         root.backendName = message.compositor;

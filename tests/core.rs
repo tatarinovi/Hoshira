@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 36);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 36\n"));
+        assert_eq!(initial["ui_api"], 37);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 37\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -2518,3 +2518,38 @@ mod umbriel;
 
 #[path = "core/night_light.rs"]
 mod night_light;
+
+#[test]
+fn common_profile_glass_migration() {
+    let mut s = Session::new();
+    s.start();
+    s.stop();
+    let mut profile: Value = serde_json::from_slice(&fs::read(s.path()).unwrap()).unwrap();
+    profile["preferences"]
+        .as_object_mut()
+        .unwrap()
+        .remove("glass_material");
+    profile["show_seconds"] = true.into();
+    let old = serde_json::to_vec(&profile).unwrap();
+    fs::write(s.path(), &old).unwrap();
+    s.start();
+    let loaded = s.call(&["config", "get"]);
+    assert_eq!(loaded["config"]["preferences"]["glass_material"], "classic");
+    assert_eq!(loaded["config"]["show_seconds"], true);
+    assert_eq!(fs::read(s.path()).unwrap(), old);
+    assert_eq!(
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            r#"{"glass_material":"prism"}"#
+        ])["ok"],
+        true
+    );
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["glass_material"],
+        "prism"
+    );
+}

@@ -64,3 +64,28 @@ pub fn power(on: bool) -> Result<()> {
     }
     umbriel::power(on)
 }
+
+// A socket file alone does not establish that the running compositor speaks this protocol.
+pub fn probe() -> Result<()> {
+    let workspaces = if umbriel() {
+        crate::umbriel::query("workspaces")?
+    } else {
+        niri::query("Workspaces")?
+    };
+    if !workspaces.is_array() {
+        return Err(Error::new("session", "Неожиданный ответ IPC композитора"));
+    }
+    Ok(())
+}
+
+// Called once per successful desktop subscription, never on every window event.
+pub fn capabilities() -> Value {
+    let biri = !umbriel() && crate::preset::effects::biri();
+    let lens = biri
+        || (umbriel()
+            && crate::umbriel::query("effects").is_ok_and(|v| v["cursor"].is_object())
+            && crate::umbriel::query("global-shortcuts").is_ok_and(|v| v.is_array()));
+    serde_json::json!({
+        "biri_effects":biri, "magnifier":lens, "window_previews":name()=="niri"
+    })
+}

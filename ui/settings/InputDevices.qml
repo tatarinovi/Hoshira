@@ -196,10 +196,10 @@ ColumnLayout {
         heading: "Переключатель окон Alt+Tab"
         icon: "keyboard"
         enabled: page.writable
-        description: page.link.umbriel ? "В Umbriel миниатюры недоступны"
+        description: !page.link.hasWindowPreviews ? "Миниатюры недоступны"
             : "Применяется сразу в Hoshira"
         SettingChoices {
-            visible: !page.link.umbriel
+            visible: page.link.hasWindowPreviews
             title: "Размер миниатюр"
             options: [[75, "Маленькие"], [100, "Обычные"], [125, "Крупные"]]
             current: page.link.preferences.switcher?.thumbnail_scale ?? 100
@@ -232,7 +232,7 @@ ColumnLayout {
         }
     }
     MagnifierSettings {
-        visible: page.tab === 1 && (page.link.umbriel || page.link.biriDetected)
+        visible: page.tab === 1 && page.link.hasMagnifier
         link: page.link
     }
 }

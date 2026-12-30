@@ -231,6 +231,15 @@ impl Config {
     }
 }
 
+// Read-only. Never recover or rewrite the profile while checking a candidate.
+pub(crate) fn preflight() -> Result<()> {
+    let path = config_path()?;
+    if read(&path)?.is_none() {
+        read(&path.with_extension("bak"))?;
+    }
+    Ok(())
+}
+
 fn read(path: &Path) -> Result<Option<Config>> {
     let bytes = match fs::read(path) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -302,6 +311,12 @@ fn read(path: &Path) -> Result<Option<Config>> {
             if matches!(version, Some(3..=12)) {
                 raw["ai_usage_percent"] = true.into();
                 raw["ai_usage_minutes"] = 5.into();
+            }
+            // Earlier v14 builds predate glass materials. Migrate in memory only.
+            if let Some(prefs) = raw["preferences"].as_object_mut() {
+                prefs
+                    .entry("glass_material")
+                    .or_insert_with(|| serde_json::json!("classic"));
             }
             // Retired Naomi controls are tolerated only in saved profiles.
             if let Some(prefs) = raw["preferences"].as_object_mut() {

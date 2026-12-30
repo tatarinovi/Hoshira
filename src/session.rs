@@ -171,6 +171,9 @@ pub fn manage(action: &str, target: Option<&str>) -> Result<Value> {
                 json!(ipc::call(json!({"v":1,"op":"doctor"})).is_ok_and(|v| v["ok"] == true));
         }
         "start" | "stop" | "restart" | "reload" => {
+            if matches!(action, "start" | "restart") {
+                crate::release::prepare(action == "restart" && target != Some("ui"))?;
+            }
             let mut args = vec!["--user", action];
             args.extend_from_slice(units);
             let transfer = if action == "restart" && target != Some("ui") {

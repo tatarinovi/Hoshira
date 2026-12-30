@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "layout"
 import "settings"
 import "design"
@@ -18,6 +19,12 @@ ShellRoot {
     readonly property string activeOutput: core.desktop?.workspaces?.find(w => w.focused)?.output ?? Quickshell.screens[0]?.name ?? ""
     readonly property string primaryOutput: Quickshell.screens.find(s => s.name === core.preferences.primary_output)?.name ?? activeOutput
     DevReload {}
+    IpcHandler {
+        target: "hoshiraSession"
+        function ready(): string {
+            return core.ready && !core.needsUpdate && core.desktop ? core.revision : "";
+        }
+    }
     SessionLock { id: sessionLock; link: core }
     WindowSwitcher {
         id: switcher

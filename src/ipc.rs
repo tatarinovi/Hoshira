@@ -26,7 +26,8 @@ mod handover;
 mod shutdown;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
-pub const UI_API: u32 = 36;
+pub const UI_API: u32 = 37;
+pub const REVISION: Option<&str> = option_env!("HOSHIRA_BUILD_REVISION");
 
 const LIMIT: u64 = 65536;
 const MAX_CLIENTS: usize = 32;
@@ -167,6 +168,7 @@ struct Watcher {
     desktop: bool,
 }
 struct Core {
+    capabilities: Value,
     executable: PathBuf,
     performance: Arc<Mutex<crate::performance::History>>,
     notices: Vec<Value>,
@@ -441,6 +443,8 @@ impl Core {
                     reply["desktop"] = self.desktop.clone();
                 }
                 reply["ui_api"] = json!(UI_API);
+                reply["revision"] = json!(REVISION);
+                reply["capabilities"] = self.capabilities.clone();
                 reply["compositor"] = json!(compositor::name());
                 reply["notice_icons"] = json!(true);
                 reply["performance_supported"] = json!(true);
@@ -490,6 +494,8 @@ impl Core {
             }
             Command::Doctor {} => {
                 reply["core"] = json!({"version":env!("CARGO_PKG_VERSION"),"ui_api":UI_API,"pid":std::process::id(),
+                    "revision":REVISION,"capabilities":self.capabilities,
+                    "wayland":std::env::var("WAYLAND_DISPLAY").ok(),
                     "config_path":self.store.path,"socket":socket_path()?,"startup":self.store.startup,
                     "watchers":self.watchers.len(),"compositor":compositor::name(),
                     "desktop_connected":!self.desktop.is_null(),
@@ -660,6 +666,7 @@ pub fn run() -> Result<()> {
     let magnifier = session.status(cleanup.as_ref());
     let lens = Arc::new(Mutex::new(session));
     let core = Arc::new(Mutex::new(Core {
+        capabilities: Value::Null,
         magnifier,
         night,
         night_wake,
@@ -682,8 +689,15 @@ pub fn run() -> Result<()> {
             .as_millis() as u64,
     );
     let shared = core.clone();
+    let mut connected = false;
     compositor::subscribe(auto_width, move |desktop| {
+        let changed = connected == desktop.is_null();
+        connected = !desktop.is_null();
+        let features = (changed && connected).then(compositor::capabilities);
         let mut state = shared.lock().unwrap();
+        if changed {
+            state.capabilities = features.unwrap_or(Value::Null);
+        }
         if state.desktop != desktop {
             let prefs = &state.store.current.preferences;
             let rules = if prefs.game_mode == game::Mode::Auto {
@@ -705,7 +719,10 @@ pub fn run() -> Result<()> {
                     Ok(false) => {}
                 }
             }
-            let event = json!({"v":1,"ok":true,"event":"desktop","desktop":state.desktop});
+            let mut event = json!({"v":1,"ok":true,"event":"desktop","desktop":state.desktop});
+            if changed {
+                event["capabilities"] = state.capabilities.clone();
+            }
             state.broadcast(event, true);
         }
     })?;

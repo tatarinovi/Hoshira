@@ -128,6 +128,24 @@ fn exercise(newer: bool) {
             assert!(sub["events"].as_array().unwrap().contains(&json!(event)));
             writeln!(stream.get_mut(), "{}", json!({"event":event,"data":data})).unwrap();
         }
+        if newer {
+            answer(
+                &listener,
+                json!({"cmd":"effects"}),
+                json!({"ok":{"cursor":{}}}),
+            );
+            answer(
+                &listener,
+                json!({"cmd":"global-shortcuts"}),
+                json!({"ok":[]}),
+            );
+        } else {
+            answer(
+                &listener,
+                json!({"cmd":"effects"}),
+                json!({"err":"unknown command"}),
+            );
+        }
         stream
     };
     let events = subscribe();
@@ -148,6 +166,8 @@ fn exercise(newer: bool) {
     assert_eq!(core["core"]["compositor"], "umbriel");
     assert_eq!(core["core"]["desktop_connected"], true);
     assert_eq!(core["core"]["niri"], false);
+    assert_eq!(core["core"]["capabilities"]["magnifier"], newer);
+    assert_eq!(core["core"]["capabilities"]["biri_effects"], false);
     let id = d["windows"][0]["id"].as_str().unwrap();
     let space = d["workspaces"][1]["id"].as_str().unwrap();
     let focus = json!({"cmd":"action","action":"window-focus","window":"A:B"});
@@ -230,6 +250,7 @@ fn exercise(newer: bool) {
     assert!(recv(&mut watch)["desktop"].is_null());
     let _again = subscribe();
     let fresh = recv(&mut watch);
+    assert_eq!(fresh["capabilities"]["magnifier"], newer);
     assert_ne!(fresh["desktop"]["windows"][0]["id"], id);
     assert_eq!(s.call(&["focus", "window", id])["ok"], false);
     assert!(old.accept().is_err());

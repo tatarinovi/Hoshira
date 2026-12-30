@@ -32,6 +32,7 @@ mod preferences;
 mod preset;
 mod processes;
 mod rebuild;
+mod release;
 mod session;
 mod shelf;
 mod spectrum;
@@ -91,6 +92,8 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
         ["assistant", "toggle"] => return session::open_ui("assistant", "toggle"),
         ["lock"] => return session::open_ui("session", "lock"),
         ["settings"] => return session::open_ui("settings", "open"),
+        ["__release", action] => return release::run(action),
+        ["core"] if ipc::REVISION.is_some() => return release::run("core"),
         ["core"] => return ipc::run().map(|()| json!({"ok":true})),
         ["brightness"] => return brightness::run(None),
         ["brightness", direction @ ("up" | "down")] => return brightness::step(*direction == "up"),
