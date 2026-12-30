@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Naomi · Hoshira Studio</title>
+<style>/*THEME*/</style>
+<header>
+  <h1><svg width="34" height="34" viewBox="0 0 34 34" fill="currentColor"><path d="M20 3a14.5 14.5 0 1 0 11 18A12 12 0 0 1 20 3M26 2Q26 9 33 9Q26 10 26 17Q25 10 18 9Q25 9 26 2"/></svg>Naomi</h1>
+  <div role="group" id="modes"><button value="library" aria-pressed="true">Движения</button><button value="live">Реакции</button><button value="room">Рабочий стол</button></div>
+  <span class="badge">HOSHIRA  /  3D</span>
+</header>
+<main>
+ <aside id="controls">
+  <section id="library">
+   <h2>Библиотека</h2>
+   <div id="actions"></div>
+  </section>
+  <section id="live" hidden>
+   <h2>Поведение</h2>
+   <label>Состояние<select id="state"><option value="">Автоматически</option></select></label>
+   <label>Время<input type="time" id="time" value="15:00"></label>
+   <label>Время без активности<select id="idleTime"><option value="0">В реальном времени</option><option value="25">25 секунд</option><option value="60">1 минута</option><option value="100">1 минута 40 секунд</option><option value="180">3 минуты</option></select></label>
+   <label><input type="checkbox" id="music"> Играет музыка</label>
+   <label><input type="checkbox" id="empty"> Пустой стол</label>
+   <button id="stroke">Погладить</button>
+   <h2>Реплика</h2>
+   <textarea id="text" rows="3" maxlength="600" aria-label="Текст реплики">Привет! Как прошёл твой день?</textarea>
+   <div class="line"><button id="speak">Произнести</button><button id="cancel">Стоп</button></div>
+   <p>Предпросмотр без звука. Текст обрабатывается локально.</p>
+  </section>
+  <section id="room" hidden>
+   <h2>Снимок окружения</h2>
+   <select id="system" aria-label="Система"><option value="biri">Niri / Biri</option><option value="umbriel">Umbriel</option></select>
+   <label><input id="windows" type="checkbox" checked> Окно</label>
+   <label><input id="dock" type="checkbox" checked> Док</label>
+   <label><input id="full" type="checkbox"> На весь экран</label>
+   <label>Положение окна<input type="range" min="0" max="100" id="position" value="40"></label>
+   <button id="lean">Опереться на окно</button>
+   <p id="positionInfo"></p>
+   <p>Пример на двух экранах. Внешние события можно передать через адаптер.</p>
+  </section>
+ </aside>
+ <div id="stage">
+   <div id="desk" hidden><div id="pane"></div><div id="island"></div><div id="tasks"></div><div id="blocked">Полноэкранный режим</div></div>
+   <div id="shadow"></div><div id="ledge" hidden></div>
+   <canvas aria-label="Трёхмерная Наоми"></canvas>
+   <div id="caption" hidden></div>
+   <div id="status">Открываю сцену…</div>
+   <output id="readout" aria-live="polite"></output>
+ </div>
+ <aside id="style">
+  <h2>Гардероб</h2>
+  <select id="outfit" aria-label="Костюм"><option value="auto">По времени</option><option value="eclipse">Eclipse</option><option value="home" disabled>Домашний · эскиз</option></select>
+  <p id="dress"></p>
+  <h2>Цвет акцента</h2>
+  <div id="colors"></div>
+  <h2>Аксессуары</h2>
+  <div id="extras"></div>
+  <h2>Камера</h2>
+  <div id="angles"><button value="0">0°</button><button value="-45">−45°</button><button value="-90">−90°</button><button value="180">180°</button></div>
+  <button id="portrait">Портрет</button>
+  <p>Потяни модель для поворота. Колесо меняет масштаб.</p>
+ </aside>
+</main>
+<footer><button id="play">Пауза</button><input type="range" min="1" value="1" max="211" id="seek" aria-label="Кадр"><output id="count"></output><button id="reset">Сбросить вид</button></footer>
+<script>/*CODE*/</script>
+</html>

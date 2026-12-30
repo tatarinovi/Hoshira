@@ -1,0 +1,185 @@
+'use strict';
+const assert=require('node:assert/strict');
+const path=require('node:path'), fs=require('node:fs'), {pathToFileURL}=require('node:url');
+const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright');
+const [html,output,movie]=process.argv.slice(2);
+const frames=[112,61,82,87,85,69,82,90,55,51];
+async function check() {
+    const browser=await chromium.launch({headless:true,chromiumSandbox:true,
+      executablePath:process.env.NAOMI_BROWSER||'/opt/helium-browser-bin/helium',
+      args:['--disable-background-networking','--disable-component-update','--disable-sync','--no-default-browser-check',
+            '--disable-crash-reporter','--enable-gpu','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=gl',
+            '--ozone-platform=x11','--disable-features=Translate,MediaRouter','--host-resolver-rules=MAP * ~NOTFOUND']});
+    try {
+        const page=await browser.newPage({viewport:{width:1320,height:900}});
+        fs.mkdirSync(output,{recursive:true});
+        const errors=[];
+        page.on('pageerror',e=>{errors.push(e.message);console.error(e.stack.slice(0,600))});
+        await page.route(/https?:\/\//,r=>{errors.push('Сетевой запрос');r.abort()});
+        await page.goto(pathToFileURL(path.resolve(html)).href);
+        async function shot(key) {
+            // Захват после композиции WebGL и DOM, включая смену портрета на паузе.
+            await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+            await page.screenshot({path:path.join(output,key+'.png')});
+        }
+        const wait=fn=>page.waitForFunction(fn,null,{timeout:5000});
+        const snapshot=()=>page.evaluate(()=>studio.snapshot());
+        const seek=(name,frame,yaw=0,portrait=false)=>page.evaluate(
+            a=>studio.seek(...a),[name,(frame-1)/30,yaw,portrait]);
+        assert.deepEqual(errors,[]);
+        assert.ok(await page.evaluate(()=>!!window.studio),await page.textContent('#status'));
+        const data=await snapshot();
+        const keys=Object.keys(data.durationsMs);
+        assert.equal(keys.length,frames.length);
+        assert.equal(data.channels,198);
+        for (const [i,key] of keys.entries()) {
+            await seek(key,frames[i]);
+            await shot(key);
+            const sample=await snapshot();
+            assert.equal(sample.name,key);
+            assert.equal(sample.error,0);
+        }
+        console.log('WebGL',keys.length,'клипов,',data.channels,'ключей');
+        await seek(keys[0],30);
+        for (const b of ['ears','clips','headphones']) await page.click('#extras [value='+b+']');
+        await page.click('#colors button:nth-child(3)');
+        await page.click('#portrait');
+        await wait(()=>studio.snapshot().look.accent==='#97ded1');
+        const outfit=(await snapshot()).look;
+        assert.ok(outfit.ears && outfit.clips && outfit.headphones);
+        await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))));
+        const covers=await page.evaluate(()=>{
+            const samples=[],pixel=new Uint8Array(canvas.width*canvas.height*4);
+            for (let j=0;j<50;j++) {
+                if (j) studio.seek("Standing.Idle",29/30,0,true);
+                gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+                let filled=0;
+                for (let i=0;i<pixel.length;i+=64)
+                    if (pixel[i+3]===255 && pixel[i+1]<120) ++filled;
+                samples.push(Math.round(1000*filled*64/pixel.length));
+            }
+            return samples;
+        });
+        assert.ok(covers.every(v=>v>150),covers.join(','));
+        fs.writeFileSync(path.join(output,'GPU.png'),Buffer.from(await page.evaluate(()=>canvas.toDataURL().split(',')[1]),'base64'));
+        await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+        await shot('Accessories');
+        for (const b of ['ears','clips','headphones']) await page.click('#extras [value='+b+']');
+        await page.click('#colors button:first-child');
+        await page.click('#modes [value=live]');
+        await page.fill('#time','22:00');
+        assert.match(await page.textContent('#dress'),/остаётся Eclipse/);
+        await page.selectOption('#idleTime','60');
+        await wait(()=>studio.snapshot().name==='Yawn');
+        await page.check('#music');
+        await wait(()=>studio.snapshot().name==='Music.Nod');
+        await page.click('#stroke');
+        await wait(()=>studio.snapshot().name==='Petting');
+        await page.click('#speak');
+        await wait(()=>studio.snapshot().result.state==='speaking' && studio.snapshot().expression.speaking);
+        await shot('Speaking');
+        await page.click('#cancel');
+        await wait(()=>!studio.snapshot().expression.speaking);
+        const blocked=await page.evaluate(()=>{
+            const chat={masked:false,quickBlocked:false,canReact:true,persona:{reactions:true,enabled:true,integration:'system'}};
+            studio.receive({event:'started',message:{id:2,role:'assistant',status:'pending'}},chat);
+            studio.receive({event:'delta',text:'Привет!'},chat);
+            const before=studio.snapshot().expression.speaking;
+            studio.shell({link:{naomiChat:{...chat,masked:true}}});
+            return [before,studio.snapshot().expression.speaking];
+        });
+        assert.deepEqual(blocked,[true,false]);
+        await page.click('#modes [value=room]');
+        await wait(()=>studio.snapshot().actor?.support==='window');
+        await shot('Desktop');
+        await page.click('#lean');
+        await wait(()=>studio.snapshot().name==='Edge.Lean' && studio.snapshot().t>2.05);
+        await shot('Lean');
+        await page.selectOption('#system','umbriel');
+        await page.uncheck('#windows');
+        await wait(()=>studio.snapshot().actor?.support==='dock' && studio.snapshot().actor.screen.x===0);
+        await page.uncheck('#dock');
+        await wait(()=>studio.snapshot().actor?.support==='floor');
+        await page.check('#full');
+        await wait(()=>studio.snapshot().actor?.visible===false);
+        assert.equal(await page.evaluate(()=>{
+            const px=new Uint8Array(canvas.width*canvas.height*4);
+            gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,px);
+            return px.some(v=>v!==0);
+        }),false);
+        await page.click('#modes [value=library]');
+        await page.setViewportSize({width:390,height:840});
+        await seek('Standing.Idle',112);
+        await shot('Mobile');
+        assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+        assert.deepEqual(errors,[]);
+        console.log('Аксессуары, пауза речи, маска, переходы и скрытие прошли проверку');
+        if (movie) await record(page,keys,data.durationsMs);
+        assert.deepEqual(errors,[]);
+    } finally {await browser.close()}
+}
+check().catch(e=>{console.error(e);process.exitCode=1});
+
+// По одному кадру WebGL с двух камер. Отдельное время клипа, без ускорения.
+async function record(page,keys,durations) {
+    const dir=path.join(output,'frames');
+    fs.mkdirSync(dir,{recursive:true});
+    await page.setViewportSize({width:1540,height:960});
+    await page.evaluate(()=>{
+        const dst=document.createElement('canvas'),ctx=dst.getContext('2d',{alpha:false});
+        dst.width=1280;dst.height=800;
+        const copy=document.createElement('canvas'),r=copy.getContext('2d');
+        const w=1050,h=1242;
+        canvas.style.width='700px';canvas.style.height='828px';
+        copy.width=w;copy.height=h;
+        const img=r.createImageData(w,h),rgba=new Uint8Array(img.data.buffer);
+        const labels=Array.from(document.querySelectorAll('#actions button'),b=>b.textContent);
+        const title=(msg,x,y,size,color,align='left')=>{
+            ctx.fillStyle=color;ctx.textAlign=align;ctx.font='600 '+size+'px "Noto Sans",sans-serif';
+            ctx.fillText(msg,x,y);
+        };
+        ctx.imageSmoothingQuality='high';
+        window.capture=([i,name,time,fraction])=>{
+            ctx.fillStyle='#fcfbfe';ctx.fillRect(0,0,1280,800);
+            title(String(i+1).padStart(2,'0')+'    '+labels[i],36,49,29,'#372347');
+            title('NAOMI     /     ECLIPSE         •         '+name,1240,48,18,'#77538e','right');
+            ctx.fillStyle='#e9e1f0';ctx.fillRect(36,70,1208,4);
+            ctx.fillStyle='#8954a6';ctx.fillRect(36,70,1208*fraction,4);
+            for(let col=0;col<2;col++) {
+                const x=36+610*col,close=col===1 && [0,3,4,5,8,9].includes(i);
+                const angle=col?(close?-19:-54):0;
+                title(col?(close?'Портрет':'Три четверти'):'Анфас',x+300,110,17,'#795f92','center');
+                const bg=ctx.createLinearGradient(x,120,x,780);
+                bg.addColorStop(0,'#f6f3fa');bg.addColorStop(1,'#e8dff4');
+                ctx.fillStyle=bg;ctx.fillRect(x,124,598,656);
+                for (let pass=0;pass<4;pass++) {
+                    studio.seek(name,time,angle,close);
+                    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+                    let count=0;
+                    for (let k=0;k<rgba.length;k+=64)
+                        if (rgba[k+3]===255 && rgba[k+1]<120) count++;
+                    if (count*64/rgba.length>(close ? .115 : .029)) break;
+                    if (pass===3) throw Error('Неполный кадр '+[name,col,time,count]);
+                    gl.finish();
+                }
+                if (gl.getError() || gl.isContextLost()) throw Error('WebGL');
+                r.putImageData(img,0,0);
+                if (name==='Edge.Lean') {
+                    ctx.fillStyle='#b6a3ce';ctx.fillRect(x+175,421,248,6);
+                }
+                ctx.save();ctx.translate(x+22,780);ctx.scale(1,-1);
+                ctx.drawImage(copy,0,0,554,656);ctx.restore();
+            }
+            return dst.toDataURL('image/jpeg',.965).split(',')[1];
+        };
+    });
+    let number=0;
+    for (const [i,key] of keys.entries()) {
+        const frames=durations[key]*24/1000;
+        for (let j=0;j<frames;j++) {
+            const buf=await page.evaluate(a=>capture(a),[i,key,j/24,(j+1)/frames]);
+            fs.writeFileSync(path.join(dir,String(++number).padStart(4,'0')+'.jpg'),Buffer.from(buf,'base64'));
+        }
+        console.log(number,key);
+    }
+}
