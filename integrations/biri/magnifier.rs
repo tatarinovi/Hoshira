@@ -3,7 +3,7 @@
 mod environment;
 #[path = "../../src/magnifier_options.rs"]
 mod magnifier_options;
-use magnifier_options::{MagnifierOptions, Shape, ZOOMS};
+use magnifier_options::{DOUBLE_TAP_MS, MagnifierOptions};
 use serde::{Deserialize, Serialize};
 use std::env;
 use std::fs::{self, File, OpenOptions};
@@ -14,7 +14,6 @@ use std::time::{Duration, UNIX_EPOCH};
 
 const ACTIVE: &str = include_str!("magnifier.kdl");
 const INACTIVE: &str = "// Hoshira magnifier off\n";
-const DOUBLE_TAP_MS: u64 = 350;
 
 fn directory(name: &str) -> io::Result<PathBuf> {
     env::var_os(name)
@@ -54,11 +53,8 @@ fn render(opts: MagnifierOptions, phase: Phase) -> String {
         Phase::Out => "1.0 - clamp(niri_time / 0.130, 0.0, 1.0)",
     };
     let half = opts.size / 2;
-    let shader = include_str!("magnifier.frag")
-        .replace("@SQUARE@", &(opts.shape == Shape::Square).to_string())
-        .replace("@CRISP@", &opts.crisp.to_string())
-        .replace("@HALF@", &half.to_string())
-        .replace("@ZOOM@", &format!("{:.2}", f32::from(opts.zoom) / 100.0))
+    let shader = opts
+        .shader(include_str!("magnifier.frag"))
         .replace("@TIME@", clock);
     ACTIVE
         .replace("@OPTIONS@", &serde_json::to_string(&opts).unwrap())
@@ -215,21 +211,8 @@ impl Runtime {
 
 fn adjust(mut opts: MagnifierOptions, action: &str) -> MagnifierOptions {
     match action {
-        "grow" => opts.size = (opts.size + 20).min(900),
-        "shrink" => opts.size = (opts.size - 20).max(120),
-        "zoom-in" => {
-            opts.zoom = ZOOMS
-                .into_iter()
-                .find(|z| *z > opts.zoom)
-                .unwrap_or(opts.zoom)
-        }
-        "zoom-out" => {
-            opts.zoom = ZOOMS
-                .into_iter()
-                .rev()
-                .find(|z| *z < opts.zoom)
-                .unwrap_or(opts.zoom)
-        }
+        "grow" | "shrink" => opts.resize(action == "grow"),
+        "zoom-in" | "zoom-out" => opts.zoom(action == "zoom-in"),
         _ => unreachable!(),
     }
     opts

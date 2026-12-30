@@ -68,7 +68,13 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 35
+    readonly property int requiredApi: 36
+    property bool magnifierActive: false
+    property string magnifierError: ""
+    function magnifierAction(action: string): void {
+        if (ready && umbriel && !needsUpdate)
+            send({v: 1, op: "magnifier", action});
+    }
     property var nightLight: ({})
     readonly property string nightStatus: {
         if (!ready) return "Нет связи с ядром";
@@ -193,6 +199,8 @@ Scope {
         }
         onConnectionStateChanged: {
             root.ready = false;
+            root.magnifierActive = false;
+            root.magnifierError = "";
             root.nightLight = {};
             root.gameActive = false;
             root.gameSources = [];
@@ -263,6 +271,12 @@ Scope {
                     if (JSON.stringify(root.preferences) !== JSON.stringify(message.config.preferences ?? {}))
                         root.preferences = message.config.preferences ?? {};
                 }
+                if (message.magnifier !== undefined) {
+                    root.magnifierActive = message.magnifier.active;
+                    root.magnifierError = message.magnifier.error;
+                }
+                if (message.event === "magnifier")
+                    return;
                 if (message.night_light !== undefined)
                     root.nightLight = message.night_light;
                 if (message.event === "night_light")

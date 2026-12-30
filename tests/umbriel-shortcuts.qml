@@ -214,6 +214,18 @@ ShellRoot {
                 const inhibit = model.get(["keybinds","Mod+Shift+Escape"],null);
                 verify(inhibit.allow_when_inhibited && !inhibit.repeat && inhibit.cooldown_ms === 240);
                 snapshot();
+                for (const [key, query, action] of [["Alt", "лупа двойное", "tap"], ["Mod+F8", "переключить лупу", "toggle"]]) {
+                    click("Добавить");
+                    field("ChoiceSearch").text = query;
+                    tryVerify(() => editor().results.length === 1);
+                    editor().choose(editor().results[0]);
+                    field("Chord").text = key;
+                    click("В черновик");
+                    const lens = model.get(["keybinds",key],null);
+                    compare(lens.action, "spawn '/tmp/test path/hoshira' magnifier " + action);
+                    verify(!lens.repeat);
+                    snapshot();
+                }
                 page.shortcutTarget = "Mod+F12";
                 tryVerify(() => !!page.notice);
                 verify(!page.editing);

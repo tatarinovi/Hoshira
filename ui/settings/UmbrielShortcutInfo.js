@@ -22,6 +22,8 @@ function catalog(executable, home, shell) {
         [ipc + "launcher toggle"]: "Открыть лаунчер",
         [cli + "desktop clipboard"]: "Открыть буфер обмена",
         [cli + "desktop widgets"]: "Настроить виджеты",
+        [cli + "magnifier tap"]: "Лупа · двойное нажатие",
+        [cli + "magnifier toggle"]: "Переключить лупу",
         [cli + "settings"]: "Открыть настройки Hoshira",
         [cli + "lock"]: "Заблокировать сеанс",
         [cli + "assistant toggle"]: "Открыть консоль OpenCode",

@@ -3,6 +3,7 @@ use crate::{
     compositor, game,
     launcher::{self, App, History},
     night_light, niri,
+    umbriel::magnifier,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -25,7 +26,7 @@ mod handover;
 mod shutdown;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
-pub const UI_API: u32 = 35;
+pub const UI_API: u32 = 36;
 
 const LIMIT: u64 = 65536;
 const MAX_CLIENTS: usize = 32;
@@ -69,6 +70,9 @@ enum Command {
     ReadNotifications {},
     ClearNotifications {},
     Get {},
+    Magnifier {
+        action: magnifier::Action,
+    },
     NightLight {
         action: night_light::Action,
     },
@@ -171,6 +175,7 @@ struct Core {
     activity: crate::activity::Activity,
     desktop: Value,
     game: game::Session,
+    magnifier: Value,
     night: night_light::Session,
     night_wake: std::sync::mpsc::SyncSender<()>,
     store: Store,
@@ -248,7 +253,8 @@ impl Core {
         self.watchers.retain(|_, peer| {
             if (event["event"] == "usage" && !peer.launcher)
                 || (event["event"] == "notifications" && !peer.notifications)
-                || ((desktop || event["event"] == "night_light") && !peer.desktop)
+                || ((desktop || event["event"] == "night_light" || event["event"] == "magnifier")
+                    && !peer.desktop)
                 || peer.stream.write_all(frame.as_bytes()).is_ok()
             {
                 return true;
@@ -405,7 +411,8 @@ impl Core {
                 reply["compositor"] = json!(compositor::name());
                 reply["desktop"] = self.desktop.clone();
             }
-            Command::PowerMonitors { .. }
+            Command::Magnifier { .. }
+            | Command::PowerMonitors { .. }
             | Command::SwitchLayout { .. }
             | Command::Focus { .. } => {
                 unreachable!("handled outside the state lock")
@@ -492,12 +499,13 @@ impl Core {
         self.game
             .describe(self.store.current.preferences.game_mode, &mut reply);
         reply["night_light"] = json!(self.night.status);
+        reply["magnifier"] = self.magnifier.clone();
         reply["config"] = json!(self.store.current);
         Ok(reply)
     }
 }
 
-fn serve(core: Arc<Mutex<Core>>, id: usize, stream: UnixStream) {
+fn serve(core: Arc<Mutex<Core>>, id: usize, stream: UnixStream, lens: &Mutex<magnifier::Session>) {
     let mut reader = BufReader::new(&stream);
     let mut catalog: Vec<App> = Vec::new();
     loop {
@@ -547,6 +555,37 @@ fn serve(core: Arc<Mutex<Core>>, id: usize, stream: UnixStream) {
                 });
                 state = core.lock().unwrap();
                 Ok(result)
+            }
+            Ok(Command::Magnifier { action }) if compositor::umbriel() => {
+                // Сериализуем только команды лупы. Пока Umbriel компилирует
+                // шейдер, другие клиенты продолжают получать состояние Core.
+                let mut session = lens.lock().unwrap();
+                let (options, exe) = {
+                    let state = core.lock().unwrap();
+                    (
+                        state.store.current.preferences.magnifier,
+                        state.executable.clone(),
+                    )
+                };
+                let result = if shutdown::stopping() {
+                    Err(Error::new("unavailable", "Ядро завершается"))
+                } else {
+                    session.run(action, options, &exe)
+                };
+                state = core.lock().unwrap();
+                let status = session.status(result.as_ref().err());
+                if status != state.magnifier {
+                    state.magnifier = status.clone();
+                    state.broadcast(
+                        json!({"v":1,"ok":true,"event":"magnifier","magnifier":status}),
+                        false,
+                    );
+                }
+                result.map(|()| json!({"v":1,"ok":true,"magnifier":status}))
+            }
+            Ok(Command::Magnifier { .. }) => {
+                state = core.lock().unwrap();
+                Err(Error::new("unsupported", "Для этой команды нужен Umbriel"))
             }
             Ok(Command::PowerMonitors { on }) => {
                 let result = compositor::power(on);
@@ -607,12 +646,21 @@ pub fn run() -> Result<()> {
     let auto_width = store.current.preferences.auto_width;
     let saved = handover::take(&path);
     let listener = UnixListener::bind(&path)?;
-    fs::set_permissions(path, Permissions::from_mode(0o600))?;
+    fs::set_permissions(&path, Permissions::from_mode(0o600))?;
     let (timer, wake) = std::sync::mpsc::sync_channel(1);
     let (night_wake, night_rx) = std::sync::mpsc::sync_channel(1);
     let mut night = night_light::Session::default();
     night.refresh(&store.current.preferences, None);
+    let mut session = magnifier::Session::new(path.parent().unwrap());
+    let cleanup = if compositor::umbriel() {
+        session.clear().err()
+    } else {
+        None
+    };
+    let magnifier = session.status(cleanup.as_ref());
+    let lens = Arc::new(Mutex::new(session));
     let core = Arc::new(Mutex::new(Core {
+        magnifier,
         night,
         night_wake,
         executable,
@@ -686,9 +734,15 @@ pub fn run() -> Result<()> {
             );
             continue;
         }
-        thread::Builder::new().spawn(move || serve(shared, id, stream))?;
+        let lens = lens.clone();
+        thread::Builder::new().spawn(move || serve(shared, id, stream, &lens))?;
     }
     let _ = core.lock().unwrap().night_wake.try_send(());
+    if compositor::umbriel()
+        && let Err(e) = lens.lock().unwrap().clear()
+    {
+        eprintln!("Hoshira: не удалось закрыть лупу — {}", e.message);
+    }
     let _ = night_thread.join();
     Ok(())
 }

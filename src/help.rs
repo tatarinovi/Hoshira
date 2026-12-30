@@ -153,6 +153,11 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("Рабочий стол", "desktop open", "Меню рабочего стола"),
     (
         "Рабочий стол",
+        "magnifier toggle|on|off|tap|zoom-in|zoom-out|grow|shrink",
+        "Лупа Umbriel. Два вызова tap за 350 мс переключают лупу",
+    ),
+    (
+        "Рабочий стол",
         "open-app DESKTOP_ID [--focus] [--workspace NAME]",
         "Открыть приложение или перейти к его окну",
     ),

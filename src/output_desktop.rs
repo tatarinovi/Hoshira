@@ -557,6 +557,14 @@ fn preset(section: &str, writing: bool, r: &Value) -> String {
 pub fn render(args: &[&str], r: &Value) -> Option<String> {
     Some(match args {
         ["desktop", "get"] => desktop(&r["desktop"]),
+        ["magnifier", _] => {
+            let opts = &r["magnifier"]["options"];
+            if r["magnifier"]["active"] == true {
+                format!("Лупа включена · {} % · {} px", opts["zoom"], opts["size"])
+            } else {
+                "Лупа выключена".into()
+            }
+        }
         ["desktop", "open"] => "Запрошено меню рабочего стола".into(),
         ["open-app", app, ..] if r["focused"] == true => format!("Переход к окну · {app}"),
         ["open-app", app, ..] => format!("Запуск приложения · {app}"),

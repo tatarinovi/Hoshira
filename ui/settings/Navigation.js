@@ -274,8 +274,10 @@ const previousNames = {
     "сеть": [16, ""], "языковые модели": [21, ""],
     "палитра и стекло": [0, "Источник цветов"], "масштаб и форма": [0, "Размер текста"]
 };
+const lens = [11,"Лупа","мышь увеличение масштаб размер форма пиксели сглаживание alt magnifier zoom",1];
 const targets = searchTargets(false);
-const umbrielTargets = searchTargets(true);
+const biriTargets = targets.concat([lens]);
+const umbrielTargets = searchTargets(true).concat([lens]);
 function normal(value) { return String(value).toLowerCase().replace(/ё/g,"е").trim(); }
 function find(query, fork, umbriel) {
     // Preserve the spelling of named tables (for example output.DP-3.scale).
@@ -286,8 +288,7 @@ function find(query, fork, umbriel) {
     const available = order.filter(i => !redirect(i, umbriel) && supportsPage(i, fork, umbriel));
     if (!words.length) return available.map(i=>[i,""]);
     const matches = text => words.every(w=>normal(text).includes(w));
-    const lens = [11,"Лупа","мышь увеличение масштаб размер форма пиксели сглаживание alt magnifier zoom",1];
-    const fields = umbriel ? umbrielTargets : fork ? targets.concat([lens]) : targets;
+    const fields = umbriel ? umbrielTargets : fork ? biriTargets : targets;
     const direct = fields.filter(t => available.includes(t[0]) && matches(t[1]+" "+t[2]));
     const rank = t => normal(t[1]) === normal(query) ? 2 : matches(t[1]) ? 1 : 0;
     direct.sort((a,b) => rank(b) - rank(a));

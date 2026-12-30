@@ -479,6 +479,7 @@ ShellRoot {
                 core.detectBiri();
                 tryCompare(lens, "visible", true);
                 tryCompare(findChild(inputs, "magnifierInstall"), "visible", true);
+                verify(!findChild(lens, "magnifierToggle").visible);
                 verify(button(lens, "×2").selected && button(lens, "Круг").selected);
                 button(lens, "×1,5").click();
                 tryVerify(() => core.preferences.magnifier.zoom === 150);

@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 35);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 35\n"));
+        assert_eq!(initial["ui_api"], 36);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 36\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -675,6 +675,14 @@ fn island_card_settings() {
 fn magnifier_settings_round_trip() {
     let mut s = Session::new();
     s.start();
+    assert_eq!(
+        s.call(&["magnifier", "toggle"])["error"]["code"],
+        "unsupported"
+    );
+    assert_eq!(
+        s.call(&["magnifier", "other"])["error"]["code"],
+        "invalid_request"
+    );
     let mut legacy = s.call(&["config", "get"])["config"].clone();
     s.stop();
     let defaults = json!({"zoom":200,"size":280,"shape":"circle","crisp":false});
@@ -731,6 +739,42 @@ fn magnifier_settings_round_trip() {
     s.start();
     let saved = s.call(&["config", "get"]);
     assert_eq!(saved["config"]["preferences"]["magnifier"], expected);
+}
+
+#[test]
+fn umbriel_magnifier_reports_errors_to_desktop_watchers_only() {
+    let mut s = Session::new();
+    let mut cmd = s.cmd();
+    cmd.env("UMBRIEL_SOCKET", s.root.join("missing.sock"));
+    s.start_with(cmd);
+    let mut desktop = s.connect();
+    let mut config = s.connect();
+    let off = json!({"active":false,"error":"","options":null});
+    for (client, watch) in [(&mut desktop, true), (&mut config, false)] {
+        writeln!(
+            client.get_mut(),
+            "{}",
+            json!({"v":1,"op":"watch","desktop":watch})
+        )
+        .unwrap();
+        assert_eq!(recv(client)["magnifier"], off);
+    }
+    let initial = fs::read(s.path()).unwrap();
+    assert_eq!(s.call(&["magnifier", "tap"])["magnifier"], off);
+    assert_eq!(s.call(&["magnifier", "off"])["magnifier"], off);
+    assert_eq!(s.call(&["magnifier", "tap"])["magnifier"], off);
+    let failure = s.call(&["magnifier", "toggle"]);
+    assert_eq!(failure["ok"], false);
+    let event = recv(&mut desktop);
+    assert_eq!(event["event"], "magnifier");
+    assert_eq!(event["magnifier"]["active"], false);
+    assert_eq!(event["magnifier"]["error"], failure["error"]["message"]);
+    assert_eq!(event["magnifier"], s.call(&["config", "get"])["magnifier"]);
+    assert_eq!(s.call(&["magnifier", "off"])["magnifier"], off);
+    assert_eq!(recv(&mut desktop)["magnifier"], off);
+    writeln!(config.get_mut(), "{}", json!({"v":1,"op":"get"})).unwrap();
+    assert!(recv(&mut config)["config"].is_object());
+    assert_eq!(initial, fs::read(s.path()).unwrap());
 }
 
 #[test]

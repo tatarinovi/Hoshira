@@ -49,7 +49,7 @@ ShellRoot {
     }
     CursorMotion {
         id: cursorMotion
-        enabled: core.ready && (core.preferences.cursor_motion_blur ?? true)
+        enabled: core.ready && !core.magnifierActive && (core.preferences.cursor_motion_blur ?? true)
             && !sessionLock.locking && !polkit.pending && !Tokens.reducedMotion
     }
     Variants {

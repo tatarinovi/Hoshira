@@ -98,6 +98,7 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
         ["notifications", "list"] => json!({"v":1,"op":"notifications"}),
         ["notifications", "clear"] => json!({"v":1,"op":"clear_notifications"}),
         ["game"] => json!({"v":1,"op":"get"}),
+        ["magnifier", action] => json!({"v":1,"op":"magnifier","action":action}),
         ["game", mode @ ("on" | "auto" | "off")] => {
             json!({"v":1,"op":"set","key":"preferences","value":{"game_mode":mode}})
         }
