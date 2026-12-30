@@ -149,18 +149,24 @@ def base_layers(rig):
 
     loops = tailor.cut(shorts, edge, fit)
     bind(shorts.obj, rig)
+    tree = BVHTree.FromPolygons(shorts.points, shorts.faces)
     for loop in loops:
         if np.mean(loop[:, 2]) < 384:
             continue
         # Развёртка нижней обтачки берётся с кривой низа, без повторного поиска шва.
         center = np.array([34*np.sign(loop[0, 0]), 9, 0])
         rows = []
-        for up, pad, shade in [(1, 1.019, .7), (2, 1.03, .96), (4.9, 1.039, 1.), (5.7, 1.034, .72)]:
-            rows.append([cuffs.v(center+(p-center)*[pad, pad, 1]-[0, 0, up], shade)
-                         for p in loop])
+        for up, pad, shade in [(1, .65, .7), (2, .88, .96), (4.9, .91, 1.), (5.7, .72, .72)]:
+            row = []
+            for p in loop:
+                target = p-[0, 0, up]
+                direction = (p-center)*[1, 1, 0]
+                direction /= np.linalg.norm(direction)
+                hit = tree.ray_cast(target+direction*5, -direction, 9)[0]
+                row.append(cuffs.v((np.array(hit) if hit else target)+pad*direction, shade))
+            rows.append(row)
         q = loop-center
         cuffs.grid(rows, reverse=(q[0, 0]*q[1, 1]-q[0, 1]*q[1, 0] > 0))
-    tree = BVHTree.FromPolygons(shorts.points, shorts.faces)
     # Узкие отделочные швы на передних и задних половинах шорт.
     for sign, side in SIDES:
         for front in [-1, 1]:
@@ -192,12 +198,11 @@ def bodice(rig, skin):
     knots = np.array([
         # h, ширина, перед, спинка, отступ от середины
         [187, 41, 11.6, 32, 21], [192, 55, 17, 41, 22],
-        [200, 58, 21.9, 45, 23], [213, 58, 29.9, 48, 24],
-        [224, 58, 40, 49, 25], [236, 60, 51, 48, 26],
-        [247, 61, 59, 46, 27], [257, 60, 60, 45, 27.5],
-        [268, 58, 57, 44, 28], [282, 55, 50, 44, 28.5],
-        [295, 56, 45, 45, 29], [307, 57, 44, 46, 29],
-        [312, 57, 44, 46, 29],
+        [200, 58, 21.9, 45, 26], [213, 58, 29.9, 48, 29],
+        [224, 58, 40, 49, 31], [236, 60, 51, 48, 32],
+        [247, 60, 59, 46, 32], [257, 59, 60, 45, 32],
+        [268, 56, 57, 44, 32], [282, 53, 50, 44, 32],
+        [295, 53, 44, 43, 32], [306, 54, 42, 43, 32],
     ])
 
     def surface(h, a, pad=0):
@@ -209,7 +214,7 @@ def bodice(rig, skin):
             depth = front + 4.8*g((h-253)/17)*smooth((sin(a)**2-.06)/.45)
             # Выборка на правом плече под асимметричную прядь.
             depth += g((h-192)/10)*(2.6 if sin(a) > 0 else -.32)
-        drop = 8*g((h-312)/20)*abs(sin(a))**2
+        drop = 8*g((h-306)/20)*abs(sin(a))**2
         bevel = -2*g((h-189)/10)
         return ((width+pad+pleat)*sin(a),
                 -(depth+pad+pleat)*c*(1+.26*sin(a)**2), h-drop+bevel)
@@ -218,11 +223,11 @@ def bodice(rig, skin):
         return asin(np.interp(h, knots[:, 0], knots[:, 4])/np.interp(h, knots[:, 0], knots[:, 1]))
 
     rows = []
-    for h in np.linspace(187, 312, 39):
+    for h in np.linspace(187, 306, 39):
         lo = opening(h)
         row = []
         for a in np.linspace(lo, tau-lo, 73):
-            tone = .98-.06*cos(9*a-.2)-.12*g((h-307)/3)-.08*g((h-189)/7)
+            tone = .98-.06*cos(9*a-.2)-.12*g((h-301)/3)-.08*g((h-189)/7)
             row.append(coat.v(surface(h, a), tone))
         rows.append(row)
     coat.grid(rows, wrap=False)
@@ -237,21 +242,28 @@ def bodice(rig, skin):
             row.append(coat.v([(1-t)*x+t*dx, (1-t)*y+t*dy, z-1.2*t], .93))
         cap.append(row)
     coat.grid(cap, wrap=False, reverse=True)
-    coat.armscye(lambda x, y, h: h < 195 or
+    coat.armscye(lambda x, y, h: h < 195 or (h > 241 and y > 21) or
                   ((abs(y-9)/(27.3+7*g((h-231)/16)))**2 + ((h-226)/45)**4 > 1 or abs(x) < 45.5))
+    # Припуск на спинке перекрывает пройму, не задевая дельтовидную мышцу.
+    for p in coat.points:
+        x, y, h = p
+        if y > 22:
+            ease = smooth((abs(x)-27)/16)*smooth((h-200)/17)*smooth((255-h)/13)
+            p[0] += np.sign(x)*8*ease
+            p[1] = max(y, 36*ease)
     coat.clear_seam(skin)
     # Центральный шов стойки идёт по затылку. Борта выходят на грудную клетку.
     for sign, _ in SIDES:
         rows = []
-        for h in np.linspace(187, 316, 42):
+        for h in np.linspace(187, 310, 42):
             arc = sign*opening(h)
             row = []
-            for off, tone in [(-11, .64), (-10, 1.01), (-5, 1.1), (.3, .92), (1, .59)]:
+            for off, tone in [(-9, .64), (-8, 1.01), (-4, 1.1), (.3, .92), (1, .59)]:
                 p = list(surface(h, arc, .9))
                 p[0] += sign*off
                 p[1] += off*(.12 + .23*smooth((h-202)/24))
                 if sign < 0:
-                    p[1] += 3.25*g((h-212)/9.8) + 3.65*g((h-219)/5.4)*smooth((-off+2)/7)
+                    p[1] += 1.4*g((h-212)/9.8) + 2*g((h-219)/5.4)*smooth((-off+2)/7)
                 row.append(lapel.v(p, tone))
             rows.append(row)
         lapel.grid(rows, wrap=False, reverse=sign < 0)
@@ -266,22 +278,34 @@ def bodice(rig, skin):
         rows = []
         for offset, shade in [(-5, .74), (-4.25, 1.), (4.25, .96), (5, .73)]:
             row = []
-            for angle in np.linspace(-.025, pi-.514, 51):
-                h = 302 - 25*sin(angle*1.37) + offset - 4*smooth((angle-1.5)/.86)
+            # Внутренняя лента уходит под внешнюю. Край внешней повторяет низ спинки.
+            start = -.242 + offset*.015 if sign < 0 else .006
+            for angle in np.linspace(start, pi-.64, 61):
+                if angle < 0 and sign < 0:
+                    u = angle/start
+                    h = 287 + offset + (18-offset)*(.47*u+.53*u*u)
+                else:
+                    h = 287 - 16*sin(angle*1.48) + offset
                 a = pi+sign*angle
-                row.append(hem.v(surface(h, a, 1.25 if sign > 0 else .62), shade))
+                row.append(hem.v(surface(h, a, 1.65 if sign < 0 else .84), shade))
+            rows.append(row)
+        hem.grid(rows, wrap=False, reverse=sign < 0)
+        rows = []
+        for h, shade in [(298.5, .65), (299.1, 1.18), (300.2, 1.17), (300.7, .83)]:
+            row = [hem.v(surface(h, pi+sign*a, 1.05), shade)
+                   for a in np.linspace(0, pi-.64, 61)]
             rows.append(row)
         hem.grid(rows, wrap=False, reverse=sign < 0)
     for front in [False, True]:
-        r = 6.3 if front else 7.8
-        cx, h = (36, 225) if front else (0, 221)
+        r = 5.4 if front else 7.8
+        cx, h = (39, 225) if front else (0, 221)
 
         def patch(x, z):
             width = np.interp(z, knots[:, 0], knots[:, 1])
             a = asin(x/width)
             return surface(z, a if front else pi-a, 1.65)
 
-        path = [patch(cx+r*cos(t), h+r*sin(t)) for t in np.linspace(-1.48, -5.79, 32)]
+        path = [patch(cx+(r if front else -r)*cos(t), h+r*sin(t)) for t in np.linspace(-1.48, -5.79, 32)]
         emblem.tube(path, lambda i: .12+.27*r*sin(i*pi/31), sides=7)
         if not front:
             for j in range(-4, 5):
@@ -322,6 +346,13 @@ def sleeves(rig, sign, side, tree):
     def surface(t, a, pad, shade=1):
         x, y, h, w, depth, angle, drape = [
             np.interp(t, stations[:, 0], col) for col in stations[:, 1:].T]
+        taper = smooth((t-.18)/.68)
+        w *= 1-.19*taper
+        depth *= 1-.19*taper
+        h -= 7*taper
+        x -= 3*taper
+        angle *= 1-.20*taper
+        drape *= 1.12
         pleat = (1.67*sin(5*a-1.64*t) + .78*sin(9*a+2.5*t)) * t**1.3
         dx = sin(a)*(w+pad+pleat)
         dy = -cos(a)*(depth+pad+pleat)
@@ -334,6 +365,9 @@ def sleeves(rig, sign, side, tree):
         if sign < 0:
             dy += 5.3*g((t-.16)/.113)*smooth(-dy/16)
         dy -= (9.2*g((t-.424)/.142) + 1.65*g((t-.208)/.068))*smooth(-dy/18)
+        # Правый сгиб перекрывает пройму. Левый оставляем свободным для взмаха.
+        if sign < 0:
+            dy -= 16*g((t-.62)/.15)*smooth((-sin(a)-.21)/.5)*smooth(-dy/17)
         dz -= 3.9*g((t-.12)/.13)
         return (sign*(x+dx), y+dy, h+dz), shade*(.97+.044*pleat-.06*sin(a+pi/4))
 
@@ -350,7 +384,7 @@ def sleeves(rig, sign, side, tree):
     ring(bands, [(.823, .55, .79), (.828, .68, .96), (.844, .66, .96), (.85, .55, .76)])
     for panel in (cloth, lining):
         panel.armscye(lambda x, y, h: abs(x) > 50.5 or h < 191 or
-                      ((y-8)/25.5)**2 + ((h-227)/46)**4 > 1)
+                      ((y-8)/(25.5-12*smooth((h-204)/17)*smooth((y-8)/12)))**2 + ((h-227)/46)**4 > 1)
         panel.clear_seam(tree)
     # На тёмной стороне вышивки четыре луча у крупных звёзд и тонкие нити между ними.
     patterns = [[(1.49, .88), (1.83, .75), (2.27, .82), (2.49, .68)],
@@ -374,9 +408,13 @@ def sleeves(rig, sign, side, tree):
     def weights(x, y, h):
         reach = .52*(abs(x)-51.7)+.85*(h-220.4)
         t = smooth((reach+30.5)/79)
-        forearm = (.48+.21*smooth(-y/17))*smooth((reach-55+8*smooth(-y/16))/46)
+        # По обе стороны локтя сначала передаём вес промежуточной кости.
+        elbow = .52*(abs(x)-94.5) - .06*(y-10) + .86*(h-289)
+        flex = smooth(elbow/105+.5)
+        bend = min(3*flex*(1-flex), 2*min(flex, 1-flex))
         w = {'Shoulder'+side: (1-t)**2, 'Bend.UpperArm'+side: 2*t*(1-t),
-             'UpperArm'+side: t*t-forearm, 'Forearm'+side: forearm}
+             'UpperArm'+side: t*t*(1-flex-.5*bend), 'Bend.Forearm'+side: t*t*bend,
+             'Forearm'+side: t*t*(flex-.5*bend)}
         # Внутренний шов следует за корпусом при сведении плеч.
         seam = smooth((h-222)/26)*smooth((63-abs(x))/13)
         hem = .22*smooth((h-278)/57)*smooth((94-abs(x))/24)

@@ -13,6 +13,20 @@ from master.portable import Package, data
 from studio.wardrobe.lunaria.outfit import build
 
 
+def check_back(meshes):
+    """Сзади между рукавом и спинкой не должны просвечивать топ и кожа."""
+    for side in (-1, 1):
+        for x in range(98, 130, 2):
+            for h in range(225, 321, 3):
+                origin = (side*x/1000, .3, -h/1000)
+                hits = []
+                for name, tree in meshes.items():
+                    distance = tree.ray_cast(origin, (0, -1, 0))[3]
+                    if distance is not None:
+                        hits.append((distance, name))
+                assert hits and min(hits)[1].startswith('Lunaria.Haori'), (origin, hits)
+
+
 def check():
     stage.setup()
     rig = bpy.data.objects['NaomiRig']
@@ -40,6 +54,8 @@ def check():
     others = [obj for name in ('03 Hair', '11 Clips', '12 Headphones', '04 Cat ears')
               for obj in bpy.data.collections[name].objects if obj.type == 'MESH']
     poses = [(None, 1), ('Standing.Idle', 1), ('QC.Step', 50), ('QC.Step', 145), ('Stretch', 48)]
+    poses.extend((name, f) for name, f in [('Headset.On', 107), ('Petting', 61)]
+                 if name in bpy.data.actions)
     if 'Dock.Rest' in bpy.data.actions:
         poses.extend(('Dock.Rest', f) for f in (160, 242, 292, 337))
     for name, frame in poses:
@@ -52,8 +68,11 @@ def check():
         graph = bpy.context.evaluated_depsgraph_get()
         trees = {o.name: BVHTree.FromObject(o, graph) for o in [body, *others]}
         contacts = {}
+        back = {body.name: trees[body.name]}
         for obj in outfit.objects:
             mesh = BVHTree.FromObject(obj, graph)
+            if obj.name.startswith(('Lunaria.Camisole', 'Lunaria.Haori')):
+                back[obj.name] = mesh
             hit = [key for key, tree in trees.items() if tree.overlap(mesh)]
             if hit:
                 contacts[obj.name] = hit
@@ -63,6 +82,8 @@ def check():
                     assert abs(k.value-rig[k.name]) < .0001, (obj, name, frame, k.name)
         if not name:
             assert not contacts, contacts
+        if name == 'Standing.Idle':
+            check_back(back)
         print(name, frame, contacts)
     print('Lunaria OK', len(exporter.doc['meshes']), len(exporter.morphs))
 
