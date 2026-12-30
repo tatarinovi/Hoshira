@@ -60,7 +60,7 @@ const report={glErrors:[],errors:[],external:[],layers:[],clips:[],steps:[],size
  await shot('flat');
  await page.click('#toon');
  for (const b of await page.locator('#extras button').all()) await b.click();
- for(const [name,time] of [['Body',2],['Face',1],['Voice',1.6],['Hair',3]]) {
+ for(const [name,time] of [['Body',2],['Face',1],['Voice',1.6],['Hair',3],['Snap',.8],['Step',1.67]]) {
     const clip='QC.'+name;
     await page.evaluate(n=>window.naomiPlay(n),clip);
     await page.waitForFunction(()=>document.querySelector('#seek').valueAsNumber>1);
@@ -71,6 +71,14 @@ const report={glErrors:[],errors:[],external:[],layers:[],clips:[],steps:[],size
     await page.evaluate(([n,t])=>window.naomiSeek(n,t),[clip,time]);
     assert.equal(await frame(),1+Math.round(time*30));
     await shot(name);
+    if (['Snap','Step'].includes(name)) {
+      for (const on of [false,true]) {
+        await page.click('#secondary');
+        assert.equal(await page.getAttribute('#secondary','aria-pressed'),String(on));
+        assert.equal(await frame(),1+Math.round(time*30));
+        await shot(name+(on?'Return':'Off'));
+      }
+    }
     report.clips.push({clip,paused,seek:await frame()});
  }
  await page.evaluate(()=>window.naomiSeek('QC.Body',0));

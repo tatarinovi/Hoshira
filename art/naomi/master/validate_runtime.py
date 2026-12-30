@@ -26,6 +26,11 @@ for name in ('ears','clips','headphones','all','restored','Face','Hair','Voice',
         assert counts[name]==0
     else:
         assert counts[name]>100,name
+for name in ('Snap','Step'):
+    a,b,c=(shot(name+suffix)[95:-172] for suffix in ('','Off','Return'))
+    assert np.array_equal(a,c),name
+    counts[name]=int((a!=b).any(axis=2).sum())
+    assert counts[name]>100,name
 data.update(glb_sha256=hashlib.sha256(asset).hexdigest(),changed_pixels=counts)
 (OUT/'viewer.json').write_text(json.dumps(data,indent=2)+'\n')
 print(counts)

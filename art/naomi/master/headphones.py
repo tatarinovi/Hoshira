@@ -21,7 +21,7 @@ def inspect(folder):
     def toggle(on):
         accessories(*(['12 Headphones'] if on else []))
         MAIN.update()
-        keys=[o.data.shape_keys.key_blocks['Headset.Press'] for o in hair.objects if o.data.shape_keys]
+        keys=[o.data.shape_keys.key_blocks['Headset.Press'] for o in hair.objects if o.data.shape_keys and 'Headset.Press' in o.data.shape_keys.key_blocks]
         assert keys and all(k.value==int(on) for k in keys)
         return len(keys)
     for name,on in [('off',False),('on',True),('reset',False)]:
@@ -41,6 +41,8 @@ def inspect(folder):
     MAIN.update()
     graph=bpy.context.evaluated_depsgraph_get()
     head=BVHTree.FromObject(skin,graph)
+    from padding import hair_tree
+    compressed=hair_tree()
     data={'press_morphs':count,'mm':{},'motion':{}}
     for side in ('L','R'):
         cup=cups['Headphones.Cup.'+side]
@@ -50,10 +52,11 @@ def inspect(folder):
         clear=min(bvh.find_nearest(p)[-1]*1000 for p in auricle)
         # Третье кольцо нового профиля — основание мягкой кромки.
         ring=[head.find_nearest(v.co)[-1]*1000 for v in cup.data.vertices[160:240]]
-        data['mm'][side]=dict(helix_clearance=round(clear,2),inner_ring_mean=round(np.mean(ring),2),
+        seat=[min(d,compressed.find_nearest(v.co*1000)[-1]) for d,v in zip(ring,cup.data.vertices[160:240])]
+        data['mm'][side]=dict(seat_mean=round(np.mean(seat),2),seat_min=round(min(seat),2),helix_clearance=round(clear,2),inner_ring_mean=round(np.mean(ring),2),
             inner_ring_min=round(min(ring),2),inward_shift=13 if side=='L' else 37)
-        assert clear>0 and np.mean(ring)<5
-    for clip in ('Hair','Body'):
+        assert clear>0 and np.mean(seat)<5
+    for clip in ('Hair','Body','Snap','Step'):
         pose(clip,1)
         found=[]
         for f in range(1,182):

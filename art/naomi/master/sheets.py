@@ -49,12 +49,23 @@ def accessories():
 
 def layout():
     accessories()
-    sheet('headset','Посадка наушников','RC3   /   RC4',
+    sheet('adjustments','Посадка и отделка','RC4   /   RC5',
+          [(tag+'_'+part,title+'   ·   '+tag.upper()) for tag in ('rc4','rc5')
+           for part,title in (('ears','Ушки и наушники'),('arm','Пройма'),('toe','Носок и подошва'))],3,478)
+    sheet('secondary','Вторичное движение','RC5   /   CYCLES',
+          [(f'test{f}'+suffix,title+'   ·   '+mode)
+           for suffix,mode in (('.Off','без инерции'),('','с инерцией'))
+           for f,title in ((60,'Поворот'),(51,'Шаг'),(118,'Посадка'),(139,'Сидя'))],4,405)
+    sheet('headset_motion','Ушки и наушники','RC5   /   QC.SNAP',
+          [(f'pair_{f}',f'Кадр {f}') for f in (22,65,104)],3,456)
+    sheet('armholes','Проймы при подъёме рук','RC5   /   QC.BODY',
+          [('rc5_arm','Спереди'),('reach_back','Со спины')],2,496)
+    sheet('headset','Посадка наушников','RC3   /   RC5',
           [('rc3_0','До  ·  0°'),('phones_0','После  ·  0°'),
            ('rc3_60','До  ·  60°'),('phones_60','После  ·  60°')],2,502)
-    sheet('headset_fit','Чашки и обод','RC4   /   CYCLES',
+    sheet('headset_fit','Чашки и обод','RC5   /   CYCLES',
           [(f'fit_{a}',f'{a}°') for a in (0,45,90,180,-90,-45)],3,398)
-    sheet('headset_ears','Проверка без волос','RC4   /   CYCLES',
+    sheet('headset_ears','Проверка без волос','RC5   /   CYCLES',
           [(f'check_{a}',f'{a}°') for a in (0,60,180,-60)],4,340)
     sheet('turnaround','Eclipse','01     •     CYCLES',
           [(f'turn_{a:+04d}',f'{a:+d}°' if a not in (0,180) else f'{a}°')

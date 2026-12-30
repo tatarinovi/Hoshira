@@ -1,6 +1,6 @@
 {
-  "sha256": "b0eb4465977fe1f7befca4c9104f970c64d6563e1189425df07afab476b4eb28",
-  "bytes": 29276564,
+  "sha256": "7f26a9501e59770f6a9674af744672532c48d4c89ccf16ab547f1946153c1301",
+  "bytes": 30855416,
   "vertices_with_uv_seams": 319092,
   "triangles": 587630,
   "meshes": 153,
@@ -10,33 +10,55 @@
     "hair": 62,
     "eclipse": 50
   },
-  "joints": 73,
+  "joints": 84,
   "skins": 1,
   "max_weight_error": 1.7881393432617188e-07,
-  "morphs": 200,
+  "morphs": 268,
   "material_count": 12,
   "alpha": [
     "OPAQUE"
   ],
   "actions": {
-    "QC.Body": 2,
+    "QC.Body": 17,
     "QC.Face": 38,
     "QC.Hair": 1,
+    "QC.Snap": 1,
+    "QC.Snap.Off": 1,
+    "QC.Step": 11,
+    "QC.Step.Off": 11,
     "QC.Voice": 13
   },
   "channels": {
     "QC.Body": {
       "translation": 1,
-      "rotation": 65,
+      "rotation": 76,
       "scale": 8,
-      "weights": 1
+      "weights": 16
     },
     "QC.Face": {
       "rotation": 1,
       "weights": 37
     },
     "QC.Hair": {
+      "rotation": 22
+    },
+    "QC.Snap": {
+      "rotation": 23
+    },
+    "QC.Snap.Off": {
       "rotation": 11
+    },
+    "QC.Step": {
+      "translation": 1,
+      "rotation": 42,
+      "scale": 8,
+      "weights": 10
+    },
+    "QC.Step.Off": {
+      "translation": 1,
+      "rotation": 25,
+      "scale": 8,
+      "weights": 10
     },
     "QC.Voice": {
       "rotation": 3,

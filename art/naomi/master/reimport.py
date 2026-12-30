@@ -71,7 +71,8 @@ def inspect(src,out):
             assert np.max(abs(val-val[0]))>1.e-7 or name in ('translation','rotation','scale')
             paths[name]=paths.get(name,0)+1
         channels[clip['name']]=paths
-    assert set(channels)=={'QC.Body','QC.Face','QC.Hair','QC.Voice'}
+    assert set(channels)=={'QC.Body','QC.Face','QC.Hair','QC.Voice','QC.Snap','QC.Step','QC.Snap.Off','QC.Step.Off'}
+    assert 'weights' in channels['QC.Step']
     assert 'weights' in channels['QC.Face'] and 'weights' in channels['QC.Voice']
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc=bpy.context.scene

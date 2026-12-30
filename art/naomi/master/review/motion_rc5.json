@@ -1,0 +1,37 @@
+{
+  "browser": "159.0.8154.112",
+  "errors": [],
+  "external": [],
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Ti/PCIe/SSE2, OpenGL ES 3.2)",
+  "canvas": [
+    960,
+    705
+  ],
+  "before": "2a08959df5d05ffc3fdf5ac08850e901e01932596e7b577d2eba29a5f7b80ea4",
+  "motion": {
+    "frames": 360,
+    "draws": 92520,
+    "callbacks": 360,
+    "seconds": 6,
+    "cpu_all_browser_processes_pct_of_core": 40.32,
+    "render_fps": 60,
+    "input_fps": 60
+  },
+  "settle": {
+    "frames": 34,
+    "draws": 8738,
+    "callbacks": 34,
+    "seconds": 2.01,
+    "cpu_all_browser_processes_pct_of_core": 7.46
+  },
+  "idle": {
+    "frames": 0,
+    "draws": 0,
+    "callbacks": 0,
+    "seconds": 1.21,
+    "cpu_all_browser_processes_pct_of_core": 0
+  },
+  "after": "2a08959df5d05ffc3fdf5ac08850e901e01932596e7b577d2eba29a5f7b80ea4",
+  "glError": 0,
+  "ok": true
+}

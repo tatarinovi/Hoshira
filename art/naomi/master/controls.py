@@ -17,7 +17,7 @@ def run(out):
     bones={b.name:dict(parent=b.parent.name if b.parent else None,deform=b.use_deform,
                        matrix=[[round(v,9) for v in row] for row in b.matrix_local]) for b in RIG.data.bones}
     (out/'skeleton.json').write_text(json.dumps(bones,indent=2)+'\n')
-    assert len(CONTROLS)==25 and len(bones)==81
+    assert len(CONTROLS)==25 and len(bones)==92
     assert all(RIG[k]==0 for k in CONTROLS)
     assert all(MAIN.layer_collection.children[k].exclude for k in
                ('04 Cat ears','08 Anatomy detail','06 Fitting','11 Clips','12 Headphones'))
@@ -26,9 +26,12 @@ def run(out):
     morphs=[o.data.shape_keys for o in SC.objects if o.type=='MESH' and o.data.shape_keys
             and not o.name.startswith('Detail.')]
     keys=[k for table in morphs for k in list(table.key_blocks)[1:]]
+    clearance=[k for k in keys if k.name=='Collar.Clearance']
+    assert len(clearance)==2 and all(k.value==1 for k in clearance)
+    keys=[k for k in keys if k.name!='Collar.Clearance']
     assert all(abs(k.value)<1e-6 for k in keys)
     press=[k for k in keys if k.name=="Headset.Press"]
-    face_body=[k for k in keys if k.name!="Headset.Press"]
+    face_body=[k for k in keys if not k.name.startswith(('Headset.', 'Skirt.', 'ArmholeLift.'))]
     drivers=[c for obj in [RIG,*morphs] if obj.animation_data for c in obj.animation_data.drivers]
     modes=[
         {'Face.SoftSmile':.54,'Lid.Close.L':.38,'Lid.Close.R':.38,'Gaze.X':-.42,'Brow.Lift.L':.38},
@@ -64,8 +67,10 @@ def run(out):
     for obj in [band,*cat]:
         if 'Ink' in obj.modifiers:
             obj.modifiers['Ink'].show_viewport=False
-    for f in range(1,182):
-        SC.frame_set(f)
+    for f in range(1,363):
+        if f==182:
+            pose('Snap',1)
+        SC.frame_set((f-1)%181+1)
         graph=bpy.context.evaluated_depsgraph_get()
         arc=BVHTree.FromObject(band,graph)
         for obj in cat:
@@ -75,8 +80,8 @@ def run(out):
             arr=np.empty(3*len(v),'f')
             v.foreach_get('co',arr)
             bounds.append(float(arr[2::3].max()))
-    data=dict(controls=list(CONTROLS),meshes=len(morphs),morphs=len(keys),drivers=len(drivers),
-              headset_morphs=len(press),samples=modes,active_shapes=changed,hair_frames=181,headband_ear_contacts=contact,
+    data=dict(collar_corrections=len(clearance),controls=list(CONTROLS),meshes=len(morphs),morphs=len(keys),drivers=len(drivers),
+              headset_morphs=len(press),samples=modes,active_shapes=changed,hair_frames=181,snap_frames=181,headband_ear_contacts=contact,
               margin_without_ink_px=round((.534/2-.056-max(bounds))/.534*720,1))
     (out/'controls.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
     print(len(keys),changed,len(contact),data['margin_without_ink_px'])

@@ -37,6 +37,11 @@ class Package:
         self.rig=bpy.data.objects['NaomiRig']
         self.bones=[b for b in self.rig.data.bones if b.use_deform or b.name in
                     ('Root','Hips','Spine','Chest','Head','Neck','Jaw','Eye.L','Eye.R')]
+        # Старые индексы JOINTS_0 остаются стабильными после расширения причёски.
+        sys.path.insert(0,str(Path(__file__).resolve().parent/'hair'))
+        from locks import BRANCHES
+        extra={'Hair.'+name for name in BRANCHES}
+        self.bones.sort(key=lambda bone:bone.name in extra)
         self.ids={b.name:i for i,b in enumerate(self.bones)}
 
     def push(self,key,item):
@@ -108,6 +113,11 @@ class Package:
         verts=data(me.vertices,'co',3)
         if me.shape_keys:
             assert np.array_equal(verts,data(me.shape_keys.reference_key.data,'co',3))
+        clearance=me.shape_keys and me.shape_keys.key_blocks.get('Collar.Clearance')
+        if clearance:
+            # Смещение под воротник постоянно во всех вариантах Eclipse.
+            assert group=='hair' and len(me.shape_keys.key_blocks)==2 and clearance.value==1
+            verts=data(clearance.data,'co',3)
         pos=verts@r.T+transform[:3,3]
         normal=data(me.vertices,'normal',3)@np.linalg.inv(r)
         norm=np.linalg.norm(normal,axis=1)
@@ -150,7 +160,7 @@ class Package:
             block=me.shape_keys.key_blocks['Headset.Press']
             delta=data(block.data,'co',3)-verts
             self.headset.append((mesh,(delta@r.T)[ids]))
-        elif me.shape_keys and len(me.shape_keys.key_blocks)>1:
+        elif me.shape_keys and not clearance and len(me.shape_keys.key_blocks)>1:
             names=[]
             p['targets']=[]
             for block in list(me.shape_keys.key_blocks)[1:]:

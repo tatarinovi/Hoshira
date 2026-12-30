@@ -23,11 +23,11 @@ def tree(o,dg):
     return BVHTree.FromPolygons(p,t,all_triangles=True),p,t
 
 
-def run(out,step):
+def run(out,step,clip='Body',only=None):
     setup()
-    assert len(bpy.data.actions)==4
+    assert len(bpy.data.actions)==8
     body=SC.objects[SKIN]
-    report={'ik':check_ik(RIG),'checks':{},'contacts':[]}
+    report={'clip':clip,'ik':check_ik(RIG),'checks':{},'contacts':[]}
     parts=list(bpy.data.collections['10 Eclipse'].objects)
     meshes=[o for o in SC.objects if o.type=='MESH' and not o.name.startswith('Detail.')]
     stats=[check_weights(o,RIG) for o in meshes]
@@ -51,10 +51,10 @@ def run(out,step):
     def area(p):
         a=p.astype(float)-p.mean(axis=0)
         return np.linalg.norm(np.cross(a,np.roll(a,1,axis=0)).sum(axis=0))/2
-    for method in ['DQ','LBS']:
+    for method in ([only] if only else ['DQ','LBS']):
         for o in [body]+parts:
             next(m for m in o.modifiers if m.type=='ARMATURE').use_deform_preserve_volume=method=='DQ'
-        pose('Body',1)
+        pose(clip,1)
         points={}
         values={k:[] for k in rings}
         floor=[]
@@ -80,7 +80,7 @@ def run(out,step):
                 print(method,f,hits,selfhits,flush=True)
         report['checks'][method]=dict(frames=len(points),step=step,sole_range_m=[min(floor),max(floor)],
             loop_area_ratio={k:[round(min(v)/v[0],4),round(max(v)/v[0],4)] for k,v in values.items()})
-    for name in ['Face','Voice','Hair']:
+    for name in (['Face','Voice','Hair'] if clip=='Body' and only!='LBS' else []):
         pose(name,1)
         observed=Counter()
         nonzero=[]
@@ -89,7 +89,10 @@ def run(out,step):
             for obj in meshes:
                 if obj.data.shape_keys:
                     for k in list(obj.data.shape_keys.key_blocks)[1:]:
-                        assert -.0001<=k.value<=1.0001,(name,f,obj.name,k.name,k.value)
+                        if k.name=='Collar.Clearance':
+                            assert k.value==1
+                            continue
+                        assert k.slider_min-.0001<=k.value<=k.slider_max+.0001,(name,f,obj.name,k.name,k.value)
                         if abs(k.value)>1.e-5:
                             observed[k.name]+=1
                             if f in (1,181):
@@ -102,4 +105,4 @@ def run(out,step):
 
 if __name__=='__main__':
     arg=sys.argv[sys.argv.index('--')+1:]
-    run(Path(arg[0]),int(arg[1]) if len(arg)>1 else 5)
+    run(Path(arg[0]),int(arg[1]) if len(arg)>1 else 5,*arg[2:])

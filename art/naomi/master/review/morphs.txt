@@ -1,2 +1,2 @@
-master/Naomi.glb 37 morph nodes, 34 distinct targets
-master/review/raw/Studio.glb 82 morph nodes, 35 distinct targets
+master/Naomi.glb 52 morph nodes, 42 distinct targets
+master/review/raw/Studio.glb 97 morph nodes, 43 distinct targets

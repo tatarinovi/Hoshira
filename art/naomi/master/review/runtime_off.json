@@ -1,0 +1,71 @@
+{
+  "mode": "QC.Step.Off",
+  "browser": "159.0.8154.112",
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060 Ti/PCIe/SSE2, OpenGL ES 3.2)",
+  "canvas": [
+    960,
+    705
+  ],
+  "webglError": 0,
+  "text": "Наоми\nECLIPSE\nУшки\nЗаколки\nНаушники\nЦвет\nТени и контур\n-135°\n-90°\n-45°\n0°\n+45°\n+90°\n+135°\n180°\nВ рост\nПортрет\n−\n100%\n+\nТело\nМимика\nРечь\nВолосы\nПоворот\nШаг\n1 / 181\nТяните для поворота · Shift и перетаскивание для сдвига · Колесо для масштаба · Пробел для паузы · Shift + ← → для шага на 30 кадров",
+  "wall_s": 8.037,
+  "frames": 481,
+  "submitted": 481,
+  "render_fps": 60,
+  "fps": 60,
+  "p95_ms": 16.8,
+  "cpu_all_browser_processes_pct_of_core": 54.37,
+  "logical_cores": 20,
+  "gpu_device_pct": 36.33,
+  "vram_device_mib": 4043.89,
+  "vram_gpu_process_mib": 93.11,
+  "samples": [
+    {
+      "gpu_total_pct": 35,
+      "vram_total_mib": 4047,
+      "browser_gpu_mib": 97
+    },
+    {
+      "gpu_total_pct": 35,
+      "vram_total_mib": 4046,
+      "browser_gpu_mib": 96
+    },
+    {
+      "gpu_total_pct": 35,
+      "vram_total_mib": 4046,
+      "browser_gpu_mib": 95
+    },
+    {
+      "gpu_total_pct": 35,
+      "vram_total_mib": 4046,
+      "browser_gpu_mib": 95
+    },
+    {
+      "gpu_total_pct": 37,
+      "vram_total_mib": 4042,
+      "browser_gpu_mib": 91
+    },
+    {
+      "gpu_total_pct": 38,
+      "vram_total_mib": 4042,
+      "browser_gpu_mib": 91
+    },
+    {
+      "gpu_total_pct": 36,
+      "vram_total_mib": 4042,
+      "browser_gpu_mib": 91
+    },
+    {
+      "gpu_total_pct": 39,
+      "vram_total_mib": 4042,
+      "browser_gpu_mib": 91
+    },
+    {
+      "gpu_total_pct": 37,
+      "vram_total_mib": 4042,
+      "browser_gpu_mib": 91
+    }
+  ],
+  "errors": [],
+  "gl_error": 0
+}

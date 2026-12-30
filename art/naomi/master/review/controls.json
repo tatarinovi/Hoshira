@@ -1,4 +1,5 @@
 {
+  "collar_corrections": 2,
   "controls": [
     "Face.Neutral",
     "Face.SoftSmile",
@@ -26,9 +27,9 @@
     "Viseme.M",
     "Viseme.F"
   ],
-  "meshes": 82,
-  "morphs": 245,
-  "drivers": 263,
+  "meshes": 99,
+  "morphs": 313,
+  "drivers": 331,
   "headset_morphs": 45,
   "samples": [
     {
@@ -68,6 +69,7 @@
     0
   ],
   "hair_frames": 181,
+  "snap_frames": 181,
   "headband_ear_contacts": [],
   "margin_without_ink_px": 30.9
 }

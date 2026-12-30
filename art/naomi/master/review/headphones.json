@@ -2,15 +2,19 @@
   "press_morphs": 45,
   "mm": {
     "L": {
+      "seat_mean": 3.38,
+      "seat_min": 0.84,
       "helix_clearance": 2.39,
-      "inner_ring_mean": 1.44,
-      "inner_ring_min": 0.63,
+      "inner_ring_mean": 9.72,
+      "inner_ring_min": 0.84,
       "inward_shift": 13
     },
     "R": {
-      "helix_clearance": 3.5,
-      "inner_ring_mean": 3.87,
-      "inner_ring_min": 2.92,
+      "seat_mean": 4.5,
+      "seat_min": 2.5,
+      "helix_clearance": 10.17,
+      "inner_ring_mean": 17.14,
+      "inner_ring_min": 10.31,
       "inward_shift": 37
     }
   },
@@ -20,6 +24,14 @@
       "skin_contacts": []
     },
     "Body": {
+      "frames": 181,
+      "skin_contacts": []
+    },
+    "Snap": {
+      "frames": 181,
+      "skin_contacts": []
+    },
+    "Step": {
       "frames": 181,
       "skin_contacts": []
     }

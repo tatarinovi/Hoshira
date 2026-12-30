@@ -72,13 +72,23 @@ def check(output):
         new=sc.objects[old.name]
         if not all(np.array_equal(val,dict(channels(new)).get(k)) for k,val in channels(old)):
             base_meshes.append(old.name)
+    tufts=[n for n in base_meshes if n.startswith('Cat.Tuft.')]
+    if tufts:
+        assert set(tufts)=={f'Cat.Tuft.{i:02}.{s}' for i in range(1,8) for s in 'LR'}
+        for name in tufts:
+            before,after=body.objects[name],sc.objects[name]
+            a0,a1=(array(ob.data.vertices,'co',3) for ob in (before,after))
+            assert np.array_equal(a0[-2:],a1[-2:])
+            assert np.max(np.linalg.norm(a1[:,::2]-a0[:,::2],axis=1))<.0012
+            assert np.array_equal(array(before.data.loops,'vertex_index',1,'i'),array(after.data.loops,'vertex_index',1,'i'))
+        base_meshes=[n for n in base_meshes if n not in tufts]
     rig=sc.objects.get('NaomiRig')
     report=dict(file=src.name,sha256=sha(src),body02=DIGEST,head06=EXPECTED,
                 vertices=len(raw),equal_coordinates=int(np.count_nonzero(diff==0)),
                 max_change_mm=float(diff.max()*1000),edges=len(skin.data.edges),
                 faces=len(skin.data.polygons),uv_loops=len(skin.data.loops),
                 head_vertices=sum(approved.values()),head_equal=approved==current,
-                content_match=not mismatch,mismatch=mismatch,channel_checks=b,base_mesh_deltas=base_meshes,
+                content_match=not mismatch,mismatch=mismatch,channel_checks=b,updated_tufts=tufts,base_mesh_deltas=base_meshes,
                 evaluated_rest_error_mm=rest_error)
     if rig:
         assert [o.name for o in sc.objects if o.type=='ARMATURE']==['NaomiRig']

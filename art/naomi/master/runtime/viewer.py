@@ -52,6 +52,9 @@ section {width:min(100%,830px); flex-wrap:wrap}
 #track {padding:6px; border-radius:25px; background:#ffffffcc; box-shadow:0 4px 20px #4537660e,inset 0 0 0 1px var(--line)}
 #clips {background:none; box-shadow:none; padding:0}
 #clips button[aria-pressed=true] {color:#553492; background:#e6dcfc}
+#secondary {box-shadow:inset 0 0 0 1px var(--line); padding:7px 10px; font-size:12px}
+#secondary:before {content:'○ '}
+#secondary[aria-pressed=true]:before {content:'✓ '}
 #timeline {display:flex; flex:1; align-items:center; gap:10px; padding-right:10px}
 #frame {font-size:13px; color:var(--muted); min-width:67px; text-align:right}
 #play {padding:0; height:36px; width:36px; display:grid; place-items:center}
@@ -77,6 +80,8 @@ aside {color:var(--muted); font-size:12px; text-align:center}
  #angles, #clips {flex-basis:100%}
  #angles button,#clips button {padding:6px 0; flex:1; min-width:0}
  #timeline {padding-inline:4px}
+ #clips {font-size:12px}
+ input {min-width:36px; width:36px}
  #track {border-radius:20px; gap:6px}
 }
 @media(max-width:375px) {
@@ -87,7 +92,9 @@ aside {color:var(--muted); font-size:12px; text-align:center}
 @media(max-height:510px) and (min-width:560px){
  header {gap:4px}
  h1,#zoom,#home {display:none}
- #view,#track {flex-wrap:nowrap}
+ #view {flex-wrap:nowrap}
+ #track {gap:3px}
+ #timeline {gap:5px; padding-right:4px}
  #angles,#clips {flex-basis:auto; flex:1}
  #angles button,#clips button {padding:5px}
  footer {gap:2px}
@@ -128,6 +135,7 @@ aside {color:var(--muted); font-size:12px; text-align:center}
       </button>
       <input id="seek" type="range" min="1" max="181" value="1" aria-label="Кадр">
       <span id="frame"></span>
+      <button id="secondary" hidden aria-pressed="true" title="Сравнить тот же кадр с инерцией и без неё">Инерция</button>
     </div>
   </section>
   <aside>Тяните для поворота · Shift и перетаскивание для сдвига · Колесо для масштаба · Пробел для паузы · Shift + ← → для шага на 30 кадров</aside>
@@ -136,7 +144,7 @@ aside {color:var(--muted); font-size:12px; text-align:center}
 'use strict';
 const $ = selector => document.querySelector(selector);
 const canvas = $('canvas');
-const gl = canvas.getContext('webgl2',{antialias:true});
+const gl = canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true});
 const clamp = (x,min,max) => Math.max(min,Math.min(max,x));
 const pressed = (button,value) => button.setAttribute('aria-pressed',value);
 const vertex = `#version 300 es
@@ -231,7 +239,18 @@ const sway={
     'Hair.Nape.R':   [17,-.62,-.32,.74],
     'Hair.Back':     [16,   0,-.85,.85],
     'Hair.Fall.R':   [15,-.58, .29,.65],
-    'Hair.Tip.R':    [12,-.33,-.58,.55]
+    'Hair.Tip.R':    [13,-.24,-.41,.40],
+    'Hair.Wisp':     [23,-.14, .30,.26],
+    'Hair.Sweep':    [20,-.32, .18,.34],
+    'Hair.Part.L':   [25, .18, .16,.25],
+    'Hair.TempleTip.L':[18,.29,.17,.37],
+    'Hair.TempleTip.R':[20,-.28,.13,.27],
+    'Hair.NapeTip.L':[15, .42,-.17,.47],
+    'Hair.NapeTip.R':[16,-.37,-.16,.42],
+    'Hair.BackTip':  [14, .12,-.39,.38],
+    'Hair.Inner.R':  [17,-.29,-.27,.42],
+    'Hair.Middle.R': [12,-.18,-.31,.36],
+    'Hair.End.R':    [10,-.25,-.46,.44]
 };
 
 // Точное решение затухающей пружины за dt секунд, включая редкие кадры.
@@ -341,7 +360,7 @@ function load(data) {
         bone.final=palette.subarray(16*joint,16*joint+16);
         const name=file.nodes[id].name;
         if (sway[name]) {
-            bone.sway={profile:sway[name],x:spring(),z:spring(),tip:name==='Hair.Tip.R'};
+            bone.sway={profile:sway[name],x:spring(),z:spring(),tip:/^Hair\.(Tip|Middle|End)\.R$/.test(name)};
             hair.push(bone.sway);
         }
         bones.push(bone);
@@ -355,7 +374,7 @@ function load(data) {
             const out=states[target.node][target.path];
             return {times:read(input),values:read(output),out,rest:out.slice(),rotation:target.path==='rotation'};
         });
-        clips.set(anim.name,{channels,duration:Math.max(...channels.map(c=>c.times.at(-1)))});
+        clips.set(anim.name,{channels,off:anim.name.endsWith('.Off'),duration:Math.max(...channels.map(c=>c.times.at(-1)))});
     }
 
     const draws=[], morphs=[], pressure=[];
@@ -404,7 +423,7 @@ function load(data) {
         }
         for (const bone of bones) {
             compose(bone);
-            if (moving && bone.sway) {
+            if (moving && bone.sway && !clip?.off) {
                 const {rx,rz,tip}=bone.sway;
                 const gain=headphones && !tip ? .32 : 1;
                 swing(bone.local,rx*gain,rz*gain);
@@ -619,25 +638,45 @@ function start(data) {
         pressed(play,active);
         play.title=active ? 'Пауза' : 'Воспроизвести';
     }
-    function select(name,time,active) {
+    const secondary=$('#secondary');
+    let baseName, inertia=true;
+    function select(name,time,active,keepView=false) {
         if (!clips.has(name)) throw Error('Нет клипа '+name);
         settle();
         clip=clips.get(name);
         seek.max=1+Math.round(30*clip.duration);
-        for (const b of $('#clips').children) pressed(b,b.value===name);
+        baseName=name.replace(/\.Off$/,'');
+        secondary.hidden=!clips.has(baseName+'.Off');
+        if (!secondary.hidden) inertia=name===baseName;
+        pressed(secondary,inertia);
+        for (const b of $('#clips').children) pressed(b,b.value===baseName);
         update(clamp(time,0,clip.duration));
-        framing(name!=='QC.Body');
+        if (keepView) camera();
+        else framing(baseName!=='QC.Body' && baseName!=='QC.Step');
         playback(active);
     }
-    for (const [key,label] of Object.entries({Body:'Тело',Face:'Мимика',Voice:'Речь',Hair:'Волосы'})) {
+    const variant=name=>!inertia && clips.has(name+'.Off') ? name+'.Off' : name;
+    secondary.onclick=()=>{
+        inertia=!inertia;
+        select(variant(baseName),seconds,playing,true);
+    };
+    for (const [key,label] of Object.entries({Body:'Тело',Face:'Мимика',Voice:'Речь',Hair:'Волосы',Snap:'Поворот',Step:'Шаг'})) {
         const name='QC.'+key;
         if (!clips.has(name)) continue;
-        button('#clips',label,name,()=>select(name,0,true));
+        button('#clips',label,name,()=>select(variant(name),0,true));
     }
     if ($('#clips').childElementCount) {
         $('#track').hidden=false;
         window.naomiPlay=name=>select(name,0,true);
-        window.naomiSeek=(name,time)=>select(name,time,false);
+        window.naomiSeek=(name,time,view)=>{
+            if (view) {
+                yaw=view.angle; pitch=0;
+                portrait=view.close;
+                zoom=view.zoom;
+                dx=view.x; dy=view.y;
+            }
+            select(name,time,false,Boolean(view));
+        };
         play.onclick=()=>{playback(!playing); if (!playing) camera()};
         seek.oninput=()=>{playback(false); update((seek.valueAsNumber-1)/30); camera()};
         document.addEventListener('keydown',e=>{

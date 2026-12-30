@@ -1,17 +1,17 @@
 {
   "changed_pixels": {
     "0": {
-      "ears": 15717,
-      "clips": 2668,
-      "phones": 35496,
-      "all": 51850,
+      "ears": 15479,
+      "clips": 2678,
+      "phones": 37841,
+      "all": 52707,
       "reset": 0
     },
     "60": {
-      "ears": 11959,
+      "ears": 11443,
       "clips": 1886,
-      "phones": 44721,
-      "all": 57671,
+      "phones": 44934,
+      "all": 57295,
       "reset": 0
     }
   }

@@ -24,16 +24,8 @@ def report(name):
 
 
 def videos():
-    # Два синхронных ролика из одного Action, без интерполяции кадров.
-    pair=REVIEW/'raw'/'Hair-pair.mp4'
-    subprocess.run(['ffmpeg','-v','error','-y','-nostdin','-i',str(REVIEW/'Hair.mp4'),
-            '-i',str(REVIEW/'Headset.mp4'),'-filter_complex','hstack=inputs=2:shortest=1',
-            '-an','-c:v','libx264','-threads','5','-preset','fast','-crf','14','-pix_fmt','yuv420p',
-            '-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709',
-            '-movflags','+faststart',str(pair)],check=True)
-    pair.replace(REVIEW/pair.name)
     result={}
-    for mode in ('Body','Face','Hair','Headset','Hair-pair'):
+    for mode in ('Snap','Step','Hem','Gear'):
         src=REVIEW/(mode+'.mp4')
         frames=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(src),
                                         '-map','0:v:0','-f','framemd5','-'],text=True)
@@ -66,21 +58,29 @@ def main():
     assert not report('controls')['headband_ear_contacts']
     assert report('controls')['morphs']==studio['morphs']==base['morphs']+report('controls')['headset_morphs']
     assert all(not row['skin_contacts'] for row in report('headphones')['motion'].values())
-    assert report('motion_rc4')['ok'] and report('motion_rc3')['ok']
-    assert all(row==[0,45,0] for row in report('springs')['layers'].values())
-    assert report('springs')['rig_bones_unchanged']==identity['bones']
-    assert all(not report(name)['errors'] and report(name)['gl_error']==0 for name in ('static','runtime'))
-    pics=['headset','headset_fit','headset_ears','turnaround','poses','hands','cover','boots','detail','expressions','voice','accessories','mix','reach','desktop','runtime']
+    assert report('motion_rc5')['ok'] and not report('motion_rc5')['idle']['draws']
+    for key in ('step','step_off'):
+        test=report(key)
+        assert not test['contacts'] and all(test['checks'][m]['frames']==181 for m in ('DQ','LBS'))
+    for clip in report('secondary').values():
+        assert clip['frames']==181 and all(not row['strand_hits'] and not row['headphone_hits']
+                                           for row in clip['checks'].values())
+    assert report('controls')['headset_morphs']==45 and identity['bones']==92
+    assert base['joints']==studio['joints']==84 and len(identity['actions'])==8
+    assert sha(ROOT/'checkpoints/RC4.blend')=='90736cd2b97d3a98ba6b94aaef3e6ccfc706cfed38ba14d7190fee20160b2096'
+    assert all(not report(name)['errors'] and report(name)['gl_error']==0 for name in ('runtime_off','runtime'))
+    pics=['adjustments','secondary','headset_motion','armholes','headset_fit','turnaround','poses',
+          'cover','detail','accessories','mix','reach','desktop','runtime']
     files=[ROOT/'Naomi.glb',ROOT/'Naomi.html']+[REVIEW/(k+'.png') for k in pics]+[
-        REVIEW/(k+'.mp4') for k in ('Body','Face','Hair','Headset','Hair-pair')]
+        REVIEW/(k+'.mp4') for k in ('Snap','Step','Hem','Gear')]
     skill_files=['SKILL.md','scripts/weights.py','scripts/same.py']
     inputs=[f for pattern in ['*.py','*.cjs','*/*.py','*/*.cjs','next_actions.json','contract.md']
             for f in ROOT.glob(pattern)]
     manifest={
-        'version':'1.0-rc4','status':'На согласовании рига и костюма. Готовы только контрольные Actions.',
+        'version':'1.0-rc5','status':'На согласовании рига и костюма. Готовы только контрольные Actions.',
         'master':{'path':master.name,'sha256':sha(master),'private':True,'published':False},
-        'baseline':{'rc3':sha(ROOT/'checkpoints/RC3.blend'),'anatomy02':sha(SOURCE),'body02':identity['body02'],'head06':identity['head06'],
-                    'immutable':['../checkpoints/body02/master.blend','../checkpoints/06/master.blend']},
+        'baseline':{'rc4':sha(ROOT/'checkpoints/RC4.blend'),'rc3':sha(ROOT/'checkpoints/RC3.blend'),'anatomy02':sha(SOURCE),'body02':identity['body02'],'head06':identity['head06'],
+                    'immutable':['checkpoints/RC4.blend','../checkpoints/body02/master.blend','../checkpoints/06/master.blend']},
         'contract':{'file':'contract.md','rest':'review/skeleton.json','orientation':'Z up / -Y forward',
                     'units':'m','rig':'NaomiRig','bones':identity['bones'],'skin':'Skin.CrownToFeet',
                     'mesh_count_body':1,'fps':30,'qc':identity['actions'],'motion_queue':'next_actions.json'},
@@ -96,13 +96,16 @@ def main():
             'RC1. Единый скелет, Eclipse, мимика, управление волосами и независимые аксессуары.',
             'RC2. Уточнены обод и движение длинной пряди. Две конфигурации GLB и автономная проверка в браузере.',
             'RC3. После независимой проверки изменены веса колена и плеча, положение сустава плеча. Добавлены ShoulderLift и PupilArc, уточнено раскрытие глаз, увеличен запас кадра над ушками.',
-            'RC4. Изменены только наушники, деформация волос под амбушюрами, каналы восьми костей волос и реакция на вращение в автономном просмотрщике. Заколки, ушки и основные меши сохранены.'
+            'RC4. Изменены только наушники, деформация волос под амбушюрами, каналы восьми костей волос и реакция на вращение в автономном просмотрщике. Заколки, ушки и основные меши сохранены.',
+            'RC5. 19 костей волос с затуханием, коррекция у воротника, поджатие мягкой части наушников и меньший рельеф меха.',
+            'RC5. Складки Eclipse, шесть каналов подола, корректоры пройм, скруглённые носки и тонкая подошва.',
+            'RC5. Два парных испытания в WebGL2. Независимая проверка и повторная запись после корректировки кадрирования.'
         ],
         'runtime_excluded':['06 Fitting','08 Anatomy detail','контроллеры IK/FK','камеры','обводка Ink'],
         'review_files':{str(f.relative_to(ROOT)):sha(f) for f in files},
         'scripts':{str(f.relative_to(ROOT)):sha(f) for f in sorted(inputs)},
-        'measurements':{f.name:sha(f) for f in sorted(REVIEW.glob('*.json'))},
-        'time_utc':{'start':'2026-12-30T21:07:33+00:00','rc4_start':'2026-12-30T21:41:47+00:00','packaged':datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')}
+        'measurements':{f.name:sha(f) for f in sorted(REVIEW.glob('*.json')) if f.stem not in ('static','motion_rc3','motion_rc4','springs','rig','input')},
+        'time_utc':{'start':'2026-12-30T21:07:33+00:00','rc4_start':'2026-12-30T21:41:47+00:00','rc5_start':'2026-12-30T21:58:35+00:00','packaged':datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')}
     }
     (ROOT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
     out=ROOT/'Naomi-review.zip'

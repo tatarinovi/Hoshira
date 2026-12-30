@@ -10,23 +10,33 @@
   "clips": [
     {
       "clip": "QC.Body",
-      "paused": 99,
+      "paused": 47,
       "seek": 61
     },
     {
       "clip": "QC.Face",
-      "paused": 90,
+      "paused": 33,
       "seek": 31
     },
     {
       "clip": "QC.Voice",
-      "paused": 95,
+      "paused": 33,
       "seek": 49
     },
     {
       "clip": "QC.Hair",
-      "paused": 106,
+      "paused": 27,
       "seek": 91
+    },
+    {
+      "clip": "QC.Snap",
+      "paused": 29,
+      "seek": 25
+    },
+    {
+      "clip": "QC.Step",
+      "paused": 28,
+      "seek": 51
     }
   ],
   "steps": [
@@ -40,17 +50,17 @@
     {
       "w": 320,
       "width": 320,
-      "height": 476
+      "height": 477
     },
     {
       "w": 390,
       "width": 390,
-      "height": 473
+      "height": 475
     },
     {
       "w": 700,
       "width": 700,
-      "height": 473
+      "height": 475
     },
     {
       "w": 850,
@@ -70,16 +80,18 @@
   ],
   "browser": "159.0.8154.112",
   "ok": true,
-  "glb_sha256": "f5dc9a05a07934419771bd5da387f62dd046a6d132072698fd19a36a1a05859f",
+  "glb_sha256": "5f8a6b684ad3d28dc23c3452e7a06af9521e0989f8c10e6ab297fd2d08ddae31",
   "changed_pixels": {
-    "ears": 14888,
+    "ears": 14647,
     "clips": 2720,
-    "headphones": 34137,
-    "all": 49743,
+    "headphones": 36369,
+    "all": 50505,
     "restored": 0,
-    "Face": 4366,
-    "Hair": 142904,
-    "Voice": 3839,
-    "Body": 22559
+    "Face": 4363,
+    "Hair": 142787,
+    "Voice": 3836,
+    "Body": 22372,
+    "Snap": 22767,
+    "Step": 7154
   }
 }
