@@ -9,8 +9,9 @@ SettingsGroup {
     required property NGate vpn
     heading: "CryptoPro NGate"
     icon: "shield"
-    description: "Профиль и вход настраиваются в официальном клиенте. Переключатель в меню сети использует команды его трея."
+    description: "Настройте профиль и войдите в клиент NGate. Подключайтесь из меню сети."
     RowLayout {
+        spacing: 8
         PageText {
             Layout.fillWidth: true
             text: group.vpn.error || group.vpn.detail

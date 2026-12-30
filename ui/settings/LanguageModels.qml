@@ -16,12 +16,13 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
+        spacing: 8
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             text: page.service.issue || (page.service.operation === "list" ? "Проверяем модели…"
                 : page.service.busy ? "Можно закрыть настройки. Операция продолжится."
-                : "Сеть нужна для установки. Распознавание и перевод выполняются на компьютере.")
+                : "Интернет нужен только для установки моделей")
             color: page.service.issue ? Tokens.warning : Tokens.muted
         }
         ActionButton {
@@ -57,6 +58,7 @@ ColumnLayout {
                         PageText {
                             Layout.fillWidth: true
                             color: Tokens.text
+                            font.pixelSize: Tokens.body
                             text: row.modelData.title
                             wrapMode: Text.Wrap
                         }
@@ -64,8 +66,8 @@ ColumnLayout {
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
                             font.pixelSize: Tokens.caption
-                            text: row.external ? "Установлена вне Hoshira" : row.modelData.installed ? "Установлена в Hoshira"
-                                : "Загрузка · " + page.sizeLabel(row.modelData.bytes)
+                            text: row.external ? "Системная модель" : row.modelData.installed ? "Установлена"
+                                : page.sizeLabel(row.modelData.bytes)
                         }
                     }
                     ActionButton {
@@ -96,7 +98,7 @@ ColumnLayout {
                     PageText {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: "Удалить личную модель? Для повторной установки потребуется сеть."
+                        text: "Удалить модель? Для повторной установки нужен интернет."
                         color: Tokens.warning
                     }
                 }
@@ -107,14 +109,14 @@ ColumnLayout {
         heading: "Распознавание текста"
         kind: "ocr"
         icon: "capture"
-        description: "Языки Tesseract для выделенной области снимка. Системные модели доступны только для чтения."
+        description: "Языки Tesseract для текста на снимках экрана"
     }
     ModelGroup {
         heading: "Перевод без сети"
         kind: "translation"
         icon: "keyboard"
-        description: "Выберите направление перевода распознанного текста."
-            + (page.service.runtimeBytes && !page.service.runtimeError ? " При первой установке дополнительно загрузится движок перевода · " + page.sizeLabel(page.service.runtimeBytes) + "." : "")
+        description: page.service.runtimeBytes && !page.service.runtimeError
+            ? "При первой установке загрузится движок перевода · " + page.sizeLabel(page.service.runtimeBytes) : ""
         PageText {
             Layout.fillWidth: true
             text: page.service.runtimeError

@@ -10,10 +10,10 @@ Rectangle {
     required property int section
     property bool umbriel: false
     required property int compactWidth
-    readonly property int fullWidth: compactWidth < 60 ? 186 : 218
-    readonly property real expansion: Math.max(0, Math.min(1, (width - compactWidth) / (fullWidth - compactWidth)))
+    readonly property int fullWidth: (compactWidth < 60 ? 192 : 216) + Math.max(0, Tokens.delta) * 8
+    readonly property bool expanded: width > compactWidth
     signal navigate(int index)
-    color: Qt.tint(Tokens.sidebar, Qt.alpha(Tokens.accent, 0.07))
+    color: Qt.tint(Tokens.sidebar, Qt.alpha(Tokens.panel, 0.60))
     readonly property Item current: section === Nav.account ? account
         : categories.count ? categories.itemAt(Nav.category(section)) : null
     Rectangle {
@@ -45,7 +45,7 @@ Rectangle {
         Accessible.name: text
         Accessible.selected: selected
         onClicked: rail.navigate(page)
-        Hint { showing: rail.expansion < 0.1 && (button.hovered || button.visualFocus); text: button.text }
+        Hint { showing: !rail.expanded && (button.hovered || button.visualFocus); text: button.text }
         background: HoverFill {
             radius: Tokens.radius
             targetColor: !button.selected && button.hovered ? Tokens.hover : "transparent"
@@ -59,7 +59,7 @@ Rectangle {
                 anchors.leftMargin: 44
                 anchors.verticalCenter: parent.verticalCenter
                 width: rail.fullWidth - rail.compactWidth - 6
-                opacity: rail.expansion
+                visible: rail.expanded
                 text: button.text
                 color: button.selected ? Tokens.accent : Tokens.text
                 font.family: Tokens.uiFont
@@ -71,9 +71,9 @@ Rectangle {
                 x: Math.round((44-width)/2)
                 anchors.verticalCenter: parent.verticalCenter
                 kind: button.iconPath
-                size: 21
+                size: 20
                 ink: button.selected || button.hovered ? Tokens.accent : Tokens.text
-                scale: Tokens.reducedMotion ? 1 : button.down ? 0.95 : button.hovered ? 1.06 : 1
+                scale: Tokens.reducedMotion ? 1 : button.down ? 0.96 : 1
                 Behavior on ink { ColorAnimation { duration: Tokens.fade } }
                 Behavior on scale {
                     enabled: !Tokens.reducedMotion
@@ -85,13 +85,13 @@ Rectangle {
     ColumnLayout {
         id: buttons
         anchors.fill: parent
-        anchors.topMargin: 17
+        anchors.topMargin: 12
         anchors.bottomMargin: 12
-        spacing: 7
+        spacing: 4
         Item {
             Layout.fillWidth: true
-            Layout.bottomMargin: 10
-            implicitHeight: 34
+            Layout.bottomMargin: 8
+            implicitHeight: 36
             clip: true
             HoshiraMark {
                 objectName: "settingsLogo"
@@ -101,12 +101,12 @@ Rectangle {
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                x: rail.compactWidth - 3
+                x: rail.compactWidth - 4
                 text: "Hoshira"
                 color: Tokens.text
-                opacity: rail.expansion
+                visible: rail.expanded
                 font.family: Tokens.headingFont
-                font.pixelSize: Tokens.subtitle + 2
+                font.pixelSize: Tokens.title
                 font.weight: Font.DemiBold
             }
         }

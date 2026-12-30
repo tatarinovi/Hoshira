@@ -25,15 +25,17 @@ ColumnLayout {
     SettingsGroup {
         heading: "Игровой режим"
         icon: "game"
-        description: "В режиме «Авто» достаточно игры на одном мониторе. При переключении окна режим сохраняется на 10 секунд. " +
-            "Закрытие игры отключает его сразу. Ручной выбор действует на всех экранах до следующего изменения."
+        description: page.mode === "auto"
+            ? "При смене окна режим действует ещё 10 секунд. Закрытие игры отключает его сразу."
+            : page.mode === "on" ? "Режим действует на всех экранах" : ""
         SettingChoices {
-            title: "Режим"
+            title: "Включение"
             current: page.mode
             options: [["off", "Выключен"], ["auto", "Авто"], ["on", "Всегда включён"]]
             onChosen: value => page.link.setOption("game_mode", value)
         }
         SettingChoices {
+            visible: page.mode === "auto"
             title: "Экраны в режиме «Авто»"
             current: page.link.preferences.game_scope ?? "all"
             options: [["all", "Все"], ["game", "Только экран игры"]]
@@ -42,29 +44,34 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
+            visible: page.mode === "auto"
             color: page.link.gameActive ? Tokens.accent : Tokens.muted
             text: page.link.gameStatus + (page.link.gameLocal ? " · " + page.link.gameOutputs.join(", ") : "")
         }
+    }
+    SettingsGroup {
+        heading: "Во время игры"
+        icon: "quiet"
         SettingToggle {
-            text: "Скрывать баннеры обычных уведомлений"
+            text: "Скрывать баннеры уведомлений"
             resetValue: true
             current: page.link.preferences.game_pause_notifications ?? true
             onEdited: state => page.link.setOption("game_pause_notifications", state)
         }
         SettingToggle {
-            text: "Отключать звук обычных уведомлений на всех экранах"
+            text: "Отключать звук уведомлений на всех экранах"
             resetValue: true
             current: page.link.preferences.game_pause_sound ?? true
             onEdited: state => page.link.setOption("game_pause_sound", state)
         }
         SettingToggle {
-            text: "Отключать анимации, лису в движении и шлейф курсора"
+            text: "Отключать анимации и шлейф курсора"
             resetValue: true
             current: page.link.preferences.game_pause_motion ?? true
             onEdited: state => page.link.setOption("game_pause_motion", state)
         }
         SettingToggle {
-            text: "Приостанавливать визуализаторы рабочего стола"
+            text: "Приостанавливать визуализаторы"
             resetValue: true
             current: page.link.preferences.game_pause_visualizers ?? true
             onEdited: state => page.link.setOption("game_pause_visualizers", state)
@@ -72,21 +79,21 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "История и критические уведомления следуют обычным правилам, включая «Не беспокоить»."
+            text: "Для истории и критических уведомлений действуют общие правила"
         }
     }
     SettingsGroup {
         heading: "Игры · " + page.ids.length + " / 64"
         icon: "window"
-        description: "В режиме «Авто» Hoshira запоминает игры с app_id steam_app_ и номером. " +
-            "Для остальных игр выберите «Всегда включать». «Никогда» исключает игру из определения. " +
-            "«Забыть» удаляет запись до следующего обнаружения."
+        description: "В режиме «Авто» Hoshira распознаёт игры по app_id вида steam_app_123. Остальные добавьте вручную. " +
+            "Чтобы исключить игру даже после повторного запуска, выберите «Никогда»."
         RowLayout {
             Layout.fillWidth: true
             Field {
                 id: field
                 Layout.fillWidth: true
                 placeholderText: "app_id игры"
+                Accessible.name: placeholderText
                 maximumLength: 256
                 enabled: !page.full
                 onAccepted: if (add.enabled) add.click()
@@ -120,7 +127,7 @@ ColumnLayout {
             id: choices
             Layout.fillWidth: true
             visible: page.choosing && !page.full && page.candidates.length > 0
-            spacing: 6
+            spacing: 8
             Repeater {
                 model: page.candidates
                 ActionButton {
@@ -143,7 +150,7 @@ ColumnLayout {
                 required property string modelData
                 readonly property string name: DesktopEntries.heuristicLookup(modelData)?.name || ""
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 8
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Tokens.divider }
                 RowLayout {
                     Layout.fillWidth: true
@@ -161,7 +168,7 @@ ColumnLayout {
                 }
                 Flow {
                     Layout.fillWidth: true
-                    spacing: 6
+                    spacing: 8
                     Repeater {
                         model: [["auto","Авто"],["always","Всегда включать"],["never","Никогда"]]
                         ActionButton {

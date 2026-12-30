@@ -59,7 +59,7 @@ ShellRoot {
             button("Мышь").click();
             core.openSettingField(0, "Моноширинный", -1);
             tryCompare(settings, "lastTarget", "Моноширинный");
-            compare(settings.stylePart, 2);
+            compare(settings.stylePart, 1);
             keyClick(Qt.Key_F, Qt.ControlModifier);
             keyClick(Qt.Key_A);
             keyClick(Qt.Key_B);
@@ -67,19 +67,21 @@ ShellRoot {
             compare(search.text.length, 1);
             keyClick(Qt.Key_Escape);
             compare(search.text, "");
-            compare(settings.stylePart, 2);
+            compare(settings.stylePart, 1);
             search.text = "Размер текста";
             keyClick(Qt.Key_Return);
-            tryCompare(settings, "stylePart", 3);
-            button("Масштаб и форма").click();
+            tryCompare(settings, "lastTarget", "Размер текста");
+            compare(settings.stylePart, 1);
+            button("Тема и цвета").click();
+            tryCompare(settings, "stylePart", 0);
             mouseClick(back);
-            tryCompare(settings, "stylePart", 2);
-            verify(button("Шрифты").selected);
+            tryCompare(settings, "stylePart", 1);
+            verify(button("Шрифты и размеры").selected);
 
             // Revisiting a page moves it to the front of the history, without a loop.
             const account = findChild(settings.contentItem, "accountButton");
             account.click();
-            settings.openPage(0, "", 2);
+            settings.openPage(0, "", 1);
             back.forceActiveFocus();
             keyClick(Qt.Key_Space);
             tryCompare(settings, "section", Nav.account);
@@ -128,6 +130,26 @@ ShellRoot {
             tryCompare(settings, "section", Nav.home);
             verify(!back.visible);
         }
+        function checkUmbriel(search) {
+            settings.width = 800;
+            settings.height = 510;
+            compare(settings.recent.length, 0);
+            for (const [label, tab] of [["Кнопки заголовка", 2], ["Тени", 1], ["Панель вкладок", 3]]) {
+                search.text = label;
+                search.accepted();
+                tryCompare(settings, "lastTarget", label);
+                const pane = find(settings.contentItem, obj => obj instanceof UmbrielPane);
+                compare(pane.editorItem.tab, tab);
+            }
+            settings.openPage(Nav.home);
+            compare(settings.recent.length, 1);
+            findChild(settings.contentItem, "recent-0").click();
+            tryVerify(() => find(settings.contentItem, obj => obj instanceof UmbrielPane)?.editorItem?.tab === 3);
+            settings.openPage(7);
+            compare(settings.section, 7);
+            core.backendName = "niri";
+            tryCompare(settings, "section", Nav.home);
+        }
         function checkPage() {
             tryCompare(core, "ready", true);
             compare(Nav.pages[0][3], "StylePage");
@@ -140,7 +162,15 @@ ShellRoot {
             tryCompare(settings, "section", Nav.home);
             tryVerify(() => !!button("Светлая"));
             verify(!list.visible && search.visible && active.visible);
+            compare(settings.recent.length, 0);
+            verify(!find(settings.contentItem, o => o.text === "Недавние"));
             verify(!settings.results.length);
+            if (Quickshell.env("XDG_CURRENT_DESKTOP") === "Umbriel") {
+                verify(core.umbriel);
+                checkUmbriel(search);
+                console.log("HOME_PASS Umbriel");
+                return;
+            }
             const rail = findChild(settings.contentItem,"settingsRail");
             const logo = findChild(rail, "settingsLogo");
             verify(logo.visible && logo.width <= rail.compactWidth);
@@ -222,7 +252,7 @@ ShellRoot {
             button("Из обоев").click();
             tryCompare(settings,"section",0);
             verify(core.preferences.auto_accent && core.preferences.auto_tint);
-            compare(settings.stylePart,1);
+            compare(settings.stylePart,0);
             compare(Nav.order.concat(Nav.account).sort((a,b) => a-b).join(), Nav.pages.map((_,i)=>i).join());
             verify(!Nav.entries(Nav.category(8),false).some(row => row[0]===8));
             verify(Nav.entries(Nav.category(8),true).some(row => row[0]===8));
@@ -241,7 +271,7 @@ ShellRoot {
             }
             settings.width=800;
             settings.height=510;
-            for (const [label, part] of [["Моноширинный",2],["Размер текста",3],["Тема",0],["Непрозрачность фона",1]]) {
+            for (const [label, part] of [["Моноширинный",1],["Размер текста",1],["Тема",0],["Непрозрачность фона",0]]) {
                 search.text=label;
                 compare(settings.results[0][1],label);
                 search.accepted();
@@ -250,21 +280,32 @@ ShellRoot {
                 compare(settings.stylePart,part);
             }
             settings.movePage(1);
-            compare(settings.stylePart,2);
-            settings.movePage(-1);
             compare(settings.stylePart,1);
+            settings.movePage(-1);
+            compare(settings.stylePart,0);
             findChild(settings.contentItem,"category-2").click();
-            tryCompare(settings,"section",3);
-            for (const [section, keyword] of [[24,"CalDAV"], [25,"лаунчер"], [26,"Скриншотер"],
-                                             [27,"Steam"], [28,"OpenRouter"], [29,"OpenCode"]]) {
+            tryCompare(settings,"section",1);
+            const applications = findChild(rail, "category-" + Nav.category(25));
+            compare(applications.text, "Приложения");
+            verify(Nav.category(25) !== Nav.category(3));
+            for (const [section, keyword, group] of [[3,"CalDAV",3], [26,"Скриншотер",3], [21,"OCR",3],
+                                                    [25,"лаунчер",25], [25,"Системный трей",25], [14,"Автозапуск",25],
+                                                    [27,"Steam",25], [28,"OpenRouter",25], [28,"OpenCode",25]]) {
+                if (section === 25) applications.click();
                 const title = Nav.pages[section][0];
                 tryVerify(() => !!button(title));
                 button(title).click();
                 tryCompare(settings,"section",section);
-                compare(Nav.category(section),Nav.category(3));
+                compare(Nav.category(section),Nav.category(group));
                 compare(Nav.find(keyword,false)[0][0],section);
             }
-            compare(Nav.category(30), Nav.category(3) + 1);
+            for (const [id, section, label] of [[24,3,"Календарь CalDAV"],[10,25,"Панель задач"],[29,28,"OpenCode в острове"]]) {
+                settings.openPage(id);
+                tryCompare(settings,"section",section);
+                tryCompare(settings,"lastTarget",label);
+                verify(!button(Nav.pages[id][0]));
+            }
+            verify(Nav.category(30) !== Nav.category(25));
             compare(Nav.find("Naomi", false)[0][0], 30);
             const naomi = findChild(rail, "category-" + Nav.category(30));
             compare(naomi.text, "Наоми");
@@ -321,8 +362,8 @@ ShellRoot {
             }
             findChild(settings.contentItem,"category-1").click();
             tryCompare(settings,"section",0);
-            button("Шрифты").click();
-            tryCompare(settings,"stylePart",2);
+            button("Шрифты и размеры").click();
+            tryCompare(settings,"stylePart",1);
             tryVerify(() => findChild(settings.contentItem,"fontChoice-mono").visible);
             settings.openPage(Nav.home);
             tryVerify(() => !!button("Светлая"));
@@ -330,7 +371,8 @@ ShellRoot {
             mouseClick(profile, 25, 30);
             mouseClick(profile, profile.width - 10, 30);
             compare(settings.section, Nav.home);
-            for (const [label, target] of [["Раскладки",11],["Сеть",16],["Мониторы",4]]) {
+            for (const [label, target] of [["Раскладки",11],["Сеть",16],["Мониторы",4],["Обои",2],
+                                           ["Звук",Nav.audio],["Уведомления",9],["Приватность",26]]) {
                 settings.openPage(Nav.home);
                 tryVerify(() => !!button("Светлая"));
                 const action = find(settings.contentItem, obj => obj.text === label && !!obj.click && !obj.iconPath);
@@ -338,8 +380,25 @@ ShellRoot {
                 action.click();
                 tryCompare(settings,"section",target);
             }
+            settings.openPage(0, "", 1);
+            settings.openPage(11, "", 1);
+            settings.openPage(Nav.account);
+            settings.openPage(Nav.home);
+            compare(settings.recent.length, 3);
+            compare(settings.recent.map(r => r.index).join(), "11,0,26");
+            compare(findChild(settings.contentItem, "recent-1").text, "Шрифты и размеры");
+            findChild(settings.contentItem, "recent-1").click();
+            compare(settings.section, 0);
+            compare(settings.stylePart, 1);
+            findChild(settings.contentItem, "settingsBack").click();
+            compare(settings.section, Nav.home);
+            compare(settings.recent.map(r => r.index).join(), "0,11,26");
+            findChild(settings.contentItem, "recent-1").click();
+            compare(settings.section, 11);
+            verify(button("Мышь").selected);
             settings.close();
             tryCompare(settings,"visible",false);
+            compare(settings.recent.length, 0);
             checkBack(search);
             console.log("HOME_PASS");
         }

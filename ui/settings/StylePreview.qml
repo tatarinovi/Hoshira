@@ -13,7 +13,7 @@ Item {
     readonly property alias wallpaperUrl: picture.source
     readonly property int corner: Tokens.radius + 4
     Layout.fillWidth: true
-    implicitHeight: Math.round(Math.max(134, Math.min(244, width * 0.31)))
+    implicitHeight: Math.max(136, Math.min(192, Math.round(width / 16) * 4))
     clip: true
     Image {
         id: picture
@@ -48,7 +48,7 @@ Item {
         RowLayout {
             id: items
             anchors.centerIn: parent
-            spacing: 11
+            spacing: 12
         }
     }
     component Label: PageText {
@@ -58,7 +58,7 @@ Item {
         color: Tokens.text
     }
     Capsule {
-        anchors {left: parent.left; top: parent.top; margins: 13}
+        anchors {left: parent.left; top: parent.top; margins: 12}
         Rectangle {
             implicitHeight: 24
             implicitWidth: 30
@@ -70,13 +70,13 @@ Item {
         Label {text: "3"}
     }
     Capsule {
-        anchors {horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 13}
+        anchors {horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 12}
         Label {text: "18:42"}
         SettingsFox {}
         Label {visible: preview.width > 525; text: "24 июн."; font.family: Tokens.uiFont}
     }
     Capsule {
-        anchors {right: parent.right; top: parent.top; margins: 13}
+        anchors {right: parent.right; top: parent.top; margins: 12}
         Label {visible: preview.width > 525; text: "RU"}
         Glyph {kind: "wifi"; size: 16}
         Glyph {kind: "sound"; size: 16}

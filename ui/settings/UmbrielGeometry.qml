@@ -8,7 +8,7 @@ ColumnLayout {
     required property var source
     required property var link
     Layout.fillWidth: true
-    spacing: 12
+    spacing: 16
     enabled: source.ready && !source.busy
 
     property int tab: 0
@@ -202,15 +202,17 @@ ColumnLayout {
         }
     }
 
-    Flow {
+    RowLayout {
         Layout.fillWidth: true
-        spacing: 6
+        spacing: 8
         Repeater {
             model: ["Раскладка", "Окна", "Заголовки", "Вкладки"]
             ActionButton {
                 required property int index
                 required property string modelData
                 text: modelData
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
                 selected: page.tab === index
                 onClicked: page.tab = index
             }
@@ -228,15 +230,15 @@ ColumnLayout {
         }
         Note {
             text: ({
-                scrolling: "Окна образуют горизонтальную ленту. В каждом столбце может быть несколько окон.",
-                dwindle: "Новое окно делит место с активным окном по горизонтали или вертикали.",
-                master: "Одно окно занимает главную область, остальные располагаются рядом.",
-                stacking: "Окна можно перемещать свободно и размещать поверх других окон."
+                scrolling: "Горизонтальная лента столбцов с одним или несколькими окнами",
+                dwindle: "Новое окно делит область активного по горизонтали или вертикали",
+                master: "Остальные окна располагаются рядом с главным",
+                stacking: "Окна можно свободно перемещать и накладывать друг на друга"
             })[page.mode] ?? ""
         }
         Measure { title: "Интервал между окнами"; path: "layout.gap"; fallback: 8; maximum: 500 }
         Choice {
-            title: "Кнопка развёртывания в приложении"
+            title: "Кнопка развёртывания окна"
             path: "layout.client_maximize"
             fallback: "column"
             options: [["column", "По раскладке"], ["edges", "До краёв без рамок"]]
@@ -246,11 +248,11 @@ ColumnLayout {
         visible: page.tab === 0 && page.mode === "scrolling"
         heading: "Столбцы"
         icon: "panels"
-        description: "Ширина задаётся в процентах от экрана. Столбец шире 100 % можно прокручивать."
+        description: "Столбцы шире экрана можно прокручивать"
         RowLayout {
             visible: page.extent < 0
             Layout.fillWidth: true
-            Note { text: "Начальную ширину выбирает приложение." }
+            Note { text: "Ширину выбирает приложение" }
             ActionButton {
                 text: "Задать ширину"
                 onClicked: page.source.set("layout.scrolling.default_extent_fraction", 0.5)
@@ -267,7 +269,7 @@ ColumnLayout {
         }
         Note {
             visible: page.source.inherited("layout.scrolling.default_extent_fraction", null) !== null
-            text: "В подключённом файле задана начальная ширина. Сброс вернёт это значение."
+            text: "Сброс вернёт ширину из подключённого файла"
         }
         Choice {
             title: "Центрировать активный столбец"
@@ -299,7 +301,7 @@ ColumnLayout {
         visible: page.tab === 0 && page.mode === "stacking"
         heading: "Перетаскивание к краям"
         icon: "monitor"
-        description: "У края окно может занять половину экрана, в углу — четверть. Для каждой зоны можно выбрать другое действие."
+        description: "По умолчанию у края окно займёт половину экрана, в углу — четверть"
         Toggle { title: "Использовать зоны размещения"; path: "layout.stacking.drop_zones"; fallback: true }
         Repeater {
             model: [["left", "Левый край"], ["right", "Правый край"], ["top", "Верхний край"], ["bottom", "Нижний край"],
@@ -318,7 +320,7 @@ ColumnLayout {
         visible: page.tab === 0
         heading: "Варианты размера"
         icon: "window"
-        description: "Команды смены размера перебирают эти значения по порядку. Введите от 10 до 400 %."
+        description: "Размеры переключаются по порядку. Диапазон от 10 до 400 %."
         Heading { title: "Доля экрана"; path: "layout.extent_presets" }
         Repeater {
             model: page.presets.length
@@ -356,7 +358,7 @@ ColumnLayout {
     SettingsGroup {
         visible: page.tab === 0
         heading: "Отступы от краёв экрана"
-        description: "Положительные значения оставляют место у края, отрицательные расширяют рабочую область. В поле можно ввести от −65 535 до 65 535 px."
+        description: "Отрицательные значения расширяют рабочую область. Допустимо от −65 535 до 65 535 px."
         icon: "monitor"
         Repeater {
             model: [["top", "Сверху"], ["bottom", "Снизу"], ["left", "Слева"], ["right", "Справа"]]
@@ -375,7 +377,7 @@ ColumnLayout {
         visible: page.tab === 1
         heading: "Рамки и скругление"
         icon: "window"
-        description: "Нулевая толщина скрывает рамку. На образце показаны активное и соседнее окна."
+        description: "Чтобы скрыть рамку, задайте толщину 0"
         Rectangle {
             id: preview
             readonly property int shadowX: Math.max(-24, Math.min(24, page.source.get("appearance.shadow.offset_x", 2)))
@@ -485,7 +487,7 @@ ColumnLayout {
                 }
             }
         }
-        Note { text: "Снимите все отметки, чтобы оставаться в этом режиме. В раскладке со столбцами новое плиточное окно открывается рядом." }
+        Note { text: "Снимите все отметки, чтобы сохранить полноэкранный режим. В столбцах новое плиточное окно откроется рядом." }
     }
 
     SettingsGroup {
@@ -493,7 +495,7 @@ ColumnLayout {
         heading: "Оформление окна"
         icon: "window"
         Toggle { title: "Просить приложения передать оформление Umbriel"; path: "appearance.prefer_no_csd"; fallback: true }
-        Note { text: "Чтобы приложение учло запрос, перезапустите его." }
+        Note { text: "Изменение вступит в силу при перезапуске приложения" }
         Choice {
             title: "Когда показывать заголовок Umbriel"
             path: "appearance.title_bar.mode"
@@ -521,7 +523,7 @@ ColumnLayout {
         visible: page.tab === 2
         heading: "Кнопки заголовка"
         icon: "panels"
-        description: "Выберите кнопки в порядке от текста к краю окна. Повторное нажатие убирает кнопку, следующее добавляет её в конец."
+        description: "Порядок от текста к краю окна. Повторный выбор убирает кнопку, следующий добавляет в конец."
         Choice {
             title: "Сторона"
             path: "appearance.title_bar.button_position"
@@ -651,7 +653,7 @@ ColumnLayout {
         visible: page.tab === 3 && page.source.get("appearance.tab_bar.style", "titles") === "titles"
         heading: "Текст вкладки"
         icon: "window"
-        description: "В шаблоне {title} означает заголовок окна, {app_id} — идентификатор приложения, {index} — номер вкладки."
+        description: "{title} — заголовок, {app_id} — ID приложения, {index} — номер вкладки"
         TextOption { title: "Шаблон"; path: "appearance.tab_bar.title_format"; fallback: "{title}" }
         TextOption { title: "Шрифт"; path: "appearance.tab_bar.font"; fallback: "sans 10" }
         Choice { title: "Выравнивание"; path: "appearance.tab_bar.title_align"; fallback: "center"; options: page.alignment }

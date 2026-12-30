@@ -12,13 +12,14 @@ RowLayout {
     required property bool current
     signal edited(bool state)
     Layout.fillWidth: true
-    spacing: 14
+    spacing: 12
     T.AbstractButton {
         id: action
         Layout.fillWidth: true
-        implicitHeight: Math.max(40, caption.implicitHeight + 10)
+        implicitHeight: Math.max(40, caption.implicitHeight + 12)
         focusPolicy: Qt.StrongFocus
         hoverEnabled: true
+        HoverHandler { cursorShape: Qt.PointingHandCursor }
         Accessible.name: toggle.text
         Accessible.role: Accessible.CheckBox
         Accessible.checked: toggle.current

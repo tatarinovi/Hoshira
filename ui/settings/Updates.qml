@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Effects
 import "../design"
 import "../services"
 
@@ -11,7 +10,6 @@ ColumnLayout {
     required property CoreLink link
     readonly property UpdateService service: link.updates
     readonly property var shell: service.sources.hoshira
-    readonly property string wallpaper: link.wallpapers[Screen.name] ?? link.wallpapers["*"] ?? ""
     readonly property var periods: [0,6,12,24]
     readonly property var labels: ["Вручную", "Каждые 6 часов", "Каждые 12 часов", "Раз в сутки"]
     readonly property string shellState: ({
@@ -19,41 +17,13 @@ ColumnLayout {
         local_ahead: "Локальная версия новее", diverged: "История веток разошлась",
         different: "Версии различаются, проверьте историю", error: "Ошибка проверки"
     })[shell?.state] ?? "Нет данных"
-    spacing: 14
+    spacing: 16
     Component.onCompleted: service.inspect()
     Connections {
         target: page.service
         function onSourcesChanged(): void { review.close(); }
         function onAurChanged(): void { review.close(); }
         function onBusyChanged(): void { if (page.service.busy) review.close(); }
-    }
-    component Primary: ActionButton {
-        id: action
-        background: Rectangle {
-            radius: Tokens.radius
-            color: action.down ? Qt.darker(Tokens.accent,1.1) : action.hovered ? Qt.lighter(Tokens.accent,1.1) : Tokens.accent
-            border.color: action.visualFocus ? Tokens.text : "transparent"
-        }
-        contentItem: PageText {
-            heading: true
-            color: Tokens.accentInk
-            font.pixelSize: Tokens.body
-            horizontalAlignment: Text.AlignHCenter
-            text: action.text
-        }
-    }
-    component Block: Rectangle {
-        default property alias fields: layout.data
-        Layout.fillWidth: true
-        radius: Tokens.radius + 4
-        color: Qt.alpha(Tokens.text,0.052)
-        implicitHeight: layout.implicitHeight + 30
-        ColumnLayout {
-            id: layout
-            anchors.fill: parent
-            anchors.margins: 15
-            spacing: 10
-        }
     }
     PageText {
         visible: !!text
@@ -62,7 +32,9 @@ ColumnLayout {
         wrapMode: Text.Wrap
         color: page.service.issue ? Tokens.warning : Tokens.text
     }
-    Item {
+    SettingsGroup {
+        heading: "Hoshira Shell"
+        icon: "home"
         Popup {
             id: review
             objectName: "upgradeReview"
@@ -71,7 +43,7 @@ ColumnLayout {
             modal: true
             focus: true
             implicitWidth: Math.min(540, parent.width - 32)
-            padding: 18
+            padding: 16
             property string target: ""
             property bool allowAur: false
             onTargetChanged: allowAur = false
@@ -85,14 +57,14 @@ ColumnLayout {
             }
             background: PopupSurface {}
             contentItem: ColumnLayout {
-                spacing: 11
+                spacing: 8
                 PageText { heading: true; text: review.isShell ? "Обновление Hoshira" : "Полное обновление системы" }
                 PageText {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     text: review.isShell
-                        ? "Обновить чистую ветку main, пересобрать ядро и перезагрузить интерфейс. Сохраните работу перед запуском."
-                        : "Пакетов в списке — " + review.rows.length + ". Состав может измениться. Стандартные вопросы будут подтверждены автоматически." + (review.target === "all" ? " Для установки AUR и зависимостей polkit может запросить права повторно." : "")
+                        ? "Сохраните работу. Hoshira обновит чистую ветку main, пересоберёт ядро и перезагрузит интерфейс."
+                        : "Пакетов — " + review.rows.length + ". Список может измениться. Стандартные запросы подтвердятся автоматически." + (review.target === "all" ? " Для AUR polkit может повторно запросить права." : "")
                 }
                 SettingToggle {
                     visible: !review.isShell && page.service.canUpgrade("all") && page.service.canUpgrade("system")
@@ -111,7 +83,7 @@ ColumnLayout {
                 ListView {
                     id: reviewList
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(144,count * (32 + Tokens.delta))
+                    Layout.preferredHeight: Math.min((review.parent?.height ?? 0) < 600 ? 72 : 144, count * (32 + Tokens.delta))
                     visible: !!count
                     clip: true
                     model: review.rows
@@ -130,10 +102,17 @@ ColumnLayout {
                     current: review.allowAur
                     onEdited: state => review.allowAur = state
                 }
+                PageText {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    visible: review.target === "all"
+                    text: "Для просмотра PKGBUILD выполните hoshira upgrade all в терминале"
+                }
                 RowLayout {
                     Layout.alignment: Qt.AlignRight
                     ActionButton { objectName: "cancelUpgrade"; text: "Отмена"; onClicked: review.close() }
-                    Primary {
+                    ActionButton {
+                        selected: enabled
                         objectName: "confirmUpgrade"
                         text: "Обновить"
                         enabled: page.service.canUpgrade(review.target) && (review.target !== "all" || review.allowAur)
@@ -145,85 +124,31 @@ ColumnLayout {
                 }
             }
         }
-        id: banner
-        Layout.fillWidth: true
-        implicitHeight: intro.implicitHeight + 38
-        readonly property int radius: Tokens.radius + 4
-        clip: true
-        layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
-        layer.effect: MultiEffect { maskEnabled: true; maskSource: mask }
-        Rectangle {
-            id: mask
-            anchors.fill: parent
-            visible: false
-            radius: banner.radius
-            layer.enabled: banner.layer.enabled
+        PageText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: "main · " + page.shellState + (page.shell?.stale && page.shell?.checked_at ? " · Данные устарели" : "")
         }
-        Image {
-            id: image
-            width: parent.width
-            height: Math.max(parent.height, width * sourceSize.height / Math.max(1, sourceSize.width))
-            y: (parent.height - height) * 0.79
-            asynchronous: true
-            sourceSize: Qt.size(1440,720)
-            property string failed: ""
-            source: page.wallpaper && failed !== page.wallpaper
-                ? "file://" + page.wallpaper.split("/").map(encodeURIComponent).join("/")
-                : Qt.resolvedUrl("../assets/dusk.png")
-            onStatusChanged: if (status === Image.Error && page.wallpaper) failed = page.wallpaper
-            fillMode: Image.PreserveAspectCrop
-            verticalAlignment: Image.AlignVCenter
+        PageText {
+            visible: !!text
+            Layout.fillWidth: true
+            text: page.shell?.error?.message ?? ""
+            wrapMode: Text.Wrap
+            color: Tokens.warning
         }
-        Rectangle {
-            anchors.fill: parent
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Qt.alpha(Tokens.panel, 0.99) }
-                GradientStop { position: 0.47; color: Qt.alpha(Tokens.panel, 0.84) }
-                GradientStop { position: 1; color: Qt.alpha(Tokens.panel, 0.04) }
-            }
-        }
-        Rectangle {
-            visible: !banner.layer.enabled
-            anchors.fill: parent
-            anchors.margins: -banner.radius
-            color: "transparent"
-            radius: banner.radius * 2
-            border.width: banner.radius
-            border.color: Tokens.panel
-        }
-        ColumnLayout {
-            id: intro
-            anchors.fill: parent
-            anchors.margins: 19
+        RowLayout {
             spacing: 8
-            PageText { heading: true; font.pixelSize: 26 + Tokens.delta; text: "Hoshira Shell" }
-            PageText {
-                Layout.fillWidth: true
-                wrapMode: Text.Wrap
-                color: Tokens.text
-                text: "main  ·  " + page.shellState + (page.shell?.stale && page.shell?.checked_at ? "  ·  Данные устарели" : "")
+            ActionButton {
+                objectName: "upgradeHoshira"
+                text: "Обновить Hoshira"
+                enabled: page.service.canUpgrade("hoshira")
+                selected: enabled
+                onClicked: review.ask("hoshira")
             }
-            PageText {
-                visible: !!text
-                Layout.fillWidth: true
-                text: page.shell?.error?.message ?? ""
-                wrapMode: Text.Wrap
-                color: Tokens.warning
-            }
-            RowLayout {
-                Layout.topMargin: 4
-                spacing: 12
-                Primary {
-                    objectName: "upgradeHoshira"
-                    text: "Обновить Hoshira"
-                    enabled: page.service.canUpgrade("hoshira")
-                    onClicked: review.ask("hoshira")
-                }
-                ActionButton {
-                    text: "Что нового ↗"
-                    onClicked: Qt.openUrlExternally("https://github.com/tatarinovi/Hoshira/commits/main/")
-                }
+            ActionButton {
+                text: "Что нового"
+                trailingGlyph: "browser"
+                onClicked: Qt.openUrlExternally("https://github.com/tatarinovi/Hoshira/commits/main/")
             }
         }
     }
@@ -250,13 +175,13 @@ ColumnLayout {
         required property string sourceKey
         required property string title
         readonly property bool external: sourceKey === "aur"
-        readonly property bool allowed: !external || page.service.aur
-        readonly property var dataSource: allowed ? page.service.sources[sourceKey] : null
+        visible: !external || page.service.aur
+        readonly property var dataSource: page.service.sources[sourceKey]
         readonly property var packages: dataSource?.items ?? []
         property bool expanded: !external
         property bool more: false
         Layout.fillWidth: true
-        spacing: 0
+        spacing: 4
         ActionButton {
             id: toggle
             objectName: "group-" + packageGroup.sourceKey
@@ -266,28 +191,23 @@ ColumnLayout {
             trailingGlyph: packageGroup.expanded ? "up" : "down"
             onClicked: packageGroup.expanded = !packageGroup.expanded
             contentItem: RowLayout {
-                spacing: 9
-                Glyph { kind: packageGroup.external ? "folder" : "workspace" }
-                PageText { heading: true; text: packageGroup.title }
-                PageText { visible: !packageGroup.external; text: "pacman" }
-                Rectangle {
+                spacing: 8
+                PageText {
+                    text: packageGroup.title
+                    font.pixelSize: Tokens.body
+                    font.weight: Font.Medium
+                    color: Tokens.text
+                }
+                PageText {
                     visible: packageGroup.packages.length > 0
-                    implicitWidth: countLabel.implicitWidth + 14
-                    implicitHeight: countLabel.implicitHeight + 3
-                    radius: Tokens.gap
-                    color: Tokens.accent
-                    PageText {
-                        id: countLabel
-                        anchors.centerIn: parent
-                        text: String(packageGroup.packages.length)
-                        color: Tokens.accentInk
-                        font.weight: Font.DemiBold
-                    }
+                    text: "· " + packageGroup.packages.length
+                    font.family: Tokens.numberFont
+                    font.features: ({"tnum":1})
                 }
                 PageText {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignRight
-                    text: !packageGroup.allowed ? "Выключено" : packageGroup.dataSource?.error ? "Ошибка проверки"
+                    text: packageGroup.dataSource?.error ? "Ошибка проверки"
                         : packageGroup.dataSource?.stale && packageGroup.dataSource?.checked_at ? "Данные устарели" : packageGroup.dataSource?.state === "current" ? "Обновлений нет"
                         : !packageGroup.packages.length ? "Нет данных" : packageGroup.external ? "Требуется сборка" : ""
                     color: packageGroup.dataSource?.error ? Tokens.warning : Tokens.muted
@@ -296,7 +216,7 @@ ColumnLayout {
         }
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: 33
+            Layout.leftMargin: 12
             Layout.rightMargin: 12
             visible: packageGroup.expanded
             spacing: 4
@@ -307,26 +227,11 @@ ColumnLayout {
                 wrapMode: Text.Wrap
                 text: packageGroup.dataSource?.error?.message || ""
             }
-            ColumnLayout {
-                Layout.fillWidth: true
-                visible: packageGroup.external
-                SettingToggle {
-                    text: "Проверять AUR"
-                    current: page.service.aur
-                    enabled: !page.service.busy
-                    onEdited: state => page.link.setOption("update_aur",state)
-                }
-                PageText {
-                    Layout.fillWidth: true
-                    wrapMode: Text.Wrap
-                    text: "При проверке имена сторонних пакетов отправляются в AUR. Включайте, только если согласны. Для ручного просмотра PKGBUILD используйте интерактивную команду hoshira upgrade all."
-                }
-            }
             ListView {
                 id: packages
                 visible: !!count
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(310,count * (32 + Tokens.delta))
+                Layout.preferredHeight: Math.min(312,count * (32 + Tokens.delta))
                 model: packageGroup.more ? packageGroup.packages : packageGroup.packages.slice(0,3)
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -350,23 +255,9 @@ ColumnLayout {
             }
         }
     }
-    Block {
-        RowLayout {
-            Layout.fillWidth: true
-            PageText {
-                Layout.fillWidth: true
-                text: "Пакеты Arch Linux"
-                heading: true
-                font.pixelSize: Tokens.title
-                wrapMode: Text.Wrap
-            }
-            Primary {
-                objectName: "upgradeSystem"
-                text: "Обновить систему"
-                enabled: page.service.canUpgrade("system") || page.service.canUpgrade("all")
-                onClicked: review.ask(page.service.canUpgrade("all") ? "all" : "system")
-            }
-        }
+    SettingsGroup {
+        heading: "Пакеты Arch Linux"
+        icon: "workspace"
         Rectangle {
             id: installCard
             objectName: "packageProgress"
@@ -384,17 +275,17 @@ ColumnLayout {
             readonly property var stage: phases[step?.phase ?? "prepare"]
             visible: !!step
             Layout.fillWidth: true
-            implicitHeight: details.implicitHeight + 26
+            implicitHeight: details.implicitHeight + 24
             color: Qt.alpha(Tokens.accent, 0.085)
             radius: Tokens.radius
             ColumnLayout {
                 id: details
                 anchors.fill: parent
-                anchors.margins: 13
-                spacing: 11
+                anchors.margins: 12
+                spacing: 8
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 9
+                    spacing: 8
                     Glyph { kind: installCard.stage[0]; ink: Tokens.accent; size: 18 }
                     PageText {
                         objectName: "upgradePhase"
@@ -426,23 +317,34 @@ ColumnLayout {
         }
         Group { sourceKey: "pacman"; title: "Репозитории" }
         Group { sourceKey: "aur"; title: "AUR" }
+        ActionButton {
+            objectName: "upgradeSystem"
+            text: "Обновить систему"
+            enabled: page.service.canUpgrade("system") || page.service.canUpgrade("all")
+            selected: enabled
+            onClicked: review.ask(page.service.canUpgrade("all") ? "all" : "system")
+        }
     }
-    Block {
+    SettingsGroup {
+        heading: "Проверять обновления"
+        icon: "clock"
+        description: page.service.hours ? "Установка только вручную" : ""
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
-            Glyph { kind: "clock" }
-            ColumnLayout {
+            spacing: 8
+            PageText {
                 Layout.fillWidth: true
-                spacing: 3
-                PageText { Layout.fillWidth: true; text: "Проверять обновления"; heading: true; wrapMode: Text.Wrap }
-                PageText { Layout.fillWidth: true; text: "Установка только вручную"; wrapMode: Text.Wrap }
+                text: "Интервал проверки"
+                color: Tokens.text
+                font.pixelSize: Tokens.body
+                wrapMode: Text.Wrap
             }
             ActionButton {
                 id: period
                 objectName: "updatePeriod"
                 trailingGlyph: "down"
                 text: page.labels[page.periods.indexOf(page.service.hours)] ?? "Вручную"
+                Accessible.name: "Проверять обновления · " + text
                 enabled: page.service.enabled
                 onClicked: menu.open()
                 Popup {
@@ -455,7 +357,7 @@ ColumnLayout {
                     background: PopupSurface {}
                     contentItem: ColumnLayout {
                         id: choices
-                        spacing: 3
+                        spacing: 4
                         Repeater {
                             model: page.labels
                             ActionButton {
@@ -479,6 +381,17 @@ ColumnLayout {
                 hint: "Вручную"
                 onClicked: page.link.setOption("update_interval_hours",0)
             }
+        }
+        SettingToggle {
+            text: "Проверять AUR"
+            current: page.service.aur
+            enabled: page.service.enabled && !page.service.busy
+            onEdited: state => page.link.setOption("update_aur",state)
+        }
+        PageText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: "При проверке в AUR отправляются имена сторонних пакетов"
         }
     }
 }

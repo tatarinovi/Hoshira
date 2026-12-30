@@ -18,8 +18,29 @@ for (const fork of [false, true]) {
     const previous = query => nav.find(query, fork)
     const group = nav.category(5)
     const windows = umbriel => Array.from(nav.entries(group, fork, umbriel), row => row[0])
-    assert.deepEqual(windows(true), [5,6,12,13,14,7,umbrielOverview,umbrielAdvanced])
-    assert.deepEqual(windows(false), fork ? [5,6,12,13,14,7,8] : [5,6,12,13,14,7])
+    assert.deepEqual(windows(true), [5,6,12,13,7,umbrielOverview,umbrielAdvanced])
+    assert.deepEqual(windows(false), fork ? [5,6,12,13,8] : [5,6,12,13])
+    assert.equal(previous('Сила размытия')[0][0], 5)
+    assert.equal(previous('Эффекты')[0][0], 5)
+    for (const umbriel of [true, false]) {
+        for (const i of order.filter(id => nav.supportsPage(id, fork, umbriel))) {
+            const rows = nav.entries(nav.category(i), fork, umbriel)
+            const redirect = nav.redirect(i, umbriel)
+            assert.equal(rows.some(row => row[0] === i), !redirect)
+            if (redirect) assert.ok(rows.some(row => row[0] === redirect[0]))
+        }
+    }
+    for (const searchMode of [search, previous]) {
+        for (const [query, expected] of [
+            ['Сеть', 16], ['Приложения', 25], ['Запуск и задачи', 25],
+            ['Часы и погода', 3], ['Модули', 3], ['Панель задач', 25], ['Системный трей', 25],
+            ['Всегда показывать пассивные значки трея', 25], ['Максимальная ширина кнопки приложения', 25],
+            ['Приложения только с текущего рабочего стола', 25], ['Напоминание о встрече', 3],
+            ['История лаунчера', 25], ['Запоминать запуски приложений', 25], ['NGate', 16],
+            ['AI и общение', 30], ['Общение с ИИ', 30], ['Лимиты ИИ', 28], ['OpenCode', 28], ['Искусственный интеллект', 28], ['Параметры ответа', 28],
+            ['Календарь', 3], ['Проверять AUR', 23], ['Языковые модели', 21], ['Перевод без сети', 21],
+        ]) assert.equal(searchMode(query)[0]?.[0], expected, query)
+    }
     for (const [index, page] of pages.entries()) {
         assert.equal(nav.pageInfo(index, true)[3], page[3])
         assert.equal(nav.supportsPage(index, fork), ![umbrielOverview, umbrielAdvanced].includes(index) && (index !== 8 || fork))
@@ -49,7 +70,8 @@ for (const fork of [false, true]) {
     }
     for (const [query, page, tab] of [
         ['Основной для Hoshira', 4], ['Разрешение', 4], ['VRR', 4], ['герцовка', 4], ['Поворот', 4],
-        ['Рамки окон', 5], ['скругление окон', 5], ['столбцы', 5], ['сочетания клавиш', 6], ['хоткеи', 6],
+        ['Рамки окон', 5, 1], ['скругление окон', 5, 1], ['столбцы', 5, 0],
+        ['Тени', 5, 1], ['Кнопки заголовка', 5, 2], ['Панель вкладок', 5, 3], ['сочетания клавиш', 6], ['хоткеи', 6],
         ['blur', 7], ['шейдеры', 7], ['анимации окон', 20], ['Движение Hoshira', 20],
         ['XKB', 11, 0], ['NumLock', 11, 0], ['ввод без запроса', 11, 0], ['переключение языка', 11, 0], ['Alt+Tab', 11, 0], ['скорость мыши', 11, 1],
         ['Шлейф курсора', 11, 1], ['Размер курсора', 11, 1], ['Тема курсора', 11, 1],

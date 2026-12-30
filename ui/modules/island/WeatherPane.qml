@@ -48,7 +48,7 @@ ColumnLayout {
             width: parent.width-32
             horizontalAlignment: Text.AlignHCenter
             visible: !pane.ready
-            text: !pane.weather.city ? "Укажите город в настройках\nРабочий стол → Модули → Погода"
+            text: !pane.weather.city ? "Укажите город в настройках\nЧасы и календарь → Погода"
                 : pane.weather.issue || "Загружаем прогноз…"
         }
         Flickable {

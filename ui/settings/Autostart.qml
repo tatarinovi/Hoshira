@@ -25,7 +25,7 @@ ColumnLayout {
     readonly property var chosen: application(values)
     readonly property bool fromCatalog: !!chosen && !!desktopId(values)
     readonly property bool valid: !!values.command?.trim()
-    spacing: 12
+    spacing: 16
 
     function desktopId(row: var): string {
         if (row.shell || !row.command) return "";
@@ -109,7 +109,7 @@ ColumnLayout {
         required property var app
         required property string detail
         property bool picker: false
-        implicitHeight: 58
+        implicitHeight: 56
         Layout.fillWidth: true
         Accessible.name: text + " · " + detail
         background: HoverFill {
@@ -132,16 +132,16 @@ ColumnLayout {
                     visible: logo.status !== Image.Ready
                     appId: button.app?.id ?? ""
                     categories: button.app?.categories ?? []
-                    ink: Tokens.accent
+                    ink: Tokens.muted
                 }
             }
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 3
+                spacing: 4
                 PageText { Layout.fillWidth: true; text: button.text; font.pixelSize: Tokens.body; font.weight: Font.Medium; color: Tokens.text }
                 PageText { Layout.fillWidth: true; text: button.detail; font.pixelSize: Tokens.caption }
             }
-            Glyph { ink: Tokens.muted; visible: button.enabled; kind: button.picker ? "plus" : "next"; size: 17 }
+            Glyph { ink: Tokens.muted; visible: button.enabled; kind: button.picker ? "plus" : "next"; size: 18 }
         }
     }
     RowLayout {
@@ -205,10 +205,10 @@ ColumnLayout {
         visible: !page.dirty
         heading: "При входе"
         icon: "autostart"
-        description: "Изменения вступят в силу при следующем запуске Niri."
+        description: "Изменения вступят в силу при следующем входе"
         PageText {
             visible: !!startup.value && !rows.count
-            text: startup.value?.length ? "Нет совпадений" : "Добавьте приложение или команду."
+            text: startup.value?.length ? "Нет совпадений" : "Добавьте приложение или команду"
         }
         Repeater {
             id: rows
@@ -226,7 +226,7 @@ ColumnLayout {
                 EntryButton {
                     app: line.modelData.app
                     text: line.modelData.name
-                    detail: line.row.readonly ? "Только чтение" : (line.row.network ? "После сети" : "При входе")
+                    detail: line.row.readonly ? "Только чтение" : (line.row.network ? "После подключения к сети" : "При входе")
                         + (line.row.delay ? " + " + line.row.delay + " с" : "")
                         + (line.row.workspace ? "  ·  Старое назначение · " + line.row.workspace : "")
                     onClicked: page.openEntry(line.modelData.index)
@@ -248,7 +248,7 @@ ColumnLayout {
         ListView {
             id: apps
             Layout.fillWidth: true
-            implicitHeight: Math.min(390, count * 58)
+            implicitHeight: Math.min(390, count * 56)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: !page.picking ? [] : DesktopEntries.applications.values.filter(a => a.name && !a.noDisplay
@@ -297,7 +297,7 @@ ColumnLayout {
         PageText {
             visible: !!page.values.network
             Layout.fillWidth: true
-            text: "Задержка отсчитывается после подключения. Если за 45 секунд сеть не появится, запуск будет пропущен."
+            text: "Задержка начнётся после подключения. Без сети через 45 секунд запуск пропускается."
             wrapMode: Text.Wrap
         }
         ActionButton {
@@ -309,7 +309,7 @@ ColumnLayout {
         ColumnLayout {
             visible: !page.fromCatalog || page.advanced
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             PresetChoice {
                 title: "Запуск"
                 choices: [[true,"Через оболочку"],[false,"Напрямую"]]
@@ -327,7 +327,7 @@ ColumnLayout {
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: page.values.shell ? "Введите доверенную команду, как в терминале." : "Укажите программу и её аргументы в массиве JSON."
+                text: page.values.shell ? "Вводите только доверенные команды" : "Программа и аргументы в массиве JSON"
             }
         }
     }

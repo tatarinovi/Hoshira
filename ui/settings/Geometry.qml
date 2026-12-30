@@ -8,7 +8,7 @@ ColumnLayout {
     id: page
     required property string executable
     required property CoreLink link
-    spacing: 12
+    spacing: 16
     property var draft: ({})
     readonly property bool dirty: Object.keys(draft).length > 0
     readonly property var settings: Object.assign({}, source.value ?? {}, draft)
@@ -37,7 +37,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Автоматическая ширина"
         icon: "monitor"
-        description: "Одно окно занимает всю доступную ширину. Два и более открываются по половине экрана с горизонтальной прокруткой. Правила окон имеют приоритет."
+        description: "Одно окно занимает весь экран по ширине, несколько — по половине. Правила окон имеют приоритет."
         SettingToggle {
             text: "Подстраивать ширину окон"
             current: !!page.link.preferences.auto_width
@@ -49,7 +49,7 @@ ColumnLayout {
         Layout.fillWidth: true
         PageText {
             Layout.fillWidth: true
-            text: page.dirty ? "Проверьте изменения перед применением" : source.feedback || "Настройки из cfg/layout.kdl"
+            text: page.dirty ? "Есть несохранённые изменения" : source.feedback || "cfg/layout.kdl"
             color: page.dirty || source.feedback ? Tokens.accent : Tokens.muted
         }
         ActionButton {
@@ -59,7 +59,7 @@ ColumnLayout {
         }
         ActionButton {
             text: "Применить"
-            selected: true
+            selected: enabled
             enabled: page.dirty && !source.busy
             onClicked: source.save(page.draft)
         }
@@ -73,13 +73,13 @@ ColumnLayout {
         maximumLineCount: 6
     }
     SettingsGroup {
+        visible: !!source.value
         heading: "Предпросмотр"
         icon: "monitor"
         Rectangle {
             id: preview
-            visible: !!source.value
             Layout.fillWidth: true
-            implicitHeight: 146
+            implicitHeight: 144
             radius: Tokens.radius
             color: Tokens.hover
             clip: true
@@ -119,7 +119,7 @@ ColumnLayout {
                             border.width: page.settings.border ? Math.min(14, page.settings.border_width ?? 0) : 0
                             PageText {
                                 anchors.centerIn: parent
-                                text: pane.index === 0 ? "В фокусе" : "Второе окно"
+                                text: pane.index === 0 ? "Активное" : "Соседнее"
                             }
                         }
                     }
@@ -161,40 +161,11 @@ ColumnLayout {
         visible: !!source.value
         enabled: !source.busy
         Layout.fillWidth: true
-        spacing: 8
-        PageText {
-            visible: page.syncFrame
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            text: "Цветами управляет палитра Hoshira. Для ручного выбора отключите «Рамки окон» в интеграциях."
-        }
-        SettingsGroup {
-            heading: "Отступы и контур фокуса"
-            icon: "window"
-            Adjustment { title: "Между окнами"; field: "gaps" }
-            Toggle { text: "Контур фокуса"; field: "focus" }
-            Adjustment { title: "Толщина контура"; field: "focus_width"; enabled: !!page.settings.focus; high: 20 }
-            ColorRow { title: "Активный контур"; field: "focus_color"; visible: !!page.settings.focus }
-            ColorRow { title: "Остальные контуры"; field: "focus_inactive"; visible: !!page.settings.focus }
-        }
-        SettingsGroup {
-            heading: "Рамки окон"
-            icon: "panels"
-            Toggle { text: "Рамки окон"; field: "border" }
-            Adjustment { title: "Толщина рамки"; field: "border_width"; enabled: !!page.settings.border; high: 20 }
-            ColorRow { title: "Активная рамка"; field: "border_color"; visible: !!page.settings.border }
-            ColorRow { title: "Остальные рамки"; field: "border_inactive"; visible: !!page.settings.border }
-        }
-        SettingsGroup {
-            heading: "Тени"
-            icon: "effects"
-            Toggle { text: "Тени"; field: "shadow" }
-            Adjustment { title: "Размытие"; field: "softness"; enabled: !!page.settings.shadow; high: 100 }
-            Adjustment { title: "Расширение"; field: "spread"; enabled: !!page.settings.shadow; low: -64 }
-        }
+        spacing: 16
         SettingsGroup {
             heading: "Колонки"
             icon: "workspace"
+            Adjustment { title: "Между окнами"; field: "gaps" }
             PresetChoice {
                 title: "Центрировать"
                 choices: [["never","Никогда"],["on-overflow","Если тесно"],["always","Всегда"]]
@@ -202,7 +173,7 @@ ColumnLayout {
                 original: source.value?.centering ?? ""
                 onEdited: value => page.setValue("centering",value)
             }
-            Toggle { text: "Единственную колонку всегда размещать по центру"; field: "single_center" }
+            Toggle { text: "Центрировать единственную колонку"; field: "single_center" }
             PresetText {
                 title: "Новая колонка"
                 current: page.settings.initial_width ?? ""
@@ -217,7 +188,37 @@ ColumnLayout {
                 hint: "33%, 50%, 800"
                 onEdited: value => page.setValue("widths",value)
             }
-            PageText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Оставьте начальную ширину пустой для выбора приложением. Варианты для переключения укажите через запятую. Знак % задаёт долю экрана, число без знака — пиксели." }
+            PageText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Без начальной ширины размер задаёт приложение. Варианты укажите через запятую в процентах или пикселях." }
+        }
+        PageText {
+            visible: page.syncFrame
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: "Для ручного выбора цветов отключите «Рамки окон» в интеграциях"
+        }
+        SettingsGroup {
+            heading: "Контур фокуса"
+            icon: "window"
+            Toggle { text: "Показывать контур"; field: "focus" }
+            Adjustment { title: "Толщина контура"; field: "focus_width"; enabled: !!page.settings.focus; high: 20 }
+            ColorRow { title: "Активный контур"; field: "focus_color"; visible: !!page.settings.focus }
+            ColorRow { title: "Остальные контуры"; field: "focus_inactive"; visible: !!page.settings.focus }
+        }
+        SettingsGroup {
+            heading: "Рамки окон"
+            icon: "panels"
+            Toggle { text: "Показывать рамки"; field: "border" }
+            Adjustment { title: "Толщина рамки"; field: "border_width"; enabled: !!page.settings.border; high: 20 }
+            ColorRow { title: "Активная рамка"; field: "border_color"; visible: !!page.settings.border }
+            ColorRow { title: "Остальные рамки"; field: "border_inactive"; visible: !!page.settings.border }
+        }
+        SettingsGroup {
+            heading: "Тени"
+            icon: "effects"
+            Toggle { text: "Показывать тени"; field: "shadow" }
+            Adjustment { title: "Размытие"; field: "softness"; enabled: !!page.settings.shadow; high: 100 }
+            Adjustment { title: "Расширение"; field: "spread"; enabled: !!page.settings.shadow; low: -64 }
         }
     }
+    Effects { link: page.link; executable: page.executable; Layout.fillWidth: true }
 }

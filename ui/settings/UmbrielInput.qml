@@ -9,11 +9,12 @@ ColumnLayout {
     required property var link
     property int tab: 0
     Layout.fillWidth: true
-    spacing: 12
+    spacing: 16
     enabled: source.ready && !source.busy
 
     RowLayout {
         Layout.fillWidth: true
+        spacing: 8
         Repeater {
             model: ["Клавиатура", "Мышь", "Тачпад", "Жесты"]
             ActionButton {
@@ -21,6 +22,7 @@ ColumnLayout {
                 required property int index
                 Layout.fillWidth: true
                 text: modelData
+                Layout.preferredWidth: 1
                 selected: page.tab === index
                 onClicked: page.tab = index
             }
@@ -53,7 +55,8 @@ ColumnLayout {
             else page.source.set(path, value);
         }
         Note {
-            Layout.preferredWidth: 185
+            Layout.fillWidth: false
+            Layout.preferredWidth: 152
             Layout.minimumWidth: 104
             text: row.title
             color: Tokens.text
@@ -62,7 +65,7 @@ ColumnLayout {
         RowLayout {
             id: slot
             Layout.fillWidth: true
-            spacing: 6
+            spacing: 8
         }
         ResetButton {
             field: row.resetTitle
@@ -80,7 +83,7 @@ ColumnLayout {
         Flow {
             id: choices
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 8
             PageText {
                 visible: choice.current === null
                 text: choice.automatic
@@ -199,6 +202,7 @@ ColumnLayout {
     }
 
     Section {
+        spacing: 16
         visible: page.tab === 0
         SettingsGroup {
             heading: "Раскладки XKB"
@@ -242,13 +246,17 @@ ColumnLayout {
                 }
             }
             Entry { id: xkb; path: "input.keyboard.options"; title: "Опции XKB"; hint: "grp:win_space_toggle,compose:ralt" }
-            Note { text: "Повторное нажатие убирает сочетание. Другие опции XKB можно добавить через запятую." }
+            Note { text: "Нажмите снова, чтобы снять сочетание. Другие опции XKB укажите через запятую." }
         }
         SettingsGroup {
             heading: "Повтор при удержании"
             icon: "history"
-            description: "Укажите 0 повторов в секунду, чтобы отключить автоповтор."
+            description: "Чтобы отключить повтор, укажите 0"
             RepeatKeys {}
+        }
+        SettingsGroup {
+            heading: "При запуске"
+            icon: "keyboard"
             Choice { path: "input.keyboard.numlock_toggle"; title: "Включать NumLock при запуске"; fallback: false }
         }
         SettingsGroup {
@@ -351,6 +359,7 @@ ColumnLayout {
     }
 
     Section {
+        spacing: 16
         visible: page.tab === 1
         SettingsGroup {
             heading: "Указатель"
@@ -444,6 +453,7 @@ ColumnLayout {
         }
     }
     Section {
+        spacing: 16
         visible: page.tab === 2
         SettingsGroup {
             heading: "Сенсорная панель"
@@ -502,8 +512,9 @@ ColumnLayout {
     }
 
     Section {
+        spacing: 16
         visible: page.tab === 3
-        Note { text: "Выберите действие для каждого направления движения пальцев. Если все четыре действия выключены, жесты получит активное приложение." }
+        Note { text: "Если все четыре действия выключены, жесты получит активное приложение" }
         Repeater {
             model: [["three_finger", "Три пальца", ["workspaces", "workspaces", "workspaces", "workspaces"]],
                     ["four_finger", "Четыре пальца", ["overview", "overview_spread", "none", "none"]]]
@@ -559,7 +570,7 @@ ColumnLayout {
             rows[index] = copy;
             page.source.set("input.device", rows);
         }
-        description: "Укажите точное имя из libinput list-devices. Для выбранного устройства доступны параметры текущей вкладки."
+        description: "Введите имя из libinput list-devices. Здесь действуют параметры текущей вкладки."
         Note {
             visible: devices.included.length > 0
             text: "Правила из подключённых файлов доступны только для чтения. " + devices.included.map(item => item.name).join(", ")

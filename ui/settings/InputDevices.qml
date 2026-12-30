@@ -17,7 +17,7 @@ ColumnLayout {
     readonly property var accel: [["","Авто"],["flat","Ровная"],["adaptive","С ускорением"]]
     readonly property bool writable: link.ready && !link.needsUpdate
     readonly property var magnifier: link.preferences.magnifier ?? ({zoom:200, size:280, shape:"circle", crisp:false})
-    spacing: 12
+    spacing: 16
     function setMagnifier(field: string, value: var): void {
         if (!writable || !link.biriDetected || magnifier[field] === value) return;
         link.setOption("magnifier", {[field]: value});
@@ -42,21 +42,158 @@ ColumnLayout {
             color: page.dirty || source.feedback ? Tokens.accent : Tokens.muted
         }
         ActionButton { text: page.dirty ? "Сбросить" : "Обновить"; enabled: !source.busy; onClicked: source.refresh() }
-        ActionButton { text: "Применить"; enabled: page.dirty && !source.busy; selected: true; onClicked: source.save(page.draft) }
+        ActionButton { text: "Применить"; enabled: page.dirty && !source.busy; selected: enabled; onClicked: source.save(page.draft) }
     }
     PageText { visible: !page.link.umbriel && !!text; Layout.fillWidth: true; text: source.issue; color: Tokens.warning; wrapMode: Text.Wrap }
     RowLayout {
         visible: !page.link.umbriel
         Layout.fillWidth: true
+        spacing: 8
         Repeater {
             model: ["Клавиатура","Мышь","Тачпад","Жесты"]
             ActionButton {
                 required property string modelData
                 required property int index
                 text: modelData
+                Layout.preferredWidth: 1
                 selected: page.tab === index
                 Layout.fillWidth: true
                 onClicked: page.tab = index
+            }
+        }
+    }
+    component Option: PresetText {
+        required property string field
+        current: page.values[field] ?? ""
+        original: source.value?.[field] ?? ""
+        onEdited: value => page.setValue(field,value)
+    }
+    component Toggle: SettingToggle {
+        required property string field
+        current: !!page.values[field]
+        resetValue: !!source.value?.[field]
+        resetHint: "Как в файле"
+        onEdited: value => page.setValue(field,value)
+    }
+    component Level: SettingRange {
+        required property string field
+        current: page.values[field] ?? minimum
+        resetValue: source.value?.[field] ?? minimum
+        resetHint: "Как в файле"
+        onEdited: value => page.setValue(field,Number(value.toFixed(2)))
+    }
+    component Modes: PresetChoice {
+        required property string field
+        current: page.values[field] ?? ""
+        original: source.value?.[field] ?? ""
+        onEdited: value => page.setValue(field,value)
+    }
+    component Note: PageText { Layout.fillWidth: true; wrapMode: Text.Wrap }
+    ColumnLayout {
+        visible: !page.link.umbriel && !!source.value
+        enabled: !source.busy
+        Layout.fillWidth: true
+        spacing: 16
+        ColumnLayout {
+            visible: page.tab === 0
+            Layout.fillWidth: true
+            spacing: 16
+            SettingsGroup {
+                heading: "Раскладки XKB"
+                icon: "keyboard"
+                description: "До четырёх кодов через запятую. Пусто — как в системе."
+                Option { field: "layouts"; title: "Раскладки"; hint: "us,ru" }
+                Option { field: "variants"; title: "Варианты"; hint: "Например, intl," }
+                Modes { field: "track"; title: "Запоминать раскладку"; choices: [["global","Для всех окон"],["window","Для каждого окна"]] }
+            }
+            SettingsGroup {
+                heading: "Переключение раскладок"
+                icon: "keyboard"
+                Flow {
+                    spacing: 8
+                    Layout.fillWidth: true
+                    Repeater {
+                        model: [["win_space_toggle","Super + Space"],["alt_shift_toggle","Alt + Shift"],["ctrl_shift_toggle","Ctrl + Shift"]]
+                        ActionButton {
+                            id: preset
+                            required property var modelData
+                            readonly property string option: "grp:" + modelData[0]
+                            text: modelData[1]
+                            selected: (page.values.options ?? "").split(",").includes(option)
+                            onClicked: {
+                                const rest = (page.values.options ?? "").split(",").filter(v => !!v && !v.startsWith("grp:"));
+                                if (!selected) rest.push(option);
+                                page.setValue("options",rest.join(","));
+                            }
+                        }
+                    }
+                }
+                Option { field: "options"; title: "Опции XKB"; hint: "grp:win_space_toggle" }
+            }
+            SettingsGroup {
+                heading: "Повтор при удержании"
+                icon: "history"
+                Level { field: "repeat_delay"; title: "Задержка"; minimum: 100; maximum: 2000; step: 10; suffix: " мс" }
+                Level { field: "repeat_rate"; title: "Повторов в секунду"; minimum: 0; maximum: 100 }
+            }
+            SettingsGroup {
+                heading: "Переключение столов"
+                icon: "workspace"
+                Toggle { field: "workspace_back"; text: "Повторный выбор возвращает на предыдущий стол" }
+            }
+        }
+        ColumnLayout {
+            visible: page.tab === 1
+            Layout.fillWidth: true
+            spacing: 16
+            SettingsGroup {
+                heading: "Указатель"
+                icon: "mouse"
+                Level { field: "mouse_speed"; title: "Скорость"; minimum: -1; maximum: 1; step: 0.1 }
+                Modes { field: "mouse_accel"; title: "Движение"; choices: page.accel }
+                Toggle { field: "pointer_focus"; text: "Фокус следует за указателем" }
+                Toggle { field: "mouse_natural"; text: "Естественная прокрутка" }
+                Toggle { field: "left_handed"; text: "Поменять местами левую и правую кнопки" }
+            }
+        }
+        ColumnLayout {
+            visible: page.tab === 2
+            Layout.fillWidth: true
+            spacing: 16
+            SettingsGroup {
+                heading: "Сенсорная панель"
+                icon: "touchpad"
+                Level { field: "pad_speed"; title: "Скорость"; minimum: -1; maximum: 1; step: 0.1 }
+                Modes { field: "pad_accel"; title: "Движение"; choices: page.accel }
+                Toggle { field: "pad_typing"; text: "Отключать при наборе текста" }
+                Toggle { field: "pad_external"; text: "Отключать при подключении мыши" }
+            }
+            SettingsGroup {
+                heading: "Касания и прокрутка"
+                icon: "touchpad"
+                Toggle { field: "tap"; text: "Касание для нажатия" }
+                Toggle { field: "pad_lock"; text: "Фиксация перетаскивания"; enabled: !!page.values.tap }
+                Toggle { field: "pad_natural"; text: "Естественная прокрутка" }
+                Modes { field: "pad_click"; title: "Нажатие"; choices: [["","Авто"],["clickfinger","Пальцы"],["button-areas","Зоны"]] }
+                Modes { field: "pad_scroll"; title: "Прокрутка"; choices: [["","Авто"],["two-finger","2 пальца"],["edge","Край"],["no-scroll","Выкл."]] }
+            }
+        }
+        ColumnLayout {
+            visible: page.tab === 3
+            Layout.fillWidth: true
+            spacing: 16
+            SettingsGroup {
+                heading: "Жесты приложений и обзор"
+                icon: "input"
+                Level { field: "pad_pinch"; title: "Чувствительность щипка"; minimum: 0.1; maximum: 3; step: 0.1 }
+                Toggle { field: "corners_off"; text: "Отключить активные углы экрана" }
+            }
+            SettingsGroup {
+                heading: "Перетаскивание у края экрана"
+                icon: "workspace"
+                description: "Задержка перед прокруткой колонок или сменой стола в обзоре"
+                Level { field: "scroll_delay"; title: "Прокрутка"; minimum: 0; maximum: 1000; step: 10; suffix: " мс" }
+                Level { field: "workspace_delay"; title: "Смена рабочего стола"; minimum: 0; maximum: 1000; step: 10; suffix: " мс" }
             }
         }
     }
@@ -66,8 +203,8 @@ ColumnLayout {
         heading: "Переключатель окон Alt+Tab"
         icon: "keyboard"
         enabled: page.writable
-        description: page.link.umbriel ? "Переключатель Hoshira в Umbriel работает без миниатюр."
-            : "Для переключателя Hoshira. Изменения применяются сразу."
+        description: page.link.umbriel ? "В Umbriel миниатюры недоступны"
+            : "Применяется сразу в Hoshira"
         SettingChoices {
             visible: !page.link.umbriel
             title: "Размер миниатюр"
@@ -89,7 +226,7 @@ ColumnLayout {
         icon: "mouse"
         SettingToggle {
             objectName: "cursorMotionBlur"
-            text: "Шлейф курсора (Motion Blur)"
+            text: "Шлейф курсора"
             current: page.link.preferences.cursor_motion_blur ?? true
             resetValue: true
             enabled: page.writable
@@ -97,7 +234,7 @@ ColumnLayout {
         }
         Note {
             visible: !page.link.umbriel
-            text: "Применяется сразу. Захват только курсора не включает приватность."
+            text: "Захват только курсора не включает режим приватности"
             color: Tokens.muted
         }
     }
@@ -113,7 +250,7 @@ ColumnLayout {
         enabled: page.writable
         heading: "Лупа"
         icon: "search"
-        description: "Двойной Alt включает и выключает лупу. Esc закрывает её."
+        description: "Дважды нажмите Alt для переключения, Esc для выхода"
         onVisibleChanged: if (visible && !lensCheck.running) lensCheck.running = true
         Note {
             objectName: "magnifierInstall"
@@ -158,130 +295,8 @@ ColumnLayout {
             onEdited: value => page.setMagnifier("crisp", value)
         }
         Note {
-            text: "Колесо меняет увеличение, Shift + колесо — размер. При следующем открытии лупы вернутся выбранные здесь значения."
+            text: "Колесо меняет увеличение, Shift + колесо — размер. При открытии лупы вернутся эти настройки."
             color: Tokens.muted
-        }
-    }
-    component Option: PresetText {
-        required property string field
-        current: page.values[field] ?? ""
-        original: source.value?.[field] ?? ""
-        onEdited: value => page.setValue(field,value)
-    }
-    component Toggle: SettingToggle {
-        required property string field
-        current: !!page.values[field]
-        resetValue: !!source.value?.[field]
-        resetHint: "Как в файле"
-        onEdited: value => page.setValue(field,value)
-    }
-    component Level: SettingRange {
-        required property string field
-        current: page.values[field] ?? minimum
-        resetValue: source.value?.[field] ?? minimum
-        resetHint: "Как в файле"
-        onEdited: value => page.setValue(field,Number(value.toFixed(2)))
-    }
-    component Modes: PresetChoice {
-        required property string field
-        current: page.values[field] ?? ""
-        original: source.value?.[field] ?? ""
-        onEdited: value => page.setValue(field,value)
-    }
-    component Note: PageText { Layout.fillWidth: true; wrapMode: Text.Wrap }
-    ColumnLayout {
-        visible: !page.link.umbriel && !!source.value
-        enabled: !source.busy
-        spacing: 10
-        ColumnLayout {
-            visible: page.tab === 0
-            Layout.fillWidth: true
-            spacing: 10
-            SettingsGroup {
-                heading: "Раскладки XKB"
-                icon: "keyboard"
-                Note { text: "До четырёх раскладок через запятую. Пустое поле оставляет выбор системе." }
-                Option { field: "layouts"; title: "Раскладки"; hint: "us,ru" }
-                Option { field: "variants"; title: "Варианты"; hint: "Например, intl," }
-                Option { field: "options"; title: "Опции XKB"; hint: "grp:win_space_toggle" }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Repeater {
-                        model: [["win_space_toggle","Super + Space"],["alt_shift_toggle","Alt + Shift"],["ctrl_shift_toggle","Ctrl + Shift"]]
-                        ActionButton {
-                            id: preset
-                            required property var modelData
-                            readonly property string option: "grp:" + modelData[0]
-                            Layout.fillWidth: true
-                            text: modelData[1]
-                            selected: (page.values.options ?? "").split(",").includes(option)
-                            onClicked: {
-                                const rest = page.values.options.split(",").filter(v => !!v && !v.startsWith("grp:"));
-                                if (!selected) rest.push(option);
-                                page.setValue("options",rest.join(","));
-                            }
-                        }
-                    }
-                }
-                Modes { field: "track"; title: "Раскладка"; choices: [["global","Общая"],["window","Для каждого окна"]] }
-            }
-            SettingsGroup {
-                heading: "Повтор при удержании"
-                icon: "history"
-                Level { field: "repeat_delay"; title: "Задержка"; minimum: 100; maximum: 2000; step: 10; suffix: " мс" }
-                Level { field: "repeat_rate"; title: "Скорость"; minimum: 0; maximum: 100; suffix: " / с" }
-                Toggle { field: "workspace_back"; text: "Повторное нажатие возвращает на прежний стол" }
-            }
-        }
-        ColumnLayout {
-            visible: page.tab === 1
-            Layout.fillWidth: true
-            spacing: 10
-            SettingsGroup {
-                heading: "Указатель"
-                icon: "mouse"
-                Level { field: "mouse_speed"; title: "Скорость"; minimum: -1; maximum: 1; step: 0.1 }
-                Modes { field: "mouse_accel"; title: "Движение"; choices: page.accel }
-                Toggle { field: "pointer_focus"; text: "Фокус следует за указателем" }
-                Toggle { field: "mouse_natural"; text: "Естественная прокрутка" }
-                Toggle { field: "left_handed"; text: "Поменять местами левую и правую кнопки" }
-            }
-        }
-        ColumnLayout {
-            visible: page.tab === 2
-            Layout.fillWidth: true
-            spacing: 10
-            SettingsGroup {
-                heading: "Сенсорная панель"
-                icon: "touchpad"
-                Level { field: "pad_speed"; title: "Скорость"; minimum: -1; maximum: 1; step: 0.1 }
-                Modes { field: "pad_accel"; title: "Движение"; choices: page.accel }
-                Toggle { field: "tap"; text: "Касание для нажатия" }
-                Toggle { field: "pad_lock"; text: "Фиксация перетаскивания"; enabled: !!page.values.tap }
-                Toggle { field: "pad_natural"; text: "Естественная прокрутка" }
-                Toggle { field: "pad_typing"; text: "Отключать при наборе текста" }
-                Toggle { field: "pad_external"; text: "Отключать при подключении мыши" }
-                Modes { field: "pad_click"; title: "Нажатие"; choices: [["","Авто"],["clickfinger","Пальцы"],["button-areas","Зоны"]] }
-                Modes { field: "pad_scroll"; title: "Прокрутка"; choices: [["","Авто"],["two-finger","2 пальца"],["edge","Край"],["no-scroll","Выкл."]] }
-            }
-        }
-        ColumnLayout {
-            visible: page.tab === 3
-            Layout.fillWidth: true
-            spacing: 10
-            SettingsGroup {
-                heading: "Жесты приложений и обзор"
-                icon: "input"
-                Level { field: "pad_pinch"; title: "Чувствительность щипка"; minimum: 0.1; maximum: 3; step: 0.1 }
-                Toggle { field: "corners_off"; text: "Отключить активные углы экрана" }
-            }
-            SettingsGroup {
-                heading: "Перетаскивание у края экрана"
-                icon: "workspace"
-                Note { text: "Задержка до прокрутки колонок или перехода между рабочими столами в обзоре." }
-                Level { field: "scroll_delay"; title: "Прокрутка"; minimum: 0; maximum: 1000; step: 10; suffix: " мс" }
-                Level { field: "workspace_delay"; title: "Смена рабочего стола"; minimum: 0; maximum: 1000; step: 10; suffix: " мс" }
-            }
         }
     }
 }

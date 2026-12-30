@@ -12,7 +12,7 @@ ColumnLayout {
     readonly property var apps: [...new Set(Object.keys(rules).concat(link.notices.map(n => n.app)))].filter(Boolean)
     property string selected: ""
     readonly property var rule: rules[selected] ?? ({})
-    spacing: 10
+    spacing: 16
     function setRule(key: string, value: bool): void {
         const updated=Object.assign({},rules);
         const row=Object.assign({banner:true,history:true,sound:true,progress:true},rule);
@@ -47,6 +47,7 @@ ColumnLayout {
                     Field {
                         id: time
                         Layout.preferredWidth: 96
+                        font.family: Tokens.numberFont
                         text: timeRow.formatted
                         Accessible.name: timeRow.modelData[0] + " · часы и минуты"
                         maximumLength:5
@@ -69,7 +70,9 @@ ColumnLayout {
         PageText {
             Layout.fillWidth:true
             wrapMode:Text.Wrap
-            text:"В режиме тишины звуки и баннеры отключены. Расписание использует местное время и может проходить через полночь."
+            text: page.prefs.quiet_schedule
+                ? "Без звука и баннеров. Время местное, можно задать интервал через полночь."
+                : "Отключает звук и баннеры уведомлений"
         }
     }
     SettingsGroup {
@@ -97,10 +100,11 @@ ColumnLayout {
     SettingsGroup {
         heading: "Правила приложений"
         icon: "rules"
-        PageText { Layout.fillWidth:true; wrapMode:Text.Wrap; text:"Выберите отправителя или введите точное имя из уведомления. Правила применяются к новым сообщениям." }
+        PageText { Layout.fillWidth:true; wrapMode:Text.Wrap; text:"Выберите отправителя или введите его имя из уведомления. Правила действуют для новых сообщений." }
         Flow {
             Layout.fillWidth:true
-            spacing:6
+            visible: page.apps.length > 0
+            spacing: 8
             Repeater {
                 model:page.apps
                 ActionButton {
@@ -117,6 +121,7 @@ ColumnLayout {
                 id: sender
                 Layout.fillWidth:true
                 placeholderText:"Имя отправителя"
+                Accessible.name: placeholderText
                 maximumLength:80
                 onAccepted: if (choose.enabled) choose.click()
             }

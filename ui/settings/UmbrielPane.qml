@@ -12,6 +12,7 @@ ColumnLayout {
     required property CoreLink link
     required property int section
     property int tab: 0
+    readonly property bool hasTabs: Nav.hasTabs(section, true)
     property string shortcutTarget: ""
     property string ruleTarget: ""
     property string query: ""
@@ -25,7 +26,7 @@ ColumnLayout {
         11:"UmbrielInput", 12:"UmbrielWindowRules", 13:"UmbrielWorkspaces",
         14:"UmbrielAutostart", 20:"UmbrielMotion"
     })[section] ?? Nav.pages[section][3]
-    spacing: 14
+    spacing: 16
     UmbrielFile {
         id: file
         executable: pane.link.executable
@@ -45,14 +46,14 @@ ColumnLayout {
             setSource(Qt.resolvedUrl(pane.editorName + ".qml"), props);
         }
     }
-    onTabChanged: if (section === 11 && pane.editorItem && pane.editorItem.tab !== tab) pane.editorItem.tab = tab
+    onTabChanged: if (hasTabs && pane.editorItem && pane.editorItem.tab !== tab) pane.editorItem.tab = tab
     Connections {
-        target: pane.section === 11 ? pane.editorItem : null
+        target: pane.hasTabs ? pane.editorItem : null
         function onTabChanged(): void { pane.tab = pane.editorItem.tab; }
     }
     Connections {
         target: editor
-        function onLoaded(): void { if (pane.section === 11) pane.editorItem.tab = pane.tab; }
+        function onLoaded(): void { if (pane.hasTabs) pane.editorItem.tab = pane.tab; }
     }
     PageText {
         visible: editor.status === Loader.Error

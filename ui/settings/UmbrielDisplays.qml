@@ -10,7 +10,7 @@ ColumnLayout {
     required property var source
     required property var link
     Layout.fillWidth: true
-    spacing: 12
+    spacing: 16
     property string selected: ""
     property string issue: ""
     property var outputs: []
@@ -144,7 +144,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: !page.issue && page.monitors.length > 0 && (page.screens.length > 1 || !!page.validationError)
             color: page.validationError ? Tokens.warning : Tokens.muted
-            text: page.validationError || "Перетащите экраны, чтобы изменить их расположение. Края притягиваются друг к другу."
+            text: page.validationError || "Перетащите экраны в нужное положение. Края притягиваются."
             wrapMode: Text.Wrap
         }
     }
@@ -155,6 +155,7 @@ ColumnLayout {
         description: page.current?.enabled && page.current?.powered === false ? "Экран погашен, расположение сохраняется." : ""
         icon: "settings"
         Flow {
+            visible: page.connectors.length > 1
             Layout.fillWidth: true
             spacing: Tokens.gap
             Repeater {
@@ -163,7 +164,7 @@ ColumnLayout {
                     required property string modelData
                     required property int index
                     objectName: "select-" + modelData
-                    text: (index + 1) + "  ·  " + modelData + (!page.monitors[index]?.enabled ? "  ·  Выкл." : "")
+                    text: (index + 1) + " · " + modelData + (!page.monitors[index]?.enabled ? " · Выкл." : "")
                     selected: page.selected === modelData
                     onClicked: page.selected = modelData
                 }
@@ -182,7 +183,7 @@ ColumnLayout {
             visible: !!page.current?.enabled
             Layout.fillWidth: true
             columns: width > 680 ? 4 : 2
-            columnSpacing: 10
+            columnSpacing: 8
             rowSpacing: 8
             Selector {
                 title: "Разрешение"
@@ -219,6 +220,7 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             visible: !!page.current?.enabled && page.screens.length > 1
+            spacing: 8
             PageText { text: "Координаты"; Layout.fillWidth: true; color: Tokens.text }
             PageText { text: "X" }
             Coordinate { axis: "x" }
@@ -254,8 +256,8 @@ ColumnLayout {
         icon: "performance"
         visible: !!page.current?.enabled
         enabled: page.source.ready && !page.source.busy && !page.issue
-        description: page.current?.adaptive == null ? "На этом экране VRR недоступна."
-            : "Режим «На любом столе» сохраняет VRR, даже когда вы переключаетесь с полноэкранной игры на другой стол этого монитора."
+        description: page.current?.adaptive == null ? "На этом экране VRR недоступна"
+            : "«На любом столе» сохраняет VRR при смене рабочего стола во время полноэкранной игры"
         SettingChoices {
             visible: page.current?.adaptive != null
             title: "Включать VRR"
@@ -288,7 +290,7 @@ ColumnLayout {
         signal chosen(int row)
         Layout.fillWidth: true
         Layout.preferredWidth: 150
-        spacing: 3
+        spacing: 4
         RowLayout {
             PageText { text: cell.title; color: Tokens.text; Layout.fillWidth: true }
             ResetButton {

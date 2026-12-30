@@ -10,7 +10,7 @@ ColumnLayout {
     required property var link
     Layout.fillWidth: true
     enabled: source.ready && !source.busy
-    spacing: 12
+    spacing: 16
 
     readonly property string path: "general.autostart"
     readonly property var commands: source.get(path, [])
@@ -63,15 +63,15 @@ ColumnLayout {
     SettingsGroup {
         heading: "При входе в Umbriel"
         icon: "autostart"
-        description: "Команды выполнятся при следующем запуске Umbriel. Порядок задаёт очередь запуска, готовности предыдущего приложения Umbriel не ждёт."
+        description: page.commands.length > 1 ? "Команды запускаются по порядку, без ожидания загрузки приложений" : ""
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            color: page.shellCount > 1 || page.shellHidden ? Tokens.warning : Tokens.accent
-            text: page.shellCount > 1 ? "Найдено несколько запусков Hoshira. Оставьте один способ запуска оболочки."
-                : page.shellHidden ? "Локальный список заменяет запуск Hoshira из подключённого файла. Проверьте, как оболочка запустится при следующем входе."
-                : page.shellCount ? "Hoshira уже в списке. Не дублируйте запуск через XDG или службу сеанса."
-                : "Если Hoshira запускает служба сеанса, XDG или ваш скрипт, повторно добавлять её не нужно."
+            color: page.shellCount > 1 || page.shellHidden ? Tokens.warning : Tokens.muted
+            text: page.shellCount > 1 ? "Оставьте только один запуск Hoshira"
+                : page.shellHidden ? "Локальный список отменяет запуск Hoshira из подключённого файла. Проверьте запуск оболочки."
+                : page.shellCount ? "Hoshira уже в списке. Не запускайте её повторно через XDG или службу сеанса."
+                : "Не добавляйте Hoshira повторно, если она уже запускается при входе"
         }
         PageText {
             Layout.fillWidth: true
@@ -82,8 +82,8 @@ ColumnLayout {
         ColumnLayout {
             visible: !page.opened
             Layout.fillWidth: true
-            spacing: 10
-            PageText { visible: !page.commands.length; text: "В списке Umbriel пока нет команд." }
+            spacing: 8
+            PageText { visible: !page.commands.length; text: "Команд пока нет" }
             Repeater {
                 model: page.commands
                 UmbrielStartupRow {
@@ -97,7 +97,7 @@ ColumnLayout {
             }
             Flow {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 8
                 ActionButton {
                     leadingGlyph: "plus"
                     text: "Выбрать приложение"
@@ -138,7 +138,7 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: page.problem || "Указывайте только доверенные команды для /bin/sh. Приложения из каталога открывает gtk-launch."
+            text: page.problem || "Вводите только доверенные команды для /bin/sh. Приложения открывает gtk-launch."
             color: page.problem ? Tokens.warning : Tokens.muted
         }
         Field {

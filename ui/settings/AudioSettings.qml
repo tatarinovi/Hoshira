@@ -14,6 +14,7 @@ ColumnLayout {
     property bool loaded: false
     readonly property bool busy: task.running
     readonly property int changes: Object.keys(pending).length
+    readonly property bool hasChanges: changes > 0
     spacing: 16
 
     function edit(device: var, enabled: bool): void {
@@ -52,10 +53,10 @@ ColumnLayout {
     SettingsGroup {
         heading: "Доступ к устройствам"
         icon: "settings"
-        description: "Отключённые входы и выходы ALSA исчезнут из PipeWire для всех приложений этого пользователя. Выбор сохранится после перезагрузки. Bluetooth и виртуальные устройства здесь не показаны."
+        description: "Выберите устройства ALSA для всех ваших приложений. Bluetooth и виртуальные устройства здесь не показаны."
         PageText {
-            visible: page.changes > 0
-            text: "При применении WirePlumber перезапустится. Воспроизведение и запись могут прерваться."
+            visible: page.hasChanges
+            text: "Перезапуск WirePlumber может прервать запись и воспроизведение"
             Layout.fillWidth: true
             color: Tokens.warning
             wrapMode: Text.Wrap
@@ -68,18 +69,20 @@ ColumnLayout {
             wrapMode: Text.Wrap
         }
         RowLayout {
+            spacing: 8
             ActionButton {
                 objectName: "applyAudio"
-                enabled: page.changes > 0 && !page.busy
+                visible: page.hasChanges
+                enabled: page.hasChanges && !page.busy
                 selected: enabled
-                text: page.busy ? "Подождите…" : "Применить" + (page.changes ? " · " + page.changes : "")
+                text: page.busy ? "Подождите…" : "Применить · " + page.changes
                 onClicked: page.request(true)
             }
             ActionButton {
-                text: page.changes ? "Отменить" : "Обновить"
+                text: page.hasChanges ? "Отменить" : page.busy ? "Загрузка…" : "Обновить"
                 enabled: !page.busy
                 onClicked: {
-                    if (page.changes) page.pending = ({});
+                    if (page.hasChanges) page.pending = ({});
                     else page.request(false);
                 }
             }

@@ -49,7 +49,7 @@ RowLayout {
         i !== indexEditing && !r.excludes?.length && values.matches.some(c => c.app && r.matches?.some(other =>
             other.app === c.app && (!other.title || !c.title || c.title === other.title)))
         && ((r.workspace && r.workspace !== values.workspace) || (r.output && r.output !== values.output)))
-    spacing: 12
+    spacing: 16
     function lookup(pattern: string): var {
         const id = Info.literal(pattern);
         return id && DesktopEntries.applications.values.length ? DesktopEntries.heuristicLookup(id) : null;
@@ -122,14 +122,17 @@ RowLayout {
             }
         }
     }
-    ColumnLayout {
+    SettingsGroup {
+        heading: "Порядок правил"
+        icon: "rules"
         Layout.preferredWidth: page.width * 0.335
         Layout.fillWidth: page.compact
         Layout.alignment: Qt.AlignTop
         visible: !page.compact || page.indexEditing === -2
-        spacing: 10
         RowLayout {
-            Field { id: search; Layout.fillWidth: true; placeholderText: "Найти правило" }
+            Layout.fillWidth: true
+            spacing: 8
+            Field { id: search; Layout.fillWidth: true; Layout.minimumWidth: 0; placeholderText: "Найти правило"; Accessible.name: placeholderText }
             ActionButton {
                 leadingGlyph: "reset"
                 Accessible.name: "Обновить"
@@ -147,12 +150,13 @@ RowLayout {
         }
         ListView {
             id: list
+            visible: count > 0
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(contentHeight,Math.max(300,(page.Window.window?.height ?? 820)-240))
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {}
-            spacing: 6
+            spacing: 8
             model: page.listed
             delegate: ActionButton {
                 id: button
@@ -160,13 +164,13 @@ RowLayout {
                 text: modelData.name
                 background: HoverFill { radius: Tokens.radius; targetColor: button.selected || page.dropIndex === button.modelData.idx ? Tokens.panelSelection : button.hovered ? Tokens.hover : Tokens.surface }
                 width: list.width - 6
-                height: 66
+                height: 64
                 selected: page.indexEditing === modelData.idx
                 enabled: !page.dirty && !rules.busy
                 opacity: enabled ? 1 : 0.8
                 onClicked: page.edit(modelData.idx)
                 contentItem: RowLayout {
-                    spacing: 9
+                    spacing: 8
                     MouseArea {
                         id: handle
                         objectName: "ruleHandle-" + button.modelData.idx
@@ -204,7 +208,7 @@ RowLayout {
                         source: button.modelData.icon ? Quickshell.iconPath(button.modelData.icon,true) : ""
                         sourceSize: Qt.size(29,29)
                     }
-                    Glyph { visible: !logo.visible; kind: button.modelData.row.readonly ? "lock" : "window"; ink: Tokens.accent; size: 23 }
+                    Glyph { visible: !logo.visible; kind: button.modelData.row.readonly ? "lock" : "window"; ink: Tokens.muted; size: 20 }
                     ColumnLayout {
                         spacing: 3
                         PageText { Layout.fillWidth: true; text: button.text; font.weight: Font.DemiBold; color: Tokens.text }
@@ -220,7 +224,8 @@ RowLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Правила применяются по порядку. Размещение меняется при открытии нового окна."
+            visible: page.rows.length > 0
+            text: "Правила применяются по порядку. Размещение меняется для новых окон."
         }
     }
     ColumnLayout {
@@ -229,7 +234,7 @@ RowLayout {
         Layout.alignment: Qt.AlignTop
         visible: !page.compact || page.indexEditing !== -2 || !!rules.issue
         enabled: !rules.busy
-        spacing: 10
+        spacing: 16
         PageText {
             Layout.fillWidth: true
             visible: !!text
@@ -241,7 +246,7 @@ RowLayout {
             visible: page.creating || page.indexEditing === -2
             heading: "Шаблоны"
             icon: "modules"
-            description: "Выберите шаблон, затем приложение или конкретное окно."
+            description: "Сначала выберите шаблон, затем приложение или окно"
             RowLayout {
                 Layout.fillWidth: true
                 Repeater {
@@ -251,11 +256,11 @@ RowLayout {
                         required property var modelData
                         Layout.preferredWidth: 100
                         Layout.fillWidth: true
-                        implicitHeight: 68
+                        implicitHeight: 64
                         text: modelData[0]
                         enabled: !!rules.value
                         contentItem: ColumnLayout {
-                            Glyph { Layout.alignment: Qt.AlignHCenter; kind: templateCard.modelData[1]; ink: Tokens.accent }
+                            Glyph { Layout.alignment: Qt.AlignHCenter; kind: templateCard.modelData[1]; ink: Tokens.muted }
                             PageText { Layout.alignment: Qt.AlignHCenter; text: templateCard.text; color: Tokens.text }
                         }
                         onClicked: {
@@ -267,24 +272,17 @@ RowLayout {
             }
         }
         SettingsGroup {
-            visible: page.indexEditing === -2
-            heading: "Привязать окно"
-            icon: "shot_select"
-            description: "Укажите программу, выберите открытое окно или задайте условие вручную. Для всего приложения точнее всего подходит ID из открытого окна."
-            ActionButton { text: "Выбрать приложение или окно"; enabled: !!rules.value; onClicked: page.edit(-1) }
-        }
-        SettingsGroup {
             visible: !!page.original.readonly
             heading: "Только чтение"
             icon: "lock"
-            description: "Редактор пока не поддерживает часть параметров правила. Его содержимое сохранено в файле без изменений."
+            description: "В правиле есть неподдерживаемые параметры. Файл сохранён без изменений."
             PageText { Layout.fillWidth: true; text: page.original.description ?? ""; wrapMode: Text.WrapAnywhere }
             ActionButton { text: "Назад"; onClicked: page.edit(-2) }
         }
         ColumnLayout {
             visible: page.indexEditing >= -1 && !page.original.readonly
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 16
             RowLayout {
                 Layout.fillWidth: true
                 ActionButton { leadingGlyph: "back"; Accessible.name: "К списку"; visible: !page.dirty; onClicked: page.edit(-2) }

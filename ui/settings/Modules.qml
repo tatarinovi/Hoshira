@@ -17,27 +17,28 @@ ColumnLayout {
             current: !!page.prefs.clock_12h
             onEdited: state => page.link.setOption("clock_12h",state)
         }
+        SettingToggle {
+            text: "Показывать секунды"
+            current: page.link.showSeconds
+            onEdited: state => page.link.send({v:1, op:"set", key:"show_seconds", value:state})
+        }
         SettingChoices {
             title: "Формат даты"
             options: [["short","27 дек."],["weekday","вс, 27 дек."],["numeric","27.12"],["iso","2026-12-27"]]
             current: page.prefs.date_format ?? "short"
             onChosen: value => page.link.setOption("date_format",value)
         }
-        SettingToggle {
-            text: "Показывать секунды"
-            current: page.link.showSeconds
-            onEdited: state => page.link.send({v:1, op:"set", key:"show_seconds", value:state})
-        }
     }
     SettingsGroup {
         heading: "Погода"
         icon: "cloud"
-        description: "Город для острова и виджета. Название и координаты передаются Open-Meteo. Пустое поле отключает запросы."
+        description: "Open-Meteo получает название и координаты города. Очистите поле, чтобы отключить прогноз."
         RowLayout {
             Field {
                 id: city
                 Layout.fillWidth:true
-                placeholderText:"Город"
+                placeholderText: "Город"
+                Accessible.name: placeholderText
                 maximumLength:80
                 text:page.prefs.weather_city ?? ""
                 onAccepted: if (save.enabled) save.click()
@@ -55,4 +56,5 @@ ColumnLayout {
             }
         }
     }
+    CalendarControls { link: page.link; Layout.fillWidth: true }
 }

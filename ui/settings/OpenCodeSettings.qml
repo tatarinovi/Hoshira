@@ -13,33 +13,33 @@ ColumnLayout {
     readonly property var models: assistant?.connected ? assistant.models : []
     readonly property var choice: models.find(row => row.id === preferred)
     property bool choosing: false
-    spacing: 14
+    spacing: 16
 
     SettingsGroup {
-        heading: "OpenCode"
+        heading: "OpenCode в острове"
         icon: "code"
         SettingToggle {
-            text: "Показывать работу OpenCode в острове"
+            text: "Показывать ход работы"
             current: page.link.preferences.opencode_activity ?? true
             resetValue: true
             onEdited: state => page.link.setOption("opencode_activity", state)
         }
         PageText {
-            text: "Запросы подтверждения остаются видны."
+            text: "Запросы подтверждения видны всегда"
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
     }
     SettingsGroup {
-        heading: "Модель по умолчанию"
+        heading: "Модель OpenCode"
         icon: "chat"
-        description: "Применяется только к новым диалогам. Открытые и сохранённые диалоги сохраняют свою модель."
+        description: "По умолчанию для новых диалогов"
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 3
+                spacing: 4
                 PageText {
                     Layout.fillWidth: true
                     color: Tokens.text
@@ -70,7 +70,7 @@ ColumnLayout {
         }
         PageText {
             visible: !!page.preferred && !!page.assistant?.connected && !page.choice
-            text: "В этом проекте модель недоступна. OpenCode выберет доступную модель."
+            text: "Модель недоступна в этом проекте. OpenCode выберет другую."
             color: Tokens.warning
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -95,6 +95,7 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: page.choosing && !!page.assistant?.connected
             placeholderText: "Модель или провайдер"
+            Accessible.name: placeholderText
             onTextChanged: list.positionViewAtBeginning()
         }
         ListView {
@@ -127,12 +128,14 @@ ColumnLayout {
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 background: HoverFill {
                     radius: Tokens.radius
+                    border.width: option.visualFocus ? 1 : 0
+                    border.color: Tokens.accent
                     targetColor: option.modelData.id === page.preferred ? Tokens.panelSelection
                         : option.hovered || option.visualFocus ? Tokens.hover : "transparent"
                 }
                 contentItem: RowLayout {
                     ColumnLayout {
-                        Layout.leftMargin: 10
+                        Layout.leftMargin: 12
                         Layout.fillWidth: true
                         spacing: 2
                         PageText {
@@ -148,7 +151,7 @@ ColumnLayout {
                         }
                     }
                     Glyph {
-                        Layout.rightMargin: 10
+                        Layout.rightMargin: 12
                         visible: page.preferred === option.modelData.id
                         kind: "check"
                         ink: Tokens.accent

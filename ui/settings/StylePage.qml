@@ -9,12 +9,12 @@ ColumnLayout {
     id: page
     required property CoreLink link
     readonly property var prefs: link.preferences
-    spacing: 14
-    property int part: 1
+    spacing: 16
+    property int part: 0
     StylePreview { id: preview; link: page.link; visible: !appearance.editing }
     SettingsGroup {
         visible: page.part === 0
-        heading: "Режим"
+        heading: "Тема"
         icon: "brightness"
         SettingChoices {
             title: "Переключение темы"
@@ -71,7 +71,7 @@ ColumnLayout {
         }
         PageText {
             visible: page.prefs.theme_mode === "wallpaper"
-            text: "Тема зависит от яркости обоев основного экрана."
+            text: "Учитывается яркость обоев основного экрана"
         }
         SettingChoices {
             visible: (page.prefs.theme_mode ?? "manual") === "manual"
@@ -83,7 +83,7 @@ ColumnLayout {
     }
     SettingsGroup {
         id: theme
-        visible: page.part === 1
+        visible: page.part === 0
         heading: ""
         icon: "palette"
         readonly property bool autoAccent: !!page.prefs.auto_accent
@@ -91,12 +91,11 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Glyph { kind: "palette"; ink: Tokens.accent }
+            Glyph { kind: "palette"; size: 18; ink: Tokens.muted }
             PageText {
                 Layout.fillWidth: true
                 text: "Источник цветов"
-                color: Tokens.text
-                font.pixelSize: Tokens.body
+                heading: true
                 wrapMode: Text.Wrap
             }
             ActionButton {
@@ -123,11 +122,11 @@ ColumnLayout {
         function choose(automatic: bool): void {
             page.link.send({v:1, op:"set", key:"preferences", value:{auto_accent:automatic, auto_tint:automatic}});
         }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.14); Layout.topMargin: 7; Layout.bottomMargin: 7 }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.10); Layout.topMargin: 8; Layout.bottomMargin: 8 }
         RowLayout {
             visible: theme.autoAccent && theme.autoGlass
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             PageText {
                 text: "Палитра обоев"
                 color: Tokens.text
@@ -171,7 +170,7 @@ ColumnLayout {
             colors: ["#242d3b","#172132","#162c29","#30283e","#3c2b31","#17191e"]
             onChosen: hex => page.link.setOption("tint",hex)
         }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.14); Layout.topMargin: 7; Layout.bottomMargin: 7 }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.10); Layout.topMargin: 8; Layout.bottomMargin: 8 }
         SettingRange {
             title: "Непрозрачность фона"
             minimum: 0
@@ -188,34 +187,32 @@ ColumnLayout {
         }
     }
     RowLayout {
-        visible: theme.visible
+        visible: theme.visible && (theme.autoAccent || theme.autoGlass)
         Layout.fillWidth: true
-        Layout.margins: 6
+        Layout.margins: 4
         spacing: 12
         Glyph { kind: "info"; ink: Tokens.muted; Layout.alignment: Qt.AlignTop }
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             text: theme.autoAccent !== theme.autoGlass
-                ? (theme.autoAccent ? "Акцент подбирается из обоев, фон задан вручную." : "Фон подбирается из обоев, акцент задан вручную.")
-                : theme.autoAccent ? "Акцент и оттенок стекла меняются вместе с обоями основного экрана. Если он не задан, используется активный экран."
-                : "Акцент выделяет кнопки и переключатели. Оттенок стекла задаёт цвет фона панелей и окон."
+                ? (theme.autoAccent ? "Акцент из обоев, фон выбран вручную" : "Фон из обоев, акцент выбран вручную")
+                : "Цвета берутся из обоев основного экрана. Если он не выбран, используется активный экран."
         }
     }
     SettingsGroup {
-        visible: page.part === 2
+        visible: page.part === 1
         heading: ""
         icon: "settings"
         Appearance { id: appearance; link: page.link; Layout.fillWidth: true }
     }
     SettingsGroup {
-        heading: ""
+        heading: "Размеры и интервалы"
         icon: "effects"
-        visible: page.part === 3
+        visible: page.part === 1 && !appearance.editing
         ColumnLayout {
-            visible: !appearance.editing
             Layout.fillWidth: true
-            spacing: 9
+            spacing: 8
             Repeater {
                 model: [
                     ["Размер текста","text_size",12,17,14," px"],

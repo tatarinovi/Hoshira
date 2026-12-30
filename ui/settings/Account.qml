@@ -46,6 +46,7 @@ ColumnLayout {
             }
             ColumnLayout {
                 Layout.fillWidth: true
+                spacing: 4
                 PageText {
                     Layout.fillWidth: true
                     text: page.account.username
@@ -62,6 +63,7 @@ ColumnLayout {
             }
             ActionButton {
                 text: "Изменить фото"
+                Accessible.description: "Выбрать изображение PNG"
                 leadingGlyph: "wallpaper"
                 enabled: !page.account.busy
                 onClicked: picker.browse(StandardPaths.writableLocation(StandardPaths.PicturesLocation), false)
@@ -71,7 +73,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Пароль"
         icon: "lock"
-        description: "В системном окне выберите свою учётную запись и задайте новый пароль."
+        description: "Выберите свою учётную запись в системном окне KDE"
         ActionButton {
             text: "Изменить пароль"
             onClicked: page.account.manage()

@@ -71,19 +71,20 @@ ColumnLayout {
     SettingsGroup {
         heading: "Состояние служб"
         icon: "performance"
-        description: "Проверка выполняется при открытии страницы и по кнопке. Службы не перезапускаются."
         RowLayout {
             Layout.fillWidth: true
+            spacing: 8
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: page.busy ? "Проверка…" : page.issue || (page.failures
-                    ? "Служб со сбоем — " + page.failures : "Служб с отметкой «Сбой» нет")
+                    ? "Служб со сбоем · " + page.failures : "Сбоев нет")
                 color: page.issue || page.failures ? Tokens.warning : Tokens.text
             }
             ActionButton {
                 objectName: "refreshDiagnostics"
                 text: "Обновить"
+                Accessible.description: "Проверить статус без перезапуска служб"
                 enabled: !page.busy
                 onClicked: page.refresh()
             }
@@ -95,38 +96,49 @@ ColumnLayout {
             color: Tokens.warning
             wrapMode: Text.Wrap
         }
-    }
-    Repeater {
-        model: page.services
-        SettingsGroup {
-            id: row
-            required property var modelData
-            heading: modelData.title
-            icon: modelData.state === "active" ? "check" : "settings"
-            RowLayout {
+        Repeater {
+            model: page.services
+            ColumnLayout {
+                id: row
+                required property var modelData
                 Layout.fillWidth: true
+                spacing: 4
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: 4
+                    color: Qt.alpha(Tokens.text, 0.10)
+                    implicitHeight: 1
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    PageText {
+                        Layout.fillWidth: true
+                        text: row.modelData.title
+                        font.pixelSize: Tokens.body
+                        font.weight: Font.Medium
+                        color: Tokens.text
+                        wrapMode: Text.Wrap
+                    }
+                    PageText {
+                        text: page.labels[row.modelData.state]
+                        color: row.modelData.state === "failed" ? Tokens.warning : row.modelData.state === "active" ? Tokens.accent : Tokens.muted
+                    }
+                }
                 PageText {
                     Layout.fillWidth: true
-                    text: row.modelData.unit
-                    elide: Text.ElideMiddle
+                    text: [row.modelData.unit, page.hint(row.modelData)].filter(Boolean).join(" · ")
+                    wrapMode: Text.Wrap
                 }
                 PageText {
-                    text: page.labels[row.modelData.state]
-                    color: row.modelData.state === "failed" ? Tokens.warning : row.modelData.state === "active" ? Tokens.accent : Tokens.text
+                    Layout.fillWidth: true
+                    visible: row.modelData.state === "failed"
+                    text: "systemctl --user status " + row.modelData.unit
+                    font.family: Tokens.monoFont
+                    font.pixelSize: Tokens.caption
+                    color: Tokens.text
+                    wrapMode: Text.WrapAnywhere
                 }
-            }
-            PageText {
-                Layout.fillWidth: true
-                text: page.hint(row.modelData)
-                visible: !!text
-                wrapMode: Text.Wrap
-            }
-            PageText {
-                Layout.fillWidth: true
-                visible: row.modelData.state === "failed"
-                text: "systemctl --user status " + row.modelData.unit
-                color: Tokens.text
-                wrapMode: Text.WrapAnywhere
             }
         }
     }

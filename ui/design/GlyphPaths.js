@@ -70,6 +70,7 @@ const paths = {
     search: "M17 10 A7 7 0 1 1 3 10 A7 7 0 1 1 17 10 Z M15 15 L21 21",
     reset: "M4 5 V10 H9 M4 10 A8.3 8.3 0 1 1 5.1 16.6",
     history: "M3 4 V9 H8 M3.4 9 A9 9 0 1 1 4.5 17 M12 7 V12 L15 14",
+    calendar: "M5 5 H19 Q21 5 21 7 V19 Q21 21 19 21 H5 Q3 21 3 19 V7 Q3 5 5 5 Z M3 10 H21 M8 3 V7 M16 3 V7 M8 15 H10",
     clock: ring + " M12 7 V12 L15.5 14",
     info: ring + " M12 11 V16 M12 7.8 V8",
     trash: "M3.5 6 H20.5 M9 6 V3 H15 V6 M6 6 L7 19 Q7 21 9 21 H15 Q17 21 17 19 L18 6 M10 10 V17 M14 10 V17",

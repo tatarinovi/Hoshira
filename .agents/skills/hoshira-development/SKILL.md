@@ -21,7 +21,7 @@ description: Разработка Hoshira Shell на Rust и Quickshell. Исп�
 | Системные индикаторы | Раздел «Системные индикаторы» в docs/architecture.md, StatusService.qml, StatusButton.qml, для раскладки src/niri.rs | tests/check.sh и tests/ui.sh с tests/status.py |
 | Центр управления и яркость | Раздел «Центр управления и уведомления» в docs/architecture.md, ControlCenter.qml, HoldAction.qml, SystemActions.qml и src/brightness.rs | tests/check.sh, tests/ui.sh с подменой команд сеанса |
 | Уведомления | docs/ipc.md, src/ipc.rs, ui/settings/Alerts.qml, Notices.qml, NotificationCenter.qml, PanelPopup.qml и DynamicIsland.qml | tests/core.rs и tests/ui.sh с notify-send |
-| Скрытые значки и история запусков | ui/settings/Applications.qml, ui/services/{TrayService,CoreLink}.qml, src/launcher.rs | tests/core.rs, tests/ui.sh |
+| Скрытые значки и история запусков | ui/settings/{LaunchSettings,Applications}.qml, ui/services/{TrayService,CoreLink}.qml, src/launcher.rs | tests/core.rs, tests/ui.sh |
 | Окно настроек | README.md → Настройки, ui/settings/{SettingsWindow.qml,Navigation.js} и страницы по имени раздела, src/preferences.rs | tests/ui.sh, tests/personalization.sh |
 | Экраны и режимы Niri | docs/displays.md, src/displays.rs, ui/settings/Displays.qml | HOSHIRA_TEST_HOTPLUG=1 HOSHIRA_TEST_DISPLAY_TIMEOUT=1 tests/displays.sh |
 | KDL, горячие клавиши и Biri | docs/preset.md, src/preset.rs, src/preset/, ui/settings/{Shortcuts,Geometry,InputDevices,WindowRules,Workspaces,Autostart,Effects,BiriFilters}.qml | cargo test --bin hoshira preset, niri validate на копии |

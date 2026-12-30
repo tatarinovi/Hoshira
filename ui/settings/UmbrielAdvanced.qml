@@ -12,7 +12,7 @@ ColumnLayout {
     required property var link
     property string query: ""
     Layout.fillWidth: true
-    spacing: 14
+    spacing: 16
 
     property string section: ""
     property string selectedPath: ""
@@ -66,7 +66,7 @@ ColumnLayout {
             required property string modelData
             required property int index
             width: picker.width - 8
-            height: 34
+            height: 36
             contentItem: PageText { text: option.modelData; color: Tokens.text }
             background: Rectangle {
                 radius: Tokens.gap
@@ -91,7 +91,7 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: "Все параметры Umbriel"
+        heading: "Поиск по config.toml"
         icon: "settings"
         RowLayout {
             Field {
@@ -125,15 +125,16 @@ ColumnLayout {
         }
         PageText {
             visible: page.matches.length === 0
-            text: page.catalog.fields.length ? "Ничего не найдено. Измените запрос или раздел." : "Нет доступных параметров схемы."
+            text: page.catalog.fields.length ? "Нет совпадений в этом разделе" : "В схеме нет параметров"
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
         ListView {
             id: results
             Layout.fillWidth: true
-            readonly property int rowHeight: Math.max(50, 26 + Tokens.label + Tokens.caption)
-            Layout.preferredHeight: Math.min(4, count) * rowHeight
+            spacing: 4
+            readonly property int rowHeight: Math.max(48, 20 + Tokens.label + Tokens.caption)
+            Layout.preferredHeight: Math.max(0, Math.min(4, count) * (rowHeight + spacing) - spacing)
             visible: count > 0
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -152,7 +153,7 @@ ColumnLayout {
                 Accessible.name: text + " · " + modelData.opt.path
                 onClicked: page.selectedPath = modelData.opt.path
                 contentItem: ColumnLayout {
-                    spacing: 1
+                    spacing: 2
                     PageText {
                         Layout.fillWidth: true
                         text: result.text
@@ -245,7 +246,7 @@ ColumnLayout {
         }
         PageText {
             visible: !!selector.key && !selector.options.includes(selector.key)
-            text: "Новая запись появится в черновике после задания значения."
+            text: "Укажите значение, чтобы добавить запись в черновик"
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }

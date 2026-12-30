@@ -11,7 +11,7 @@ ColumnLayout {
     signal edited(var next)
     readonly property var group: Rules.sections[section]
     Layout.fillWidth: true
-    spacing: 12
+    spacing: 16
 
     SettingsGroup {
         visible: editor.section === 0

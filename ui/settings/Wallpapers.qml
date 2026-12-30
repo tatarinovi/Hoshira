@@ -11,7 +11,7 @@ ColumnLayout {
     id: page
     required property CoreLink link
     enabled: link.ready
-    spacing: 12
+    spacing: 16
     readonly property string sourcePath: gallerySource.current
     WallpaperGallery {
         id: gallerySource
@@ -117,7 +117,7 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true
-            spacing: 18
+            spacing: 16
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 340
@@ -171,7 +171,7 @@ ColumnLayout {
             }
         }
         RowLayout {
-            PageText { text: "Размытие в Overview"; Layout.fillWidth: true }
+            PageText { text: "Размытие в Overview"; Layout.fillWidth: true; wrapMode: Text.Wrap }
             LevelSlider {
                 id: blur
                 Layout.fillWidth: true

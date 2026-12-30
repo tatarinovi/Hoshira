@@ -51,26 +51,33 @@ Window {
         transition.start();
     }
     property int section: Nav.home
+    // settings.current reports the original IPC destination, including merged pages.
+    property int requestedIndex: Nav.home
     readonly property bool biri: link.biriDetected
     readonly property bool umbriel: !!link.umbriel
     onBiriChanged: if (!biri) pruneHistory()
     onUmbrielChanged: {
+        recent = [];
         pruneHistory();
         if (visible && pageLoader) pageLoader.load();
     }
     function pruneHistory(): void {
-        if (pending && !Nav.supportsPage(pending.index, biri, umbriel)) discard.close();
-        const returnHome = !Nav.supportsPage(section, biri, umbriel);
-        history = (history ?? []).filter(page => Nav.supportsPage(page.index, biri, umbriel) && !(returnHome && page.index === Nav.home));
-        if (returnHome) section = Nav.home;
+        const available = index => Nav.supportsPage(index, biri, umbriel) && !Nav.redirect(index, umbriel);
+        if (pending && !available(pending.index)) discard.close();
+        recent = (recent ?? []).filter(page => available(page.index));
+        const returnHome = !available(section);
+        history = (history ?? []).filter(page => available(page.index) && !(returnHome && page.index === Nav.home));
+        if (returnHome) requestedIndex = section = Nav.home;
     }
+    // Store destinations only, never the search text, path or app being edited.
+    property var recent: []
     property var history: []
     property var pending: null
     readonly property var pages: umbriel ? Nav.pages.map((_, i) => Nav.pageInfo(i, true)) : Nav.pages
     readonly property int category: Nav.category(section)
     readonly property bool standalone: section === Nav.account || Nav.categories[category]?.[2].length === 1
-    readonly property int gutter: narrow ? 14 : 25
-    property int stylePart: 1
+    readonly property int gutter: narrow ? 16 : 24
+    property int stylePart: 0
     readonly property bool searching: !!search.text.trim()
     readonly property bool narrow: width < 960
     readonly property var results: searching ? Nav.find(search.text, biri, umbriel) : standalone ? [] : Nav.entries(category, biri, umbriel)
@@ -89,8 +96,9 @@ Window {
         if (result) openPage(result[0],result[1],result[3] ?? -1);
     }
     function openPage(index: int, label = "", tab = -1, key = ""): void {
+        const target = Nav.redirect(index, umbriel);
         if (index === 0 && (tab < 0 || tab >= Nav.styleViews.length)) tab = Nav.stylePart(label);
-        requestPage({index, label, tab, key});
+        requestPage({index: target?.[0] ?? index, requestedIndex: index, label: label || target?.[1] || "", tab, key});
     }
     function requestPage(page: var): void {
         const index = page.index;
@@ -104,13 +112,17 @@ Window {
     }
     function updateHistory(page: var): void {
         const index = page.index;
+        const tab = section === 0 ? stylePart : Nav.hasTabs(section, umbriel) ? pageLoader.loadedPage?.tab ?? 0 : -1;
+        const leavingPage = index !== section || (index === 0 && tab !== page.tab);
+        if (visible && leavingPage && section !== Nav.home && section !== Nav.account) {
+            const previous = recent.filter(p => p.index !== section || (section === 0 && p.tab !== tab));
+            recent = [{index: section, tab}, ...previous].slice(0, 3);
+        }
         if (!visible) {
             history = index === Nav.home ? [] : [{index: Nav.home, back: true, y: 0}];
         } else if (page.back) {
             history = history.slice(0, -1);
-        } else if (index !== section || (index === 0 && stylePart !== page.tab)) {
-            // Style views are separate navigation entries. Input tabs belong to one page.
-            const tab = section === 0 ? stylePart : section === 11 ? pageLoader.loadedPage?.tab ?? 0 : -1;
+        } else if (leavingPage) {
             history = history.filter(p => p.index !== index || (index === 0 && p.tab !== page.tab))
                 .concat({index: section, tab, back: true, y: scroll.contentY});
         }
@@ -127,12 +139,20 @@ Window {
             if (stylePart !== targetTab) scroll.contentY = 0;
             stylePart = targetTab;
         }
+        requestedIndex = page.requestedIndex ?? index;
         section=index;
         search.clear();
         scroll.forceActiveFocus();
         if (same && shortcutTarget && dirty()) pageLoader.load();
         else if (same) pageLoader.reveal();
-        if (page.back) scroll.contentY = page.y;
+        if (page.back) {
+            scroll.contentY = page.y;
+            // A larger window or a shorter page can make the old offset unreachable.
+            Qt.callLater(() => {
+                if (section === index && scroll.contentY === page.y)
+                    scroll.contentY = Math.min(page.y, Math.max(0, scroll.contentHeight - scroll.height));
+            });
+        }
         Qt.callLater(ensureSelection);
     }
     function ensureSelection(): void {
@@ -181,6 +201,7 @@ Window {
             transition.stop();
             leaving = false;
             history = [];
+            recent = [];
             lastTarget = "";
             search.clear();
         }
@@ -205,7 +226,7 @@ Window {
         target: "settings"
         function open(): void {window.present();}
         function close(): void {window.close()}
-        function current(): string {return window.visible && pageLoader.status === Loader.Ready ? window.pages[window.section][3] : ""}
+        function current(): string {return window.visible && pageLoader.status === Loader.Ready ? window.pages[window.requestedIndex][3] : ""}
         function find(query: string): void {
             if (discard.visible) return;
             const match = Nav.find(query, window.biri, window.umbriel)[0];
@@ -239,12 +260,8 @@ Window {
         anchors {top: parent.top; bottom: parent.bottom; left: parent.left}
         objectName: "settingsRail"
         z: 3
-        compactWidth: window.narrow ? 54 : 68
+        compactWidth: window.narrow ? 56 : 64
         width: window.standalone ? fullWidth : compactWidth
-        Behavior on width {
-            enabled: window.visible && !Tokens.reducedMotion
-            NumberAnimation { duration: Tokens.settingsReveal; easing.type: Easing.OutCubic }
-        }
         section: window.section
         onNavigate: index => window.openPage(index)
     }
@@ -260,15 +277,14 @@ Window {
         id: side
         parent: surface
         z: 2
-        readonly property int inset: window.standalone ? 6 : window.narrow ? 7 : 12
+        readonly property int inset: window.standalone || window.narrow ? 8 : 12
         // The same search field lives in the header on standalone pages. Its
         // results expand over the content without moving the page or focus.
-        readonly property int listWidth: window.narrow ? 183 : Math.min(284,Math.round(window.width * 0.248))
-        readonly property real occupied: listWidth * (1 - rail.expansion)
-        x: window.standalone ? parent.width - window.gutter - 44 - width : rail.width + occupied - width
-        opacity: window.standalone ? 1 : 1 - rail.expansion
+        readonly property int listWidth: window.narrow ? 188 : Math.min(272, Math.round(window.width * 0.24))
+        readonly property int occupied: window.standalone ? 0 : listWidth
+        x: window.standalone ? parent.width - window.gutter - 44 - width + inset : rail.width
         y: window.standalone ? window.gutter - inset : 0
-        width: window.standalone ? (window.narrow ? 220 : 286) : listWidth
+        width: window.standalone ? (window.narrow ? 224 : 288) : listWidth
         height: window.standalone ? 2*inset + search.implicitHeight +
             (window.searching ? 8 + Math.min(window.height - 110, Math.max(60,navigation.implicitHeight)) : 0) : parent.height
         color: window.standalone && !window.searching ? "transparent" : Tokens.sidebar
@@ -280,13 +296,13 @@ Window {
             anchors.margins: side.inset
             spacing: 8
             PageText {
-                Layout.leftMargin: 9
-                Layout.topMargin: window.compact ? 6 : 13
-                Layout.bottomMargin: window.compact ? 4 : 9
+                Layout.leftMargin: 8
+                Layout.topMargin: window.compact ? 4 : 12
+                Layout.bottomMargin: window.compact ? 4 : 8
                 visible: !window.standalone
                 text: window.searching ? "Результаты" : Nav.categories[window.category]?.[0] ?? ""
                 heading: true
-                font.pixelSize: 19 + Tokens.delta
+                font.pixelSize: Tokens.title
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
             }
             Field {
@@ -300,7 +316,7 @@ Window {
                 PageText {
                     visible: !search.text && search.width > 155
                     anchors {right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter}
-                    text: "Ctrl F"
+                    text: "Ctrl+F"
                     color: Qt.alpha(Tokens.text, 0.67)
                     font.pixelSize: Tokens.caption
                 }
@@ -341,7 +357,7 @@ Window {
                 ParallelAnimation {
                     id: listEntry
                     NumberAnimation {target: navScroll; property: "opacity"; from: 0.45; to: 1; duration: Tokens.settingsFade}
-                    NumberAnimation {target: listTravel; property: "y"; from: 7; to: 0; duration: Tokens.settingsReveal; easing.type: Easing.OutCubic}
+                    NumberAnimation {target: listTravel; property: "y"; from: 4; to: 0; duration: Tokens.settingsReveal; easing.type: Easing.OutCubic}
                 }
                 // Software rendering can paint scaled Shape paths outside the flickable clip.
                 layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
@@ -369,14 +385,15 @@ Window {
                             readonly property bool isStyle: !window.searching && pageId === 0
                             readonly property int part: isStyle ? modelData[3] : -1
                             Rectangle {
-                                visible: !window.searching && group.pageId === 2
+                                visible: !window.searching && [2, 26, 18, 7].includes(group.pageId)
                                 Layout.fillWidth: true
-                                Layout.margins: window.compact ? 4 : 9
+                                Layout.margins: window.compact ? 4 : 8
                                 implicitHeight: 1
-                                color: Tokens.divider
+                                color: Qt.alpha(Tokens.text, 0.12)
                             }
                             NavItem {
                                 compact: window.narrow || window.compact
+                                showDetail: window.searching || !compact
                                 text: group.isStyle ? Nav.styleViews[group.part][0] : group.modelData[1] || group.info[0]
                                 detail: window.searching ? (group.modelData[1] ? group.info[0] : group.info[1]) : summaries.describe(group.pageId,group.part)
                                 selected: window.searching ? group.index===window.cursor
@@ -404,9 +421,10 @@ Window {
     ColumnLayout {
         parent: surface
         anchors {left: parent.left; right: parent.right; top: parent.top; bottom: parent.bottom; margins: window.gutter; leftMargin: window.gutter + rail.width + side.occupied}
-        spacing: 10
+        spacing: 12
         RowLayout {
             id: header
+            spacing: 8
             ActionButton {
                 id: backButton
                 objectName: "settingsBack"
@@ -414,17 +432,21 @@ Window {
                 visible: window.history.length > 0
                 enabled: visible && !discard.visible
                 implicitWidth: implicitHeight
-                Layout.rightMargin: 5
+                Layout.rightMargin: 4
                 contentItem: Item { Glyph { anchors.centerIn: parent; kind: "back" } }
                 Hint { showing: backButton.hovered || backButton.visualFocus; text: "Назад (Alt+←)" }
                 onClicked: window.requestPage(window.history[window.history.length - 1])
             }
             PageText {
-                text: window.section===0 ? Nav.styleViews[window.stylePart][0] : window.pages[window.section][0]; heading:true; font.pixelSize: (window.narrow ? 22 : 26) + Tokens.delta; Layout.fillWidth:true
+                text: window.section === 0 ? Nav.styleViews[window.stylePart][0] : window.pages[window.section][0]
+                heading: true
+                font.pixelSize: (window.narrow ? 20 : 24) + Tokens.delta
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
                 TapHandler { onDoubleTapped: window.visibility === Window.Maximized ? window.showNormal() : window.showMaximized() }
             }
-            Item { visible: window.standalone; implicitWidth: side.width; implicitHeight: search.implicitHeight }
+            Item { visible: window.standalone; implicitWidth: side.width - 2 * side.inset; implicitHeight: search.implicitHeight }
             ActionButton {
                 objectName: "checkUpdates"
                 visible: window.pages[window.section][3] === "Updates"
@@ -440,7 +462,12 @@ Window {
                 onClicked:window.close()
             }
         }
-        PageText {visible: window.section !== 0 && !!text; text: window.pages[window.section][3] === "Updates" ? window.link.updates.subtitle : window.pages[window.section][1]; Layout.fillWidth:true; wrapMode:Text.Wrap}
+        PageText {
+            visible: !!text
+            text: window.pages[window.section][3] === "Updates" ? window.link.updates.subtitle : ""
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+        }
         PageText {
             visible: window.link.needsUpdate || !!window.link.errorMessage || !window.link.ready
             Layout.fillWidth:true
@@ -455,13 +482,19 @@ Window {
         }
         Flickable {
             id: scroll
+            // Keep the heading of a tall search result in view.
             function ensureVisible(control: Item): void {
-                const y=control.mapToItem(contentItem,0,0).y;
-                if (y<contentY+6) contentY=Math.max(0,y-10);
-                else if (y+control.height>contentY+height-6)
-                    contentY=Math.max(0,Math.min(contentHeight-height,y+control.height+10-height));
+                const y = control.mapToItem(contentItem, 0, 0).y;
+                const maxY = Math.max(0, contentHeight - height);
+                if (y < contentY || control.height >= height - 16)
+                    contentY = Math.min(maxY, Math.max(0, y - 8));
+                else if (y + control.height > contentY + height)
+                    contentY = Math.min(maxY, y + control.height + 8 - height);
             }
-            Layout.topMargin: 10
+            // Clip vector icons to the viewport on software renderers. Avoid
+            // compositing nested wallpaper layers on the home and style pages.
+            layer.enabled: GraphicsInfo.api === GraphicsInfo.Software && window.section !== Nav.home && window.section !== 0
+            Layout.topMargin: 4
             Layout.fillWidth:true
             Layout.fillHeight:true
             contentWidth: width
@@ -472,7 +505,7 @@ Window {
             Loader {
                 id: pageLoader
                 readonly property var loadedPage: item
-                width: scroll.width - 12
+                width: scroll.width - 8
                 enabled: window.link.ready
                 function load(): void {
                     entryAnimation.stop();
@@ -490,12 +523,12 @@ Window {
                         setSource(Qt.resolvedUrl("UmbrielPane.qml"), {section:idx, link:window.link});
                         return;
                     }
-                    const props = idx === Nav.home ? {link: window.link, indicators: window.indicators}
+                    const props = idx === Nav.home ? {link: window.link, indicators: window.indicators, recent: Qt.binding(() => window.recent)}
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
                         : idx<4 || idx===12 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 || idx>=23 ? {link:window.link} : {executable:window.link.executable};
-                    if (window.pages[idx][3] === "OpenCodeSettings") props.assistant = window.assistant;
+                    if (idx === 28) props.assistant = window.assistant;
                     if (idx===0) props.part = Qt.binding(() => window.stylePart);
-                    if (idx===7 || idx===8) {props.fork=idx===8;props.link=window.link;}
+                    if (idx===8) {props.fork=true;props.link=window.link;}
                     if (idx===4 || idx===5 || idx===19 || idx===20 || window.pages[idx][3] === "InputDevices") props.link=window.link;
                     setSource(Qt.resolvedUrl(window.pages[idx][3]+".qml"),props);
                 }
@@ -521,7 +554,7 @@ Window {
                         (item as Shortcuts).requestEdit(window.shortcutTarget);
                         window.shortcutTarget = "";
                     }
-                    if (window.targetTab>=0 && window.section===11 && loadedPage) loadedPage.tab=window.targetTab;
+                    if (window.targetTab >= 0 && Nav.hasTabs(window.section, window.umbriel) && loadedPage) loadedPage.tab=window.targetTab;
                     window.lastTarget="";
                     locating.attempts=0;
                     if (window.targetLabel) locating.restart();
@@ -569,7 +602,7 @@ Window {
                 ParallelAnimation {
                     id:entryAnimation
                     NumberAnimation {target:pageLoader;property:"opacity";from:0;to:1;duration:Tokens.settingsFade}
-                    NumberAnimation {target:pageLoader;property:"y";from:10;to:0;duration:Tokens.settingsFade*1.5;easing.type:Easing.OutCubic}
+                    NumberAnimation {target:pageLoader;property:"y";from:4;to:0;duration:Tokens.settingsReveal;easing.type:Easing.OutCubic}
                 }
                 Connections {
                     target: window
@@ -608,11 +641,11 @@ Window {
         }
         onOpened: stay.forceActiveFocus()
         onClosed: window.pending = null
-        padding: 22
+        padding: 24
         background: PopupSurface {}
         Overlay.modal: Rectangle {color:Tokens.scrim}
         contentItem: ColumnLayout {
-            spacing: 18
+            spacing: 16
             PageText {heading:true;text:"Отменить несохранённые изменения?"}
             RowLayout {
                 ActionButton {id: stay; text:"Остаться";onClicked:discard.close()}

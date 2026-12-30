@@ -12,15 +12,15 @@ ColumnLayout {
     readonly property var info: sync.info ?? ({})
     readonly property bool writable: link.ready && !link.needsUpdate && !sync.busy
     readonly property var apps: [
-        ["kitty", "Kitty", "Новая вкладка — Ctrl+Shift+T · Разделить окно — Ctrl+Shift+Enter"],
+        ["kitty", "Kitty", "Тема, шрифт и прозрачность терминала"],
         ["fastfetch", "Fastfetch", "Цвета и логотип"],
         ["btop", "btop", "Палитра графиков и панелей"],
-        ["fish", "Fish", "Подсветка и результат команд Kitty дольше 10 с в острове"],
+        ["fish", "Fish", "Подсветка команд. В острове — результат команд Kitty дольше 10 с"],
         ["bat", "bat", "Подсветка кода цветами терминала"],
         ["starship", "Starship", "Цвета приглашения командной строки"]
     ]
     FontInfo { id: terminalFont; font.family: Tokens.monoFont }
-    spacing: 14
+    spacing: 16
     Component.onCompleted: sync.refresh()
 
     function choose(key: string, value: var): void {
@@ -42,18 +42,19 @@ ColumnLayout {
         readonly property bool active: !!page.options[key]
         readonly property bool installed: !!page.info.installed?.[key]
         Layout.fillWidth: true
-        spacing: 6
+        spacing: 8
         RowLayout {
-            spacing: 10
+            spacing: 8
             ColumnLayout {
                 spacing: 2
-                Note { text: app.title; color: Tokens.text; font.weight: Font.DemiBold; font.pixelSize: Tokens.body }
+                Note { text: app.title; color: Tokens.text; font.weight: Font.Medium; font.pixelSize: Tokens.body }
                 Note {
                     text: app.installed ? app.summary : page.sync.busy ? "Проверка…" : "Не обнаружено"
                     font.pixelSize: Tokens.caption
                 }
             }
             QuickSwitch {
+                Layout.rightMargin: 40
                 objectName: "sync-" + app.key
                 text: app.title
                 checkedState: app.active
@@ -75,7 +76,7 @@ ColumnLayout {
         required property string detected
         readonly property string current: page.options[key] || ""
         Layout.fillWidth: true
-        spacing: 6
+        spacing: 8
         RowLayout {
             Note { text: choice.title; color: Tokens.text; font.pixelSize: Tokens.body }
             ActionButton {
@@ -96,7 +97,7 @@ ColumnLayout {
             id: choices
             visible: false
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 8
             Repeater {
                 model: choices.visible ? choice.available : []
                 ActionButton {
@@ -114,61 +115,16 @@ ColumnLayout {
         }
     }
 
-    Rectangle {
-        Layout.fillWidth: true
-        implicitHeight: terminal.implicitHeight + 36
-        radius: Tokens.radius + 4
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Qt.tint(Tokens.panel, Qt.alpha(Tokens.accent, 0.35)) }
-            GradientStop { position: 1; color: Qt.tint(Tokens.panel, Qt.alpha(Tokens.secondaryAccent, 0.23)) }
-        }
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 8
-            radius: Tokens.radius
-            color: Qt.alpha(Tokens.panel, (page.options.opacity ?? 90) / 100)
-        }
-        ColumnLayout {
-            id: terminal
-            anchors.centerIn: parent
-            width: parent.width - 44
-            spacing: 8
-            RowLayout {
-                Glyph { kind: "code"; ink: Tokens.accent }
-                Note { text: Tokens.light ? "Светлая тема" : "Тёмная тема"; color: Tokens.text }
-                PageText {
-                    Layout.maximumWidth: terminal.width / 2
-                    text: terminalFont.family || Tokens.monoFont
-                    font.family: Tokens.monoFont
-                }
-            }
-            RowLayout {
-                PageText { text: "~/Hoshira"; font.family: Tokens.monoFont; color: Tokens.secondaryAccent }
-                PageText { text: "❯"; font.family: Tokens.monoFont; color: Tokens.accent }
-                Note { text: "fastfetch"; font.family: Tokens.monoFont; color: Tokens.text }
-            }
-            RowLayout {
-                spacing: 4
-                Repeater {
-                    model: [Tokens.accent, Tokens.secondaryAccent, Tokens.warning, Tokens.text, Tokens.muted, Tokens.panel]
-                    Rectangle {
-                        required property color modelData
-                        implicitWidth: 26
-                        implicitHeight: 12
-                        radius: 3
-                        color: modelData
-                        border.width: 1
-                        border.color: Qt.alpha(Tokens.text, 0.12)
-                    }
-                }
-            }
-        }
-    }
     RowLayout {
-        Layout.alignment: Qt.AlignRight
+        Layout.fillWidth: true
+        spacing: 8
+        Note {
+            visible: page.link.umbriel
+            text: "В Umbriel доступны темы отдельных приложений"
+        }
+        Item { visible: !page.link.umbriel; Layout.fillWidth: true }
         ActionButton {
-            text: page.sync.busy ? "Проверка…" : "Обновить"
+            text: page.sync.busy ? "Проверка…" : "Обновить список"
             enabled: !page.sync.busy
             onClicked: page.sync.refresh()
         }
@@ -178,10 +134,6 @@ ColumnLayout {
             enabled: page.writable
             onClicked: page.sync.retry()
         }
-    }
-    Note {
-        visible: page.link.umbriel
-        text: "В Umbriel синхронизация рамок окон, системной темы, курсора и значков недоступна. Настройки отдельных приложений продолжают действовать."
     }
     Note {
         visible: page.link.umbriel && !!text
@@ -195,16 +147,16 @@ ColumnLayout {
         AppRow {
             key: "frame"
             title: "Рамки окон"
-            summary: "Градиент из палитры Hoshira и плавная смена фокуса в Biri"
+            summary: "Палитра Hoshira и плавная смена фокуса в Biri"
         }
         AppRow {
             key: "system"
             title: "Системная тема"
-            summary: "Светлая или тёмная тема для GTK, Qt и XDG Desktop Portal"
+            summary: "Тема Hoshira для GTK, Qt и XDG Desktop Portal"
         }
         Note {
             visible: !page.options.system
-            text: "Курсор и значки применяются при включении системной темы."
+            text: "Включите системную тему, чтобы применить курсор и значки"
             font.pixelSize: Tokens.caption
         }
         ThemeChoice {
@@ -235,6 +187,52 @@ ColumnLayout {
     SettingsGroup {
         heading: "Терминал"
         icon: "code"
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: terminal.implicitHeight + 32
+            radius: Tokens.radius
+            color: Tokens.track
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: Math.max(0, Tokens.radius - 1)
+                color: Qt.alpha(Tokens.panel, (page.options.opacity ?? 90) / 100)
+            }
+            ColumnLayout {
+                id: terminal
+                anchors.centerIn: parent
+                width: parent.width - 32
+                spacing: 8
+                RowLayout {
+                    Note { text: Tokens.light ? "Светлая тема" : "Тёмная тема"; color: Tokens.text }
+                    PageText {
+                        Layout.maximumWidth: terminal.width / 2
+                        text: terminalFont.family || Tokens.monoFont
+                        font.family: Tokens.monoFont
+                    }
+                }
+                RowLayout {
+                    PageText { text: "~/Hoshira"; font.family: Tokens.monoFont; color: Tokens.secondaryAccent }
+                    PageText { text: "❯"; font.family: Tokens.monoFont; color: Tokens.accent }
+                    Note { text: "fastfetch"; font.family: Tokens.monoFont; color: Tokens.text }
+                }
+                RowLayout {
+                    spacing: 4
+                    Repeater {
+                        model: [Tokens.accent, Tokens.secondaryAccent, Tokens.warning, Tokens.text, Tokens.muted, Tokens.panel]
+                        Rectangle {
+                            required property color modelData
+                            implicitWidth: 28
+                            implicitHeight: 12
+                            radius: 3
+                            color: modelData
+                            border.width: 1
+                            border.color: Qt.alpha(Tokens.text, 0.12)
+                        }
+                    }
+                }
+            }
+        }
         Repeater {
             model: page.apps
             ColumnLayout {
@@ -242,6 +240,7 @@ ColumnLayout {
                 required property var modelData
                 required property int index
                 Layout.fillWidth: true
+                spacing: 8
                 Rectangle { visible: entry.index > 0; Layout.fillWidth: true; implicitHeight: 1; color: Tokens.divider }
                 AppRow {
                     id: row
@@ -286,5 +285,4 @@ ColumnLayout {
             summary: "Цвета файлового менеджера. При первом включении перезапустите Strata"
         }
     }
-    AiIntegration { link: page.link }
 }

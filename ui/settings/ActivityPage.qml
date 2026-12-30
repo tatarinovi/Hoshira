@@ -83,10 +83,11 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: "Время в фокусе"
+        heading: "Время в приложениях"
         icon: "clock"
         RowLayout {
             Layout.fillWidth: true
+            spacing: 8
             Repeater {
                 model: [[1,"Сегодня"],[7,"7 дней"],[30,"30 дней"]]
                 ActionButton {
@@ -126,13 +127,13 @@ ColumnLayout {
             visible: !page.report.total && !page.issue
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: !page.loaded ? "Загрузка…" : !page.link.activityTracking ? "Учёт выключен. Выберите другой период или включите сбор ниже."
-                : "За этот период данных пока нет. Статистика обновляется каждую минуту."
+            text: !page.loaded ? "Загрузка…" : !page.link.activityTracking ? "Учёт выключен. Выберите другой период или включите его ниже."
+                : "Данных пока нет. Статистика обновляется раз в минуту."
         }
         RowLayout {
             visible: page.period > 1 && !!page.report.total
             Layout.fillWidth: true
-            spacing: 3
+            spacing: 4
             Repeater {
                 model: page.report.bars
                 Item {
@@ -144,9 +145,9 @@ ColumnLayout {
                     readonly property bool today: index === page.period - 1
                     Rectangle {
                         anchors.bottom: number.top
-                        anchors.bottomMargin: 6
+                        anchors.bottomMargin: 8
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: Math.min(42,bar.width)
+                        width: Math.min(40,bar.width)
                         height: Math.max(3,80 * bar.modelData.seconds / page.report.peak)
                         radius: Math.min(6,width / 2)
                         color: !bar.modelData.seconds ? Tokens.track : Qt.alpha(Tokens.accent, hover.hovered || bar.today ? 1 : 0.6)
@@ -156,6 +157,8 @@ ColumnLayout {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
                         visible: page.period === 7 || bar.today || bar.index % 5 === 0
+                        font.family: Tokens.numberFont
+                        font.features: ({"tnum":1})
                         text: bar.modelData.day
                         color: bar.today ? Tokens.accent : Tokens.muted
                     }
@@ -212,15 +215,17 @@ ColumnLayout {
                     }
                 }
                 PageText {
-                    Layout.preferredWidth: 54
+                    Layout.preferredWidth: 56
                     horizontalAlignment: Text.AlignRight
                     font.family: Tokens.numberFont
+                    font.features: ({"tnum":1})
                     text: row.fraction < 0.01 ? "< 1 %" : Math.round(row.fraction * 100) + " %"
                 }
                 PageText {
-                    Layout.preferredWidth: 108
+                    Layout.preferredWidth: 108 + Math.max(0, Tokens.delta) * 8
                     horizontalAlignment: Text.AlignRight
                     font.family: Tokens.numberFont
+                    font.features: ({"tnum":1})
                     text: page.duration(row.modelData.seconds)
                     color: Tokens.text
                 }
@@ -235,7 +240,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Хранение данных"
         icon: "history"
-        description: "Hoshira хранит на этом компьютере только идентификаторы приложений и время по дням за последние 30 дней. Заголовки окон и адреса страниц не записываются."
+        description: "Hoshira хранит на устройстве идентификаторы и время использования приложений за 30 дней. Заголовки окон и адреса страниц не записываются."
         SettingToggle {
             text: "Учитывать время в приложениях"
             current: page.link.activityTracking
@@ -243,6 +248,7 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true
+            spacing: 8
             visible: page.days.some(day => Object.keys(day.apps).length > 0)
             PageText {
                 Layout.fillWidth: true

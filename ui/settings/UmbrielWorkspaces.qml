@@ -10,7 +10,7 @@ ColumnLayout {
     required property var link
     Layout.fillWidth: true
     enabled: source.ready && !source.busy
-    spacing: 12
+    spacing: 16
 
     readonly property var outputs: source.get("output", {})
     readonly property var monitors: [
@@ -63,7 +63,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Именованные столы и правила"
         icon: "workspace"
-        description: "Стол с именем доступен на любом мониторе. Правило по номеру меняет раскладку в указанной позиции и не создаёт стол."
+        description: "Стол с именем доступен на любом мониторе. Правило по номеру меняет только раскладку в этой позиции."
         PageText {
             visible: page.inherited.length > 0
             Layout.fillWidth: true
@@ -92,7 +92,7 @@ ColumnLayout {
         ColumnLayout {
             visible: !editor.visible
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
             Repeater {
                 model: page.local
                 UmbrielStartupRow {
@@ -107,11 +107,11 @@ ColumnLayout {
                 visible: page.local.length > 1
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Стрелки меняют порядок записей в файле. Указанный в правиле порядок имеет приоритет."
+                text: "Порядок из правила важнее порядка записей в файле"
             }
             Flow {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 8
                 ActionButton {
                     text: "Добавить стол"
                     selected: true

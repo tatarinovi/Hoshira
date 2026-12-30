@@ -6,8 +6,8 @@ import "../design"
 
 ComboBox {
     id: picker
-    implicitHeight: 38
-    implicitWidth: 145
+    implicitHeight: 40
+    implicitWidth: 144
     Layout.fillWidth: true
     Layout.minimumWidth: 0
     leftPadding: 12
@@ -26,7 +26,7 @@ ComboBox {
         required property string modelData
         required property int index
         width: picker.width - 8
-        height: 34
+        height: 36
         contentItem: PageText { text: option.modelData; font: picker.font; color: Tokens.text }
         background: Rectangle {
             radius: Tokens.gap
@@ -34,7 +34,7 @@ ComboBox {
         }
     }
     popup: Popup {
-        y: picker.height + 3
+        y: picker.height + 4
         width: picker.width
         implicitHeight: Math.min(224, rows.contentHeight + 8)
         padding: 4

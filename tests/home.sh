@@ -11,7 +11,7 @@ export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CONFIG_HOME=$tmp/config XDG_STATE_
 export XDG_DATA_HOME=$tmp/data XDG_CACHE_HOME=$tmp/cache PIPEWIRE_RUNTIME_DIR=$tmp/run
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$tmp/stub DBUS_SESSION_BUS_ADDRESS=unix:path=$tmp/stub
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
-unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
+unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET UMBRIEL_SOCKET XDG_SESSION_DESKTOP XDG_CURRENT_DESKTOP SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
 mkdir -m700 "$tmp/run" "$tmp/bin"
 cp -r ui "$tmp/"
 cp tests/home.qml "$tmp/ui/test.qml"
@@ -38,7 +38,17 @@ QtObject {
     function layoutLabel(name) {return name.slice(0,2).toUpperCase()}
 }
 QML
-"${CARGO_TARGET_DIR:-target}/debug/hoshira" core >"$tmp/core.log" 2>&1 & core=$!
-timeout 18 quickshell -p "$tmp/ui/test.qml" 2>&1 |tee "$tmp/log"
-grep -q HOME_PASS "$tmp/log"
-! grep -E 'ERROR|WARN scene|TypeError|Binding loop|Unable to assign' "$tmp/log"
+run_home() {
+    "${CARGO_TARGET_DIR:-target}/debug/hoshira" core >"$tmp/core.log" 2>&1 & core=$!
+    timeout 18 quickshell -p "$tmp/ui/test.qml" 2>&1 |tee "$tmp/log"
+    grep -q HOME_PASS "$tmp/log"
+    if grep -E 'ERROR|WARN scene|TypeError|Binding loop|Unable to assign' "$tmp/log"; then exit 1; fi
+    kill "$core"
+    wait "$core" || true
+    core=
+}
+run_home
+mkdir -p "$XDG_CONFIG_HOME/umbriel"
+printf '[input.keyboard]\nlayout="us,ru"\n' > "$XDG_CONFIG_HOME/umbriel/config.toml"
+export XDG_CURRENT_DESKTOP=Umbriel
+run_home

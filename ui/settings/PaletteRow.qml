@@ -12,7 +12,7 @@ RowLayout {
     property string resetColor: colors[0]
     property bool isDefault: current === resetColor
     signal chosen(string hex)
-    spacing: 7
+    spacing: 8
     Layout.fillWidth: true
     PageText {
         text: paletteRow.title

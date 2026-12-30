@@ -20,7 +20,7 @@ ColumnLayout {
     readonly property var values: Object.assign({},original,draft)
     property var moving: null
     property point pointer
-    spacing: 12
+    spacing: 16
 
     PresetFile {
         id: desks
@@ -73,7 +73,7 @@ ColumnLayout {
         visible: !page.dirty
         PageText {
             Layout.fillWidth: true
-            text: "Именованные столы остаются даже без окон."
+            text: "Столы с именем сохраняются без окон"
             wrapMode: Text.Wrap
         }
         ActionButton {
@@ -111,7 +111,7 @@ ColumnLayout {
         }
         Flow {
             Layout.fillWidth: true
-            spacing: 5
+            spacing: 8
             Repeater {
                 model: ["workspace","home","code","browser","chat","music","game","folder","command","palette"]
                 ActionButton {
@@ -119,7 +119,7 @@ ColumnLayout {
                     required property string modelData
                     required property int index
                     Accessible.name: ["Столы","Дом","Код","Браузер","Общение","Музыка","Игры","Папка","Терминал","Творчество"][index]
-                    implicitWidth: 38
+                    implicitWidth: 36
                     selected: page.values.icon === modelData
                     contentItem: Glyph { kind: iconButton.modelData; size: 18 }
                     onClicked: page.change("icon",modelData)
@@ -129,7 +129,7 @@ ColumnLayout {
         PageText { text: "Монитор" }
         Flow {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: 8
             Repeater {
                 model: ["",...page.outputs.filter(n => n)]
                 ActionButton {
@@ -174,12 +174,18 @@ ColumnLayout {
             }
         }
     }
+    PageText {
+        visible: !page.dirty && page.rows.some(row => !row.readonly)
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        text: "Перетащите стол за точки, чтобы изменить порядок или монитор"
+    }
     GridLayout {
         visible: !page.dirty
         Layout.fillWidth: true
         columns: width >= 660 ? 2 : 1
-        columnSpacing: 12
-        rowSpacing: 12
+        columnSpacing: 16
+        rowSpacing: 16
         Repeater {
             model: page.outputs
             SettingsGroup {
@@ -200,7 +206,7 @@ ColumnLayout {
                         required property int index
                         readonly property var row: modelData
                         Layout.fillWidth: true
-                        implicitHeight: content.implicitHeight + 22
+                        implicitHeight: content.implicitHeight + 24
                         radius: Tokens.radius
                         color: target.containsDrag ? Tokens.panelSelection : Qt.alpha(Tokens.text,0.045)
                         border.color: target.containsDrag ? Tokens.accent : "transparent"
@@ -213,9 +219,9 @@ ColumnLayout {
                         }
                         ColumnLayout {
                             id: content
-                            x: 10
-                            y: 11
-                            width: parent.width - 20
+                            x: 12
+                            y: 12
+                            width: parent.width - 24
                             spacing: 8
                             PageText {
                                 visible: !!card.row.readonly
@@ -244,7 +250,7 @@ ColumnLayout {
                                     }
                                 }
                                 PageText { text: String(card.index+1); font.family: Tokens.numberFont }
-                                Glyph { kind: card.row.icon ?? "workspace"; ink: Tokens.accent; size: 19 }
+                                Glyph { kind: card.row.icon ?? "workspace"; ink: Tokens.muted; size: 18 }
                                 PageText {
                                     Layout.fillWidth: true
                                     text: card.row.name ?? ""
@@ -286,13 +292,13 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        visible: !page.dirty
+        visible: !page.dirty && page.rows.some(row => !row.readonly)
         heading: "При входе"
         icon: "autostart"
-        description: "Закреплённый стол открывается при запуске Biri. Если монитор отключён, размещением управляет композитор."
+        description: "Выберите стартовый стол. Если монитор отключён, размещение выберет композитор."
         Flow {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: 8
             ActionButton {
                 text: "Автоматически"
                 selected: !page.rows.some(r => r.startup)
@@ -309,11 +315,6 @@ ColumnLayout {
                     onClicked: if (!selected) desks.save({index:modelData.id,startup:true})
                 }
             }
-        }
-        PageText {
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            text: "Перетащите стол за точки, чтобы изменить порядок или монитор."
         }
     }
     // The drag preview is reparented to the Loader, outside this ColumnLayout.

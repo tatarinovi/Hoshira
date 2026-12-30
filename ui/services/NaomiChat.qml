@@ -83,8 +83,8 @@ Scope {
     }
     function settings(integration: bool, wardrobe = false): void {
         close();
-        link.openSettingField(integration ? 18 : 30, integration ? "Искусственный интеллект"
-            : wardrobe ? "Одежда" : "AI и общение", -1);
+        link.openSettingField(integration ? 28 : 30, integration ? "Искусственный интеллект"
+            : wardrobe ? "Одежда" : "Общение с ИИ", -1);
     }
     function configure(): void {
         settings(!!persona.enabled && persona.integration === "system");

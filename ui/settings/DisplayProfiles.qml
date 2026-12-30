@@ -14,7 +14,7 @@ ColumnLayout {
     property var saved: ({})
     property string issue: ""
     property string removing: ""
-    spacing: 10
+    spacing: 8
 
     function execute(args: var): void {
         if (operation.running)
@@ -50,10 +50,11 @@ ColumnLayout {
     }
     PageText {
         Layout.fillWidth: true
-        text: "Сохраните текущую схему или выберите профиль. Экран изменится только после нажатия «Попробовать»."
+        text: "Схема применится после нажатия «Попробовать»"
         wrapMode: Text.Wrap
     }
     RowLayout {
+        spacing: 8
         Field {
             id: name
             Layout.fillWidth: true
@@ -73,6 +74,7 @@ ColumnLayout {
         model: Object.keys(profiles.saved)
         RowLayout {
             id: row
+            spacing: 8
             required property string modelData
             readonly property var item: profiles.saved[modelData]
             readonly property bool supported: !!item && profiles.compatible(item)

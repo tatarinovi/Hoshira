@@ -9,24 +9,24 @@ Rectangle {
     required property string icon
     property string description: ""
     default property alias fields: controls.data
-    readonly property int inset: Math.max(16, Tokens.gap + 10)
+    readonly property int inset: Math.max(16, Tokens.gap + 8)
     Layout.fillWidth: true
     implicitHeight: contents.implicitHeight + 2 * inset
     radius: Tokens.radius + 4
     color: Tokens.light ? Qt.tint(Tokens.panel, Qt.alpha("white", 0.68)) : Qt.alpha(Tokens.text, 0.052)
     border.width: Tokens.light ? 1 : 0
-    border.color: Qt.alpha(Tokens.text, 0.12)
+    border.color: Qt.alpha(Tokens.text, 0.10)
 
     ColumnLayout {
         id: contents
         x: group.inset
         y: group.inset
         width: Math.max(0, group.width - 2 * group.inset)
-        spacing: 10
+        spacing: 12
         RowLayout {
             visible: !!group.heading
-            spacing: 10
-            Glyph { kind: group.icon; ink: Tokens.accent }
+            spacing: 8
+            Glyph { kind: group.icon; size: 18; ink: Tokens.muted }
             PageText {
                 Layout.fillWidth: true
                 heading: true
@@ -38,6 +38,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: !!text
             text: group.description
+            color: Qt.alpha(Tokens.text, 0.78)
             wrapMode: Text.Wrap
         }
         ColumnLayout {

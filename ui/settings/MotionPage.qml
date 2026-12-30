@@ -28,7 +28,7 @@ ColumnLayout {
     SettingsGroup {
         heading: "Движение Hoshira"
         icon: "effects"
-        description: "Наведите курсор для предпросмотра. Пресет меняет общую длительность и сохраняет индивидуальные значения."
+        description: "Наведите курсор для предпросмотра. Выбор скорости сохраняет настройки отдельных переходов."
         MotionPresets {
             current: page.percent
             onChosen: percent => page.link.setOption("motion", percent)
@@ -47,7 +47,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: Tokens.gamePauseMotion ? "Игровой режим приостановил анимации."
                 : Tokens.reducedMotion && page.percent > 0 ? "Системная настройка доступности ограничивает движение."
-                : "В группах указано время при 100 %. Ноль отключает переход."
+                : "Длительность указана для 100 %. Ноль отключает переход."
         }
         ActionButton {
             objectName: "reset-shell-motion"
@@ -68,7 +68,7 @@ ColumnLayout {
             icon: modelData.icon
             Flow {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 8
                 ActionButton {
                     objectName: "expand-" + block.items[0].key
                     text: block.expanded ? "Свернуть" : "Настроить · " + block.items.length

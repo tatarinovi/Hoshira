@@ -14,7 +14,7 @@ Rectangle {
     signal dropped(string name, var position)
 
     Layout.fillWidth: true
-    implicitHeight: 192
+    implicitHeight: screens.length > 1 ? 192 : 144
     color: Tokens.surface
     radius: Tokens.radius
     clip: true
@@ -22,7 +22,7 @@ Rectangle {
     readonly property real topEdge: screens.length ? Math.min(...screens.map(r => r.y)) : 0
     readonly property real wide: Math.max(1, ...screens.map(r => r.right - leftEdge))
     readonly property real tall: Math.max(1, ...screens.map(r => r.bottom - topEdge))
-    readonly property real factor: Math.max(0.0001, Math.min((width-32)/wide, (height-30)/tall))
+    readonly property real factor: Math.max(0.0001, Math.min((width-32)/wide, (height-32)/tall))
 
     Repeater {
         model: canvas.screens.length
