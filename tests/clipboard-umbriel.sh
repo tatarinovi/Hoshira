@@ -30,8 +30,21 @@ start_core
 change '{"clipboard_history":true,"privacy":{"clipboard":false}}'
 cp -r ui "$tmp"
 cp tests/clipboard-target.qml "$tmp/ui/shell.qml"
-sed -i '/target:"desktop"/a\        function chooseRow(index:int):void{cardLoader.item.choose(index)}\n        function loaded():bool{return cardLoader.item?.matches?.length === 2}\n        function targetId():string{return tools.clipboardTarget}\n        function count():int{return clips.rows.length}\n        function ready():bool{return clips.ready \&\& tools.link.windows.some(w => w.focused)}
-' "$tmp/ui/layout/DesktopTools.qml"
+cat >"$tmp/commands.inc" <<'QML'
+        function chooseRow(index:int):void {
+            const list = input.findChild(cardLoader.item, "historyList");
+            const row = list.itemAtIndex(index);
+            const shots = Quickshell.env("HOSHIRA_CLIPBOARD_SHOTS");
+            if (shots && index === 1) input.grabImage(card).save(shots + "/history.png");
+            input.mouseClick(row, 80, row.height / 2);
+        }
+        function loaded():bool { return cardLoader.item?.matches?.length === 2; }
+        function targetId():string { return tools.clipboardTarget; }
+        function count():int { return clips.rows.length; }
+        function ready():bool { return clips.ready && tools.link.windows.some(w => w.focused); }
+QML
+sed -i -e '/^import QtQuick$/a import QtTest' -e '/^    id: tools$/a TestCase { id: input; when: false }' \
+    -e "/target:\"desktop\"/r $tmp/commands.inc" "$tmp/ui/layout/DesktopTools.qml"
 quickshell -p "$tmp/ui" >"$tmp/ui.log" 2>&1 & shell=$!
 call(){ quickshell ipc --pid "$shell" call "$@"; }
 wait_value(){
@@ -55,6 +68,7 @@ open_panel() {
 open_panel
 call desktop chooseRow 1
 wait_value Hoshira-paste-123 test value
+if [[ -n ${HOSHIRA_CLIPBOARD_SHOTS:-} ]]; then call test capture; fi
 echo UMBRIEL_PASTE_PASS
 open_panel
 call desktop chooseRow 0
