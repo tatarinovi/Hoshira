@@ -12,9 +12,9 @@ sc.render.resolution_x=sc.render.resolution_y=int(size)
 sc.cycles.samples=20 if int(size)>=960 or int(size)<240 else 8
 if mode=='ears':
     bpy.data.collections['04 Cat ears'].hide_render=False
-if mode in ('base','bare','anatomy','wire'):
+if mode in ('base','bare','anatomy','wire','relief'):
     bpy.data.collections['03 Hair'].hide_render=True
-    if mode in ('anatomy','wire'):
+    if mode in ('anatomy','wire','relief'):
         bpy.data.collections['02 Features'].hide_render=True
         for obj in sc.objects:
             if obj.name.startswith('Eye.'):
@@ -25,7 +25,7 @@ if mode in ('base','bare','anatomy','wire'):
                 obj.modifiers['Over fringe'].show_render=False
         skin=bpy.data.objects['Skin.CrownToShoulders'].data
         skin.attributes.remove(skin.attributes['FringeShade'])
-if mode in ('clay','base','anatomy','wire'):
+if mode in ('clay','base','anatomy','wire','relief'):
     sc.view_settings.view_transform='AgX'
     sc.view_settings.look='AgX - Medium High Contrast'
     bg=next(n for n in sc.world.node_tree.nodes if n.type=='BACKGROUND')
@@ -62,7 +62,13 @@ if mode in ('clay','base','anatomy','wire'):
     sc.cycles.use_denoising=mode!='wire'
     sc.cycles.samples=6 if int(size)<600 else 12
     sc.cycles.max_bounces=1
-    for i,xyz in enumerate([(-.45,-.55,.65),(.25,.55,.3)]):
+    lamps=[(-.45,-.55,.65),(.25,.55,.3)]
+    if mode=='relief':
+        lamps=[(-.49,-.16,.27),(.32,-.58,-.32)]
+        sc.render.resolution_y=round(int(size)*.43)
+        sc.cycles.samples=18
+        mix.inputs[1].default_value=(.105,.095,.12,1)
+    for i,xyz in enumerate(lamps):
         light=bpy.data.lights.new('Softbox','AREA')
         light.energy=[15,13][i]
         light.shape='DISK'
@@ -70,8 +76,16 @@ if mode in ('clay','base','anatomy','wire'):
         ob=bpy.data.objects.new('Softbox',light)
         sc.collection.objects.link(ob)
         ob.location=xyz
-        ob.rotation_euler=(-ob.location).to_track_quat('-Z','Y').to_euler()
+        aim=-ob.location
+        if mode=='relief':
+            aim.z-=.158
+            light.energy=[15,3][i]
+            light.size=.24
+        ob.rotation_euler=aim.to_track_quat('-Z','Y').to_euler()
 for angle in angles:
     sc.camera=next(o for o in sc.objects if o.type=='CAMERA' and o['angle']==angle)
+    if mode=='relief':
+        sc.camera.location.z=-.159
+        sc.camera.data.ortho_scale=.364
     sc.render.filepath=str(Path(dest).resolve()/f'{mode}_{angle:+04d}.png')
     bpy.ops.render.render(write_still=True)

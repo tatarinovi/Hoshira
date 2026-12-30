@@ -98,7 +98,7 @@ def silhouette(obj, mat):
     obj.modifiers["Ink"].show_viewport=False
 
 
-def fringe():
+def fringe(refresh=False):
     # Мягкая проекция на кожу от реальных прядей по трём направлениям.
     # Отдельный вес позволяет регулировать интенсивность на готовой модели.
     from mathutils.bvhtree import BVHTree
@@ -114,10 +114,12 @@ def fringe():
     tree=BVHTree.FromPolygons(v,f)
     directions=[Vector((x,-1,z)).normalized() for x,z in ((-.02,.48),(.04,.61),(-.05,.35))]
     obj=bpy.data.objects['Skin.CrownToShoulders']
-    layer=obj.data.attributes.new('FringeShade','FLOAT','POINT')
+    layer=(obj.data.attributes['FringeShade'] if refresh else
+           obj.data.attributes.new('FringeShade','FLOAT','POINT'))
     for p in obj.data.vertices:
         x,y,z=p.co
         if z<-.061 or y>.012 or z>.131:
+            layer.data[p.index].value=0
             continue
         total=0
         for ray in directions:
@@ -125,6 +127,8 @@ def fringe():
             if d is not None:
                 total+=max(0,min(1,(.068-d)/.054))
         layer.data[p.index].value=min(1,total/2.5)
+    if refresh:
+        return
     mat=obj.data.materials[0]
     t=mat.node_tree
     e=next(n for n in t.nodes if n.type=='EMISSION')

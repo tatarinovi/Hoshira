@@ -21,6 +21,7 @@ assert bpy.data.collections['04 Cat ears'].hide_viewport
 assert set(bpy.data.objects['Cat'].data.bones.keys())=={'Cat.L','Cat.R'}
 assert not [i for i in bpy.data.images if i.type=='IMAGE' and not i.packed_file]
 atlas={}
+eye_parts={}
 for obj in scene.objects:
     if obj.type!='MESH':
         continue
@@ -43,13 +44,18 @@ for obj in scene.objects:
     boundary=sum(e.is_boundary for e in b.edges)
     if not obj.name.startswith(('Eye.','Accent.')):
         assert boundary==0 and b.calc_volume(signed=True)>0,obj.name
+    if not obj.name.startswith('Accent.'):
         tree=BVHTree.FromBMesh(b)
+        if obj.name.startswith('Eye.'):
+            for other,other_tree in eye_parts.items():
+                assert not tree.overlap(other_tree), (obj.name,other)
+            eye_parts[obj.name]=tree
         contacts=[(i,j) for i,j in tree.overlap(tree) if i<j and not
                   set(data.polygons[i].vertices[:])&set(data.polygons[j].vertices[:])]
         assert not contacts, (obj.name,len(contacts))
     b.free()
     atlas[obj.name]=[len(data.vertices),len(data.loop_triangles),boundary]
-assert 'Skin.CrownToShoulders' in atlas
+assert 'Skin.CrownToShoulders' in atlas and len(eye_parts)==32
 report={'blender':bpy.app.version_string,'angles':sorted(cams),'meshes':atlas,'imports':{}}
 for path in paths[1:]:
     sc=setup()

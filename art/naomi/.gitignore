@@ -9,3 +9,8 @@ portrait/review/desktop/
 portrait/review/imports/
 portrait/review/reference.png
 *.zip
+checkpoints/*/preview.html
+portrait/review/before/
+portrait/review/comparison.png
+portrait/review/front.png
+portrait/review/changes.json

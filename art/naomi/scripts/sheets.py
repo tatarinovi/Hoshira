@@ -43,7 +43,7 @@ def grid(file,title,details,columns,rows,side,group='close'):
 
 grid('turn.png','Наоми    /    Семь ракурсов','Сверху — цвет, снизу — свет на геометрии.   Blender Cycles    •    434 мм в кадре',
      angles,['toon','clay'],376)
-grid('desktop.png','Наоми    /    Рабочий стол','Кадры 120 × 120 без увеличения    •    голова около 73 px    •    экран 1080p, масштаб 100 %',
+grid('desktop.png','Наоми    /    Рабочий стол','Кадры 120 × 120 без увеличения    •    голова около 69 px    •    экран 1080p, масштаб 100 %',
      angles,['toon','clay'],120,'desktop')
 grid('structure.png','Наоми    /    Непрерывная основа','Сверху — голова и плечевой пояс. Снизу — та же основа с глазами и прядями.',
      [0,45,90,180],['anatomy','clay'],388)
@@ -82,3 +82,63 @@ if (refs/'head.png').exists():
         view.paste(im,(-dx,-dy))
         sheet.paste(view,(x+408,y+43))
     sheet.save(folder/'reference.png')
+
+# Обе версии сняты из файлов .blend с одинаковыми настройками на одном компьютере.
+comparison_angles=(0,45,90,180)
+
+
+def compare_models(style,file,title):
+    side=433
+    page=Image.new('RGB',(128+4*(side+12),132+side*2),PAPER)
+    label(page,(22,29),title,25)
+    label(page,(22,62),'Blender Cycles    /    Один серый материал, два источника света, контуры отключены',16,True)
+    for i,angle in enumerate(comparison_angles):
+        x=116+(side+12)*i
+        label(page,(x+side//2,97),f'{angle}°',18,False,True)
+        for j,(caption,path) in enumerate([('До','before'),('После','close')]):
+            y=108+(side+10)*j
+            if i==0:
+                label(page,(56,y+side//2),caption,21,False,True)
+            page.paste(shot(style,angle,side,path),(x,y))
+    page.save(folder/file)
+
+
+if (folder/'before').exists():
+    compare_models('clay','clay.png','Наоми    /    Форма головы и прядей')
+    compare_models('anatomy','anatomy.png','Наоми    /    Щёки, подбородок, шея и ключицы')
+    if (refs/'head.png').exists():
+        # Масштаб соответствует исходному листу. В 45° сохраняем центр головы
+        # и настоящий поворот камер, даже если поворот на рисунке меньше.
+        windows=[(0,32,94,232,314),(45,404,91,596,311),
+                 (90,790,94,973,314),(180,26,694,223,914)]
+        page=Image.new('RGB',(1388,2340),PAPER)
+        label(page,(28,36),'Наоми    /    Второй проход',30)
+        label(page,(28,79),'На листе №1 поворот подписан 45°. Оба рендера в этом ряду сняты при точных 45°.',18,True)
+        for j,caption in enumerate(['Эталон · лист №1','До','После']):
+            label(page,(308+j*426,132),caption,22,False,True)
+        for i,(a,left,top,cx,cy) in enumerate(windows):
+            y=159+544*i
+            label(page,(53,y+260),str(a)+'°',23,False,True)
+            page.paste(reference.crop((left,top,left+400,top+520)),(108,y))
+            for j,path in enumerate(('before','close')):
+                image=shot('toon',a,521,path)
+                framed=Image.new('RGB',(400,520),image.getpixel((0,0)))
+                framed.paste(image,(round(cx-left-260.5),round(cy+39.6-top-260.5)))
+                page.paste(framed,(534+426*j,y))
+            if i==0:
+                page.crop((0,108,1388,693)).save(folder/'front.png')
+        page.save(folder/'comparison.png')
+
+if (folder/'before'/'relief_+000.png').exists():
+    page=Image.new('RGB',(1684,800),PAPER)
+    label(page,(22,29),'Наоми    /    Шея и плечи',25)
+    label(page,(22,63),'Только геометрия    •    Одинаковый боковой свет, без волос, контуров и штрихов на коже',16,True)
+    for i,a in enumerate((0,45)):
+        x=110+784*i
+        label(page,(x+385,96),f'{a}°',18,False,True)
+        for j,(caption,path) in enumerate([('До','before'),('После','close')]):
+            y=110+343*j
+            if i==0:
+                label(page,(54,y+165),caption,20,False,True)
+            page.paste(shot('relief',a,group=path).resize((770,331),Image.Resampling.LANCZOS),(x,y))
+    page.save(folder/'shoulders.png')
