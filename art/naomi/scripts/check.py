@@ -12,6 +12,7 @@ from studio import VIEWS, setup, FRAME, PAINT
 
 paths=[Path(p).resolve() for p in sys.argv[sys.argv.index('--')+1:]]
 output=paths[0]
+output.mkdir(parents=True,exist_ok=True)
 scene=bpy.context.scene
 cams={o['angle']:o for o in scene.objects if o.type=='CAMERA'}
 assert set(cams)>=set(VIEWS)

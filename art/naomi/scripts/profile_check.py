@@ -38,7 +38,7 @@ def compare(folder):
             assert all(abs(value-model[i][name])<1 for name,value in result.items()),result
             report[group][str(a)]=result
     assert model[0]['chin_bottom'][1]==model[1]['chin_bottom'][1]
-    assert model[1]['horizontal_mm']>model[0]['horizontal_mm']
+    assert model[1]["horizontal_mm"]==model[0]['horizontal_mm']
     (folder/'profile_check.json').write_text(json.dumps(report,indent=2)+'\n')
 
 

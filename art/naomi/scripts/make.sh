@@ -22,8 +22,8 @@ reopen() {
     shift
     blender_cli "$out/master.blend" -P "$here/$script.py" -- "$@"
 }
-checkpoint="$here/../checkpoints/04/master.blend"
-blender_cli "$checkpoint" -P "$here/ribbons.py" -- "$out/master.blend"
+checkpoint="$here/../checkpoints/05/master.blend"
+blender_cli "$checkpoint" -P "$here/seating.py" -- "$out/master.blend"
 reopen export "$out/Naomi.glb"
 reopen export "$out/Naomi-ears.glb" --ears
 reopen check "$out/review/imports" "$out/Naomi.glb" "$out/Naomi-ears.glb"
@@ -43,6 +43,9 @@ reopen render "$out/review/close" anatomy 768 0 45 90 180 -45 -90
 blender_cli "$checkpoint" -P "$here/render.py" -- "$out/review/before" relief 1000 0 45
 reopen render "$out/review/close" relief 1000 0 45
 reopen render "$out/review/close" wire 1080 31
+source "$here/inspection.sh"
+inspect_head "$checkpoint" "$out/review/before"
+inspect_head "$out/master.blend" "$out/review/close"
 reopen render "$out/review/close" ears 900 0 45 90 180
 "${PYTHON:-python3}" "$here/measure.py" "$out/review/close"
 "${PYTHON:-python3}" "$here/front_check.py" "$out/review"
@@ -51,4 +54,7 @@ reopen render "$out/review/close" ears 900 0 45 90 180
 if [[ "${VIDEO:-1}" == 1 ]]; then
     reopen orbit "$work/orbit" 900
     bash "$here/encode.sh" "$work/orbit" "$out/Naomi-360.mp4"
+    if test -f "${checkpoint%/*}/Naomi-360.mp4"; then
+        "${PYTHON:-python3}" -I "$here/frames.py" "${checkpoint%/*}/Naomi-360.mp4" "$out/Naomi-360.mp4" "$out/review"
+    fi
 fi

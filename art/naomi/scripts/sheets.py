@@ -112,9 +112,9 @@ if (folder/'before').exists():
         windows=[(0,32,94,232,314),(45,404,91,596,311),(-45,795,691,997,911),
                  (90,790,94,973,314),(-90,410,691,615,911),(180,26,694,223,914)]
         page=Image.new('RGB',(1388,3428),PAPER)
-        label(page,(28,36),'Наоми    /    Улыбка, челюсть и направление прядей',30)
+        label(page,(28,36),'Наоми    /    Проверка головы по шести ракурсам',30)
         label(page,(28,79),'Единый масштаб. На поворотах в три четверти обе версии сняты при точных ±45°.',18,True)
-        for j,caption in enumerate(['Эталон · лист №1','До · 04','После · 05']):
+        for j,caption in enumerate(['Эталон · лист №1','До · 05','После · 06']):
             label(page,(308+j*426,132),caption,22,False,True)
         for i,(a,left,top,cx,cy) in enumerate(windows):
             y=159+544*i
@@ -133,7 +133,7 @@ if (folder/'before').exists():
         # независимо от положения рта на конкретном рисунке.
         page=Image.new('RGB',(1160,874),PAPER)
         label(page,(22,30),'Наоми    /    Обе губы и переход к подбородку',25)
-        for j,caption in enumerate(('Эталон · лист №1','До · 04','После · 05')):
+        for j,caption in enumerate(('Эталон · лист №1','До · 05','После · 06')):
             label(page,(262+352*j,81),caption,20,False,True)
         for i,(sign,rx,ry) in enumerate(((1,973,314),(-1,615,911))):
             y=107+i*375
@@ -157,7 +157,7 @@ if (folder/'before').exists():
                               ('clay','detail_clay.png','Те же ракурсы в сером материале')]:
         page=Image.new('RGB',(1716,1308),PAPER)
         label(page,(20,28),'Наоми    /    '+title,26)
-        label(page,(20,64),'Сверху версия 04, снизу версия 05. Один масштаб и одни камеры в обоих рядах.',17,True)
+        label(page,(20,64),'Сверху версия 05, снизу версия 06. Один масштаб и одни камеры в обоих рядах.',17,True)
         for i,angle in enumerate((90,180,-90)):
             x=18+i*564
             label(page,(x+274,100),{90:'+90°',180:'180°',-90:'−90°'}[angle],19,False,True)
@@ -240,7 +240,7 @@ def jaw_plate(style, angles, name, title, with_ref=False):
     if style=="smile" and not with_ref:
         info="Цветные рендеры из Blender. Ширина кадра 125 мм, высота 95 мм."
     label(page,(26,68),info,17,True)
-    columns=[('before','До · 04'),('close','После · 05')]
+    columns=[('before','До · 05'),('close','После · 06')]
     if with_ref:
         columns.insert(0,(None,'Эталон · лист №1'))
     for j,(key,cap) in enumerate(columns):
@@ -267,3 +267,53 @@ if (folder/'before'/'smile_+000.png').exists():
         jaw_plate('smile',(0,90,-90),'jaw.png','Улыбка и нижняя челюсть',True)
     jaw_plate('sculpt',(0,90,-90),'jaw_clay.png','Рельеф губ и нижняя дуга челюсти')
     jaw_plate('smile',(45,-45),'smile_turn.png','Уголки губ на поворотах')
+
+
+def inspect_sheet(name, heading, subtitle, rows, columns, width=386):
+    # Каждый ряд объединяет рендеры при одном угле камеры и ширине поля.
+    def cell(zone,a,group,mode):
+        return shot(zone+'-'+mode,a,group=group)
+    heights=[round(width*img.height/img.width) for img in
+             (cell(z,a,*columns[0][:2]) for z,a in rows)]
+    x0,pad=137,10
+    page=Image.new('RGB',(x0+(width+pad)*len(columns)+8,139+sum(heights)+pad*len(rows)),PAPER)
+    label(page,(24,30),'Наоми    /    '+heading,26)
+    label(page,(24,64),subtitle,17,True)
+    for i,(_,_,title) in enumerate(columns):
+        label(page,(x0+i*(width+pad)+width//2,105),title,19,False,True)
+    y=129
+    for (zone,a),h in zip(rows,heights):
+        label(page,(67,y+h//2-15),caption(a),20,False,True)
+        stamp=(a%360)/60
+        label(page,(67,y+h//2+16),f'{stamp:.2f} с'.replace('.',','),16,True,True)
+        for i,(group,mode,_) in enumerate(columns):
+            frame=cell(zone,a,group,mode)
+            page.paste(frame.resize((width,h),Image.Resampling.LANCZOS),(x0+i*(width+pad),y))
+        y+=h+pad
+    page.save(folder/name)
+
+
+if (folder/'close'/'root-volume_+090.png').exists():
+    inspect_sheet('technical.png','Ухо, губы и переход к шее',
+                  'Съёмка без волос. В последней колонке отключены пигмент, обводка и все штрихи.',
+                  [('root',60),('mouth',90),('chin',60),('chin',-90)],
+                  [('before','bare','05  ·  до'),('close','bare','06  ·  после'),
+                   ('close','clean','06  ·  без контура'),('close','volume','06  ·  clay')],365)
+    options=[('close','toon','Цвет'),('close','flat','Без контура'),
+             ('close','bare','Без волос'),('close','clean','Без обоих'),('close','volume','Clay без волос')]
+    for zone,views,title in [
+        ('root',[36,60,90,120,-90],'Посадка уха'),
+        ('mouth',[0,60,90,-90],'Смыкание губ'),
+        ('chin',[60,90,102,-90,-66,-48],'Челюсть и шея'),
+        ('lash',[90,-90],'Посадка ресниц')]:
+        inspect_sheet(zone+'.png',title,'Мастер 06    •    время указано для соответствующего кадра 360°    •    Blender Cycles',
+                      [(zone,a) for a in views],options,378)
+    inspect_sheet('attachment.png','Соединение раковины и виска',
+                  'Без волос, контуров и пигмента. Нормали в мировых координатах. Длина луча AO 12 мм.',
+                  [('root',a) for a in (60,90,120)],
+                  [('before','normal','05  ·  нормали'),('close','normal','06  ·  нормали'),
+                   ('before','ao','05  ·  AO'),('close','ao','06  ·  AO')])
+    inspect_sheet('clay_join.png','Форма без штрихов и цвета',
+                  'Одинаковый свет внутри каждой пары. Пигмент, элементы лица поверх кожи и волосы отключены.',
+                  [('root',60),('root',120),('mouth',90),('chin',90),('chin',-66)],
+                  [('before','volume','05  ·  до'),('close','volume','06  ·  после')],440)
