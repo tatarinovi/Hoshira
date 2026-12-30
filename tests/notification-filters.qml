@@ -86,8 +86,14 @@ ShellRoot {
                 tryVerify(() => !!find(inbox, obj => obj.text === "Ещё 189"));
                 click("Ещё 189");
                 tryCompare(list, "count", 190);
+                // A burst of IPC requests can complete out of order. Verify both
+                // complete membership and the actual last row after scrolling.
+                const titles = new Set(list.model.map(row => row.entry.summary));
+                for (let i = 0; i < 190; ++i)
+                    verify(titles.has("Номер " + i));
+                const oldest = list.model[list.count - 1].entry.summary;
                 list.positionViewAtEnd();
-                tryVerify(() => !!find(inbox, obj => obj.text === "Номер 0"));
+                tryVerify(() => list.atYEnd && !!find(inbox, obj => obj.text === oldest));
                 verify(list.contentItem.children.length < 32);
                 field.text = "Номер 189";
                 tryCompare(inbox, "count", 1);
