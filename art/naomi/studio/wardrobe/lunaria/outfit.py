@@ -1,0 +1,484 @@
+"""Lunaria v2. Координаты листа Body 02 в покое. Положительное x слева у Наоми."""
+from math import asin, cos, sin, pi, tau
+
+import bpy
+import numpy as np
+
+from mathutils.bvhtree import BVHTree
+
+from master.eclipse.naomi_eclipse import (
+    ORIGIN, SCALE, Part, Tailor, arr, g, lin, sample, smooth,
+)
+from master.rig.naomi_rig import _assign, bind, rigid
+
+COLLECTION = '14 Lunaria'
+PLUM = '48324f'
+INK = '2f2338'
+MOON = 'd6b3df'
+IVORY = 'fff0e9'
+LILAC = 'c194d1'
+SASH = 'a36bac'
+SIDES = ((1, '.L'), (-1, '.R'))
+
+
+class Panel(Part):
+    """На каждую деталь приходится один материал со своим Pigment и развёрткой."""
+    def __init__(self, name, color, kind='Crepe', ink=.45, *, accent=False, accessory=False):
+        super().__init__(name, color, kind, ink)
+        self.accent = accent
+        self.accessory = accessory
+
+    def finish(self):
+        mesh = bpy.data.meshes.new('Lunaria.' + self.name)
+        mesh.from_pydata((np.asarray(self.points)-ORIGIN)*SCALE, [], self.faces)
+        mesh.update()
+        obj = self.obj = bpy.data.objects.new(mesh.name, mesh)
+        bpy.data.collections[COLLECTION].objects.link(obj)
+        obj['kind'] = 'Lunaria.' + self.kind
+        if self.accent:
+            obj['accent'] = True
+        if self.accessory:
+            obj['accessory'] = True
+        mat = bpy.data.materials['Naomi • Jersey'].copy()
+        mat.name = 'Lunaria • ' + self.name
+        mat.diffuse_color = (*self.rgb, 1.)
+        mesh.materials.append(mat)
+        mesh.polygons.foreach_set('use_smooth', np.ones(len(self.faces), bool))
+        rgba = np.column_stack([self.colors, np.ones(len(self.points))]).astype('f')
+        attr = mesh.color_attributes.new(name='Pigment', type='FLOAT_COLOR', domain='POINT')
+        attr.data.foreach_set('color', rgba.ravel())
+        mesh.color_attributes.active_color = attr
+        uv = mesh.uv_layers.new(name='Atelier')
+        uv.data.foreach_set('uv', np.array(self.tex, dtype='f').ravel())
+        if self.ink:
+            mesh.materials.append(bpy.data.materials['Graphite'])
+            mod = obj.modifiers.new('Ink', 'SOLIDIFY')
+            mod.use_flip_normals = True
+            mod.use_rim = False
+            mod.offset = 1.
+            mod.thickness = self.ink*SCALE[0]
+            mod.material_offset = 1
+            mod.show_viewport = False
+        return obj
+
+
+def flutter(obj, rig, modes):
+    """Два существующих канала шага и поворота. Смещения заданы в локальном крое."""
+    obj.shape_key_add(name='Basis', from_mix=False)
+    xyz = arr(obj.data.vertices, 'co', 3)
+    coords = xyz/SCALE + ORIGIN
+    for channel, delta in modes.items():
+        key = obj.shape_key_add(name=channel, from_mix=False)
+        key.data.foreach_set('co', (xyz + delta(*coords.T)*SCALE).astype('f').ravel())
+        key.slider_min = -1.
+        drv = key.driver_add('value').driver
+        drv.type = 'AVERAGE'
+        var = drv.variables.new()
+        var.type = 'SINGLE_PROP'
+        var.targets[0].id = rig
+        var.targets[0].data_path = f'["{channel}"]'
+
+
+def base_layers(rig):
+    tailor = Tailor()
+    tailor.faces = [f for f in tailor.faces if not tailor.arm.issuperset(f.vertices)]
+    top = Panel('Camisole', '45354c', 'Knit')
+
+    def neck(x, y, h):
+        neck_h = (224 if y < 0 else 204) - .014*x*x - .000029*x**4
+        arm = 34.7 + .0038*max(h-193, 0)**2 - abs(x)
+        return min(h-neck_h, 299-h, 54-abs(x), max(arm, h-248+.0043*(y-7)**2))
+
+    def knit(p, n):
+        x, y, h = p
+        q = p+n*(1.22 + .78*smooth((h-194)/20) + .9*g((h-238)/14)*g((abs(x)-41)/9))
+        if y < 0:
+            slope = np.interp(h, [201, 219, 227, 236, 244, 254, 263, 272, 280, 290, 300],
+                              [22, 31, 38, 47, 53, 55.6, 53.6, 45, 37, 33.8, 32])
+            fill = -slope+.0032*x*x+.046*max(abs(x)-24, 0)**2
+            q[1] -= max(0, q[1]-fill)*smooth((-y-8)/16)*smooth((h-203)/14)
+        if y > 16:
+            q[1] += 1.74*g(x/6)*g((h-237)/66)
+        return q, 1.-.23*g((h-270)/8)*smooth(-y/24)-.34*g((h-299)/2)
+
+    loops = tailor.cut(top, neck, knit)
+    bind(top.obj, rig)
+    trim = Panel('Camisole.Binding', INK, 'Knit', 0)
+    for loop in loops:
+        if len(loop) > 6:
+            trim.tube(loop, .46, loop=True, sides=6)
+    bind(trim.finish(), rig)
+
+    shorts = Panel('Shorts', PLUM, 'Twill', .63)
+    cuffs = Panel('Shorts.Piping', LILAC, 'Satin', .16, accent=True)
+
+    def fit(p, n):
+        x, y, h = p
+        free = smooth((h-352)/84)
+        side = smooth(abs(x)/20)
+        q = p+n*(2.8 + side*free*3.2 - 1.5*g(x/6)*smooth((h-398)/15))
+        q[0] += np.sign(x)*smooth((abs(x)-29)/30)*free*4.
+        if y > 30:
+            q[1] += 14*g(x/13)*g((h-401)/26)
+        if y < 0:
+            q[1] -= 5*g(x/17)*g((h-391)/15)
+        shade = 1-.16*g((h-339)/7)-.16*free*g((abs(x)-44)/4)-.08*g(x/4)
+        return q, shade
+
+    def edge(x, y, h):
+        return min(h-325, 435-h-.174*(abs(x)-33), 79-abs(x))
+
+    loops = tailor.cut(shorts, edge, fit)
+    bind(shorts.obj, rig)
+    for loop in loops:
+        if np.mean(loop[:, 2]) < 384:
+            continue
+        # Развёртка нижней обтачки берётся с кривой низа, без повторного поиска шва.
+        center = np.array([34*np.sign(loop[0, 0]), 9, 0])
+        rows = []
+        for up, pad, shade in [(1, 1.019, .7), (2, 1.03, .96), (4.9, 1.039, 1.), (5.7, 1.034, .72)]:
+            rows.append([cuffs.v(center+(p-center)*[pad, pad, 1]-[0, 0, up], shade)
+                         for p in loop])
+        q = loop-center
+        cuffs.grid(rows, reverse=(q[0, 0]*q[1, 1]-q[0, 1]*q[1, 0] > 0))
+    tree = BVHTree.FromPolygons(shorts.points, shorts.faces)
+    # Узкие отделочные швы на передних и задних половинах шорт.
+    for sign, side in SIDES:
+        for front in [-1, 1]:
+            path = []
+            for h in np.linspace(330, 430, 44):
+                x = sign*(14 + .216*(h-330))
+                hit = tree.ray_cast((x, 94*front, h), (0, -front, 0))[0]
+                if hit is not None:
+                    path.append((hit.x, hit.y+.5*front, h))
+            cuffs.tube(path, .89, sides=6)
+    bind(cuffs.finish(), rig)
+
+
+def shoulder_weights(x, y, h):
+    side = '.L' if x > 0 else '.R'
+    chest = smooth((296-h)/55)
+    spine = smooth((347-h)/57)
+    cap = smooth((abs(x)-12)/39)*smooth((237-h)/32)
+    return {'Chest': chest*(1-cap), 'Spine': (1-chest)*spine*(1-cap),
+            'Hips': (1-chest)*(1-spine)*(1-cap), 'Shoulder'+side: cap}
+
+
+def bodice(rig):
+    # Два открытых борта и спинка образуют непрерывную дугу от левой полы до правой.
+    coat = Panel('Haori', IVORY)
+    lapel = Panel('Haori.Lapel', MOON, 'Satin', .35, accent=True)
+    hem = Panel('Haori.Inlay', LILAC, 'Satin', 0, accent=True)
+    emblem = Panel('Haori.EmbroideredMoon', LILAC, 'Silk', 0, accent=True)
+    knots = np.array([
+        # h, ширина, перед, спинка, отступ от середины
+        [187, 41, 11.6, 32, 21], [192, 55, 17, 41, 22],
+        [200, 58, 21.9, 45, 23], [213, 58, 29.9, 48, 24],
+        [224, 58, 40, 49, 25], [236, 60, 51, 48, 26],
+        [247, 61, 59, 46, 27], [257, 60, 60, 45, 27.5],
+        [268, 58, 57, 44, 28], [282, 55, 50, 44, 28.5],
+        [295, 56, 45, 45, 29], [307, 57, 44, 46, 29],
+        [312, 57, 44, 46, 29],
+    ])
+
+    def surface(h, a, pad=0):
+        width, front, back, opening = [np.interp(h, knots[:, 0], col) for col in knots[:, 1:].T]
+        pleat = smooth((h-218)/100)*(1.48*sin(9*a) + .88*cos(13*a-.011*h))
+        c = cos(a)
+        depth = back
+        if c > 0:
+            depth = front + 4.8*g((h-253)/17)*smooth((sin(a)**2-.06)/.45)
+            # Выборка на правом плече под асимметричную прядь.
+            depth += g((h-192)/10)*(2.6 if a < pi else .54)
+        drop = 8*g((h-312)/20)*abs(sin(a))**2
+        bevel = -2*g((h-189)/10)
+        return ((width+pad+pleat)*sin(a),
+                -(depth+pad+pleat)*c*(1+.26*sin(a)**2), h-drop+bevel)
+
+    def opening(h):
+        return asin(np.interp(h, knots[:, 0], knots[:, 4])/np.interp(h, knots[:, 0], knots[:, 1]))
+
+    rows = []
+    for h in np.linspace(187, 312, 39):
+        lo = opening(h)
+        row = []
+        for a in np.linspace(lo, tau-lo, 73):
+            tone = .98-.06*cos(9*a-.2)-.12*g((h-307)/3)-.08*g((h-189)/7)
+            row.append(coat.v(surface(h, a), tone))
+        rows.append(row)
+    coat.grid(rows, wrap=False)
+    # Плечевая кокетка замыкает верхний край до дуги горловины.
+    cap = [rows[0]]
+    lo = opening(187)
+    for t in np.linspace(.2, 1., 5):
+        row = []
+        for a in np.linspace(lo, tau-lo, 73):
+            x, y, z = surface(187, a)
+            dx, dy = 21.5*sin(a), 8-24*cos(a)
+            row.append(coat.v([(1-t)*x+t*dx, (1-t)*y+t*dy, z+3*t], .93))
+        cap.append(row)
+    coat.grid(cap, wrap=False, reverse=True)
+    # Центральный шов стойки идёт по затылку. Борта выходят на грудную клетку.
+    for sign, _ in SIDES:
+        rows = []
+        for h in np.linspace(187, 316, 42):
+            arc = opening(h)
+            row = []
+            for off, tone in [(-11, .64), (-10, 1.01), (-5, 1.1), (.3, .92), (1, .59)]:
+                p = list(surface(h, arc, .9))
+                p[0] = sign*(p[0]+off)
+                p[1] += off*(.12 + .23*smooth((h-202)/24))
+                if sign < 0:
+                    p[1] += 2.24*g((h-214)/8.3)
+                row.append(lapel.v(p, tone))
+            rows.append(row)
+        lapel.grid(rows, wrap=False, reverse=sign < 0)
+        rows = []
+        for h in np.linspace(179, 190.5, 6):
+            row = []
+            for a in np.linspace(0, pi-.53, 30):
+                p = (sign*22*sin(a), 8+25*cos(a), h+3*sin(a/2))
+                row.append(lapel.v(p, .91))
+            rows.append(row)
+        lapel.grid(rows, wrap=False, reverse=sign > 0)
+        rows = []
+        for offset, shade in [(-5, .74), (-4.25, 1.), (4.25, .96), (5, .73)]:
+            row = []
+            for angle in np.linspace(-.025, pi-.514, 51):
+                h = 302 - 25*sin(angle*1.37) + offset - 4*smooth((angle-1.5)/.86)
+                a = pi+sign*angle
+                row.append(hem.v(surface(h, a, 1.25 if sign > 0 else .62), shade))
+            rows.append(row)
+        hem.grid(rows, wrap=False, reverse=sign < 0)
+    for front in [False, True]:
+        r = 6.3 if front else 7.8
+        cx, h = (36, 225) if front else (0, 221)
+
+        def patch(x, z):
+            width = np.interp(z, knots[:, 0], knots[:, 1])
+            a = asin(x/width)
+            return surface(z, a if front else pi-a, 1.65)
+
+        path = [patch(cx+r*cos(t), h+r*sin(t)) for t in np.linspace(-1.48, -5.79, 32)]
+        emblem.tube(path, lambda i: .12+.27*r*sin(i*pi/31), sides=7)
+        if not front:
+            for j in range(-4, 5):
+                x, z = j*4.9, h+21-j*j*.64
+                emblem.tube([patch(x-.46, z), patch(x, z), patch(x+.46, z)], .84, sides=7)
+    for piece in (coat, lapel, hem, emblem):
+        obj = piece.finish()
+        _assign(obj, rig, [shoulder_weights(*p) for p in piece.points])
+        if piece is not emblem:
+            flutter(obj, rig, {
+                'Skirt.Swing': lambda x, y, h: np.column_stack((5+.07*y, -.033*x, .025*x)) *
+                    np.clip((h-218)/96, 0, 1)[:, None]**2,
+                'Skirt.Twist': lambda x, y, h: np.column_stack((-.087*y, .087*x, 2*np.sin(.1*x))) *
+                    np.clip((h-202)/107, 0, 1)[:, None]**2,
+            })
+
+
+def sleeves(rig, sign, side):
+    cloth = Panel('Haori.Sleeve'+side, IVORY, ink=.36)
+    lining = Panel('Haori.Lining'+side, '594066', 'Silk', 0)
+    stars = Panel('Haori.Stars'+side, 'fff0e2', 'Silk', 0)
+    bands = Panel('Haori.Cuff'+side, MOON, 'Satin', .21, accent=True)
+    # Поперечные сечения спускаются от оката по оси плечевой кости.
+    stations = np.array([
+        # t, центр, глубина, высота, ширина, радиус, наклон наружу, провисание
+        [0., 43, 8, 188, 4, 6, 0, 0],
+        [.065, 46, 8, 191, 14, 19, 0, 0],
+        [.15, 49, 9, 199, 22, 26, 2, 0],
+        [.25, 54, 9, 209, 25, 30, 4, 0],
+        [.39, 61, 9, 225, 26, 31, 8, 2],
+        [.51, 70, 9, 243, 27, 31, 11, 3],
+        [.66, 80, 10, 265, 30, 34, 15, 7],
+        [.81, 90, 11, 287, 32, 38, 18, 13],
+        [.93, 97, 11, 306, 36, 42, 22, 22],
+        [1., 101, 11, 320, 37, 43, 24, 28],
+    ])
+
+    def surface(t, a, pad, shade=1):
+        x, y, h, w, depth, angle, drape = [
+            np.interp(t, stations[:, 0], col) for col in stations[:, 1:].T]
+        pleat = (1.67*sin(5*a-1.64*t) + .78*sin(9*a+2.5*t)) * t**1.3
+        dx = sin(a)*(w+pad+pleat)
+        dy = -cos(a)*(depth+pad+pleat)
+        dz = -angle*sin(a)-drape*cos(a) + 2.9*t*t*sin(3*a+.4)
+        return (sign*(x+dx), y+dy, h+dz), shade*(.97+.044*pleat-.06*sin(a+pi/4))
+
+    def ring(panel, rows, reverse=False):
+        grid = []
+        for t, pad, shade in rows:
+            grid.append([panel.v(*surface(t, a, pad, shade)) for a in np.arange(56)*tau/56])
+        panel.grid(grid, reverse=reverse != (sign < 0))
+
+    ring(cloth, [(t, 0, 1-.17*g((t-.25)/.09)) for t in np.linspace(0, 1, 36)])
+    ring(lining, [(t, -.98, .7+.37*t) for t in np.linspace(.4, 1, 22)], True)
+    ring(bands, [(.898, .48, .75), (.902, .76, .98), (.953, .78, .86),
+                 (.997, .69, 1.), (1.002, .5, .8), (1.002, -1.1, .6)])
+    ring(bands, [(.823, .55, .79), (.828, .68, .96), (.844, .66, .96), (.85, .55, .76)])
+    # На тёмной стороне вышивки четыре луча у крупных звёзд и тонкие нити между ними.
+    patterns = [[(1.49, .88), (1.83, .75), (2.27, .82), (2.49, .68)],
+                [(2.65, .92), (3.01, .89), (3.39, .935), (3.86, .89), (4.38, .91)],
+                [(4.58, .94), (4.76, .78), (4.97, .87)]]
+    for pattern in patterns:
+        link = []
+        for j, (a, t) in enumerate(pattern):
+            size = 3.2 if j % 2 else 2.1
+            for d in [0., pi/2]:
+                path = [surface(t+sin(d)*u/175, a+cos(d)*u/39, -1.82)[0]
+                        for u in np.linspace(-size, size, 5)]
+                stars.tube(path, lambda i: .07+.67*sin(i*pi/4), sides=5)
+            if link:
+                link.extend(surface(u, b, -1.48)[0] for b, u in np.linspace(prev, (a, t), 6)[1:])
+            else:
+                link.append(surface(t, a, -1.48)[0])
+            prev = a, t
+        stars.tube(link, .082, sides=4)
+
+    def weights(x, y, h):
+        reach = .52*(abs(x)-51.7)+.85*(h-220.4)
+        t = smooth((reach+30.5)/79)
+        forearm = .48*smooth((reach-55)/46)
+        return {'Shoulder'+side: (1-t)**2, 'Bend.UpperArm'+side: 2*t*(1-t),
+                'UpperArm'+side: t*t-forearm, 'Forearm'+side: forearm}
+
+    for panel in (cloth, lining, bands, stars):
+        obj = panel.finish()
+        _assign(obj, rig, [weights(*p) for p in panel.points])
+        flutter(obj, rig, {
+            'Skirt.Swing': lambda x, y, h: np.column_stack((6+.08*y, -.048*x, x*.027)) *
+                np.clip((h-215)/126, 0, 1)[:, None]**2,
+            'Skirt.Twist': lambda x, y, h: np.column_stack((-.054*y, .092*x, 2*np.sin(.06*x))) *
+                np.clip((h-219)/117, 0, 1)[:, None]**2,
+        })
+
+
+def build(rig):
+    if COLLECTION in bpy.data.collections:
+        raise ValueError('Коллекция Lunaria уже существует')
+    collection = bpy.data.collections.new(COLLECTION)
+    bpy.context.scene.collection.children.link(collection)
+    base_layers(rig)
+    bodice(rig)
+    obi(rig)
+    for sign, side in SIDES:
+        sandal(rig, sign, side)
+        sleeves(rig, sign, side)
+    return collection
+
+
+def obi(rig):
+    sash = Panel('Obi', SASH, 'Satin', .54, accent=True)
+    tails = Panel('Obi.Ties', SASH, 'Silk', .45, accent=True)
+    jewel = Panel('Obi.Crescent', 'eadff2', 'Silver', .33, accessory=True)
+    rows = []
+    for h, tone in [(324, .39), (325, .61), (328, 1.), (331, .89), (334, .98), (337, .63), (338, .42)]:
+        row = []
+        for a in np.arange(88)*tau/88:
+            w = 51.8+.45*(h-324)
+            d = 38.9+.21*(h-324)
+            crease = sin(3*a+.13*h)
+            p = (w*sin(a), 1.-d*cos(a)*(1+.18*sin(a)**2), h+1.65*cos(a))
+            row.append(sash.v(p, tone*(.91+.1*crease)))
+        rows.append(row)
+    sash.grid(rows)
+    rigid(sash.finish(), rig, 'Hips')
+    # Две петли, короткий и длинный свободные концы.
+    for s in (-1, 1):
+        paths = [[27, -37, 336], [27+5*s, -41, 339], [27+11*s, -40, 344],
+                 [27+12*s, -40, 348], [27+8*s, -40, 349], [27, -36, 337]]
+        tails.tube(list(sample(paths, 4)), lambda i: 1.4+.86*sin(i*pi/20))
+    tails.tube(list(sample([[26, -38, 329], [27, -40, 334], [27, -40, 340]], 5)), 4.6)
+    for path in [
+        [(27, -38, 335, 3), (23, -43, 354, 5), (23, -44, 378, 5.6), (20, -42, 399, 6.2)],
+        [(28, -38, 335, 3), (31, -42, 359, 5), (34, -44, 396, 6),
+         (34, -46, 429, 6), (36, -48, 451, 7.5)],
+    ]:
+        rows = []
+        for x, y, h, w in sample(path, 7):
+            row = []
+            for u in [-1, -.94, -.7, -.25, .25, .67, .94, 1.]:
+                tone = .98 + .11*cos(5*u) - .3*g((abs(u)-1)/.05)
+                row.append(tails.v((x+u*w, y+.86*u*cos(.09*h)+.29*cos(5*u), h-.44*w*u), tone))
+            rows.append(row)
+        tails.grid(rows, wrap=False)
+    jewel.tube([(33.8+1.74*cos(t), -44, 349+6.4*sin(t)) for t in np.arange(24)*tau/24],
+               .72, loop=True)
+    jewel.tube([(33.8+1.74*cos(t), -44, 358+3.4*sin(t)) for t in np.arange(24)*tau/24],
+               .72, loop=True)
+    arc = np.linspace(-1.22, -6.37, 36)
+    jewel.tube([(36+8*cos(t), -47, 369+8.8*sin(t)) for t in arc],
+               lambda i: .16+3.18*sin(i*pi/35), sides=12)
+    for piece in (tails, jewel):
+        obj = piece.finish()
+        _assign(obj, rig, [leg_weights(*p) for p in piece.points])
+        flutter(obj, rig, {
+            'Skirt.Swing': lambda x, y, h: np.column_stack((12.+.12*x, .04*y, .04*x)) *
+                np.clip((h-332)/117, 0, 1)[:, None]**1.5,
+            'Skirt.Twist': lambda x, y, h: np.column_stack((.21*y, -.13*x, .04*y)) *
+                np.clip((h-332)/117, 0, 1)[:, None]**1.5,
+            'Skirt.Fold': lambda x, y, h: np.column_stack((.07*x, -.05*x+16*np.clip((h-394)/57, 0, 1)**1.2, .01*x)) *
+                np.clip((h-337)/85, 0, 1)[:, None],
+        })
+
+
+def leg_weights(x, y, h):
+    t = smooth((h-347)/115)
+    return {'Hips': (1-t)**2, 'Bend.UpperLeg.L': 2*t*(1-t), 'UpperLeg.L': t*t}
+
+
+def sandal(rig, sign, side):
+    base = Panel('Sandal.Sole'+side, '392840', 'Leather', .5)
+    arch = Panel('Sandal.Straps'+side, MOON, 'Satin', .32, accent=True)
+    rows = []
+    path = [[35, -50], [48, -46], [56, -39], [58, -22], [55, 1], [50, 21], [46, 41],
+            [39, 46], [27, 46], [19, 41], [17, 27], [18, 4], [16, -15], [16, -36],
+            [19, -46], [25, -50], [35, -50]]
+    edge = list(sample(path, 4))[:-1]
+    for h, width, shade in [(770.14, .975, .87), (770.2, 1, 1.17), (771, 1.015, .72),
+                            (772, 1.012, .44), (773, 1., .8), (779, 1., .87), (780.5, .98, .48)]:
+        row = []
+        for x, y in edge:
+            heel = smooth((y-3)/24)
+            lift = 3.1*(1.-heel)*smooth((h-773)/7) - 1.6*heel*smooth((775-h)/4)
+            row.append(base.v((sign*(35.5+(x-35.5)*width), y*width, h-lift), shade))
+        rows.append(row)
+    base.grid(rows, reverse=sign < 0)
+    uv = [((x-15)/46, (y+51)/100) for x, y in edge]
+    base.face(rows[0], uv, reverse=sign < 0)
+    base.face(rows[-1], uv, reverse=sign > 0)
+    skin = bpy.data.objects['Skin.CrownToFeet'].data
+    points = arr(skin.vertices, 'co', 3)/SCALE+ORIGIN
+    faces = [p.vertices[:] for p in skin.polygons if points[p.vertices[0], 2] > 710]
+    tree = BVHTree.FromPolygons(points, faces)
+    for cuff in (-1, 1):
+        rows = []
+        for j, tone in [(-5, .5), (-4.3, .9), (-2, 1.), (.5, 1.16), (4, .9), (5, .48)]:
+            row = []
+            for a in np.linspace(-pi/2, pi/2, 29):
+                x = 36.6 + 21.7*sin(a)
+                y = -18+j+cuff*(4.4+1.6*sin(a))
+                lift = np.interp(y, [-34, -28, -21, -14, -7, 0], [18, 22, 25, 27, 31, 37])
+                h = 770.6-(lift+1.2*cos(j*.32))*cos(a)
+                # Медиальный край выше латерального. Огибаем подъём каждой стопы.
+                origin = np.array([sign*36.6, y, 762])
+                direction = np.array([sign*x, y, h])-origin
+                norm = np.linalg.norm(direction)
+                direction /= norm
+                hit = tree.ray_cast(origin, direction)[3]
+                if hit is not None:
+                    radius = max(norm*.934, hit+2.65+cos(j*.31)*.37)
+                    radius += (norm-radius)*smooth((abs(a)-1.21)/.36)
+                    point = origin+direction*radius
+                else:
+                    point = (sign*x, y, h)
+                row.append(arch.v(point, tone))
+            rows.append(row)
+        arch.grid(rows, wrap=False, reverse=sign > 0)
+    arch.tube([(sign*(36.2+.09*j), -18+j, 742.8-.47*j+.019*j*j) for j in np.linspace(-7, 7, 11)],
+              lambda i: 3.55+.9*g((i-5)/3))
+    for piece in (base, arch):
+        obj = piece.finish()
+        _assign(obj, rig, [{'AnkleFoot'+side: 1-smooth((-y-12)/27),
+                            'Toe'+side: smooth((-y-12)/27)} for x, y, h in piece.points])
