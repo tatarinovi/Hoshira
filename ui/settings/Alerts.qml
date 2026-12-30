@@ -29,6 +29,23 @@ ColumnLayout {
             current: page.link.quiet
             onEdited: state => page.link.send({v:1,op:"set",key:"do_not_disturb",value:state})
         }
+        PageText {
+            text: page.link.quietUntil ? "Тишина до " + Qt.formatDateTime(new Date(page.link.quietUntil), "dd.MM · HH:mm") : "Тишина на время"
+            color: page.link.quietUntil ? Tokens.accent : Tokens.text
+        }
+        Flow {
+            Layout.fillWidth: true
+            spacing: 8
+            Repeater {
+                model: [["15m","15 мин"], ["1h","1 час"], ["tomorrow","Завтра в 09:00"], ["off","Завершить"]]
+                ActionButton {
+                    required property var modelData
+                    text: modelData[1]
+                    visible: modelData[0] !== "off" || page.link.quietUntil > 0
+                    onClicked: page.link.temporaryQuiet(modelData[0])
+                }
+            }
+        }
         SettingToggle {
             text: "Включать по расписанию"
             current: !!page.prefs.quiet_schedule
@@ -90,17 +107,38 @@ ColumnLayout {
             current:!!page.prefs.notice_sound
             onEdited:state=>page.link.setOption("notice_sound",state)
         }
+        SettingToggle {
+            text: "Сохранять историю на диске"
+            current: !!page.prefs.persist_notifications
+            onEdited: state => page.link.setOption("persist_notifications", state)
+        }
+        PageText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: page.prefs.persist_notifications
+                ? "Текст и напоминания сохраняются в вашем профиле. Выключение удалит файл истории. По умолчанию записи хранятся 7 дней."
+                : "История и напоминания хранятся в памяти до выхода из сеанса или остановки ядра."
+        }
+        PageText {
+            Layout.fillWidth: true
+            visible: page.link.notificationStorageError
+            wrapMode: Text.Wrap
+            color: Tokens.warning
+            text: page.prefs.persist_notifications
+                ? "Ошибка доступа к истории. На диске может остаться предыдущая копия. Новые сообщения доступны в памяти."
+                : "Не удалось удалить историю с диска. Проверьте права на каталог уведомлений."
+        }
         SettingChoices {
-            title:"Хранение в памяти · до 50 уведомлений"
+            title:"Срок хранения · до 50 уведомлений"
             current:page.prefs.retention_minutes ?? 0
-            options:[[0,"До перезапуска"],[15,"15 мин"],[60,"Час"],[1440,"Сутки"],[10080,"Неделя"]]
+            options:[[0,page.prefs.persist_notifications ? "По умолчанию" : "До остановки ядра"],[15,"15 мин"],[60,"Час"],[1440,"Сутки"],[10080,"Неделя"]]
             onChosen:value=>page.link.setOption("retention_minutes",value)
         }
     }
     SettingsGroup {
         heading: "Правила приложений"
         icon: "rules"
-        PageText { Layout.fillWidth:true; wrapMode:Text.Wrap; text:"Выберите отправителя или введите его имя из уведомления. Правила действуют для новых сообщений." }
+        PageText { Layout.fillWidth:true; wrapMode:Text.Wrap; text:"Выберите отправителя или введите его имя из уведомления. Отключение истории удалит записи и напоминания этого отправителя." }
         Flow {
             Layout.fillWidth:true
             visible: page.apps.length > 0

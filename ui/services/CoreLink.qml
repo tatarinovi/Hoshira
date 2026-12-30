@@ -77,6 +77,14 @@ Scope {
     property int unreadCount: 0
     readonly property bool unread: unreadCount > 0
     property var notices: []
+    property var snoozed: []
+    property bool notificationStorageError: false
+    signal remindersReceived(var keys)
+    readonly property double quietUntil: preferences.quiet_until_ms ?? 0
+    function temporaryQuiet(delay: string): void {
+        if (ready && !needsUpdate)
+            send({v:1, op:"quiet_notifications", delay});
+    }
     property bool ready: false
     readonly property int requiredApi: 37
     property bool magnifierActive: false
@@ -250,7 +258,13 @@ Scope {
                     root.samples = message.performance;
                     return;
                 }
+                if (message.reminders !== undefined) {
+                    root.remindersReceived(message.reminders);
+                    return;
+                }
                 if (message.notifications !== undefined) {
+                    root.notificationStorageError = message.notification_storage_error ?? false;
+                    root.snoozed = message.snoozed ?? [];
                     root.notices = message.notifications;
                     root.unreadCount = message.unread_count ?? (message.unread ? 1 : 0);
                     if (message.event === "notifications")

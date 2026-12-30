@@ -192,11 +192,13 @@ ColumnLayout {
                     Tile {
                         glyph: "quiet"
                         text: "Не беспокоить"
-                        detail: !center.notices.own ? "Внешняя служба" : center.notices.scheduled ? "По расписанию" : selected ? "Включено" : "Выключено"
+                        detail: !center.notices.own ? "Внешняя служба" : center.notices.scheduled ? "По расписанию"
+                            : center.notices.temporary ? "До " + Qt.formatTime(new Date(center.link.quietUntil), "HH:mm")
+                            : selected ? "Включено" : "Выключено"
                         more: false
                         enabled: center.notices.own && center.link.ready && !center.notices.scheduled
                         selected: center.notices.own ? center.notices.quiet : center.service.inhibited === true
-                        onClicked: center.link.send({v: 1, op: "set", key: "do_not_disturb", value: !center.link.quiet})
+                        onClicked: center.notices.toggleQuiet()
                     }
                     Tile {
                         glyph: system.current === "power-saver" ? "leaf" : center.service.charging ? "charge" : "battery"

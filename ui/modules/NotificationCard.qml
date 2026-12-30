@@ -256,7 +256,7 @@ Rectangle {
         width: (card.width - 2 * card.radius) * fraction
         color: Tokens.accent
         property real fraction: 1
-        readonly property var timer: card.live?.display
+        readonly property var timer: card.entry?.reminderTimer ?? card.live?.display
         function refresh(): void {
             countdown.stop();
             if (!timer?.running) return;

@@ -76,7 +76,14 @@ Scope {
             onNotification: n => root.receive(n)
         }
     }
-    readonly property bool quiet: link.quiet || scheduled
+    readonly property bool temporary: link.quietUntil > 0
+    readonly property string quietEnd: temporary
+        ? Qt.formatDateTime(new Date(link.quietUntil), "dd.MM · HH:mm") : ""
+    readonly property bool quiet: link.quiet || scheduled || temporary
+    function toggleQuiet(): void {
+        if (temporary) link.temporaryQuiet("off");
+        else link.send({v:1, op:"set", key:"do_not_disturb", value:!link.quiet});
+    }
     readonly property bool scheduled: {
         const p = link.preferences;
         if (!p.quiet_schedule || !scheduleClock.item) return false;
@@ -109,19 +116,79 @@ Scope {
         if (visible) clearBanners();
     }
     function setBannerPaused(key: string, paused: bool): void {
-        const entry = live[key];
-        if (entry && banners.some(card => card.key === key))
-            entry.paused = paused;
+        const card = banners.find(item => item.key === key);
+        if (!card) return;
+        if (card.reminderTimer) card.reminderTimer.paused = paused;
+        else if (live[key]) live[key].paused = paused;
     }
     function hideBanner(key: string): void {
-        if (!banners.some(card => card.key === key)) return;
-        live[key]?.hide();
-        banners = banners.filter(card => card.key !== key);
+        const card = banners.find(item => item.key === key);
+        if (!card) return;
+        stopCard(card);
+        banners = banners.filter(item => item.key !== key);
+    }
+    function stopCard(card: var): void {
+        if (card.reminderTimer) {
+            card.reminderTimer.stop();
+            card.reminderTimer.destroy();
+        } else {
+            live[card.key]?.hide();
+        }
     }
     function clearBanners(): void {
-        for (const card of banners)
-            live[card.key]?.hide();
+        for (const card of banners) stopCard(card);
         banners = [];
+    }
+    function present(card: var): void {
+        const stack = banners.filter(item => item.key !== card.key);
+        if (stack.length === 3) stopCard(stack.pop());
+        const timer = card.reminderTimer ?? live[card.key].display;
+        timer.reset((link.preferences.banner_seconds ?? 5) * 1000);
+        banners = [card].concat(stack);
+    }
+    // Claim overdue reminders once, after receiving the current privacy and game state.
+    readonly property bool pendingReminders: own && link.ready && !link.needsUpdate
+        && (link.backendName !== "niri" || link.desktop?.casts_ready === true)
+        && link.notices.some(item => item.reminder_pending)
+    onPendingRemindersChanged: if (pendingReminders)
+        link.send({v:1, op:"take_notification_reminders"})
+    Connections {
+        target: root.link
+        function onSnoozedChanged() {
+            // Close the live D-Bus object only after the Core acknowledged snoozing it.
+            for (const item of root.link.snoozed)
+                root.live[item.key]?.notice.dismiss();
+        }
+        function onNoticesChanged() {
+            for (const card of root.banners) {
+                if (card.reminderTimer && !root.link.notices.some(item => item.key === card.key))
+                    root.hideBanner(card.key);
+            }
+        }
+        function onRemindersReceived(keys: var) {
+            for (const key of keys.slice().reverse()) {
+                const item = root.link.notices.find(n => n.key === key);
+                if (item) root.remind(item);
+            }
+        }
+    }
+    property Component reminderLifetime: Component {
+        Deadline {
+            required property string key
+            paused: false
+            onTriggered: root.hideBanner(key)
+        }
+    }
+    function remind(item: var): void {
+        const rule = link.preferences.notice_rules?.[item.app];
+        if (!own || live[item.key] || quiet || rule?.history === false) return;
+        if (!link.conceals("notifications", "") && !link.gameMute && link.preferences.notice_sound
+                && rule?.sound !== false && !chime.running)
+            chime.running = true;
+        if (concealed || gameSuppressBanners || centerVisible || rule?.banner === false) return;
+        const timer = reminderLifetime.createObject(root, {key:item.key});
+        present({key:item.key, app:item.app, icon:item.icon, image:"", desktopEntry:"",
+                    summary:item.summary || item.app, body:item.body, critical:false, reminderTimer:timer});
     }
     function receive(n: Notification): void {
         n.tracked = true;
@@ -189,11 +256,7 @@ Scope {
                 body: n.body.slice(0, 900), icon: n.appIcon, image: n.image,
                 desktopEntry: n.desktopEntry
             };
-            const stack = banners.filter(item => item.key !== key);
-            if (stack.length === 3)
-                live[stack.pop().key]?.hide();
-            entry.display.reset((link.preferences.banner_seconds ?? 5) * 1000);
-            banners = [card].concat(stack);
+            present(card);
         } else {
             hideBanner(key);
         }
@@ -204,6 +267,8 @@ Scope {
             n.body.slice(0, 900), n.appIcon, n.desktopEntry]) : "";
         if (signature && signature === entry.lastProgress) return;
         entry.lastProgress = signature;
+        if (!archive && link.ready && !initial)
+            link.send({v:1, op:"dismiss_notification", key});
         if (archive)
             link.send({
                 v: 1,
@@ -283,7 +348,12 @@ Scope {
                 op: "read_notifications"
             });
     }
+    function snooze(key: string, delay: string): void {
+        if (link.ready && !link.needsUpdate)
+            link.send({v:1, op:"snooze_notification", key, delay});
+    }
     function dismiss(key: string): void {
+        hideBanner(key);
         live[key]?.notice.dismiss();
         if (link.ready)
             link.send({v: 1, op: "dismiss_notification", key});
@@ -291,13 +361,14 @@ Scope {
     function dismissGroup(entries: var): void {
         // Snapshot keys before live dismissals can destroy the group delegate.
         const keys = new Set(entries.map(n => n.key));
-        const archived = link.notices.filter(n => keys.has(n.key)).map(n => n.key);
+        const archived = link.notices.concat(link.snoozed).filter(n => keys.has(n.key)).map(n => n.key);
         for (const key of keys)
             live[key]?.notice.dismiss();
         if (link.ready && archived.length)
             link.send({v:1, op:"dismiss_notifications", keys:archived});
     }
     function clear(): void {
+        clearBanners();
         for (const entry of Object.values(live))
             entry.notice.dismiss();
         if (link.ready)
