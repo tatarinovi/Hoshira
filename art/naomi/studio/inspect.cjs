@@ -22,7 +22,7 @@ async function check() {
             await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
             await page.screenshot({path:path.join(output,key+'.png')});
         }
-        const wait=fn=>page.waitForFunction(fn,null,{timeout:5000});
+        const wait=(fn,timeout=5000)=>page.waitForFunction(fn,null,{timeout});
         const snapshot=()=>page.evaluate(()=>studio.snapshot());
         const seek=(name,frame,yaw=0,portrait=false)=>page.evaluate(
             a=>studio.seek(...a),[name,(frame-1)/30,yaw,portrait]);
@@ -46,6 +46,15 @@ async function check() {
             await seek(key,frame);
             assert.equal((await snapshot()).look.headphones,on);
         }
+        // При выходе из библиотеки учитываем достигнутую позу до повторного пуска.
+        for (const [key,worn] of [['Headset.On',true],['Headset.Off',false]]) {
+            await seek(key,154);
+            await page.click('#play');
+            await wait(()=>!studio.snapshot().playing);
+            await page.click('#modes [value=live]');
+            assert.equal((await snapshot()).look.headphones,worn);
+        }
+        await seek('Standing.Idle',50);
         const png=new Set();
         for (const item of ['basic','afterglow','lunaria','nova','eclipse']) {
             await page.selectOption('#outfit',item);
@@ -125,9 +134,38 @@ async function check() {
         await page.selectOption('#idleTime','60');
         await wait(()=>studio.snapshot().name==='Yawn');
         await page.check('#music');
-        await wait(()=>studio.snapshot().name==='Music.Nod');
+        await wait(()=>studio.snapshot().name==='Headset.On' && !studio.snapshot().look.headphones);
+        await wait(()=>studio.snapshot().name==='Headset.On' && studio.snapshot().look.headphones);
+        const nod=()=>wait(()=>studio.snapshot().name==='Music.Nod' && studio.snapshot().look.headphones,15000);
+        await nod();
+        await wait(()=>studio.snapshot().result.elapsedMs>4000 && studio.snapshot().t<1,15000);
         await page.click('#stroke');
-        await wait(()=>studio.snapshot().name==='Petting');
+        await wait(()=>studio.snapshot().name==='Petting' && studio.snapshot().look.headphones);
+        await nod();
+        await page.uncheck('#music');
+        await wait(()=>studio.snapshot().name==='Headset.Off' && studio.snapshot().look.headphones);
+        await wait(()=>studio.snapshot().name==='Standing.Idle' && !studio.snapshot().look.headphones,15000);
+        assert.ok((await snapshot()).playing);
+        const phones='#extras [value=headphones]';
+        await page.click(phones);
+        await page.check('#music');
+        await nod();
+        await page.uncheck('#music');
+        await wait(()=>studio.snapshot().name==='Standing.Idle' && studio.snapshot().look.headphones);
+        await page.click(phones);
+        assert.equal((await snapshot()).look.headphones,false);
+        // Быстрый разворот, пока наушники в руках, затем ручное снятие.
+        await page.check('#music');
+        await wait(()=>studio.snapshot().name==='Headset.On' && studio.snapshot().t>2);
+        await page.uncheck('#music');
+        await wait(()=>studio.snapshot().name==='Headset.Off');
+        assert.ok((await snapshot()).t>1);
+        await page.check('#music');
+        await wait(()=>studio.snapshot().name==='Headset.On' && studio.snapshot().look.headphones);
+        await page.click(phones);
+        await wait(()=>studio.snapshot().name==='Music.Nod' && !studio.snapshot().look.headphones);
+        await page.uncheck('#music');
+        await wait(()=>studio.snapshot().name==='Standing.Idle' && !studio.snapshot().look.headphones);
         await page.click('#speak');
         await wait(()=>studio.snapshot().result.state==='speaking' && studio.snapshot().expression.speaking);
         await shot('Speaking');

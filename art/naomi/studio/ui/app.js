@@ -17,16 +17,14 @@ function runStudio() {
     const space=NaomiSpace.create({width:160,height:300});
     const options={accent:NaomiWardrobe.defaultAccent,ornaments:true};
     const available=[...new Set(draws.map(d=>d.group))];
-    const wear='Headset.On', remove='Headset.Off', back='Edge.Back';
-    const handlesPhones=key=>key===wear || key===remove;
-    const phoneTime=()=>name===wear?t:clips.get(remove).duration-t-4/30*Math.sin(Math.PI*t/clips.get(remove).duration)**2;
+    const back='Edge.Back', handlesPhones=NaomiHeadset.handles;
+    const headset=NaomiHeadset.create(durationsMs);
+    const phoneTime=()=>NaomiHeadset.position(name,t*1000,durationsMs);
+    const headphones=()=>options.headphones===true || headset?.visible===true;
     function updatePhones() {
-        // Плавное появление на внешней стороне кисти в момент захвата.
-        const visible=phoneTime()>.90;
-        if (visible!==look.headphones) {
-            options.headphones=visible;
-            wardrobe();
-        }
+        if (mode==='library' && handlesPhones(name))
+            options.headphones=NaomiHeadset.visible(phoneTime());
+        if (headphones()!==look.headphones) wardrobe();
     }
     let pitch=0, shift=0, holdWall=false, mapsReady=false;
     for (const entry of $('#outfit').options) entry.disabled=entry.value!=='auto' && !available.includes(entry.value);
@@ -64,9 +62,9 @@ function runStudio() {
     let yaw=0, portrait=false, zoom=1, drag=null, near=false, gazeX=0, gazeZ=0;
     let start=0, fade=0, dirty=true, strokeEnd=0, away=0, actor=null, result=null, expression=null;
     let chat, external=null, geometry=null, look={}, demoLean=false;
-    function resetTime(seconds) {
+    function resetTime(seconds,next=mode) {
         away=now-seconds*1000;
-        behavior=NaomiBehavior.create({durationsMs});
+        behavior=NaomiBehavior.create({durationsMs,headset:next==='live'?headset:null});
         strokeEnd=0;
         near=false;
         play(true);
@@ -86,10 +84,13 @@ function runStudio() {
         });
     });
     function change(next,ms,seconds=0) {
-        if (atDock(name) || next===breathe || handlesPhones(next) || handlesPhones(name)) ms=0;
-        if (handlesPhones(name) && !handlesPhones(next)) {
-            options.headphones=phoneTime()>=3.1;
-            wardrobe();
+        if (atDock(name) || next===breathe) ms=0;
+        if (mode==='library' && (handlesPhones(next) || handlesPhones(name))) {
+            ms=0;
+            if (!handlesPhones(next)) {
+                options.headphones=NaomiHeadset.seated(phoneTime());
+                wardrobe();
+            }
         }
         if (atDock(next) && !atDock(name)) zoom=1;
         if (!clips.has(next)) throw Error('Нет клипа '+next);
@@ -107,7 +108,7 @@ function runStudio() {
         for (const c of channels.values()) c.raw.set(c.out);
         if (expression) {
             // У фоновых жестов сохраняем собственные зевок, веки и артикуляцию.
-            const baked=['Yawn','Bored','Petting','Stretch','Turn.90'].includes(name) && !expression.speaking;
+            const baked=(handlesPhones(name) || ['Yawn','Bored','Petting','Stretch','Turn.90'].includes(name)) && !expression.speaking;
             if (!baked) for (const {out,k,mesh,key} of targets)
                 out[k]=NaomiDialogue.weight(mesh,key,expression.controls);
         }
@@ -146,7 +147,7 @@ function runStudio() {
             gl.uniform1i(u.lit,d.lit);
             gl.uniform1f(u.retreat,outline?(d.skin ? .006 : .001):0);
             gl.bindVertexArray(d.vao);
-            const reveal=d.group==='headphones' && handlesPhones(name)?clamp((phoneTime()-.90)/.35,0,1):1;
+            const reveal=d.group==='headphones' && handlesPhones(name)?clamp((phoneTime()-900)/350,0,1):1;
             if (reveal<1) {
                 if (outline) continue;
                 gl.enable(gl.BLEND);
@@ -226,8 +227,8 @@ function runStudio() {
         const room=mode==='room', route=atDock(name);
         // Сначала получаем положение таза из фактической матрицы скелета.
         for (const c of channels.values()) c.out.set(c.raw);
-        if (handlesPhones(name)) updatePhones();
-        const press=handlesPhones(name)?clamp((30*phoneTime()-87)/18,0,1):Number(look.headphones);
+        updatePhones();
+        const press=handlesPhones(name)?clamp((phoneTime()-2900)/600,0,1):Number(look.headphones);
         const approach=1-Math.exp(-12*dt);
         tracking.weight+=approach*((name===breathe && near && !drag ? .86:0)-tracking.weight);
         tracking.x+=approach*(clamp(-.22+.56*gazeZ,-.7,.26)-tracking.x);
@@ -299,7 +300,7 @@ function runStudio() {
     function wardrobe() {
         options.outfit=$('#outfit').value;
         options.hour=external?.hour??Number($('#time').value.split(':')[0]);
-        look={...NaomiWardrobe.resolve(options,available),ornaments:options.ornaments};
+        look={...NaomiWardrobe.resolve({...options,headphones:headphones()},available),ornaments:options.ornaments};
         tint=NaomiWardrobe.accentScale(look.accent);
         const title={nova:'Nova v2',lunaria:'Lunaria v2',eclipse:'Eclipse',afterglow:'Afterglow'};
         $('#dress').textContent=options.outfit==='auto'?title[look.outfit]+' · ночь с 22:00 до 07:00':
@@ -313,7 +314,7 @@ function runStudio() {
         if (holdWall) {
             t=Math.min(t+ms/1000,4.2);
             if(t===4.2) play(false);
-        } else if (name===rest || handlesPhones(name)) {
+        } else if (name===rest || (mode==='library' && handlesPhones(name))) {
             t+=ms/1000;
             const end=clips.get(name).duration;
             if (t>=end) {
@@ -330,7 +331,7 @@ function runStudio() {
                 atEdge:mode==='room' && actor?.support==='window' && !actor.moving,forceState:mode==='live'?$('#state').value:''};
             const masked=!!chat && !NaomiDialogue.allowed(chat);
             const reaction=masked?'Idle':expression?.speaking?'Responding':chat?.reaction||inputs.reaction;
-            result=behavior.update({...inputs,reaction},now);
+            result=behavior.update({...inputs,reaction,headphones:options.headphones},now);
             expression=face.update({state:result.state,gazeX:near?gazeX:0,gazeZ:near?gazeZ:0,
                 ...(chat?{chat}:{}),masked},now);
             if (demoLean && result.clip!=='Edge.Lean') {demoLean=false;away=now}
@@ -372,8 +373,10 @@ function runStudio() {
             $('#caption').textContent='';
             result=expression=actor=null;
             demoLean=holdWall=false;
-            resetTime(next==='live'?Number($('#idleTime').value):0);
+            headset?.reset();
+            // Сначала фиксируем последний кадр библиотеки, до перемотки в play().
             change('Standing.Idle',360);
+            resetTime(next==='live'?Number($('#idleTime').value):0,next);
         }
         mode=next;
         for (const b of $('#modes').children) {
@@ -401,6 +404,12 @@ function runStudio() {
     for (const [key,label] of Object.entries(labels)) $('#state').add(new Option(label,key));
     for (const [key,label] of Object.entries({ears:'Ушки',clips:'Заколки',headphones:'Наушники',ornaments:'Украшения костюма'}))
         button('#extras',key,label,()=>{
+            if (key==='headphones' && mode==='live') {
+                headset?.reset(external?.music ?? $('#music').checked);
+                options.headphones=!look.headphones;
+                wardrobe();tick(0);
+                return;
+            }
             const enable=!options[key];
             if (key==='headphones' && handlesPhones(name)) change('Standing.Idle',0);
             options[key]=enable;

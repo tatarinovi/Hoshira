@@ -48,7 +48,7 @@ var NaomiBehavior = (() => {
             when: i => i.inactiveMs >= 12000}
     ];
 
-    function create({durationsMs = {}} = {}) {
+    function create({durationsMs = {}, headset} = {}) {
         let now = -Infinity, started, clip = standing, blendMs = 0, source = {};
         let hoverSince, looked = false, lookUntil = -Infinity, nextLook = -Infinity;
         let gesture, gestureEnd, restUntil = -Infinity;
@@ -71,14 +71,14 @@ var NaomiBehavior = (() => {
             return weights;
         }
 
-        function select(state, reason, name = poses[state]) {
+        function select(state, reason, name = poses[state], elapsedMs) {
             if (name !== clip) {
                 source = mix();
-                blendMs = name === standing ? 650 : 320;
+                blendMs = elapsedMs > 0 ? 100 : name === standing ? 650 : 320;
                 started = now;
                 clip = name;
             }
-            return {state, clip, reason, elapsedMs: now - started, blendMs,
+            return {state, clip, reason, elapsedMs: elapsedMs ?? now - started, blendMs,
                 weights: mix(), gazeTarget: reason === "cursor"};
         }
 
@@ -97,6 +97,7 @@ var NaomiBehavior = (() => {
             const chat = reactions[input.reaction];
             if (input.busy || forced || typeof chat === "string" || input.petting) {
                 interrupt();
+                headset?.update(input, now, true);
                 hoverSince = undefined;
                 looked = !!input.cursorNear;
                 lookUntil = -Infinity;
@@ -122,12 +123,14 @@ var NaomiBehavior = (() => {
                 }
                 if (now < lookUntil) {
                     interrupt();
+                    headset?.update(input, now, true);
                     return select("curious", "cursor");
                 }
             }
-            if (input.music) {
+            const motion = headset?.update(input, now);
+            if (input.music || motion) {
                 interrupt();
-                return select("music", "music");
+                return select(input.music ? "music" : "idle", "music", motion?.clip, motion?.elapsedMs);
             }
 
             if (gesture && (now >= gestureEnd || !gesture.when(input))) {

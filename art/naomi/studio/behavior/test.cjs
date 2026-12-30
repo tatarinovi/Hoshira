@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const {create, fromShell} = require("./behavior.js");
+const Headset = require("./headset.js");
 
 const browser = {};
 vm.runInNewContext(fs.readFileSync(__dirname + "/behavior.js", "utf8"), browser);
@@ -98,6 +99,90 @@ for (const [input, clip] of automatic) {
     assert.equal(fromShell(shell).emptyDesktop, false);
     shell.idle.tracking = false;
     assert.equal(fromShell(shell).inactiveMs, 0);
+}
+
+const on = "Headset.On", off = "Headset.Off", nod = "Music.Nod";
+const durationsMs = {[on]: 5200, [off]: 5200, [nod]: 4000};
+function scene() {
+    const headset = Headset.create(durationsMs);
+    const {update} = create({durationsMs, headset});
+    return {headset, step: (ms, music, input) => update({music, ...input}, ms)};
+}
+
+{
+    const {headset, step} = scene();
+    assert.equal(step(0, true).clip, on);
+    step(900, true);
+    assert.equal(headset.visible, false);
+    step(901, true);
+    assert.equal(headset.visible, true);
+    assert.equal(step(5199, true).clip, on);
+    const start = step(5200, true);
+    assert.equal(start.clip, nod);
+    assert.equal(start.elapsedMs, 0);
+    assert.deepEqual(step(5360, true).weights, {[on]: .5, [nod]: .5});
+    assert.equal(step(13700, true).elapsedMs, 8500);
+    assert.equal(step(13800, true, {petting: true}).clip, "Petting");
+    assert.equal(headset.visible, true);
+    assert.equal(step(18800, true).clip, nod);
+    assert.equal(step(19000, false).clip, off);
+    assert.equal(step(19160, false).weights[off], .5);
+    assert.equal(step(24199, false).clip, off);
+    assert.equal(headset.visible, false);
+    assert.equal(step(24200, false).clip, "Standing.Idle");
+    assert.deepEqual(step(24850, false).weights, {"Standing.Idle": 1});
+}
+
+// Стоп и новый старт на каждом кадре захвата, переноса и посадки.
+for (let frame = 1; frame < 156; frame++) {
+    const {step} = scene();
+    const ms = frame * 1000 / 30;
+    step(0, true);
+    const reverse = step(ms, false);
+    assert.equal(reverse.clip, off);
+    assert.ok(Math.abs(Headset.position(off, reverse.elapsedMs, durationsMs) - ms) < .01);
+    const resume = step(ms, true);
+    assert.equal(resume.clip, on);
+    assert.ok(Math.abs(resume.elapsedMs - ms) < .01);
+    assert.equal(step(5201, true).clip, nod);
+}
+
+{
+    const {step, headset} = scene();
+    step(0, true);
+    assert.equal(step(0, false).clip, "Standing.Idle");
+    step(10, true);
+    assert.equal(step(50, false).clip, off);
+    assert.equal(step(100, false).clip, "Standing.Idle");
+    assert.equal(headset.visible, false);
+    step(120, true);
+    assert.equal(step(1800, true, {busy: true}).reason, "busy");
+    assert.equal(headset.visible, false);
+    assert.equal(step(2000, true).clip, on);
+    assert.equal(step(5900, true, {reaction: "Responding"}).state, "speaking");
+    assert.equal(headset.visible, true);
+    assert.equal(step(6400, false, {petting: true}).clip, "Petting");
+    assert.equal(step(6700, false).clip, off);
+    assert.equal(step(6900, true, {forceState: "sleepy"}).clip, "Yawn");
+    assert.equal(step(7000, true).clip, nod);
+    step(7100, true, {cursorNear: true});
+    assert.equal(step(7300, true, {cursorNear: true}).clip, "Cursor.Look");
+    assert.equal(step(7400, true).clip, nod);
+}
+
+{
+    const {step, headset} = scene();
+    assert.equal(step(0, true, {headphones: true}).clip, nod);
+    assert.equal(step(6000, false, {headphones: true}).clip, "Standing.Idle");
+    assert.equal(headset.visible, false); // Ручным аксессуаром автомат не владеет.
+    step(6100, true);
+    step(12000, true);
+    headset.reset(true); // Сняли вручную во время песни.
+    assert.equal(step(12100, true).clip, nod);
+    assert.equal(headset.visible, false);
+    assert.equal(step(12200, false).clip, "Standing.Idle");
+    assert.equal(step(12300, true).clip, on);
+    assert.equal(Headset.create({[on]: 5200}), null);
 }
 
 // Два часа при 60 Гц. Частые прерывания, длительное наведение, тишина, диалог и музыка.
