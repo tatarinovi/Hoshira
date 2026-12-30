@@ -79,7 +79,7 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 37
+    readonly property int requiredApi: 38
     property bool magnifierActive: false
     property string magnifierError: ""
     function magnifierAction(action: string): void {

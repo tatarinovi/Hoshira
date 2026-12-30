@@ -54,7 +54,7 @@ Item {
         }
     }
     readonly property bool allowTasks: !live.quiet && !!notifications?.canShowProgress
-        && !live.settings?.hidden?.includes("tasks") && !notifications.link.conceals("notifications", outputName)
+        && !notifications.link.conceals("notifications", outputName)
     onAllowTasksChanged: if (!allowTasks && pane === "tasks") pane = "home"
     required property WeatherService weather
     property var calendarService: null

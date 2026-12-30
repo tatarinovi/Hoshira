@@ -116,7 +116,7 @@ def reconnects(path, pid, count=300):
         for _ in range(count):
             with connect(path) as sock, sock.makefile("rb") as events:
                 snapshot = request(sock, events, op="watch", desktop=True,
-                                   launcher=True, notifications=True)
+                                   launcher=True, notifications=True, progress=True)
                 if snapshot.get("event") != "snapshot":
                     raise RuntimeError("Подписка UI без начального снимка")
         after = settled(before)
