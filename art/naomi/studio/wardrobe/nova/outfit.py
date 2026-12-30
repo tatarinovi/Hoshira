@@ -141,7 +141,7 @@ def _tank(rig, body):
     _shoulder_fit(tank.obj, body)
     _bind_top(tank.obj, rig)
     neckline = Piece('Neckline', ACCENT, 'Piping', .18)
-    edging = Piece('Tank.Edges', '341f40', 'Piping', .15)
+    edging = Piece('Tank.Edges', 'b683cb', 'Piping', .15)
     for loop in loops:
         if loop[:, 2].mean() > 282:
             edging.tube(loop, .71, loop=True)
@@ -247,23 +247,25 @@ def _motion(piece, rig):
 
 def _wrap(rig):
     # Цельная нижняя юбка под четырьмя перекрывающимися полами запаха.
-    lining = Piece('Skirt.Lining', '372640', 'Gabardine', .46)
+    lining = Piece('Skirt.Lining', CLOTH, 'Gabardine', .46)
     rows = []
     for t in np.linspace(0, 1, 26):
         row = []
         for a in np.arange(96)*tau/96:
-            edge = 414-6*g((cos(a-.36)-1)/.036)
-            row.append(lining.v(contour(a, 318+t*(edge-318)), .79))
+            # Внутренний подол выше самой короткой кромки запаха.
+            # Общая гладкая линия остаётся скрытой при любых углах обзора.
+            edge = 399-6*g((cos(a-.25)-1)/.12)
+            row.append(lining.v(contour(a, 318+t*(edge-318)), .95))
         rows.append(row)
     lining.grid(rows)
     _motion(lining, rig)
     # Начало и конец по талии и по подолу. В левой боковой части широкая
     # тесьма образует ломаный угол, второй ряд продолжает кант.
     for name, waist, bottom, height, pad, count in (
-        ('Front', (-.72, .81), (-.76, .32), (435, 398), 3.7, 40),
-        ('Side.L', (.17, 2.91), (.31, 3.34), (426, 415), 2.3, 72),
-        ('Back', (2.52, 3.55), (2.54, 3.16), (407, 434), 3.8, 28),
-        ('Side.R', (3.48, 5.85), (3.1, 5.71), (417, 415), 2.1, 56),
+        ('Front', (-.72, .81), (-.74, .34), (434, 409), 3.7, 40),
+        ('Side.L', (.14, 2.98), (.225, 3.13), (425, 416), 2.3, 72),
+        ('Back', (2.59, 3.97), (2.91, 4.11), (427, 411), 3.8, 28),
+        ('Side.R', (3.64, 5.85), (3.92, 5.71), (409, 415), 2.1, 56),
     ):
         panel = Piece('Skirt.' + name, CLOTH, 'Gabardine', .51)
         rows = []
@@ -272,9 +274,11 @@ def _wrap(rig):
             for u in np.linspace(0, 1, count+1):
                 edge = height[0]+u*(height[1]-height[0])
                 if name == 'Side.L':
-                    edge -= 13*sin(pi*u)
+                    edge -= 9*sin(pi*u)
                 # Залом широкой графической вставки спереди и сзади справа на листе.
-                if name == 'Side.R':
+                if name == "Back":
+                    chevron = 14 + 13*smooth((u-.24)/.22) + 5*min(1, u/.75)
+                elif name == "Side.R":
                     chevron = 14 + 12*smooth((u-.06)/.10) + 13*min(1, u/.39)
                 else:
                     chevron = 14 + 10*smooth((u-.03)/.08) + 7*min(1, u/.34)
@@ -292,7 +296,9 @@ def _wrap(rig):
                 depth = (.41+.59*flare)*(pad+.41*sin(pi*u)) - (1 if k == 33 else 0)
                 tone = 1-.3*g(u/.055)-.24*g((1-u)/.055)-.23*g((h-324)/9)-.15*g((h-edge)/3)
                 tint = ACCENT if k in (28, 29) else BLACK if k >= 32 else None
-                if name in ('Side.L', 'Side.R') and 21 <= k <= 23 and .02 < u < .49:
+                if name == "Back" and (.18 < u <= .26 and 21 <= k <= 27 or u > .26 and 21 <= k <= 23):
+                    tint = ACCENT
+                if name == "Side.L" and 21 <= k <= 23 and .01 < u < .44:
                     tint = ACCENT
                 row.append(panel.v(contour(a, h, depth), tone, tint))
             rows.append(row)
@@ -346,7 +352,7 @@ def build(rig):
             _reuse(name+side, accessory=True)
         _boot(sign, side, rig)
     for obj in collection.objects:
-        if obj.name.startswith(('Nova.Tank.Piping', 'Nova.Neckline', 'Nova.Cuff.',
+        if obj.name.startswith(('Nova.Tank.Piping', 'Nova.Neckline', 'Nova.Tank.Edges', 'Nova.Cuff.',
                                 'Nova.Boot.Inlay.', 'Nova.Skirt.')) and obj.name != 'Nova.Skirt.Lining':
             obj['accent'] = True
     bpy.context.view_layer.update()
