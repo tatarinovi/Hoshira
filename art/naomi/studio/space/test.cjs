@@ -52,6 +52,42 @@ for (const backend of ["biri", "umbriel"]) {
     console.log(backend, "window → dock → floor → hidden")
 }
 
+assert.equal(typeof browser.NaomiSpace.dockRoute, "function")
+assert(!api.dockRoute(null).visible)
+for (const backend of ["biri", "umbriel"]) {
+    const shot = api.demo(backend)
+    assert(!api.dockRoute(shot).visible) // окно заняло путь
+    shot.window = null
+    const {dock, panels} = shot
+    const before = JSON.stringify(shot)
+    const route = api.dockRoute(shot)
+    const {screen, originX, floorY, px} = route
+    assert(route.visible)
+    assert.equal(screen.name, shot.output)
+    assert.equal(px, 150)
+    assert.equal(floorY, dock.y)
+    assert.equal(originX + 2.21 * px, dock.x + dock.width / 2)
+    assert(originX + 1.20 * px >= dock.x)
+    assert(originX + 3.22 * px <= dock.x + dock.width)
+    const left = originX - .34 * px, top = floorY - 1.82 * px
+    assert(left >= screen.x && top >= screen.y)
+    assert.equal(JSON.stringify(shot), before)
+
+    // Свободной конечной позы недостаточно при занятой начальной точке.
+    const box = {x: left, y: top, width: 2, height: 2}
+    for (const obstacle of [{window: box}, {island: box}, {panels: [...panels, box]},
+        {window: {...box, x: originX + 3.22 * px - 1, y: floorY - 1}},
+        {dock: null}, {dock: {...dock, x: NaN}}, {dock: {...dock, width: 302}},
+        {dock: {...dock, x: screen.x}}, {dock: {...dock, y: screen.y + 200}},
+        {dock: {...dock, y: screen.y + screen.height}}, {screens: []}, {output: "missing"},
+        {blocked: true}, {fullscreen: true}, {overview: true}])
+        assert(!api.dockRoute({...shot, ...obstacle}).visible)
+    for (const window of [{...box, y: top - 2}, {...box, x: left - 2}, {...box, y: floorY}])
+        assert(api.dockRoute({...shot, window}).visible)
+    const moved = api.dockRoute({...shot, dock: {...dock, x: dock.x + 45, y: dock.y - 16}})
+    assert(moved.visible && moved.originX === originX + 45 && moved.floorY === floorY - 16)
+}
+
 function afterQuarterSecond(fps) {
     const s = api.demo("biri")
     const space = api.create()

@@ -90,6 +90,37 @@ var NaomiSpace = (function () {
         return {update}
     }
 
+    // Dock.Rest уже содержит шаги корня. Для всего Action нужна одна
+    // неподвижная система координат и свободный коридор над кромкой дока.
+    function dockRoute(snapshot) {
+        const output = snapshot?.output
+        const screen = output && Array.isArray(snapshot.screens)
+            ? snapshot.screens.find(s => s?.name === output) : null
+        const hidden = {visible: false, screen: valid(screen) ? screen : null, originX: 0, floorY: 0, px: 0}
+        if (!valid(screen) || snapshot.blocked || snapshot.fullscreen || snapshot.overview)
+            return hidden
+
+        const {dock, panels = []} = snapshot
+        if (!valid(dock) || !Array.isArray(panels)) return hidden
+
+        // Границы проекции в метрах при фронтальной камере.
+        const px = 150, restMin = 1.20, restMax = 3.22
+        const originX = dock.x + dock.width / 2 - (restMin + restMax) * px / 2
+        const floorY = dock.y
+        const left = originX - .34 * px, right = originX + restMax * px
+        const top = floorY - 1.82 * px
+        if (originX + restMin * px < dock.x || right > dock.x + dock.width
+            || left < screen.x || right > screen.x + screen.width
+            || top < screen.y || floorY >= screen.y + screen.height) return hidden
+
+        for (const box of [...panels, snapshot.window, snapshot.island]) {
+            if (box == null) continue
+            if (!valid(box) || (box.x < right && box.x + box.width > left
+                && box.y < floorY && box.y + box.height > top)) return hidden
+        }
+        return {visible: true, screen, originX, floorY, px}
+    }
+
     function demo(system) {
         const screens = [
             {name: "DP-1", x: -1536, y: 96, width: 1536, height: 864, scale: 1.25},
@@ -109,7 +140,7 @@ var NaomiSpace = (function () {
         }
     }
 
-    return {create, demo}
+    return {create, demo, dockRoute}
 })()
 
 if (typeof module !== "undefined") module.exports = NaomiSpace
