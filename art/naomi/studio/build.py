@@ -20,6 +20,8 @@ SOURCE = json.loads((ROOT/'master/manifest.json').read_text())['master']['sha256
 
 
 def prepare(dest):
+    from studio.wardrobe.eclipse import fit_armhole
+
     actual = Path(bpy.data.filepath)
     assert hashlib.sha256(actual.read_bytes()).hexdigest() == SOURCE
     assert 'Eclipse.Shorts' not in bpy.data.objects
@@ -43,6 +45,7 @@ def prepare(dest):
     for layer in bpy.context.scene.view_layers:
         layer.layer_collection.children[archive.name].exclude=True
     previous = set(bpy.data.actions.keys())
+    fit_armhole(bpy.data.objects['Eclipse.Armhole'].data)
     created = library.build(rig)
     assert not rig.animation_data.action and set(created)==set(library.LENGTHS)
     assert set(bpy.data.actions.keys()) == previous.union(created)
