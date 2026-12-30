@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from master import portable
 from master.portable import C, xyz
-from studio.motion import library
+from studio.motion import library, headset, thigh
+from studio.wardrobe import settle
+from studio.wardrobe.foundation import outfit as foundation
 
 SOURCE = json.loads((ROOT/'master/manifest.json').read_text())['master']['sha256']
 
@@ -24,6 +26,22 @@ def prepare(dest):
     assert not dest.exists() and dest.suffix == '.blend'
     rig = bpy.data.objects['NaomiRig']
     assert len(rig.data.bones)==92 and not rig.animation_data.action
+    thigh.separate(bpy.data.objects["Skin.CrownToFeet"])
+    foundation.build(rig)
+    foundation.adjust_lining()
+    headset.install(rig)
+    settle.install(rig)
+    settle.fit(rig, bpy.data.collections['10 Eclipse'])
+    # Сохраняем исходные прядки для редактирования в скрытой коллекции.
+    archive=bpy.data.collections.new('17 Ears • archived tufts')
+    bpy.context.scene.collection.children.link(archive)
+    ears=bpy.data.collections['04 Cat ears']
+    for ob in list(ears.objects):
+        if ob.name.startswith('Cat.Tuft.') and ob.name.split('.')[2] not in ('01','02'):
+            archive.objects.link(ob)
+            ears.objects.unlink(ob)
+    for layer in bpy.context.scene.view_layers:
+        layer.layer_collection.children[archive.name].exclude=True
     previous = set(bpy.data.actions.keys())
     created = library.build(rig)
     assert not rig.animation_data.action and set(created)==set(library.LENGTHS)
@@ -72,7 +90,7 @@ class LibraryPackage(portable.Package):
                 for i in range(1,len(v)):
                     if v[i]@v[i-1]<0: v[i]*=-1
             assert np.isfinite(v).all()
-            if action.name != "Dock.Rest":
+            if action.name not in ("Dock.Rest","Headset.On","Headset.Off"):
                 assert abs(v[-1]-v[0]).max()<.0002,(action.name,node,prop,v[0],v[-1])
             if abs(v-baseline).max()<2e-6: continue
             values = self.access(v.ravel() if prop=='weights' else v)
@@ -95,13 +113,19 @@ class LibraryPackage(portable.Package):
                 if obj.type!='MESH': continue
                 if group in ('clips','ears','headphones'): extras.append((obj,group))
                 else: self.part(obj,group)
+        self.part(bpy.data.objects['Basics.Briefs'],'base')
         for name,length in library.LENGTHS.items():
+            if name.startswith("Headset."): continue
             self.library_action(bpy.data.actions[name],length)
         self.save(folder/'Naomi-Actions.glb')
         for mesh,delta in self.headset:
             mesh['primitives'][0]['targets']=[dict(POSITION=self.access(delta,target=34962,bounds=True))]
             mesh.update(weights=[0.],extras=dict(targetNames=['Headset.Press']))
+        bpy.context.view_layer.layer_collection.children['12 Headphones'].exclude=False
+        bpy.context.view_layer.update()
         for obj,group in extras: self.part(obj,group)
+        self.library_action(bpy.data.actions['Headset.On'],headset.LENGTH)
+        self.library_action(bpy.data.actions["Headset.Off"],headset.LENGTH)
         self.save(folder/'Studio.glb')
 
 

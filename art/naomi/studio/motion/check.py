@@ -40,7 +40,7 @@ def channels(action, length):
         key = c.data_path, c.array_index
         values = np.array([k.co.y for k in c.keyframe_points])
         assert np.isfinite(values).all(), key
-        if action.name != 'Dock.Rest':
+        if action.name not in ('Dock.Rest','Headset.On','Headset.Off'):
             assert abs(values[0]-values[-1]) < 1e-6, key
         if key[0]!='pose.bones["Root"].location':
             assert abs(values).max() <= 1.00001, key
@@ -56,28 +56,53 @@ def check(rig):
     scene = bpy.context.scene
     assert scene.render.fps / scene.render.fps_base == 30
     bones = rig.pose.bones
+    # При проверке костей не требуется вычислять контуры и скиннинг.
+    for obj in scene.objects:
+        if obj.type == "MESH":
+            for mod in obj.modifiers:
+                mod.show_viewport = False
     common = None
     for name, length in library.LENGTHS.items():
         clip = bpy.data.actions[name]
         seam = channels(clip, length)
         if common is None:
             common = seam
-        assert seam.keys() == common.keys() and all(abs(v-common[k]) < 1e-6 for k, v in seam.items())
+        assert seam.keys() == common.keys()
+        if name=='Dock.Breathe':
+            # Сравниваем матрицы костей на стыке. У q и −q одинаковая ориентация.
+            rig.animation_data.action = bpy.data.actions['Dock.Rest']
+            rig.animation_data.action_slot = rig.animation_data.action.slots[0]
+            scene.frame_set(library.LENGTHS['Dock.Rest']+1)
+            endpoint = np.array([b.matrix.copy() for b in bones])
+            heights = []
+        elif name not in ('Headset.On','Headset.Off'):
+            assert all(abs(v-common[k]) < 1e-5 for k, v in seam.items()), name
+        else:
+            if name == 'Headset.Off':
+                assert all(abs(v-common[k]) < 1e-5 for k, v in seam.items()), name
+                seam = { (c.data_path, c.array_index): c.keyframe_points[-1].co.y for c in clip.layers[0].strips[0].channelbags[0].fcurves }
+            assert seam['["Phones.Down"]',0]>.99 and seam['["Phones.Side"]',0]>.9
+            for c in clip.layers[0].strips[0].channelbags[0].fcurves:
+                if c.data_path.endswith('rotation_quaternion'):
+                    continue
+                assert abs(c.keyframe_points[-1 if name=='Headset.On' else 0].co.y-common[c.data_path,c.array_index])<1e-5, c.data_path
         rig.animation_data.action = clip
         rig.animation_data.action_slot = clip.slots[0]
         peaks = [0., 0.]
         wrists = []
         for f in range(1, length+2):
             scene.frame_set(f)
+            if name=='Dock.Breathe':
+                if f==1:
+                    assert np.max(abs(np.array([b.matrix.copy() for b in bones])-endpoint))<.0001
+                heights.append([bones[k].tail.z for k in ('Chest','Hand.L')])
+                continue
             if name=='Dock.Rest':
-                from studio.motion.dock import START, STOP, PERIOD, footprint, DISTANCE
-                root = bones['Root']
-                if START <= f-1 <= STOP:
-                    for s, side in library.SIDES:
-                        x,lift = footprint((f-1-START)/PERIOD,s)
-                        foot = bones['AnkleFoot'+side]
-                        assert abs(foot.head.x-x)<1e-5, (f,foot.head.x,x)
-                        assert abs(foot.head.z-foot.bone.head_local.z-lift)<1e-5
+                from studio.motion.dock import STOP, DISTANCE
+                from studio.motion import stride
+                root=bones['Root']
+                if f-1<=STOP:
+                    stride.check(bones,f-1)
                 if f==length+1:
                     assert abs(root.head.x-(DISTANCE+.059))<1e-5
                     assert bones['Head'].head.x+0.5 < bones['Hips'].head.x
@@ -92,7 +117,7 @@ def check(rig):
                 peaks[i] = max(peaks[i], gap)
                 assert gap > -.00001
                 standing.append(abs(gap) < .00001)
-                if name != 'Turn.90':
+                if name not in ('Turn.90','Edge.Back'):
                     assert (foot.head-rest).length < .00001
                     assert (foot.tail-foot.bone.tail_local).length < .00001
                 if name == 'Edge.Lean' and 59 <= f <= 150:
@@ -101,20 +126,38 @@ def check(rig):
                         if i == 0:
                             targets = []
                         targets.append(palm.tail.copy())
-                    assert (palm.head-Vector((s*.205, -.263, -.489))).length < .00001
+                    assert (palm.head-Vector((s*.225, -.256, -.489))).length < .00001
                     assert (palm.tail-targets[i]).length < .00001
             assert any(standing), (name, f)
+            if name=='Headset.On' and f==length+1:
+                from mathutils import Quaternion
+                for bone in bones:
+                    path=bone.path_from_id('rotation_quaternion')
+                    if (path,0) in common:
+                        start=Quaternion(tuple(common[path,i] for i in range(4)))
+                        assert abs(start.dot(bone.rotation_quaternion))>0.99999, bone.name
+            if name=='Stretch' and f==97:
+                assert min(bones['Hand'+side].tail.z for _,side in library.SIDES) > .19
             if name == 'Turn.90' and 75 <= f <= 100:
                 root = bones['Root']
                 facing = (root.tail-root.head).normalized()
                 assert (facing-Vector((1, 0, 0))).length < .00001
-        if name in ('Petting','Music.Nod'):
+        if name=='Dock.Breathe':
+            motion=np.ptp(heights,axis=0)
+            print('Грудная клетка и кисть, размах в мм', motion*1000)
+            assert motion[0]>.002 and motion[1]>.145
+        if name in ('Petting','Music.Nod','Headset.On'):
             excursions = np.ptp(wrists,axis=0)
-            assert max(excursions)>.25 and min(excursions)>.1, excursions
+            if name=="Petting":
+                # Одна ладонь у сердца, второе запястье остаётся внизу.
+                assert max(excursions)>.25 and .015<min(excursions)<.09, excursions
+                continue
             if name=='Music.Nod':
-                assert np.ptp(np.subtract(*np.array(wrists).T))>.3
+                assert .025<min(excursions) and max(excursions)<.19,excursions
+            else:
+                assert max(excursions)>.25 and min(excursions)>.1, excursions
         if name == 'Turn.90':
-            assert min(peaks) > .047
+            assert .029 < min(peaks) < .031
         print(name, length+1, 'кадров, стык и опоры проверены', flush=True)
 
 

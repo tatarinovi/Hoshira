@@ -15,6 +15,7 @@ LENGTHS = {
     'Standing.Idle': 210, 'Weight.Shift': 180, 'Stretch': 210,
     'Yawn': 180, 'Bored': 180, 'Cursor.Look': 150,
     'Turn.90': 180, 'Edge.Lean': 210, 'Petting': 150, 'Music.Nod': 120, 'Dock.Rest': 360,
+    'Headset.On': 156, 'Edge.Back': 240, 'Headset.Off': 156, 'Idle.Lock': 195, 'Dock.Breathe': 480,
 }
 
 
@@ -87,13 +88,16 @@ class Pose:
         point, q = self.world[name]
         return point + q @ direction(self.bones[name])
 
-    def leg(self, side, step, weight):
+    def leg(self, side, step, weight, height=.048, tuck=0.):
         thigh, shin, foot = ('UpperLeg'+side, 'Shin'+side, 'AnkleFoot'+side)
         origin, q = self.world['Hips']
         pivot = Vector((0, .059, 0))
         heel = rotation(z=90*step)
         ankle = pivot + heel @ (self.bones[foot].head_local-pivot)
-        ankle.z += .048*sin(pi*step)**2
+        ankle.z += height*sin(pi*step)**2
+        if tuck:
+            ankle += heel @ Vector((0, .147*tuck, .112*tuck))
+            heel = heel @ rotation(37*tuck, 0, 6*tuck)
         hip = origin + q @ (self.bones[thigh].head_local-self.bones['Hips'].head_local)
         knee = rotation(z=90*(.65*step+.35*weight))
         a, b = solve(direction(self.bones[thigh]), direction(self.bones[shin]),
@@ -104,7 +108,7 @@ class Pose:
     def lean(self, side, sign, reach):
         # Цели запястий неподвижны во время опоры, даже при движении груди.
         shoulder = self.tip('Shoulder'+side)
-        target = Vector((sign*.205, -.263, -.489))
+        target = Vector((sign*.225, -.256, -.489))
         upper, lower = 'UpperArm'+side, 'Forearm'+side
         a, b = solve(direction(self.bones[upper]), direction(self.bones[lower]),
                      target-shoulder, Vector((1.3*sign, .5, -1)), rotation(y=sign*25))
@@ -123,53 +127,57 @@ class Pose:
                 self.keys[path] = tuple(Quaternion(X, radians(-factor*curl*flex)))
 
 
-def gesture_arms(p, side, s, name, t, phase, arm, fore, hand, curl):
-    """Сгиб в плоскости локтя, затем разворот ладони вокруг оси звена."""
-    def oriented(bone, x, y, z, twist):
-        axis = direction(p.bones[bone+side])
-        return rotation(x, s*y, s*z) @ Quaternion(axis, radians(s*twist))
+def relaxed(p, side, s, arm, fore, hand, amount=1.):
+    def twist(q, bone, degrees):
+        return q @ Quaternion(direction(p.bones[bone+side]), radians(s*degrees*amount))
+    return twist(arm,'UpperArm',17),twist(fore,'Forearm',56),twist(hand,'Hand',88)
 
-    def blend(a, b, w):
-        return a.slerp(b, w)
 
-    if name == 'Petting':
-        # Левая кисть у ключицы со стороны короткой пряди. Правая подхватывает
-        # движение с небольшой задержкой, ниже и ближе к талии.
-        high = s == 1
-        delay = 0 if high else 8
-        rise = pulse(t-delay, 7, 43, 97, 137)
-        follow = pulse(t-delay, 12, 48, 102, 141)
-        soft = pulse(t-delay, 17, 52, 100, 141)
-        nod = sin(phase*2-.5*s)
-        if high:
-            upper = oriented('UpperArm', -23+1.5*nod, 12, 0, 12)
-            lower = oriented('Forearm', -111+2*nod, 28, -34+2*nod, 24)
-            palm = oriented('Hand', -128+4*nod, 24, -56+4*nod, 6)
-        else:
-            upper = oriented('UpperArm', -9-3*nod, 10, 0, 18)
-            lower = oriented('Forearm', -52-6*nod, 28, -25, 47)
-            palm = oriented('Hand', -56-7*nod, 24, -36, 83)
-        curl += soft*(.13+.06*nod)
-    else:
-        # Одна доля занимает 20 кадров. Предплечья поочерёдно подхватывают
-        # акцент, кисти и пальцы дотягивают его спустя два и четыре кадра.
-        delay = 0 if s == -1 else 3
-        rise = pulse(t-delay, 0, 17, 96, 115)
-        follow = pulse(t-delay, 2, 20, 98, 117)
-        soft = pulse(t-delay, 5, 22, 97, 117)
-        def rhythm(lag):
-            a = (t-delay-lag)*pi/10
-            return s*sin(a/2) - .48*cos(a)
-        a, b, c = (rhythm(lag) for lag in (0, 2, 4))
-        upper = oriented('UpperArm', -8-3*a, 9-1.5*a, 0, 18)
-        lower = oriented('Forearm', -82-19*b-5*s, 28, -10+13*b, 49+6*b)
-        palm = oriented('Hand', -85-21*c-5*s, 24, -14+15*c, 58+5*c)
-        curl += soft*(.062+.047*rhythm(6))
-    return (blend(arm, upper, rise), blend(fore, lower, follow),
-            blend(hand, palm, soft), curl)
+def reach_hand(p, side, s, point, pole, axis, normal, amount, wrist):
+    """Цель в системе груди. Выход из жеста учитывает сгиб локтя и кисти."""
+    if not amount and not wrist:
+        return
+    from .headset import orient
+    upper, fore, palm = ('UpperArm'+side,'Forearm'+side,'Hand'+side)
+    a,b,c = (direction(p.bones[k]) for k in (upper,fore,palm))
+    chest, basis = p.world['Chest']
+    target = chest + basis @ (Vector(point) - p.bones['Chest'].head_local)
+    origin = p.tip('Shoulder'+side)
+    qa,qb = solve(a,b,target-origin,basis @ Vector(pole),basis)
+    qc = orient(c,basis @ Vector(axis),Vector((0,-1,0)),basis @ Vector(normal))
+    qb = orient(b,qb@b,Vector((0,-1,0)),basis @ Vector(normal))
+    qa = qa @ Quaternion(a,radians(s*12))
+    i,j,k = (p.world[n][1] for n in (upper,fore,palm))
+    p.bone(upper,i.slerp(qa,amount),absolute=True)
+    p.bone(fore,(i.inverted() @ j).slerp(qa.inverted() @ qb,amount))
+    p.bone(palm,(j.inverted() @ k).slerp(qb.inverted() @ qc,wrist))
+
+
+def touch(p,side,s,t):
+    # Одна ладонь раскрывается у сердца, другая рука остаётся расслабленной.
+    if s>0:
+        soften = pulse(t,35,63,82,112)
+        reach_hand(p,side,s,(.106-.017*soften,-.19,-.318+.022*soften),
+                   (.43,-.38,-1),(-.68,.36,1),(.06,1,-.3),
+                   pulse(t,7,47,93,141),pulse(t,14,52,89,133))
+
+
+def tuck_lock(p,t):
+    # Кончики пальцев скользят вдоль виска к открытому уху.
+    sweep = ease(t,55,89)
+    loose = pulse(t,82,101,113,130)
+    reach_hand(p,'.L',1,(.181+.014*sweep+.041*loose+.01*pulse(t,75,86,95,103),-.16+.091*sweep,-.008-.020*sweep-.010*loose),
+               (1,-.86,-.60),(-.67+.32*sweep,.40-.21*sweep,1),(-1,0,0),
+               pulse(t,17,55,98,152),pulse(t,27,59,97,144))
 
 
 def pose(rig, name, t):
+    if name in ('Headset.On', 'Headset.Off'):
+        from .headset import pose as wear
+        if name == "Headset.On":
+            return wear(rig,t)
+        # Снятие чуть быстрее сверху, возвращение ладоней мягче.
+        return wear(rig,max(0.,LENGTHS[name]-t-4*sin(pi*t/LENGTHS[name])**2))
     p = Pose(rig)
     length = LENGTHS[name]
     phase = 2*pi*t/length
@@ -186,6 +194,7 @@ def pose(rig, name, t):
     pitch, roll, yaw = .85*breath, 0., 0.
     gx = gz = smile = content = lids = ears = 0.
     turn = step_l = step_r = bob = swing_arm = 0.
+    back = gesture('Edge.Back', 67, 106, 153, 185)
     stretch = gesture('Stretch', 26, 76, 129, 182)
     yawn = gesture('Yawn', 40, 79, 96, 127)
     lean = gesture('Edge.Lean', 28, 75, 136, 180)
@@ -201,11 +210,16 @@ def pose(rig, name, t):
         sway += .048*shift
         tilt, twist, roll, yaw = -3.5*shift, -6*shift, 5*shift, 12*shift
         gx, lids, swing_arm = .35*shift, blink(24, 111), 4*shift
+    elif name == 'Idle.Lock':
+        look = pulse(t, 9, 49, 92, 142)
+        sway -= .029*pulse(t, 1, 54, 99, 176)
+        tilt, twist, roll, yaw = 1.8*look, -4*look, 6*look, -7*look
+        pitch, gx, lids, smile = 3*look, -.51*pulse(t,3,14,78,93), blink(57,131), .32*look
     elif name == 'Stretch':
         reach = pulse(t, 48, 89, 109, 152)
         tuck = pulse(t, 2, 17, 17, 43)+.6*pulse(t, 148, 175, 175, 206)
-        bend += -4*stretch + 5*tuck
-        pitch += -7*reach + 4*tuck
+        bend += -9*stretch + 5*tuck
+        pitch += -19*reach + 4*tuck
         tilt = 4*reach*sin(phase)
         bob, content = .009*tuck, .94*reach
         p.face('Jaw.Open', .24*stretch)
@@ -244,11 +258,21 @@ def pose(rig, name, t):
         turn = pulse(t, 18, 74, 99, 157)
         lead = pulse(t, 8, 27, 34, 65)-pulse(t, 88, 106, 119, 152)
         twist, yaw, gx = 13*lead, 22*lead, .6*lead
-        swing_arm, lids = 11*lead, blink(18, 101)
-        sway = .045*(-pulse(t, 9, 26, 32, 50)+pulse(t, 36, 55, 60, 79)
+        # На обратном шаге большой палец проходит рядом с кантом Eclipse.
+        swing_arm, lids = 9.5*lead, blink(18, 101)
+        sway = .028*(-pulse(t, 9, 26, 32, 50)+pulse(t, 36, 55, 60, 79)
                      +pulse(t, 90, 110, 116, 134)-pulse(t, 119, 139, 142, 167))
+    elif name == 'Edge.Back':
+        step_r = -pulse(t,15,40,207,231)
+        step_l = -pulse(t,40,65,182,207)
+        turn = -pulse(t,9,67,179,236)
+        pitch,bend,twist = 13*back,bend-2.5*back,15*back
+        sway -= .044*pulse(t,66,99,157,183)
+        yaw = 22*back-15*pulse(t,3,24,38,67)+13*pulse(t,171,192,204,233)
+        bob = .020*back
+        gx,smile,lids = .55*back,.43*back,blink(32,107,181)
     elif name == 'Edge.Lean':
-        bend += 15*lean
+        bend += 21*lean
         tilt, pitch, yaw = -2*lean, -9*lean, -11*pulse(t, 77, 99, 114, 139)
         gz, smile, lids = -.57*pulse(t, 15, 29, 59, 84), .54*lean, blink(66, 147)
         bob = .015*lean
@@ -260,7 +284,10 @@ def pose(rig, name, t):
         content, smile, ears = pulse(t, 25, 37, 103, 123), .38*pet, 14*pet+5*nuzzle
     elif name == 'Music.Nod':
         beat = pulse(t, 0, 18, 98, 120)
-        pitch = beat*(2-6*cos(phase*6))
+        sway += .023*beat*sin(phase*3)
+        tilt,twist = -3.3*beat*sin(phase*3-.3),6*beat*sin(phase*3-.6)
+        swing_arm = 6*beat*sin(phase*3-.8)
+        pitch = beat*(2-8*cos(phase*6-.64))
         roll = beat*4*sin(phase*3)
         bob = .006*beat*(1-cos(phase*6-.65))
         smile, lids, ears = .72*beat, blink(39, 81), beat*4*sin(phase*6)
@@ -274,46 +301,88 @@ def pose(rig, name, t):
     root = rotation(z=90*turn)
     center = Vector((0, .059, 0))
     p.bone('Root', root, shift=center-root @ center)
-    drop = .002 + .003*(1-cos(phase)) + 2*sway*sway + bob + .019*sin(pi*turn)**2
-    p.bone('Hips', rotation(), shift=Vector((sway, .005*breath, -drop)))
+    drop = .002 + .003*(1-cos(phase)) + 2*sway*sway + bob + .011*sin(pi*turn)**2
+    p.bone('Hips', rotation(), shift=Vector((sway, .005*breath+.159*back, -drop)))
     for bone, share in (('Spine', .58), ('Chest', .42)):
         p.bone(bone, rotation(share*bend, share*tilt, share*twist))
     for bone, share in (('Neck', .34), ('Head', .66)):
         p.bone(bone, rotation(share*pitch, share*roll, share*yaw))
 
     for s, side in SIDES:
-        p.leg(side, step_l if s == 1 else step_r, turn)
+        p.leg(side, step_l if s == 1 else step_r, turn, .030, gesture('Edge.Back',84,113,148,172) if s>0 else 0.)
         p.bone('Cat'+side, rotation(y=s*ears))
         lift = gesture('Stretch', 19, 74, 128, 186, delay=3*s)
         cover = gesture('Yawn', 15, 59, 105, 144) if s == 1 else 0.
         reach = gesture('Edge.Lean', 11, 56, 151, 195, delay=2*s)
-        shoulder = -s*(9+6*lift+.8*breath+3*reach+2*cover)
+        shoulder = -s*(9+7.2*lift+.8*breath+3*reach+2*cover)
+        if name=='Music.Nod':
+            shoulder-=1.9*beat*sin(phase*6)
         p.bone('Shoulder'+side, rotation(y=shoulder))
         arm = rotation(3+s*swing_arm-44*cover, s*(12-17*cover), -26*cover)
         fore = rotation(-8-2*breath-126*cover, s*(14+47*cover), -23*cover)
         hand = rotation(-6-2*breath-150*cover, s*(16+38*cover), s*(-12-8*cover))
         curl = (.27+.08*breath+.12*cover-.1*lift)*(1-reach)
-        if name in ('Petting', 'Music.Nod'):
-            arm, fore, hand, curl = gesture_arms(p, side, s, name, t, phase, arm, fore, hand, curl)
+        if name=='Music.Nod':
+            bounce=sin(phase*6-.73)*beat
+            fore=rotation(-8-2*breath-17*beat-6*bounce+s*swing_arm, s*(14-3*beat))
+            hand=rotation(-6-2*breath-19*beat-7*sin(phase*6-1.12)*beat+s*swing_arm,s*(16-4*beat),s*(-12+7*beat))
+            curl+=.04*beat
+        arm,fore,hand=relaxed(p,side,s,arm,fore,hand,1-cover)
+        if pet:
+            if s>0:
+                curl-=.23*pet
+            else:
+                arm=rotation(y=4*pet)@arm
+                fore=rotation(-12*pet)@fore
+                hand=rotation(-8*pet)@hand
+                curl+=.19*pet
+        if name=='Idle.Lock' and s>0:
+            curl-=.21*pulse(t,25,58,103,137)
+        if back:
+            if s<0:
+                arm=rotation(7*back) @ arm
+                fore=rotation(-15*back) @ fore
+                hand=rotation(-9*back) @ hand
+            else:
+                curl-=.10*back
         if lift:
-            up = rotation(y=-101*s) @ rotation(-19)
-            extended = up @ rotation(-20)
-            arm = (arm*(1-lift)+up*lift).normalized()
-            fore = (fore*(1-lift)+extended*lift).normalized()
-            hand = (hand*(1-lift)+extended*lift).normalized()
+            # Подъём в стороны, затем вытяжение локтей выше макушки.
+            def reach_up(key,y,x,tw):
+                return rotation(x,s*y) @ Quaternion(direction(p.bones[key+side]),radians(s*tw))
+            cross = pulse(t,77,96,111,125)
+            arm=arm.slerp(reach_up('UpperArm',-126-2*cross,14*pulse(t,77,86,119,125)-1,-5),lift)
+            fore=fore.slerp(reach_up('Forearm',-153-24*cross,-3+(28+s*8)*pulse(t,77,89,115,125),-17),lift)
+            hand=hand.slerp(reach_up('Hand',-165-41*cross,(1+s*10)*cross,-44+27*cross),lift)
         p.bone('UpperArm'+side, rotation(y=-shoulder) @ arm)
         p.bone('Forearm'+side, arm.inverted() @ fore)
         p.bone('Hand'+side, fore.inverted() @ hand)
         if reach:
             p.lean(side, s, reach)
+        if name=='Petting': touch(p,side,s,t)
+        if name=='Idle.Lock' and s>0: tuck_lock(p,t)
+        if name=='Edge.Back' and s>0:
+            reach_hand(p,side,s,(.121,-.146,-.419),(.84,.31,-1),
+                       (-1,.07,-.36),(0,1,0),pulse(t,65,101,155,190),pulse(t,73,105,155,187))
         p.fingers(side, curl)
+        if name=='Idle.Lock' and s>0:
+            # Перебираем прядь по очереди, большой палец отводим из-под указательного.
+            for i,finger in enumerate(FINGERS):
+                u=t-1.65*i
+                close=pulse(u,40,56,79,96)
+                flex=close*(.81+.13*sin((u-49)*.35))
+                for k,amount in enumerate((15,19,11),1):
+                    pb=p.rig.pose.bones[f'{finger}.{k:02d}.L']
+                    key=pb.path_from_id('rotation_quaternion')
+                    angle=amount*flex if i<4 else -1*close
+                    p.keys[key]=tuple(Quaternion(p.keys[key]) @ Quaternion(X,radians(-angle)))
     return p.keys
 
 
 def action(rig, name):
-    if name == 'Dock.Rest':
+    if name in ('Dock.Rest', 'Dock.Breathe'):
         from . import dock
-        frames = [dock.pose(rig, t) for t in range(dock.DURATION+1)]
+        offset = dock.DURATION if name == 'Dock.Breathe' else 0
+        frames = [dock.pose(rig, offset+t) for t in range(LENGTHS[name]+1)]
     else:
         frames = [pose(rig, name, t) for t in range(LENGTHS[name]+1)]
     clip = bpy.data.actions.new(name)
@@ -326,7 +395,7 @@ def action(rig, name):
                 for i in range(1, len(values)):
                     if values[i] @ values[i-1] < 0:
                         values[i] *= -1
-            if name != "Dock.Rest" and np.max(abs(values[0]-values[-1])) > 1e-5:
+            if name not in ("Dock.Rest","Headset.On","Headset.Off") and np.max(abs(values[0]-values[-1])) > 1e-5:
                 raise ValueError((name, path, 'Разрыв на стыке'))
             for i, column in enumerate(values.T):
                 times = np.arange(1, len(column)+1)
@@ -343,7 +412,9 @@ def action(rig, name):
         rig.animation_data.action = None
     locks.bake(rig, clip)
     hem.bake(rig, clip)
-    if name == "Dock.Rest":
+    from studio.wardrobe import settle
+    settle.bake(rig, clip)
+    if name in ("Dock.Rest", "Dock.Breathe"):
         dock.ground(rig, clip)
     return clip
 
