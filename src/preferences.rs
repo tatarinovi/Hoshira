@@ -328,6 +328,10 @@ pub struct Preferences {
     pub notice_rules: std::collections::BTreeMap<String, NoticeRule>,
     pub notice_sound: bool,
     pub retention_minutes: u16,
+    #[serde(default)]
+    pub persist_notifications: bool,
+    #[serde(default)]
+    pub quiet_until_ms: u64,
     pub quiet_schedule: bool,
     #[serde(default)]
     pub idle_lock_minutes: u16,
@@ -476,6 +480,8 @@ impl Default for Preferences {
             notice_rules: Default::default(),
             notice_sound: false,
             retention_minutes: 0,
+            persist_notifications: false,
+            quiet_until_ms: 0,
             quiet_schedule: false,
             idle_lock_minutes: 0,
             idle_screen_minutes: 0,
@@ -759,6 +765,7 @@ impl Preferences {
             || self.quiet_end >= 1440
             || self.quiet_start == self.quiet_end
             || self.retention_minutes > 10080
+            || self.quiet_until_ms > 253_402_300_799_000
             || self.hidden_tray.len() > 64
             || self.notice_rules.len() > 64
             || self.hidden_tray.iter().any(|name| !valid_name(name))

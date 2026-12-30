@@ -14,7 +14,7 @@ if [[ ${1:-} != --session ]]; then
   <policy context="default"><allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/></policy>
 </busconfig>
 BUS
-    timeout -k 2 25 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
+    timeout -k 2 40 dbus-run-session --config-file="$root/dbus.conf" -- bash "$0" --session
     exit
 fi
 [[ "$HOME" == /tmp/hoshira-banners.* && "$XDG_RUNTIME_DIR" == "$HOME/run" ]] || exit 2
@@ -39,6 +39,8 @@ ShellRoot {
         target: "test"
         function cards(): string {return inbox.banners.map(card => card.summary).join(",")}
         function size(): int {return Object.keys(inbox.live).length}
+        function clear(): void {inbox.clear()}
+        function later(): void {inbox.snooze(inbox.banners[0].key, "15m")}
         function pause(value: bool): void {inbox.setBannerPaused(inbox.banners[0].key, value)}
         function visible(name: string, value: bool): void {inbox.setCenterVisible(name, value)}
         function dismiss(): void {inbox.dismiss(inbox.banners[0].key)}
@@ -50,7 +52,7 @@ ShellRoot {
 }
 QML
 bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
-"$bin" core >"$HOME/core.log" 2>&1 &
+"$bin" core >"$HOME/core.log" 2>&1 & core=$!
 quickshell -p "$HOME/ui/test.qml" >"$HOME/probe.log" 2>&1 & shell=$!
 call(){ quickshell ipc --pid "$shell" call test "$@"; }
 ready(){ busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus NameHasOwner s org.freedesktop.Notifications |grep -q 'b true'; }
@@ -105,5 +107,35 @@ until_ok cards Remove
 until_ok cards ""
 notify-send -t 0 Quiet
 until_ok cards ""
+call clear
+"$bin" config set do_not_disturb false >/dev/null
+"$bin" config set preferences '{"persist_notifications":true}' >/dev/null
+notify-send -t 0 -A read=Прочитать Later >"$HOME/later.log" &
+until_ok cards Later
+call later
+until_ok cards ""
+[[ $(call size) == 0 && ! -s "$HOME/later.log" ]]
+history="$XDG_STATE_HOME/hoshira/notifications/history.json"
+jq -e '.snoozed[0].summary=="Later" and .notifications==[]' "$history" >/dev/null
+kill "$core"
+wait "$core" || true
+# Advance the test fixture only while the writer is stopped. Keep file mode 0600.
+data=$(jq '.snoozed[0].remind_ms = (now * 1000 | floor) - 100' "$history")
+printf '%s' "$data" >"$history"
+"$bin" core >>"$HOME/core.log" 2>&1 &
+until_ok cards Later
+[[ $(call size) == 0 ]]
+"$bin" notifications list | jq -e '.snoozed==[] and .unread_count==1 and (.notifications|length)==1 and (.notifications[0].reminder_pending|not)' >/dev/null
+call pause true
+call pause false
+call dismiss
+until_ok cards ""
+kill "$shell"
+wait "$shell" || true
 if grep -E 'ERROR|TypeError|ReferenceError|Unable to assign|Binding loop' "$HOME/probe.log"; then exit 1;fi
 echo NOTIFICATION_BANNERS_PASS
+
+cp tests/notification-center.qml "$HOME/ui/center.qml"
+timeout 14 quickshell -p "$HOME/ui/center.qml" 2>&1 | tee "$HOME/center.log"
+grep -q NOTIFICATION_CENTER_PASS "$HOME/center.log"
+! grep -E 'ERROR|TypeError|ReferenceError|Unable to assign|Binding loop|WARN scene' "$HOME/center.log"

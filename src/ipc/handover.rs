@@ -18,8 +18,8 @@ use std::{
 
 #[derive(Default, Deserialize)]
 pub(super) struct Snapshot {
-    pub notifications: Vec<Value>,
-    pub unread_count: usize,
+    #[serde(flatten)]
+    pub inbox: Option<super::notices::Inbox>,
     pub performance: Value,
 }
 
@@ -94,13 +94,7 @@ pub(super) fn take(socket: &Path) -> Snapshot {
         let stream = UnixStream::connect(socket.with_extension("handover"))?;
         stream.set_read_timeout(Some(Duration::from_secs(5)))?;
         let data = receive(&mut BufReader::new(stream), 8 * 1024 * 1024)?.unwrap_or_default();
-        let mut saved: Snapshot = serde_json::from_value(data).unwrap_or_default();
-        saved
-            .notifications
-            .retain(|n| n["key"].is_string() && n["received_ms"].is_u64());
-        saved.notifications.truncate(50);
-        saved.unread_count = saved.unread_count.min(saved.notifications.len());
-        Ok(saved)
+        Ok(serde_json::from_value(data).unwrap_or_default())
     };
     read().unwrap_or_default()
 }
