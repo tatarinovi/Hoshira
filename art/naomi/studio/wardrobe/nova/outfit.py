@@ -3,12 +3,13 @@ from math import cos, sin, tau, pi
 
 import bpy
 import numpy as np
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 from master.eclipse import hem, tailor
 from master.eclipse.naomi_eclipse import (
     BLACK, ORIGIN, SCALE, Part, Tailor, arr, contour, front,
-    g, lin, sample, shoe_point, smooth,
+    g, lin, sample, sat, shoe_point, smooth,
 )
 from master.rig import naomi_rig
 
@@ -63,7 +64,10 @@ class Piece(Part):
             mesh.materials.append(bpy.data.materials['Graphite'])
             ink = obj.modifiers.new('Ink', 'SOLIDIFY')
             ink.use_flip_normals = True
-            ink.use_rim = False
+            # Замыкаем обводку по срезам запаха, иначе под отворотом
+            # остаётся просвет между тканью и перевёрнутой оболочкой.
+            ink.use_rim = self.name.startswith('Skirt.')
+            ink.material_offset_rim = 1
             ink.offset = 1.
             ink.thickness = self.ink*SCALE[0]
             ink.material_offset = 1
@@ -119,6 +123,20 @@ class Pattern(Tailor):
         self.arm = set()
 
 
+def _side_seam(tree, armhole, front_point):
+    """Заводим начало диагонали под кант проймы по поверхности правого бока."""
+    anchor = Vector(min(armhole, key=lambda p: abs(p[1]+8)+abs(p[2]-244)))
+    points = [anchor]
+    for t in np.linspace(0, 1, 15)[1:-1]:
+        y = anchor.y + (front_point.y-anchor.y)*t
+        h = anchor.z + (front_point.z-anchor.z)*(1-(1-t)**2) + 5*t*t*(1-t)
+        hit = tree.ray_cast((-95, y, h), (1, 0, 0))[0]
+        if hit is None:
+            raise ValueError('Боковая тесьма вышла за пройму')
+        points.append(hit)
+    return points
+
+
 def _tank(rig, body):
     # Кроим по уже подогнанной майке, сохраняем линию пройм и UV.
     source = bpy.data.objects['Eclipse.Turtleneck'].data
@@ -142,11 +160,17 @@ def _tank(rig, body):
     _bind_top(tank.obj, rig)
     neckline = Piece('Neckline', ACCENT, 'Piping', .18)
     edging = Piece('Tank.Edges', 'b683cb', 'Piping', .15)
+    armholes = {}
     for loop in loops:
         if loop[:, 2].mean() > 282:
             edging.tube(loop, .71, loop=True)
         elif abs(loop[:, 0].mean()) > 30:
-            edging.tube(loop, .66, loop=True)
+            armholes['R' if loop[:, 0].mean() < 0 else 'L'] = loop
+            # Под рукой утончаем валик в просвете между рукой и туловищем.
+            def radius(i, points=loop):
+                _, y, h = points[i]
+                return .66-.31*g((y-3)/10)*smooth((h-233)/10)
+            edging.tube(loop, radius, loop=True)
         else:
             neckline.tube(loop, .97, loop=True)
     for part in (edging, neckline):
@@ -158,7 +182,7 @@ def _tank(rig, body):
     # Одна линия идёт по диагонали от правой талии до левой бретели.
     for back, path in (
         (False, [(-23, 288.6), (-23, 279), (-25, 265), (-30, 254), (-35, 246)]),
-        (False, [(-46, 258), (-42, 254), (-36, 248), (-29, 241), (-19, 235), (1, 228),
+        (False, [(-46, 254), (-42, 252), (-36, 248), (-29, 241), (-19, 235), (1, 228),
                  (19, 221), (27, 215), (30, 208), (31, 198), (31, 191), (31, 189.7)]),
         (False, [(23, 288.6), (23, 279), (25, 265), (30, 254), (38, 245), (44, 240), (49, 237)]),
         (True, [(-23, 288.6), (-23, 280), (-26, 264), (-33, 249), (-40, 240), (-45, 238)]),
@@ -172,21 +196,23 @@ def _tank(rig, body):
                     break
                 continue
             curve.append(q)
-        if len(path) > 7:
-            # Из-под правой проймы выводим кант на переднюю часть топа.
-            start = curve[0]
-            side = [tree.ray_cast((-95, y, 258), (1, 0, 0))[0]
-                    for y in np.linspace(-3, start.y, 10, endpoint=False)]
-            curve = [q for q in side if q is not None]+curve
         if len(curve) < 2:
             raise ValueError('Окантовка за пределами выкройки')
+        diagonal = path[0][0] < 0 < path[-1][0]
+        if diagonal:
+            side = _side_seam(tree, armholes['R'], curve[0])
+            curve = side+curve
+        elif back or path[0][0] > 0:
+            end = curve[-1]
+            loop = armholes['R' if end.x < 0 else 'L']
+            curve[-1] = Vector(min(loop, key=lambda p: (Vector(p)-end).length))
         # Плоская тесьма повторяет кривизну полотна по обеим кромкам.
         rows = []
         for i, q in enumerate(curve):
             tangent = curve[min(i+1, len(curve)-1)]-curve[max(0, i-1)]
             normal = -tree.find_nearest(q)[1]
             axis = tangent.cross(normal).normalized()
-            width = 1.6 if len(path) > 7 else 1.22
+            width = 1.22 + .38*smooth(i/(len(side)+1)) if diagonal else 1.22
             row = []
             for delta, d in ((-1, .16), (-.8, .32), (0, .4), (.8, .32), (1, .16)):
                 hit, n, _, _ = tree.find_nearest(q+width*delta*axis)
@@ -245,6 +271,39 @@ def _motion(piece, rig):
         var.targets[0].data_path = f'["{name}"]'
 
 
+def _band(name, edge, u, k):
+    """Высота ряда и маска широкой тесьмы. Узкий кант занимает ряды 28–29."""
+    width = 9.5
+    if name == 'Back':
+        # Остриё на шестом делении заднего полотна уходит в кант.
+        # Разводим ряды даже в точке соединения, чтобы не схлопнуть грани.
+        tip = 6/28
+        if u <= tip and 20 <= k <= 27:
+            return edge-12.5-.04*(28-k), u == tip and k >= 21
+        rise = sat((u-tip)/(.4-tip))
+        chevron = 13.4 + 15*rise + 3.6*smooth((u-.4)/.6)
+        width = .45 + 9.05*sat(2*rise)
+        stripe = u > tip
+    elif name == 'Side.R':
+        # Продолжаем обе кромки из-под запаха до бокового сгиба.
+        taper = sat((u-.29)/.10)
+        chevron = 28 + 22*min(u, .39) + 9.2*taper
+        width -= 9.2*taper
+        stripe = u <= .4
+    else:
+        chevron = 14 + 10*smooth((u-.03)/.08) + 7*min(1, u/.34)
+        stripe = name == 'Side.L' and .01 < u < .44
+    if k < 20:
+        h = 316+(edge-chevron-width-2.5-316)*k/19
+    elif k < 25:
+        h = edge-chevron+(-width-.3, .1-width, .1-.5*width, .1, .5)[k-20]
+    elif k < 27:
+        h = edge-chevron+.5+(chevron-13.3)*(k-24)/3
+    else:
+        h = edge+(-12.8, -12.5, -7.4, -7.1, -.6, 0, .06)[k-27]
+    return h, stripe and 21 <= k <= 23
+
+
 def _wrap(rig):
     # Цельная нижняя юбка под четырьмя перекрывающимися полами запаха.
     lining = Piece('Skirt.Lining', CLOTH, 'Gabardine', .46)
@@ -267,39 +326,22 @@ def _wrap(rig):
         ('Back', (2.59, 3.97), (2.91, 4.11), (427, 411), 3.8, 28),
         ('Side.R', (3.64, 5.85), (3.92, 5.71), (409, 415), 2.1, 56),
     ):
-        panel = Piece('Skirt.' + name, CLOTH, 'Gabardine', .51)
+        panel = Piece('Skirt.' + name, CLOTH, 'Gabardine', .32)
         rows = []
         for k in range(34):
             row = []
-            for u in np.linspace(0, 1, count+1):
+            for column in range(count+1):
+                u = column/count
                 edge = height[0]+u*(height[1]-height[0])
                 if name == 'Side.L':
                     edge -= 9*sin(pi*u)
-                # Залом широкой графической вставки спереди и сзади справа на листе.
-                if name == "Back":
-                    chevron = 14 + 13*smooth((u-.24)/.22) + 5*min(1, u/.75)
-                elif name == "Side.R":
-                    chevron = 14 + 12*smooth((u-.06)/.10) + 13*min(1, u/.39)
-                else:
-                    chevron = 14 + 10*smooth((u-.03)/.08) + 7*min(1, u/.34)
-                if k < 20:
-                    h = 316+(edge-chevron-12-316)*k/19
-                elif k < 25:
-                    h = edge-chevron+(-9.8, -9.4, -4.5, .1, .5)[k-20]
-                elif k < 27:
-                    h = edge-chevron+.5+(chevron-13.3)*(k-24)/3
-                else:
-                    h = edge+(-12.8, -12.5, -7.4, -7.1, -.6, 0, .06)[k-27]
+                h, stripe = _band(name, edge, u, k)
                 t = (h-316)/(edge-316)
                 a = (1-u)*(waist[0]*(1-t)+bottom[0]*t)+u*(waist[1]*(1-t)+bottom[1]*t)
                 flare = smooth((h-315)/96)
                 depth = (.41+.59*flare)*(pad+.41*sin(pi*u)) - (1 if k == 33 else 0)
                 tone = 1-.3*g(u/.055)-.24*g((1-u)/.055)-.23*g((h-324)/9)-.15*g((h-edge)/3)
-                tint = ACCENT if k in (28, 29) else BLACK if k >= 32 else None
-                if name == "Back" and (.18 < u <= .26 and 21 <= k <= 27 or u > .26 and 21 <= k <= 23):
-                    tint = ACCENT
-                if name == "Side.L" and 21 <= k <= 23 and .01 < u < .44:
-                    tint = ACCENT
+                tint = ACCENT if stripe or k in (28, 29) else BLACK if k >= 32 else None
                 row.append(panel.v(contour(a, h, depth), tone, tint))
             rows.append(row)
         panel.grid(rows, wrap=False)
