@@ -14,12 +14,13 @@ from master import portable
 from master.portable import C, xyz
 from studio.motion import library
 
-SOURCE = '289c2976d9439abbc9791dd37e681bba2b38b018c50aa62ba1ec8a26c6d4f7e4'
+SOURCE = json.loads((ROOT/'master/manifest.json').read_text())['master']['sha256']
 
 
 def prepare(dest):
     actual = Path(bpy.data.filepath)
     assert hashlib.sha256(actual.read_bytes()).hexdigest() == SOURCE
+    assert 'Eclipse.Shorts' not in bpy.data.objects
     assert not dest.exists() and dest.suffix == '.blend'
     rig = bpy.data.objects['NaomiRig']
     assert len(rig.data.bones)==92 and not rig.animation_data.action
@@ -30,7 +31,7 @@ def prepare(dest):
     scene = bpy.context.scene
     scene.frame_end = 1 + max(library.LENGTHS.values())
     scene.frame_set(1)
-    scene['Source.RC5'] = SOURCE
+    scene['Source.RC5.1'] = SOURCE
     scene['Studio.Actions'] = ', '.join(created)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(dest),compress=True)
@@ -110,7 +111,7 @@ if __name__=='__main__':
     if mode=='prepare':
         prepare(directory/'Naomi-Workshop.blend')
     elif mode=='export':
-        assert bpy.context.scene.get('Source.RC5')==SOURCE
+        assert bpy.context.scene.get('Source.RC5.1')==SOURCE
         LibraryPackage().export(directory)
     else:
         raise ValueError(mode)

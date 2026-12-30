@@ -38,7 +38,7 @@ def compare(src, output, count):
     assert not doc.get('images') and len(doc['animations']) == 10
     particles = [n for n in doc['nodes'] if 'mesh' in n]
     groups = {'face', 'base', 'hair', 'eclipse'}
-    if count == 174:
+    if count == 173:
         groups.update({'ears', 'clips', 'headphones'})
     assert {n['extras']['group'] for n in particles} == groups
     assert sum(n['name'] == 'Skin.CrownToFeet' for n in particles) == 1
@@ -53,15 +53,17 @@ def compare(src, output, count):
 
 
 def package(folder, report):
-    assert digest(MASTER / 'Naomi_Master.blend') == digest(MASTER / 'checkpoints/RC5/Naomi_Master.blend') == RC5
+    assert digest(MASTER / 'checkpoints/RC5/Naomi_Master.blend') == RC5
+    source = json.loads((MASTER/'manifest.json').read_text())['master']['sha256']
+    assert digest(MASTER/'Naomi_Master.blend') == source
     identity = json.loads(report.read_text())
     blend = folder / 'Naomi-Workshop.blend'
     assert identity['sha256'] == digest(blend) and identity['content_match']
     assert identity['equal_coordinates'] == 60345 and identity['head_equal']
     assert identity['bones'] == 92 and identity['armatures'] == 1
     portable, studio = folder / 'Naomi-Actions.glb', folder / 'Studio.glb'
-    actions = compare(MASTER / 'Naomi.glb', portable, 153)
-    assert compare(MASTER / 'Naomi.glb', studio, 174) == actions
+    actions = compare(MASTER / 'Naomi.glb', portable, 152)
+    assert compare(MASTER / 'Naomi.glb', studio, 173) == actions
     assert sum(actions.values()) == 1780 and set(actions) <= set(identity['actions'])
     html = folder / 'Naomi-Studio.html'
     assert base64.b64encode(studio.read_bytes()) in html.read_bytes()
@@ -78,7 +80,7 @@ def package(folder, report):
             z.write(sheet, sheet.name)
     with zipfile.ZipFile(archive) as z:
         assert z.namelist() == [p.name for p in sheets] and z.testzip() is None
-    out = {'source_rc5': RC5, 'release': 'studio-preview-01', 'home': 'awaiting-selection',
+    out = {'source_rc51': source, 'release': 'studio-preview-02', 'home': 'awaiting-selection',
            'blender': '5.3.1', 'runtime': 'WebGL 2', 'fps_actions': 30,
            'frames_including_loop_endpoint': actions, 'fps_video': 24,
            'body_vertices_equal': identity['equal_coordinates'], 'head_equal': identity['head_equal'],

@@ -123,6 +123,52 @@ class Pose:
                 self.keys[path] = tuple(Quaternion(X, radians(-factor*curl*flex)))
 
 
+def gesture_arms(p, side, s, name, t, phase, arm, fore, hand, curl):
+    """Сгиб в плоскости локтя, затем разворот ладони вокруг оси звена."""
+    def oriented(bone, x, y, z, twist):
+        axis = direction(p.bones[bone+side])
+        return rotation(x, s*y, s*z) @ Quaternion(axis, radians(s*twist))
+
+    def blend(a, b, w):
+        return a.slerp(b, w)
+
+    if name == 'Petting':
+        # Левая кисть у ключицы со стороны короткой пряди. Правая подхватывает
+        # движение с небольшой задержкой, ниже и ближе к талии.
+        high = s == 1
+        delay = 0 if high else 8
+        rise = pulse(t-delay, 7, 43, 97, 137)
+        follow = pulse(t-delay, 12, 48, 102, 141)
+        soft = pulse(t-delay, 17, 52, 100, 141)
+        nod = sin(phase*2-.5*s)
+        if high:
+            upper = oriented('UpperArm', -23+1.5*nod, 12, 0, 12)
+            lower = oriented('Forearm', -111+2*nod, 28, -34+2*nod, 24)
+            palm = oriented('Hand', -128+4*nod, 24, -56+4*nod, 6)
+        else:
+            upper = oriented('UpperArm', -9-3*nod, 10, 0, 18)
+            lower = oriented('Forearm', -52-6*nod, 28, -25, 47)
+            palm = oriented('Hand', -56-7*nod, 24, -36, 83)
+        curl += soft*(.13+.06*nod)
+    else:
+        # Одна доля занимает 20 кадров. Предплечья поочерёдно подхватывают
+        # акцент, кисти и пальцы дотягивают его спустя два и четыре кадра.
+        delay = 0 if s == -1 else 3
+        rise = pulse(t-delay, 0, 17, 96, 115)
+        follow = pulse(t-delay, 2, 20, 98, 117)
+        soft = pulse(t-delay, 5, 22, 97, 117)
+        def rhythm(lag):
+            a = (t-delay-lag)*pi/10
+            return s*sin(a/2) - .48*cos(a)
+        a, b, c = (rhythm(lag) for lag in (0, 2, 4))
+        upper = oriented('UpperArm', -8-3*a, 9-1.5*a, 0, 18)
+        lower = oriented('Forearm', -82-19*b-5*s, 28, -10+13*b, 49+6*b)
+        palm = oriented('Hand', -85-21*c-5*s, 24, -14+15*c, 58+5*c)
+        curl += soft*(.062+.047*rhythm(6))
+    return (blend(arm, upper, rise), blend(fore, lower, follow),
+            blend(hand, palm, soft), curl)
+
+
 def pose(rig, name, t):
     p = Pose(rig)
     length = LENGTHS[name]
@@ -246,6 +292,9 @@ def pose(rig, name, t):
         arm = rotation(3+s*swing_arm-44*cover, s*(12-17*cover), -26*cover)
         fore = rotation(-8-2*breath-126*cover, s*(14+47*cover), -23*cover)
         hand = rotation(-6-2*breath-150*cover, s*(16+38*cover), s*(-12-8*cover))
+        curl = (.27+.08*breath+.12*cover-.1*lift)*(1-reach)
+        if name in ('Petting', 'Music.Nod'):
+            arm, fore, hand, curl = gesture_arms(p, side, s, name, t, phase, arm, fore, hand, curl)
         if lift:
             up = rotation(y=-101*s) @ rotation(-19)
             extended = up @ rotation(-20)
@@ -257,7 +306,7 @@ def pose(rig, name, t):
         p.bone('Hand'+side, fore.inverted() @ hand)
         if reach:
             p.lean(side, s, reach)
-        p.fingers(side, (.27+.08*breath+.12*cover-.1*lift)*(1-reach))
+        p.fingers(side, curl)
     return p.keys
 
 
