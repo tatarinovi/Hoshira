@@ -6,6 +6,12 @@ from pathlib import Path
 import bpy
 
 dest=Path(sys.argv[sys.argv.index('--')+1]).resolve()
+# Обычная поставка GLB содержит только базовую модель. Экспортёр может
+# обойти и исключённые слои, поэтому отделяем их в сеансе экспорта.
+detail=bpy.data.collections.get('08 Anatomy detail')
+if detail:
+    for part in list(detail.objects):
+        bpy.data.objects.remove(part,do_unlink=True)
 cats=bpy.data.collections.get('04 Cat ears')
 if cats and "--ears" not in sys.argv:
     for part in list(cats.objects):

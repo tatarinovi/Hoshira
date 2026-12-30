@@ -1,5 +1,7 @@
 # Наоми · Тело 02 на согласование
 
+**Вариант с отключаемой детализацией** · [Сцена Blender](anatomy/master.blend) · [Переключение, проверки и журнал](anatomy/README.md) · [Посадка комплекта](anatomy/review/fit.png) · [Checkpoint Body 02](checkpoints/body02/master.blend)
+
 [Ростовая сцена](body/master.blend) · [Сравнения и описание](body/README.md) · [Поворот 360°](body/Naomi-body-360.mp4) · [Автономное превью](body/preview.html) · [Журнал](journal.md)
 
 Для ростовой сцены используется отдельный сценарий `scripts/make_body.sh`. Сохранены [Body 01](checkpoints/body01/master.blend), [утверждённая голова 06](checkpoints/06/master.blend) и самостоятельный комплект портрета. Ниже описан портрет и его повторная сборка.

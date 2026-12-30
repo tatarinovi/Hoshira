@@ -1,0 +1,10 @@
+{
+  "checkpoint": "5aacfff04e7a4986df308c7535212348cc4d401ecfa87a5e4aa819b4ba682bc4",
+  "objects": 138,
+  "added": 3,
+  "meshes": 120,
+  "cameras": 17,
+  "before": "816cc646f8ace5e53ea7732675f6299f5f42f149f7dabf4b4c8acada7bb05ce9",
+  "after": "816cc646f8ace5e53ea7732675f6299f5f42f149f7dabf4b4c8acada7bb05ce9",
+  "errors": []
+}

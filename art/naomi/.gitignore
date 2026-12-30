@@ -36,3 +36,6 @@ body/review/clavicle.png
 checkpoints/body01/*
 !checkpoints/body01/master.blend
 body/review/before/
+checkpoints/body02/*
+!checkpoints/body02/master.blend
+anatomy/review/raw/
