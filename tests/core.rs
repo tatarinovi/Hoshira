@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 37);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 37\n"));
+        assert_eq!(initial["ui_api"], 38);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 38\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -222,6 +222,73 @@ fn naomi_legacy_controls_do_not_reset_preferences() {
             serde_json::from_slice(&fs::read(s.path().with_extension("bak")).unwrap()).unwrap();
         assert_eq!(backup, expected);
     }
+}
+
+#[test]
+fn naomi_3d_wardrobe() {
+    let mut s = Session::new();
+    s.start();
+    let mut profile = s.call(&["config", "get"])["config"].clone();
+    s.stop();
+    let defaults = json!({
+        "outfit": "eclipse", "accent": "#d592e2", "ears": false,
+        "clips": false, "headphones": false, "ornaments": true
+    });
+    let prefs = profile["preferences"].as_object_mut().unwrap();
+    assert_eq!(prefs.remove("naomi_3d").unwrap(), defaults);
+    prefs.insert("naomi_outfit".into(), json!("iris"));
+    prefs.insert("naomi_base".into(), json!(true));
+    prefs.insert("auto_accent".into(), json!(true));
+    fs::write(s.path(), profile.to_string()).unwrap();
+    s.start();
+    let patch = |value: Value| {
+        let patch = json!({"naomi_3d": value});
+        s.call(&["config", "set", "preferences", &patch.to_string()])
+    };
+    assert_eq!(patch(json!({}))["changed"], false);
+    assert_eq!(fs::read_to_string(s.path()).unwrap(), profile.to_string());
+    profile["preferences"]["naomi_3d"] = defaults;
+    assert_eq!(s.call(&["config", "get"])["config"], profile);
+    for invalid in [
+        json!(null),
+        json!([]),
+        json!({"outfit":"iris"}),
+        json!({"outfit":{"nova":null}}),
+        json!({"accent":"#123456"}),
+        json!({"ears":1}),
+        json!({"clips":"true"}),
+        json!({"headphones":null}),
+        json!({"ornaments":[]}),
+        json!({"outfit":"nova", "underwear":false}),
+        json!({"shorts":true}),
+    ] {
+        assert_eq!(patch(invalid)["error"]["code"], "invalid_value");
+    }
+    assert_eq!(s.call(&["config", "get"])["config"], profile);
+    let flags = json!({"ears":true, "clips":true, "headphones":true, "ornaments":false});
+    assert_eq!(patch(flags.clone())["changed"], true);
+    let wardrobe = &mut profile["preferences"]["naomi_3d"];
+    wardrobe
+        .as_object_mut()
+        .unwrap()
+        .extend(flags.as_object().unwrap().clone());
+    for (outfit, accent) in [
+        ("nova", "#ffa6b9"),
+        ("lunaria", "#97ded1"),
+        ("afterglow", "#92bfff"),
+        ("eclipse", "#ffd68d"),
+        ("auto", "#d592e2"),
+    ] {
+        let choice = json!({"outfit":outfit, "accent":accent});
+        let updated = patch(choice.clone());
+        profile["preferences"]["naomi_3d"]["outfit"] = json!(outfit);
+        profile["preferences"]["naomi_3d"]["accent"] = json!(accent);
+        assert_eq!(updated["config"], profile);
+        assert_eq!(patch(choice)["changed"], false);
+    }
+    s.stop();
+    s.start();
+    assert_eq!(s.call(&["config", "get"])["config"], profile);
 }
 
 #[test]

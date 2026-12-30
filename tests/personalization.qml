@@ -366,6 +366,31 @@ ShellRoot {
                 verify(core.preferences.naomi_outfit === "cargo" && cargo.selected && tank.selected);
                 verify(headphones.current && cargoView.headphones && irisView.headphones);
                 verify(!cargoView.ears && !irisView.ears);
+                const wardrobe = find(naomi, obj => obj.heading === "Гардероб 3D");
+                verify(!!wardrobe && wardrobe.enabled);
+                verify(button(wardrobe, "Eclipse").selected && button(wardrobe, "Сирень").selected);
+                for (const [label, value] of [["Nova", "nova"], ["Lunaria", "lunaria"],
+                                              ["Afterglow", "afterglow"], ["По расписанию", "auto"]]) {
+                    const choice = button(wardrobe, label);
+                    choice.click();
+                    tryVerify(() => choice.selected && core.preferences.naomi_3d.outfit === value);
+                }
+                button(wardrobe, "Мята").click();
+                tryVerify(() => button(wardrobe, "Мята").selected && core.preferences.naomi_3d.accent === "#97ded1");
+                for (const [label, key, initial] of [["Ушки", "ears", false], ["Заколки", "clips", false],
+                                                     ["Наушники", "headphones", false], ["Украшения костюма", "ornaments", true]]) {
+                    const row = find(wardrobe, obj => obj.text === label && !!obj.edited);
+                    compare(row.current, initial);
+                    find(row, obj => !!obj.click).click();
+                    tryVerify(() => row.current !== initial && core.preferences.naomi_3d[key] === !initial);
+                    reset(wardrobe, label);
+                    compare(row.current, initial);
+                }
+                verify(core.preferences.naomi_3d.outfit === "auto" && core.preferences.naomi_3d.accent === "#97ded1");
+                reset(wardrobe, "Комплект 3D");
+                reset(wardrobe, "Акцент 3D");
+                verify(button(wardrobe, "Eclipse").selected && button(wardrobe, "Сирень").selected);
+                verify(cargo.selected && tank.selected && !cargoView.ears && cargoView.headphones);
                 reset(naomi, "Ушки");
                 verify(core.preferences.naomi_ears && cargoView.ears && irisView.ears && headphones.current);
                 reset(naomi, "Наушники");

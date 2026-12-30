@@ -203,6 +203,30 @@ pub enum GlassMaterial {
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
+pub struct NaomiWardrobe {
+    pub outfit: String,
+    pub accent: String,
+    pub ears: bool,
+    pub clips: bool,
+    pub headphones: bool,
+    pub ornaments: bool,
+}
+
+impl Default for NaomiWardrobe {
+    fn default() -> Self {
+        Self {
+            outfit: "eclipse".into(),
+            accent: "#d592e2".into(),
+            ears: false,
+            clips: false,
+            headphones: false,
+            ornaments: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
 pub struct SharingPrivacy {
     pub enabled: bool,
     pub notifications: bool,
@@ -287,6 +311,8 @@ pub struct Preferences {
     pub ai: crate::ai_options::Integration,
     #[serde(default)]
     pub naomi_chat: crate::ai_options::Conversation,
+    #[serde(default)]
+    pub naomi_3d: NaomiWardrobe,
     #[serde(default)]
     pub naomi_hidden_until: i64,
     // Existing profiles keep the original screen-to-scale mapping.
@@ -449,6 +475,7 @@ impl Default for Preferences {
             primary_output: String::new(),
             ai: Default::default(),
             naomi_chat: Default::default(),
+            naomi_3d: Default::default(),
             naomi_hidden_until: 0,
             naomi_fit_area: true,
             naomi_enabled: false,
@@ -591,6 +618,21 @@ impl Preferences {
             |s: &str| !s.trim().is_empty() && s.len() <= 320 && !s.chars().any(char::is_control);
         self.ai.validate()?;
         self.naomi_chat.validate()?;
+        if !matches!(
+            self.naomi_3d.outfit.as_str(),
+            "eclipse" | "nova" | "lunaria" | "afterglow" | "auto"
+        ) {
+            return Err(Error::new("invalid_value", "Неизвестный комплект Наоми 3D"));
+        }
+        if !matches!(
+            self.naomi_3d.accent.as_str(),
+            "#d592e2" | "#ffa6b9" | "#97ded1" | "#92bfff" | "#ffd68d"
+        ) {
+            return Err(Error::new(
+                "invalid_value",
+                "Выберите акцент из палитры Наоми 3D",
+            ));
+        }
         if !(-1..=253402300799).contains(&self.naomi_hidden_until) {
             return Err(Error::new(
                 "invalid_value",
@@ -842,6 +884,12 @@ impl Preferences {
             .as_object()
             .ok_or_else(|| Error::new("invalid_value", "Expected preferences object"))?;
         for (k, v) in entries {
+            if k == "naomi_3d" && !v.is_object() {
+                return Err(Error::new(
+                    "invalid_value",
+                    "Гардероб Наоми 3D должен быть объектом",
+                ));
+            }
             if k == "recording" && !v.is_object() {
                 return Err(Error::new(
                     "invalid_value",
@@ -858,6 +906,7 @@ impl Preferences {
                     | "switcher"
                     | "ai"
                     | "naomi_chat"
+                    | "naomi_3d"
                     | "recording"
             ) && let Some(options) = v.as_object()
             {

@@ -374,12 +374,17 @@ ShellRoot {
             }
             for (const [query, target] of [["Наоми майка", "Одежда"], ["Наоми снять комплект", "Базовый образ"],
                                            ["Наоми ирис", "Одежда"], ["Наоми музыка", "Наушники"],
-                                           ["Наоми кошачьи уши", "Ушки"]]) {
+                                           ["Наоми кошачьи уши", "Ушки"], ["Naomi Nova", "Гардероб 3D"],
+                                           ["Наоми мята", "Акцент 3D"]]) {
                 search.text = query;
                 compare(settings.results[0][0], 30);
                 compare(settings.results[0][1], target);
                 search.accepted();
                 tryCompare(settings, "lastTarget", target);
+                if (dir && target === "Гардероб 3D") {
+                    wait(500);
+                    grabImage(settings.contentItem).save(dir + "/naomi-wardrobe.png");
+                }
             }
             findChild(settings.contentItem,"category-1").click();
             tryCompare(settings,"section",0);

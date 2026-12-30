@@ -156,6 +156,10 @@ hoshira --human config set preferences '{"naomi_ears":true}' | grep 'Ушки Н
 hoshira --human config set preferences '{"naomi_headphones":true}' | grep 'Наушники Наоми.*да' >/dev/null
 hoshira --human config set preferences '{"naomi_headphones":false}' | grep 'Наушники Наоми.*нет' >/dev/null
 hoshira --human config set preferences '{"naomi_outfit":"cargo"}' | grep 'Комплект Наоми.*Карго' >/dev/null
+hoshira --human config set preferences '{"naomi_3d":{"outfit":"auto","clips":true}}' >"$root/wardrobe"
+grep -q 'Гардероб Наоми 3D' "$root/wardrobe"
+grep -q 'Комплект.*По расписанию' "$root/wardrobe"
+grep -q 'Заколки.*да' "$root/wardrobe"
 hoshira --human config set preferences '{"game_mode":"on"}' >"$root/patch"
 grep -q 'Игровой режим.*включён' "$root/patch"
 test "$(wc -l <"$root/patch")" = 2

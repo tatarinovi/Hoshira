@@ -227,6 +227,8 @@ ColumnLayout {
         }
     }
 
+    NaomiWardrobe { link: page.link }
+
     SettingsGroup {
         heading: "Размещение"
         icon: "monitor"

@@ -26,7 +26,7 @@ mod handover;
 mod shutdown;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
-pub const UI_API: u32 = 37;
+pub const UI_API: u32 = 38;
 pub const REVISION: Option<&str> = option_env!("HOSHIRA_BUILD_REVISION");
 
 const LIMIT: u64 = 65536;
