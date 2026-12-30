@@ -38,8 +38,16 @@ stop_ui() {
 trap 'stop_ui; cleanup' EXIT
 start_core
 change '{"motion":0}'
-cp -r ui "$tmp/"
+if [[ $1 == cpu ]]; then
+    cp -r "${3:-ui}" "$tmp/ui"
+else
+    cp -r ui "$tmp/"
+fi
 sed -i '/^    LoginSync {/d;s/city: core.preferences.weather_city ?? ""/city: ""/' "$tmp/ui/shell.qml"
+if [[ $1 == cpu ]]; then
+    source tests/desktop-cpu.inc
+    exit
+fi
 if [[ $1 == cycle ]]; then
     source tests/desktop-cycle.inc
     exit

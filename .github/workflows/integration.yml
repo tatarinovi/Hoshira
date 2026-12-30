@@ -111,9 +111,9 @@ jobs:
       - name: Check terminal and machine-readable CLI output
         run: runuser -u hoshira-ci -- bash tests/cli.sh
 
-      - name: Check progress subscriptions and notification delivery on private buses
+      - name: Check hidden media, progress subscriptions and notification delivery on private buses
         run: |
-          for test in live-activities island-progress notification-filters notification-stack notification-banners; do
+          for test in live-activities island-progress media-idle notification-filters notification-stack notification-banners; do
             runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash "tests/$test.sh" || exit 1
           done
 
@@ -122,8 +122,8 @@ jobs:
           bash tools/build-motion
           runuser -u hoshira-ci -- python3 tests/motion-lifetime.py target/motion/hoshira-motion
 
-      - name: Check unloading panels and disconnecting IPC subscribers
-        run: runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" HOSHIRA_UI_SWAY_PARENT=1 HOSHIRA_PANEL_BENCHMARK=1 bash tests/ui.sh
+      - name: Check frame suspension, panel teardown and IPC subscribers
+        run: runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" HOSHIRA_UI_SWAY_PARENT=1 HOSHIRA_PANEL_BENCHMARK=1 HOSHIRA_TEST_FOX_ACTIVE=1 bash tests/ui.sh
 
       - name: Run OpenCode UI tests
         run: runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash tests/assistant-ui.sh

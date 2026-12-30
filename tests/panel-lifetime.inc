@@ -45,9 +45,12 @@ no_poll() {
     rx=$(grep -c TEST_RX "$log")
     frames=$(grep -c FOX_FRAME "$log" || :)
     # Cgroups also include the test driver and virtual compositor.
-    bash tools/profile.sh "$ui_pid" 4 | jq -c '{cpu_percent,pss_kib,threads,fds}'
+    bash tools/profile.sh "$ui_pid" 4 | jq -c '{cpu_percent,pss_kib,threads,fds,voluntary_switches_per_second}'
     if [[ ${HOSHIRA_TEST_FOX_ACTIVE:-0} == 1 ]]; then
-        echo "Fox rebuilds in 4s: $(( $(grep -c FOX_FRAME "$log" || :) - frames ))"
+        frames=$(( $(grep -c FOX_FRAME "$log" || :) - frames ))
+        echo "Fox rebuilds in 4s: $frames"
+        # Test liveness and shutdown, without a machine-specific CPU threshold.
+        if [[ ${1:-} == static ]]; then (( frames == 0 )); else (( frames > 0 )); fi
     fi
     echo "Idle IPC in 4s: sent $(( $(grep -c TEST_TX "$log") - tx )), received $(( $(grep -c TEST_RX "$log") - rx ))"
     [[ $before -eq $(grep -c 'TEST_TX performance' "$log" || :) ]]
@@ -73,7 +76,7 @@ done
 echo "Reduced motion, panels closed"
 "$bin" config set preferences '{"motion":0}' | jq -e '.ok' >/dev/null
 sleep 1
-no_poll
+no_poll static
 grep -q 'TEST_TX performance' "$log"
 if grep -E 'ReferenceError|TypeError|Binding loop|Unable to assign|ERROR' "$log"; then exit 1; fi
 stop "$ui_pid"

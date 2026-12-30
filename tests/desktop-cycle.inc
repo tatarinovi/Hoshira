@@ -79,13 +79,53 @@ idle wallpaper
 change '{"widgets":{"HEADLESS-1":[{"kind":"clock","show_seconds":true,"width":439,"height":245,"x":500,"y":300,"text":"","opacity":70}]}}'
 sleep 1
 idle clock
-change '{"widgets":{"HEADLESS-1":[{"kind":"clock","show_seconds":true,"width":439,"height":245,"x":500,"y":300,"text":"","opacity":70},{"kind":"visualizer","visualizer_style":"curtain","full_width":true,"x":500,"y":1000,"width":640,"height":139,"opacity":0,"gradient":true,"text":""}]}}'
+clock_and_spectrum='{"widgets":{"HEADLESS-1":[{"kind":"clock","show_seconds":true,"width":439,"height":245,"x":500,"y":300,"text":"","opacity":70},{"kind":"visualizer","visualizer_style":"curtain","full_width":true,"x":500,"y":1000,"width":640,"height":139,"opacity":0,"gradient":true,"text":""}]}}'
+change "$clock_and_spectrum"
 until_value 1 testDesk viewers
 sleep 6
 idle curtain
 call testDesk audio true
 sleep 1
 idle playback
+# Only manipulate the private headless compositor created by this test.
+# A fullscreen client on either output must leave the other one running.
+(
+    visual='[{"kind":"visualizer","visualizer_style":"curtain","full_width":true,"x":500,"y":1000,"width":640,"height":139,"opacity":0,"gradient":true,"text":""}]'
+    change "$(jq -nc --argjson v "$visual" '{widgets:{"HEADLESS-1":$v,"HEADLESS-2":$v,"QA-AUX":$v}}')"
+    until_value 2 testDesk viewers
+    cat > "$tmp/client.qml" <<'QML'
+import QtQuick
+import Quickshell
+ShellRoot {
+    FloatingWindow { visible: true; title: "Coverage probe"; color: "#193454"; implicitWidth: 520; implicitHeight: 480 }
+}
+QML
+    quickshell -p "$tmp/client.qml" >"$tmp/client.log" 2>&1 & client=$!
+    trap 'kill "$client" 2>/dev/null || true; wait "$client" || true' EXIT
+    for _ in {1..80}; do
+        if ipc '{"cmd":"windows"}' | jq -e 'any(.ok[]; .title=="Coverage probe")' >/dev/null; then break; fi
+        sleep .06
+    done
+    umbriel msg window-toggle-fullscreen
+    until_value 1 testDesk viewers
+    ipc '{"cmd":"windows"}' | jq -e 'any(.ok[]; .title=="Coverage probe" and .fullscreen)' >/dev/null
+    idle fullscreen
+    # Close before changing topology. Umbriel may expose an existing
+    # wallpaper when it rearranges workspaces for the additional output.
+    kill "$client"
+    wait "$client" || true
+    trap - EXIT
+    until_value 2 testDesk viewers
+    for _ in {1..2}; do
+        umbriel output-create QA-AUX 1280x720@60
+        until_value 3 testDesk viewers
+        "$cli" --json doctor | jq -e '.core.watchers==1' >/dev/null
+        umbriel output-destroy QA-AUX
+        until_value 2 testDesk viewers
+    done
+)
+change "$clock_and_spectrum"
+until_value 1 testDesk viewers
 call testDesk audio false
 sleep 7
 idle silence
