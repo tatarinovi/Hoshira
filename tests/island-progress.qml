@@ -8,6 +8,7 @@ import "design"
 
 ShellRoot {
     CoreLink { id: core }
+    Binding { target: Tokens; property: "prefs"; value: core.preferences }
     Notices { id: inbox; link: core; islandAvailable: true }
     CaptureService { id: capture; executable: "" }
     WeatherService { id: weatherData; city: "" }
@@ -50,6 +51,7 @@ ShellRoot {
         target: "progress"
         function state(): string {
             return JSON.stringify({ready:core.ready && !core.needsUpdate && inbox.own, values:island.allowTasks ? inbox.tasks.map(t=>t.percent) : [], banner:inbox.banner,
+                hidden: !!core.preferences.island?.hidden?.includes("tasks"),
                 fish: !!core.preferences.integrations?.fish, kitty: inbox.kitty.active,
                 phase: island.showingActivity ? test.findChild(island, "activityPhase")?.text : "",
                 elapsed: island.showingActivity ? test.findChild(island, "activityValue")?.text : "",

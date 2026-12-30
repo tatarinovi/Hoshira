@@ -5,7 +5,8 @@ if [[ ${1:-} != --session ]]; then
     trap 'rm -rf -- "$home"' EXIT
     export HOME=$home XDG_RUNTIME_DIR=$home/run XDG_CONFIG_HOME=$home/config XDG_CACHE_HOME=$home/cache
     export XDG_DATA_HOME=$home/data XDG_STATE_HOME=$home/state QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
-    unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION DBUS_SESSION_BUS_ADDRESS
+    unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET UMBRIEL_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP
+    unset SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION DBUS_SESSION_BUS_ADDRESS
     mkdir -m700 "$home/run"
     cp -a ui "$home/"
     cp tests/island-progress.qml "$home/ui/test.qml"
@@ -96,5 +97,24 @@ grep -q '^stop$' "$HOME/action"
 "$bin" config set preferences '{"notice_rules":{"Files":{"history":true,"sound":true,"banner":true,"progress":false}}}' | jq -e '.ok'
 notify -h int:value:75 Disabled
 expect '.values==[] and .banner=="Disabled"'
+"$bin" config set preferences '{"island":{"hidden":["tasks"]}}' | jq -e '.ok'
+expect '.hidden'
+download() { notify-send -a Downloads -t 0 "$@"; }
+id=$(download -p -h int:value:25 Download)
+expect '.values==[] and .banner=="Download"'
+download -r "$id" -h int:value:32 Updated
+expect '.values==[] and .banner=="Updated"'
+call share true
+download -r "$id" -h int:value:46 Private
+expect '.values==[] and .banner==""'
+call share false
+"$bin" config set do_not_disturb true | jq -e '.ok'
+download -r "$id" -h int:value:50 Quiet
+expect '.values==[] and .banner==""'
+"$bin" config set do_not_disturb false | jq -e '.ok'
+"$bin" config set preferences '{"island":{"hidden":[]}}' | jq -e '.ok'
+expect '(.hidden | not)'
+download -r "$id" -h int:value:64 Resumed
+expect '.values==[64] and .banner==""'
 ! grep -E 'TypeError|ReferenceError|Unable to assign|Binding loop|ERROR' "$HOME/ui.log"
 echo ISLAND_PROGRESS_PASS

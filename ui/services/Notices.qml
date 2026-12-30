@@ -11,7 +11,7 @@ Scope {
     property var live: ({})
     property bool islandAvailable: false
     readonly property bool canShowProgress: islandAvailable && link.ready && !link.needsUpdate
-        && !link.errorMessage && !quiet
+        && !link.errorMessage && !quiet && !link.preferences.island?.hidden?.includes("tasks")
     readonly property KittyFinish kitty: KittyFinish {
         enabled: root.canShowProgress && root.link.preferences.integrations?.fish === true
     }
