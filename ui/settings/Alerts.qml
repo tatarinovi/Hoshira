@@ -9,7 +9,8 @@ ColumnLayout {
     required property CoreLink link
     readonly property var prefs: link.preferences
     readonly property var rules: prefs.notice_rules ?? ({})
-    readonly property var apps: [...new Set(Object.keys(rules).concat(link.notices.map(n => n.app)))].filter(Boolean)
+    readonly property var apps: [...new Set(Object.keys(rules).concat(
+        link.notices.map(n => n.app), link.snoozed.map(n => n.app)))].filter(Boolean)
     property string selected: ""
     readonly property var rule: rules[selected] ?? ({})
     spacing: 16
