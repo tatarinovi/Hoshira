@@ -68,6 +68,7 @@ Scope {
     property bool noticeIcons: false
     property bool performanceSupported: false
     property var samples: []
+    property var progressTasks: []
     signal historyReceived(var history)
     property string executable: ""
     property var fonts: ({})
@@ -201,6 +202,15 @@ Scope {
 
     Socket {
         id: socket
+        // Older cores reject unknown watch fields. The original watch still
+        // provides the API version needed to show the upgrade prompt.
+        property bool legacyWatch: false
+        function watch(withProgress: bool): void {
+            legacyWatch = !withProgress;
+            const request = {v: 1, op: "watch", desktop: true, launcher: true, notifications: true};
+            if (withProgress) request.progress = true;
+            root.send(request);
+        }
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/hoshira.sock"
         Component.onCompleted: connected = true
         onError: {
@@ -218,16 +228,11 @@ Scope {
             root.gameReturning = false;
             root.performanceSupported = false;
             root.samples = [];
+            root.progressTasks = [];
             root.desktop = null;
             if (connected) {
                 retry.stop();
-                root.send({
-                    v: 1,
-                    op: "watch",
-                    desktop: true,
-                    launcher: true,
-                    notifications: true
-                });
+                watch(true);
             } else {
                 retry.restart();
             }
@@ -245,6 +250,17 @@ Scope {
                         root.backendName = message.compositor;
                     root.noticeIcons = message.notice_icons === true;
                     root.performanceSupported = message.performance_supported === true;
+                }
+                if (!root.ready && !socket.legacyWatch && message.error?.code === "invalid_request") {
+                    socket.watch(false);
+                    return;
+                }
+                if (message.progress !== undefined) {
+                    root.progressTasks = message.progress.map(t => ({
+                        key: "script:" + t.id, title: t.title, detail: t.detail,
+                        sender: t.id, percent: t.percent
+                    }));
+                    if (message.event === "progress") return;
                 }
                 if (message.performance !== undefined) {
                     root.samples = message.performance;

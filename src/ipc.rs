@@ -19,7 +19,7 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 mod handover;
@@ -88,7 +88,23 @@ enum Command {
         launcher: bool,
         #[serde(default)]
         notifications: bool,
+        #[serde(default)]
+        progress: bool,
     },
+    ProgressSet {
+        id: String,
+        title: Option<String>,
+        detail: Option<String>,
+        percent: Option<u8>,
+    },
+    ProgressFinish {
+        id: String,
+        detail: Option<String>,
+    },
+    ProgressRemove {
+        id: String,
+    },
+    ProgressList {},
     ActivityGet {},
     ActivityClear {},
     ActivityState {
@@ -162,6 +178,7 @@ pub fn call(request: Value) -> Result<Value> {
 }
 
 struct Watcher {
+    progress: bool,
     notifications: bool,
     stream: UnixStream,
     launcher: bool,
@@ -175,6 +192,7 @@ struct Core {
     unread_count: usize,
     history: Option<Arc<History>>,
     activity: crate::activity::Activity,
+    progress: crate::progress::Tasks,
     desktop: Value,
     game: game::Session,
     magnifier: Value,
@@ -231,6 +249,19 @@ impl Core {
         ))
     }
 
+    fn progress_event(&mut self) {
+        self.broadcast(
+            json!({"v":1,"ok":true,"event":"progress","progress":self.progress.snapshot()}),
+            false,
+        );
+    }
+
+    fn expire_progress(&mut self, now: Instant) {
+        if self.progress.expire(now) {
+            self.progress_event();
+        }
+    }
+
     fn refresh_game(&mut self) {
         let before = self.game.deadline();
         self.game.refresh(
@@ -253,7 +284,8 @@ impl Core {
         }
         let frame = format!("{event}\n");
         self.watchers.retain(|_, peer| {
-            if (event["event"] == "usage" && !peer.launcher)
+            if (event["event"] == "progress" && !peer.progress)
+                || (event["event"] == "usage" && !peer.launcher)
                 || (event["event"] == "notifications" && !peer.notifications)
                 || ((desktop || event["event"] == "night_light" || event["event"] == "magnifier")
                     && !peer.desktop)
@@ -270,6 +302,43 @@ impl Core {
         let mut reply = json!({"v":1,"ok":true});
         match command {
             Command::Catalog { .. } | Command::Search { .. } => unreachable!(),
+            Command::ProgressSet { .. }
+            | Command::ProgressFinish { .. }
+            | Command::ProgressRemove { .. }
+            | Command::ProgressList {} => {
+                let now = Instant::now();
+                self.expire_progress(now);
+                let previous = self.progress.deadline();
+                let changed = match command {
+                    Command::ProgressList {} => {
+                        reply["progress"] = json!(self.progress.snapshot());
+                        return Ok(reply);
+                    }
+                    Command::ProgressSet {
+                        id,
+                        title,
+                        detail,
+                        percent,
+                    } => self.progress.set(id, title, percent, detail, now)?,
+                    Command::ProgressFinish { id, detail } => {
+                        self.progress.set(id, None, Some(100), detail, now)?
+                    }
+                    Command::ProgressRemove { id } => self.progress.remove(&id)?,
+                    _ => unreachable!(),
+                };
+                // A later deadline can reuse the pending wakeup. A heartbeat need not
+                // wake the worker or refresh the display when nothing visible changed.
+                if let Some(next) = self.progress.deadline()
+                    && previous.is_none_or(|end| next < end)
+                {
+                    let _ = self.timer.try_send(());
+                }
+                if changed {
+                    self.progress_event();
+                }
+                reply["changed"] = json!(changed);
+                return Ok(reply);
+            }
             Command::ActivityGet {} => return self.activity.get(&self.desktop),
             Command::ActivityClear {} => self.activity.clear(&self.desktop)?,
             Command::ActivityState { active, offset } => {
@@ -420,13 +489,19 @@ impl Core {
                 unreachable!("handled outside the state lock")
             }
             Command::Watch {
+                progress,
                 desktop,
                 launcher,
                 notifications,
             } => {
+                if progress {
+                    self.expire_progress(Instant::now());
+                    reply["progress"] = json!(self.progress.snapshot());
+                }
                 self.watchers.insert(
                     id,
                     Watcher {
+                        progress,
                         stream: stream.try_clone()?,
                         desktop,
                         launcher,
@@ -678,6 +753,7 @@ pub fn run() -> Result<()> {
         unread_count: saved.unread_count,
         history: History::load().ok().map(Arc::new),
         activity: Default::default(),
+        progress: Default::default(),
         desktop: Value::Null,
         game: game::Session::default(),
         watchers: HashMap::new(),
@@ -805,13 +881,13 @@ fn night_worker(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
     }
 }
 
-// One sleeping worker serves rotation, notification expiry and game grace periods.
+// Share a sleeping worker across rotation, expiry of notifications and tasks, and game grace periods.
 fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
     use std::time::{Instant, SystemTime, UNIX_EPOCH};
     let mut previous = None;
     let mut rotation = None;
     loop {
-        let (prefs, current, expiry, game_wait) = {
+        let (prefs, current, expiry, progress_deadline, game_wait) = {
             let mut state = core.lock().unwrap();
             let expiry = state.expire(
                 SystemTime::now()
@@ -820,6 +896,7 @@ fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
                     .as_millis() as u64,
             );
             let now = Instant::now();
+            state.expire_progress(now);
             if state.game.expire(now) {
                 state.broadcast(json!({"v":1,"ok":true,"event":"game"}), true);
             }
@@ -828,6 +905,7 @@ fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
                 config.preferences.clone(),
                 config.wallpapers.get("*").cloned(),
                 expiry,
+                state.progress.deadline(),
                 state
                     .game
                     .deadline()
@@ -849,6 +927,7 @@ fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
             .map(|d| d.saturating_duration_since(Instant::now()))
             .into_iter()
             .chain(expiry)
+            .chain(progress_deadline.map(|d| d.saturating_duration_since(Instant::now())))
             .chain(game_wait)
             .min();
         let Some(wait) = wait else {

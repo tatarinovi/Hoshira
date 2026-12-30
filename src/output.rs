@@ -88,6 +88,31 @@ fn local(args: &[&str], r: &Value) -> Option<String> {
             }
             view
         }
+        ["progress", "list"] => {
+            let mut rows = Vec::new();
+            for task in r["progress"].as_array().into_iter().flatten() {
+                let id = task["id"].as_str().unwrap_or_default();
+                let title = task["title"].as_str().unwrap_or_default();
+                let detail = task["detail"].as_str().unwrap_or_default();
+                let progress = task["percent"]
+                    .as_u64()
+                    .map_or_else(|| "в работе".to_owned(), |p| format!("{p}%"));
+                rows.push(
+                    format!("{id}  {title} · {progress}  {detail}")
+                        .trim_end()
+                        .to_owned(),
+                );
+            }
+            if rows.is_empty() {
+                "Нет операций от скриптов".into()
+            } else {
+                rows.join("\n")
+            }
+        }
+        ["progress", "remove", _] if r["changed"] == false => "Операция уже отсутствует".into(),
+        ["progress", "remove", _] => "Операция убрана".into(),
+        ["progress", "finish", ..] => "Операция завершена".into(),
+        ["progress", "set" | "update", ..] => "Прогресс принят".into(),
         ["activity", "clear"] => "Статистика активности очищена".into(),
         ["activity", "get"] => {
             let mut view = "Активность приложений за 30 дней".to_string();
