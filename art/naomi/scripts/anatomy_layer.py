@@ -108,7 +108,7 @@ def vulva(u, v, side):
     return ((x,0.,-602.), (0.,-cos(t),-sin(t)), height, tint, opacity, rim)
 
 
-def patch(coll, group, skin, surface, garment, name, coords, nu, nv, side=0):
+def patch(coll, group, skin, surface, garment, name, coords, nu, nv, side=0, *, profile=None):
     anchors,weights,points,normals,colors,lights,blend,heights,uv = ([] for i in range(9))
     faces = []
     for j in range(nv+1):
@@ -120,6 +120,10 @@ def patch(coll, group, skin, surface, garment, name, coords, nu, nv, side=0):
             distance = garment.tree.find_nearest(p)[3]
             if distance < .46:
                 raise ValueError((name, p, distance))
+            if profile is not None:
+                height,tint,opacity,rim = profile(p,2*u-1,2*v-1,distance)
+            else:
+                height = min(height,.68*distance-.08)
             anchors.append(ids)
             weights.append(coef)
             points.append(p)
@@ -128,15 +132,16 @@ def patch(coll, group, skin, surface, garment, name, coords, nu, nv, side=0):
             colors.append(color)
             lights.append(key)
             blend.append(rim)
-            heights.append(min(height,.68*distance-.08))
+            heights.append(height)
             uv.append((u,v))
             if i and j:
                 k = len(uv)-1
                 faces.append([k-nu-2,k-nu-1,k,k-1])
     p = np.asarray(points)
     n = np.asarray(normals)
-    # Зазор в сотые доли мм исключает совмещение граней с базой.
-    ref = (p+n*.145)*.001
+    # В уплотнённом варианте край прилегает ближе к исходным граням.
+    gap = .145 if profile is None else .080 + .065*np.asarray(blend)[:,None]
+    ref = (p+n*gap)*.001
     final = ref + np.asarray(heights)[:,None]*n*.001
     me = bpy.data.meshes.new(name)
     me.from_pydata(ref, [], faces)
@@ -173,6 +178,7 @@ def patch(coll, group, skin, surface, garment, name, coords, nu, nv, side=0):
     ob.modifiers.new('Surface attachment','NODES').node_group = group
     me.update()
     print(name,len(p),min(heights),max(heights))
+    return ob
 
 
 def build(path):

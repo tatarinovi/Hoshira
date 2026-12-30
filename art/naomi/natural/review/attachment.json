@@ -1,0 +1,278 @@
+{
+  "topology": {
+    "Detail.Areola.L": {
+      "vertices": 4761,
+      "quads": 4624,
+      "boundary": 272
+    },
+    "Detail.Areola.R": {
+      "vertices": 4761,
+      "quads": 4624,
+      "boundary": 272
+    },
+    "Detail.Vulva": {
+      "vertices": 11169,
+      "quads": 10944,
+      "boundary": 448
+    }
+  },
+  "tests": {
+    "basis": {
+      "Detail.Areola.L": {
+        "motion_mm": 3e-05,
+        "error_mm": 5.3e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040486,
+        "garment_hits": 0,
+        "garment_gap_mm": 1.322084
+      },
+      "Detail.Areola.R": {
+        "motion_mm": 3e-05,
+        "error_mm": 5.64e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040524,
+        "garment_hits": 0,
+        "garment_gap_mm": 1.322094
+      },
+      "Detail.Vulva": {
+        "motion_mm": 6e-05,
+        "error_mm": 0.0001153,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.045292,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.6087
+      }
+    },
+    "half": {
+      "Detail.Areola.L": {
+        "motion_mm": 3e-05,
+        "error_mm": 6.72e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040578,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.853057
+      },
+      "Detail.Areola.R": {
+        "motion_mm": 3e-05,
+        "error_mm": 6.26e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040616,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.853455
+      },
+      "Detail.Vulva": {
+        "motion_mm": 6e-05,
+        "error_mm": 0.0001148,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.045387,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.586875
+      }
+    },
+    "full": {
+      "Detail.Areola.L": {
+        "motion_mm": 3e-05,
+        "error_mm": 5.29e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040656,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343069
+      },
+      "Detail.Areola.R": {
+        "motion_mm": 3e-05,
+        "error_mm": 6.43e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040712,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343365
+      },
+      "Detail.Vulva": {
+        "motion_mm": 6e-05,
+        "error_mm": 0.0001022,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.045484,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.406995
+      }
+    },
+    "ink": {
+      "Detail.Areola.L": {
+        "motion_mm": 3e-05,
+        "error_mm": 5.29e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040656,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343069
+      },
+      "Detail.Areola.R": {
+        "motion_mm": 3e-05,
+        "error_mm": 6.43e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040712,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343365
+      },
+      "Detail.Vulva": {
+        "motion_mm": 6e-05,
+        "error_mm": 0.0001022,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.045484,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.406995
+      }
+    },
+    "left": {
+      "Detail.Areola.L": {
+        "motion_mm": 18.51886,
+        "error_mm": 5.91e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040658,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343063
+      },
+      "Detail.Areola.R": {
+        "motion_mm": 22.17094,
+        "error_mm": 6.34e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040707,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343356
+      },
+      "Detail.Vulva": {
+        "motion_mm": 6.1427,
+        "error_mm": 0.0001243,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.045423,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.398872
+      }
+    },
+    "right": {
+      "Detail.Areola.L": {
+        "motion_mm": 18.88977,
+        "error_mm": 5.74e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040659,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343066
+      },
+      "Detail.Areola.R": {
+        "motion_mm": 22.47276,
+        "error_mm": 6.47e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.04072,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343369
+      },
+      "Detail.Vulva": {
+        "motion_mm": 6.14271,
+        "error_mm": 0.0001147,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.045545,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.415437
+      }
+    },
+    "boneA": {
+      "Detail.Areola.L": {
+        "motion_mm": 33.62046,
+        "error_mm": 6.23e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040644,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343061
+      },
+      "Detail.Areola.R": {
+        "motion_mm": 34.63977,
+        "error_mm": 6.84e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040718,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343362
+      },
+      "Detail.Vulva": {
+        "motion_mm": 13.21948,
+        "error_mm": 0.0001202,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.045423,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.398901
+      }
+    },
+    "boneB": {
+      "Detail.Areola.L": {
+        "motion_mm": 32.68952,
+        "error_mm": 6.18e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040645,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343043
+      },
+      "Detail.Areola.R": {
+        "motion_mm": 35.13705,
+        "error_mm": 6.84e-05,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.040722,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.343369
+      },
+      "Detail.Vulva": {
+        "motion_mm": 13.46469,
+        "error_mm": 0.0001205,
+        "inverted": 0,
+        "self_hits": 0,
+        "skin_hits": 0,
+        "skin_gap_mm": 0.045441,
+        "garment_hits": 0,
+        "garment_gap_mm": 0.415671
+      }
+    }
+  },
+  "errors": []
+}
