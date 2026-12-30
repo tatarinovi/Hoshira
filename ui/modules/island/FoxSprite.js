@@ -10,12 +10,11 @@ var EMPTY = 0, BODY = 1, LIGHT = 2, DARK = 3, SHADE = 4, TAIL = 5, TAIL_TIP = 6,
 function lerp(a, b, t) { return a + (b - a) * t }
 function lerpPt(a, b, t) { return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)] }
 
-// The shapes are drawn on a grid with MARGIN spare cells on every side, then cropped to
-// W x H, so measure() can tell what the crop would cut off.
-var MARGIN = 12, BW = W + 2 * MARGIN, BH = H + 2 * MARGIN
-function draw(pose) {
-    var buf = new Array(BW * BH)
-    for (var i = 0; i < BW * BH; i++) buf[i] = EMPTY
+// Only measure() needs the off-screen cells. Draw directly into the visible
+// grid for animation, with no separate per-pixel JS clear or crop pass.
+function draw(pose, margin) {
+    var BW = W + 2 * margin
+    var buf = new Array(BW * (H + 2 * margin)).fill(EMPTY)
     var rest = pose.rest === undefined ? 1 : pose.rest
     var up = 1 - rest                       // 0 lying, 1 on paws
     var walk = (pose.walk || 0) * up
@@ -32,20 +31,25 @@ function draw(pose) {
     function paintChain(pts, color, over) {
         for (var i = 0; i < pts.length; i++) {
             var a = pts[i], b = pts[i + 1] || a
-            var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy
-            var xa = Math.max(-MARGIN, Math.ceil(Math.min(a[0] - a[2], b[0] - b[2]) - 0.5))
-            var xb = Math.min(W + MARGIN - 1, Math.floor(Math.max(a[0] + a[2], b[0] + b[2]) - 0.5))
-            var ya = Math.max(-MARGIN, Math.ceil(Math.min(a[1] - a[2], b[1] - b[2]) - 0.5))
-            var yb = Math.min(H + MARGIN - 1, Math.floor(Math.max(a[1] + a[2], b[1] + b[2]) - 0.5))
-            for (var y = ya; y <= yb; y++) for (var x = xa; x <= xb; x++) {
-                var at = (y + MARGIN) * BW + x + MARGIN
-                if (buf[at] === color || (over && over.indexOf(buf[at]) < 0)) continue
-                var cx = x + 0.5, cy = y + 0.5
-                var t = l2 > 0 ? ((cx - a[0]) * dx + (cy - a[1]) * dy) / l2 : 0
-                if (t < 0) t = 0
-                if (t > 1) t = 1
-                var ex = a[0] + dx * t - cx, ey = a[1] + dy * t - cy
-                if (Math.sqrt(ex * ex + ey * ey) <= lerp(a[2], b[2], t)) buf[at] = color
+            var ax = a[0], ay = a[1], radius = a[2], dr = b[2] - radius
+            var dx = b[0] - ax, dy = b[1] - ay, l2 = dx * dx + dy * dy
+            var xa = Math.max(-margin, Math.ceil(Math.min(a[0] - a[2], b[0] - b[2]) - 0.5))
+            var xb = Math.min(W + margin - 1, Math.floor(Math.max(a[0] + a[2], b[0] + b[2]) - 0.5))
+            var ya = Math.max(-margin, Math.ceil(Math.min(a[1] - a[2], b[1] - b[2]) - 0.5))
+            var yb = Math.min(H + margin - 1, Math.floor(Math.max(a[1] + a[2], b[1] + b[2]) - 0.5))
+            for (var y = ya; y <= yb; y++) {
+                var cy = y + 0.5, projectionY = (cy - ay) * dy
+                var at = (y + margin) * BW + xa + margin
+                for (var x = xa; x <= xb; x++, at++) {
+                    var ink = buf[at]
+                    if (ink === color || (over && over.indexOf(ink) < 0)) continue
+                    var cx = x + 0.5
+                    var t = l2 > 0 ? ((cx - ax) * dx + projectionY) / l2 : 0
+                    if (t < 0) t = 0
+                    if (t > 1) t = 1
+                    var ex = ax + dx * t - cx, ey = ay + dy * t - cy
+                    if (Math.sqrt(ex * ex + ey * ey) <= radius + dr * t) buf[at] = color
+                }
             }
         }
     }
@@ -54,13 +58,13 @@ function draw(pose) {
     // width of the polygon. Keep the original half-open pixel-centre rule.
     function paint(shape, color, over) {
         if (shape.chain) return paintChain(shape.chain, color, over)
-        var pts = shape.polygon, lo = H + MARGIN, hi = -MARGIN
+        var pts = shape.polygon, lo = H + margin, hi = -margin
         for (var k = 0; k < pts.length; k++) {
             lo = Math.min(lo, pts[k][1])
             hi = Math.max(hi, pts[k][1])
         }
-        var first = Math.max(-MARGIN, Math.ceil(lo - 0.5))
-        var end = Math.min(H + MARGIN, Math.ceil(hi - 0.5))
+        var first = Math.max(-margin, Math.ceil(lo - 0.5))
+        var end = Math.min(H + margin, Math.ceil(hi - 0.5))
         var crossings = []
         for (var y = first; y < end; y++) {
             var cy = y + 0.5, n = 0
@@ -76,9 +80,9 @@ function draw(pose) {
                 crossings[p] = edge
             }
             for (var c = 0; c < n; c += 2) {
-                var left = Math.max(-MARGIN, Math.ceil(crossings[c] - 0.5))
-                var right = Math.min(W + MARGIN, Math.ceil(crossings[c + 1] - 0.5))
-                var row = (y + MARGIN) * BW + MARGIN
+                var left = Math.max(-margin, Math.ceil(crossings[c] - 0.5))
+                var right = Math.min(W + margin, Math.ceil(crossings[c + 1] - 0.5))
+                var row = (y + margin) * BW + margin
                 for (var x = left; x < right; x++)
                     if (!over || over.indexOf(buf[row + x]) >= 0) buf[row + x] = color
             }
@@ -186,7 +190,7 @@ function draw(pose) {
     // Keep the eye highlight snapped to a full pixel at every angle.
     var gaze = H_([1 + px * 0.7, -0.5 + py * 0.5])
     var gx = Math.round(gaze[0]), gy = Math.round(gaze[1])
-    function mark(x, y, ink) { buf[(gy + y + MARGIN) * BW + gx + x + MARGIN] = ink }
+    function mark(x, y, ink) { buf[(gy + y + margin) * BW + gx + x + margin] = ink }
     mark(-1,-1,EYE); mark(0,-1,EYE); mark(1,-1,LIGHT)
     mark(-1,0,EYE); mark(0,0,EYE); mark(1,0,EYE)
     mark(0,1,EYE); mark(1,1,EYE)
@@ -194,17 +198,16 @@ function draw(pose) {
 }
 
 function render(pose) {
-    var full = draw(pose), out = new Array(W * H)
-    for (var y = 0; y < H; y++) for (var x = 0; x < W; x++) out[y * W + x] = full[(y + MARGIN) * BW + x + MARGIN]
-    return out
+    return draw(pose, 0)
 }
 
 // Bounding box of every painted cell, in sprite coordinates and before the crop.
 // Anything outside 0..W-1 / 0..H-1 would be cut off by render().
 function measure(pose) {
-    var full = draw(pose), r = { minX: 1e9, maxX: -1e9, minY: 1e9, maxY: -1e9 }
+    var margin = 12, BW = W + 2 * margin
+    var full = draw(pose, margin), r = { minX: 1e9, maxX: -1e9, minY: 1e9, maxY: -1e9 }
     for (var i = 0; i < full.length; i++) if (full[i]) {
-        var x = i % BW - MARGIN, y = Math.floor(i / BW) - MARGIN
+        var x = i % BW - margin, y = Math.floor(i / BW) - margin
         r.minX = Math.min(r.minX, x); r.maxX = Math.max(r.maxX, x); r.minY = Math.min(r.minY, y); r.maxY = Math.max(r.maxY, y)
     }
     return r
