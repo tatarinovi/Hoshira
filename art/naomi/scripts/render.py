@@ -1,0 +1,77 @@
+"""Нативные рендеры сохранённой сцены без изменения исходника."""
+import sys
+from pathlib import Path
+import bpy
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from studio import VIEWS, lin
+args=sys.argv[sys.argv.index('--')+1:]
+dest,mode,size=args[:3]
+angles=list(map(int,args[3:])) or VIEWS
+sc=bpy.context.scene
+sc.render.resolution_x=sc.render.resolution_y=int(size)
+sc.cycles.samples=20 if int(size)>=960 or int(size)<240 else 8
+if mode=='ears':
+    bpy.data.collections['04 Cat ears'].hide_render=False
+if mode in ('base','bare','anatomy','wire'):
+    bpy.data.collections['03 Hair'].hide_render=True
+    if mode in ('anatomy','wire'):
+        bpy.data.collections['02 Features'].hide_render=True
+        for obj in sc.objects:
+            if obj.name.startswith('Eye.'):
+                obj.hide_render=True
+    if mode=='bare':
+        for obj in sc.objects:
+            if obj.type=='MESH' and obj.name.startswith('Eye.Brow'):
+                obj.modifiers['Over fringe'].show_render=False
+        skin=bpy.data.objects['Skin.CrownToShoulders'].data
+        skin.attributes.remove(skin.attributes['FringeShade'])
+if mode in ('clay','base','anatomy','wire'):
+    sc.view_settings.view_transform='AgX'
+    sc.view_settings.look='AgX - Medium High Contrast'
+    bg=next(n for n in sc.world.node_tree.nodes if n.type=='BACKGROUND')
+    bg.inputs[0].default_value=(.28,.265,.32,1)
+    mat=bpy.data.materials.new('Porcelain')
+    mat.use_nodes=True
+    tree=mat.node_tree
+    tree.nodes.clear()
+    d=tree.nodes.new('ShaderNodeBsdfDiffuse')
+    d.inputs[0].default_value=(*lin('c6c2be'),1)
+    tree.links.new(d.outputs[0],tree.nodes.new('ShaderNodeOutputMaterial').inputs[0])
+    if mode=='wire':
+        wire=tree.nodes.new('ShaderNodeWireframe')
+        wire.use_pixel_size=True
+        wire.inputs['Size'].default_value=.75
+        tint=tree.nodes.new('ShaderNodeMixRGB')
+        tint.inputs[1].default_value=(*lin('eee5de'),1)
+        tint.inputs[2].default_value=(*lin('42345e'),1)
+        tree.links.new(wire.outputs[0],tint.inputs[0])
+        tree.links.new(tint.outputs[0],d.inputs[0])
+    world=sc.world.node_tree
+    ray=world.nodes.new('ShaderNodeLightPath')
+    mix=world.nodes.new('ShaderNodeMixRGB')
+    mix.inputs[1].default_value=(.28,.265,.32,1)
+    mix.inputs[2].default_value=(1.35,1.25,1.53,1)
+    world.links.new(ray.outputs['Is Camera Ray'],mix.inputs[0])
+    world.links.new(mix.outputs[0],bg.inputs[0])
+    for o in bpy.data.objects:
+        if o.type=='MESH':
+            for m in o.modifiers:
+                if m.name in ('Ink','Over fringe'):
+                    m.show_render=False
+            o.data.materials[0]=mat
+    sc.cycles.use_denoising=mode!='wire'
+    sc.cycles.samples=6 if int(size)<600 else 12
+    sc.cycles.max_bounces=1
+    for i,xyz in enumerate([(-.45,-.55,.65),(.25,.55,.3)]):
+        light=bpy.data.lights.new('Softbox','AREA')
+        light.energy=[15,13][i]
+        light.shape='DISK'
+        light.size=.48
+        ob=bpy.data.objects.new('Softbox',light)
+        sc.collection.objects.link(ob)
+        ob.location=xyz
+        ob.rotation_euler=(-ob.location).to_track_quat('-Z','Y').to_euler()
+for angle in angles:
+    sc.camera=next(o for o in sc.objects if o.type=='CAMERA' and o['angle']==angle)
+    sc.render.filepath=str(Path(dest).resolve()/f'{mode}_{angle:+04d}.png')
+    bpy.ops.render.render(write_still=True)

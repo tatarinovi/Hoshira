@@ -1,0 +1,11 @@
+local/
+__pycache__/
+*.blend[0-9]*
+portrait/local/
+portrait/*.glb
+portrait/*.html
+portrait/review/close/
+portrait/review/desktop/
+portrait/review/imports/
+portrait/review/reference.png
+*.zip
