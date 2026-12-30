@@ -91,9 +91,9 @@ ShellRoot {
                         keyClick(Qt.Key_C, Qt.ControlModifier);
                         tryVerify(() => Quickshell.clipboardText === "HELLO");
                         verify(!win.closedEditor);
-                        if (mode === "full") field.deselect();
-                        else field.select(6,11);
                         const expected = mode === "full" ? field.text : "HOSHIRA";
+                        if (mode === "full") field.deselect();
+                        else field.select(6, 6 + expected.length);
                         mouseClick(copy);
                         tryVerify(() => win.closedEditor);
                         tryVerify(() => Quickshell.clipboardText === expected);
