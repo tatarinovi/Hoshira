@@ -1,0 +1,148 @@
+"""Проверка в изолированной копии Blender. Входной .blend никогда не сохраняется."""
+from pathlib import Path
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from studio.motion import library
+from master.eclipse.hem import CHANNELS
+
+
+def neutral(rig):
+    assert not rig.animation_data.action
+    for bone in rig.pose.bones:
+        assert bone.location.length < 1e-6 and abs(bone.rotation_quaternion.w-1) < 1e-6, bone.name
+    assert not any(v for k, v in rig.items() if isinstance(v, float))
+
+
+def bake(rig, path):
+    dest = Path(path).resolve()
+    assert not dest.exists() and dest.suffix == '.blend'
+    old_actions = set(bpy.data.actions.keys())
+    library.build(rig)
+    bpy.context.scene.frame_set(1)
+    neutral(rig)
+    assert set(bpy.data.actions.keys()) == old_actions | set(library.LENGTHS)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dest), compress=True)
+    dest.chmod(0o600)
+
+
+def channels(action, length):
+    assert tuple(action.frame_range) == (1, length+1)
+    assert len(action.slots) == 1 and action.use_fake_user
+    curves = action.layers[0].strips[0].channelbags[0].fcurves
+    seam = {}
+    for c in curves:
+        key = c.data_path, c.array_index
+        values = np.array([k.co.y for k in c.keyframe_points])
+        assert np.isfinite(values).all() and abs(values[0]-values[-1]) < 1e-6, key
+        assert abs(values).max() <= 1.00001, key
+        if c.data_path.endswith('rotation_quaternion'):
+            assert np.max(abs(np.diff(values))) < .16, (action.name, key)
+        seam[key] = values[0]
+    assert sum('"Hair.' in k for k, i in seam) == 19*4
+    assert all((f'["{name}"]', 0) in seam for name in CHANNELS)
+    return seam
+
+
+def check(rig):
+    scene = bpy.context.scene
+    assert scene.render.fps / scene.render.fps_base == 30
+    bones = rig.pose.bones
+    common = None
+    for name, length in library.LENGTHS.items():
+        clip = bpy.data.actions[name]
+        seam = channels(clip, length)
+        if common is None:
+            common = seam
+        assert seam.keys() == common.keys() and all(abs(v-common[k]) < 1e-6 for k, v in seam.items())
+        rig.animation_data.action = clip
+        rig.animation_data.action_slot = clip.slots[0]
+        peaks = [0., 0.]
+        for f in range(1, length+2):
+            scene.frame_set(f)
+            standing = []
+            for i, (s, side) in enumerate(library.SIDES):
+                foot = bones['AnkleFoot'+side]
+                rest = foot.bone.head_local
+                gap = foot.head.z-rest.z
+                peaks[i] = max(peaks[i], gap)
+                assert gap > -.00001
+                standing.append(abs(gap) < .00001)
+                if name != 'Turn.90':
+                    assert (foot.head-rest).length < .00001
+                    assert (foot.tail-foot.bone.tail_local).length < .00001
+                if name == 'Edge.Lean' and 59 <= f <= 150:
+                    palm = bones['Hand'+side]
+                    if f == 59:
+                        if i == 0:
+                            targets = []
+                        targets.append(palm.tail.copy())
+                    assert (palm.head-Vector((s*.205, -.263, -.489))).length < .00001
+                    assert (palm.tail-targets[i]).length < .00001
+            assert any(standing), (name, f)
+            if name == 'Turn.90' and 75 <= f <= 100:
+                root = bones['Root']
+                facing = (root.tail-root.head).normalized()
+                assert (facing-Vector((1, 0, 0))).length < .00001
+        if name == 'Turn.90':
+            assert min(peaks) > .047
+        print(name, length+1, 'кадров, стык и опоры проверены', flush=True)
+
+
+def contacts(rig, mode, step, names):
+    # Временная конфигурация только в памяти этого процесса.
+    assert mode in ('DQ', 'LBS') and step > 0
+    layer = bpy.context.view_layer
+    for name in ('04 Cat ears', '11 Clips', '12 Headphones'):
+        layer.layer_collection.children[name].exclude = False
+    layer.update()
+    for obj in bpy.context.scene.objects:
+        for m in obj.modifiers:
+            if m.type == 'ARMATURE':
+                m.use_deform_preserve_volume = mode == 'DQ'
+            if m.name == 'Ink':
+                m.show_viewport = False
+    body = bpy.data.objects['Skin.CrownToFeet']
+    parts = list(bpy.data.collections['10 Eclipse'].objects)
+    parts += [o for o in bpy.data.collections['03 Hair'].objects
+              if o.name not in ('Hair.Scalp', 'Hair.Temple.Back')]
+    issues = []
+    for name in names or library.LENGTHS:
+        clip = bpy.data.actions[name]
+        rig.animation_data.action = clip
+        rig.animation_data.action_slot = clip.slots[0]
+        for f in range(1, library.LENGTHS[name]+2, step):
+            bpy.context.scene.frame_set(f)
+            dg = bpy.context.evaluated_depsgraph_get()
+            mesh = body.evaluated_get(dg).data
+            xyz = np.empty((len(mesh.vertices), 3), dtype='f')
+            tri = np.empty((len(mesh.loop_triangles), 3), dtype='i')
+            mesh.vertices.foreach_get('co', xyz.ravel())
+            mesh.loop_triangles.foreach_get('vertices', tri.ravel())
+            surface = BVHTree.FromPolygons(xyz, tri, all_triangles=True)
+            if any(i < j and set(tri[i]).isdisjoint(tri[j]) for i, j in surface.overlap(surface)):
+                issues.append((name, f, body.name))
+            for obj in parts:
+                if surface.overlap(BVHTree.FromObject(obj, dg)):
+                    issues.append((name, f, obj.name))
+        print(name, mode, 'контакты', [row for row in issues if row[0] == name], flush=True)
+    assert not issues, issues
+
+
+if __name__ == '__main__':
+    rig = bpy.data.objects['NaomiRig']
+    neutral(rig)
+    args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+    if not args:
+        check(rig)
+    elif args[0] == 'build':
+        bake(rig, args[1])
+    elif args[0] == 'contacts':
+        contacts(rig, args[1], int(args[2]), args[3:])
+    else:
+        raise ValueError(args)
