@@ -27,6 +27,8 @@ def run(out):
             and not o.name.startswith('Detail.')]
     keys=[k for table in morphs for k in list(table.key_blocks)[1:]]
     assert all(abs(k.value)<1e-6 for k in keys)
+    press=[k for k in keys if k.name=="Headset.Press"]
+    face_body=[k for k in keys if k.name!="Headset.Press"]
     drivers=[c for obj in [RIG,*morphs] if obj.animation_data for c in obj.animation_data.drivers]
     modes=[
         {'Face.SoftSmile':.54,'Lid.Close.L':.38,'Lid.Close.R':.38,'Gaze.X':-.42,'Brow.Lift.L':.38},
@@ -46,10 +48,14 @@ def run(out):
         invalid=[d.data_path for d in drivers if not d.driver.is_valid or not d.is_valid or
                  (d.driver.type=="SCRIPTED" and not d.driver.is_simple_expression)]
         assert not invalid,invalid
-        changed.append(sum(k.value>1e-5 for k in keys))
+        assert press and all(k.value==1 for k in press)
+        changed.append(sum(k.value>1e-5 for k in face_body))
         if state:
             shot(out/'raw'/f'mix{i}.png',(0,-32,35,-60)[i],(0,-.02,-.009),.427,546,546,8)
     assert changed[-1]==0 and min(changed[:-1])>0
+    accessories()
+    assert all(k.value==0 for k in press)
+    accessories('04 Cat ears','11 Clips','12 Headphones')
     pose('Hair',1)
     bounds=[]
     contact=[]
@@ -70,7 +76,7 @@ def run(out):
             v.foreach_get('co',arr)
             bounds.append(float(arr[2::3].max()))
     data=dict(controls=list(CONTROLS),meshes=len(morphs),morphs=len(keys),drivers=len(drivers),
-              samples=modes,active_shapes=changed,hair_frames=181,headband_ear_contacts=contact,
+              headset_morphs=len(press),samples=modes,active_shapes=changed,hair_frames=181,headband_ear_contacts=contact,
               margin_without_ink_px=round((.534/2-.056-max(bounds))/.534*720,1))
     (out/'controls.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
     print(len(keys),changed,len(contact),data['margin_without_ink_px'])

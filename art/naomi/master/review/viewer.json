@@ -10,22 +10,22 @@
   "clips": [
     {
       "clip": "QC.Body",
-      "paused": 110,
+      "paused": 99,
       "seek": 61
     },
     {
       "clip": "QC.Face",
-      "paused": 62,
+      "paused": 90,
       "seek": 31
     },
     {
       "clip": "QC.Voice",
-      "paused": 62,
+      "paused": 95,
       "seek": 49
     },
     {
       "clip": "QC.Hair",
-      "paused": 116,
+      "paused": 106,
       "seek": 91
     }
   ],
@@ -70,16 +70,16 @@
   ],
   "browser": "159.0.8154.112",
   "ok": true,
-  "glb_sha256": "3f7b143943a058f6be19140a7f554b79e82166befd16b675e6d046c476334504",
+  "glb_sha256": "f5dc9a05a07934419771bd5da387f62dd046a6d132072698fd19a36a1a05859f",
   "changed_pixels": {
     "ears": 14888,
     "clips": 2720,
-    "headphones": 27020,
-    "all": 41807,
+    "headphones": 34137,
+    "all": 49743,
     "restored": 0,
-    "Face": 4362,
-    "Hair": 142600,
-    "Voice": 3835,
+    "Face": 4366,
+    "Hair": 142904,
+    "Voice": 3839,
     "Body": 22559
   }
 }

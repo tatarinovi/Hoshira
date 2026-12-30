@@ -33,6 +33,7 @@ class Package:
                       accessors=[],bufferViews=[],skins=[],animations=[],extensionsUsed=['KHR_materials_unlit'])
         self.materials={}
         self.morphs={}
+        self.headset=[]
         self.rig=bpy.data.objects['NaomiRig']
         self.bones=[b for b in self.rig.data.bones if b.use_deform or b.name in
                     ('Root','Hips','Spine','Chest','Head','Neck','Jaw','Eye.L','Eye.R')]
@@ -142,7 +143,14 @@ class Package:
         p=dict(attributes=attr,material=self.materials[name,alpha],
                indices=self.access(tri.flatten(),'I' if len(ids)>65535 else 'H',34963))
         mesh=dict(name=obj.name,primitives=[p])
-        if me.shape_keys and len(me.shape_keys.key_blocks)>1:
+        if group=='hair' and me.shape_keys and 'Headset.Press' in me.shape_keys.key_blocks:
+            # Это состояние аксессуара, а не дорожка Action. В GLB без наушников
+            # лишние данные не нужны. Запишем дельты только в комплект просмотра.
+            assert len(me.shape_keys.key_blocks)==2
+            block=me.shape_keys.key_blocks['Headset.Press']
+            delta=data(block.data,'co',3)-verts
+            self.headset.append((mesh,(delta@r.T)[ids]))
+        elif me.shape_keys and len(me.shape_keys.key_blocks)>1:
             names=[]
             p['targets']=[]
             for block in list(me.shape_keys.key_blocks)[1:]:
@@ -219,6 +227,9 @@ class Package:
             self.doc.pop('animations')
         self.save(out)
         if studio is not None:
+            for mesh,delta in self.headset:
+                mesh['primitives'][0]['targets']=[dict(POSITION=self.access(delta,target=34962,bounds=True))]
+                mesh.update(weights=[0.],extras=dict(targetNames=['Headset.Press']))
             for ob,category in optional:
                 assert not ob.data.shape_keys
                 self.part(ob,category)

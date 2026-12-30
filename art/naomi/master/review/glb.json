@@ -1,6 +1,6 @@
 {
-  "sha256": "f42b3941c56a21d52643eef10d655144254debffb47a0e25d47af2ae234579b8",
-  "bytes": 29251572,
+  "sha256": "b0eb4465977fe1f7befca4c9104f970c64d6563e1189425df07afab476b4eb28",
+  "bytes": 29276564,
   "vertices_with_uv_seams": 319092,
   "triangles": 587630,
   "meshes": 153,
@@ -27,7 +27,7 @@
   "channels": {
     "QC.Body": {
       "translation": 1,
-      "rotation": 57,
+      "rotation": 65,
       "scale": 8,
       "weights": 1
     },

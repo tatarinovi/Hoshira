@@ -1,8 +1,8 @@
 {
-  "sha256": "3f7b143943a058f6be19140a7f554b79e82166befd16b675e6d046c476334504",
-  "bytes": 30704168,
-  "vertices_with_uv_seams": 338249,
-  "triangles": 620486,
+  "sha256": "f5dc9a05a07934419771bd5da387f62dd046a6d132072698fd19a36a1a05859f",
+  "bytes": 32215524,
+  "vertices_with_uv_seams": 338987,
+  "triangles": 621830,
   "meshes": 174,
   "by_group": {
     "base": 5,
@@ -16,7 +16,7 @@
   "joints": 73,
   "skins": 1,
   "max_weight_error": 1.7881393432617188e-07,
-  "morphs": 200,
+  "morphs": 245,
   "material_count": 14,
   "alpha": [
     "OPAQUE"
@@ -30,7 +30,7 @@
   "channels": {
     "QC.Body": {
       "translation": 1,
-      "rotation": 57,
+      "rotation": 65,
       "scale": 8,
       "weights": 1
     },

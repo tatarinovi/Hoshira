@@ -26,9 +26,10 @@
     "Viseme.M",
     "Viseme.F"
   ],
-  "meshes": 37,
-  "morphs": 200,
-  "drivers": 218,
+  "meshes": 82,
+  "morphs": 245,
+  "drivers": 263,
+  "headset_morphs": 45,
   "samples": [
     {
       "Face.SoftSmile": 0.54,

@@ -1,0 +1,27 @@
+{
+  "press_morphs": 45,
+  "mm": {
+    "L": {
+      "helix_clearance": 2.39,
+      "inner_ring_mean": 1.44,
+      "inner_ring_min": 0.63,
+      "inward_shift": 13
+    },
+    "R": {
+      "helix_clearance": 3.5,
+      "inner_ring_mean": 3.87,
+      "inner_ring_min": 2.92,
+      "inward_shift": 37
+    }
+  },
+  "motion": {
+    "Hair": {
+      "frames": 181,
+      "skin_contacts": []
+    },
+    "Body": {
+      "frames": 181,
+      "skin_contacts": []
+    }
+  }
+}

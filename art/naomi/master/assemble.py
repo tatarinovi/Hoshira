@@ -139,6 +139,10 @@ def build(dest):
     hair.build(rig)
     layers(sc)
     actions(rig,dict(Body=body.body_pose,Face=face.face_pose,Voice=voice,Hair=hair.hair_pose))
+    import springs
+    for name in ('QC.Hair','QC.Body'):
+        springs.bake(rig,bpy.data.actions[name])
+    sc.frame_set(1)
     sc.name='Naomi • Master'
     sc.camera=bpy.data.objects['Figure +000']
     rig['contract']='1.0'

@@ -221,6 +221,44 @@ function compose({translation:t,rotation:[x,y,z,w],scale:[a,b,c],local:m}) {
     m.set(t,12); m[15]=1;
 }
 
+// Частота затухающих колебаний, отклик вокруг X и Z на поворот, отклик на наклон.
+// У кончика родитель — прядь, поэтому его ось Z направлена обратно.
+const sway={
+    'Hair.Fringe':   [24,-.15, .48,.45],
+    'Hair.Temple.L': [21, .55, .28,.58],
+    'Hair.Temple.R': [21,-.55, .28,.58],
+    'Hair.Nape.L':   [17, .62,-.32,.74],
+    'Hair.Nape.R':   [17,-.62,-.32,.74],
+    'Hair.Back':     [16,   0,-.85,.85],
+    'Hair.Fall.R':   [15,-.58, .29,.65],
+    'Hair.Tip.R':    [12,-.33,-.58,.55]
+};
+
+// Точное решение затухающей пружины за dt секунд, включая редкие кадры.
+function spring() {
+    let angle=0, speed=0;
+    return (dt,frequency,delta)=>{
+        const decay=10, scale=Math.exp(-decay*dt);
+        const c=scale*Math.cos(frequency*dt), s=scale*Math.sin(frequency*dt)/frequency;
+        const next=(c+decay*s)*angle+s*speed;
+        speed=(c-decay*s)*speed-(frequency*frequency+decay*decay)*s*angle;
+        angle=clamp(next+delta,-.065,.065);
+        if (Math.abs(angle)<.00012 && Math.abs(speed)<.002) angle=speed=0;
+        return angle;
+    };
+}
+
+// Меняем только базис локальной матрицы. Позиция сустава и ключи клипа остаются исходными.
+function swing(m,x,z) {
+    const cx=Math.cos(x), sx=Math.sin(x), cz=Math.cos(z), sz=Math.sin(z);
+    for (let i=0;i<12;i+=4) {
+        const a=m[i], b=cx*m[i+1]-sx*m[i+2];
+        m[i+2]=sx*m[i+1]+cx*m[i+2];
+        m[i]=cz*a-sz*b;
+        m[i+1]=sz*a+cz*b;
+    }
+}
+
 function sample({times,values,out,rotation},time) {
     let lo=0, hi=times.length-1;
     while (hi-lo>1) {
@@ -293,7 +331,7 @@ function load(data) {
         scale:new Float32Array(n.scale||[1,1,1]),
         weights:new Float32Array(file.meshes[n.mesh]?.weights||[])
     }));
-    const bones=[];
+    const bones=[], hair=[];
     function visit(id,parent) {
         const joint=skin.joints.indexOf(id), bone=states[id];
         bone.parent=parent;
@@ -301,6 +339,11 @@ function load(data) {
         bone.world=new Float32Array(16);
         bone.inverse=inverse.subarray(16*joint,16*joint+16);
         bone.final=palette.subarray(16*joint,16*joint+16);
+        const name=file.nodes[id].name;
+        if (sway[name]) {
+            bone.sway={profile:sway[name],x:spring(),z:spring(),tip:name==='Hair.Tip.R'};
+            hair.push(bone.sway);
+        }
         bones.push(bone);
         for (const child of file.nodes[id].children||[]) visit(child,bone);
     }
@@ -315,11 +358,14 @@ function load(data) {
         clips.set(anim.name,{channels,duration:Math.max(...channels.map(c=>c.times.at(-1)))});
     }
 
-    const draws=[], morphs=[];
+    const draws=[], morphs=[], pressure=[];
     file.nodes.forEach((node,id)=>{
         if (node.mesh==null) return;
         const {group,kind}=node.extras;
-        for (const p of file.meshes[node.mesh].primitives) {
+        const mesh=file.meshes[node.mesh];
+        const press=mesh.extras?.targetNames?.indexOf('Headset.Press') ?? -1;
+        if (press>=0) pressure.push({weights:states[id].weights,press});
+        for (const p of mesh.primitives) {
             const vao=gl.createVertexArray();
             gl.bindVertexArray(vao);
             ['POSITION','NORMAL','COLOR_0','JOINTS_0','WEIGHTS_0'].forEach((key,i)=>{
@@ -340,28 +386,41 @@ function load(data) {
             draws.push({vao,group,name:node.name,skin:kind==='Skin',lit,blend,indices:file.accessors[p.indices]});
         }
     });
-    let previous=null;
-    function pose(clip,time) {
-        if (clip!==previous) {
-            for (const c of previous?.channels||[]) c.out.set(c.rest);
-            previous=clip;
+    let previous=null, sampled=-1, lastPress=false;
+    function pose(clip,time,headphones,moving) {
+        const changed=clip!==previous || sampled!==time;
+        if (changed) {
+            if (clip!==previous) {
+                for (const c of previous?.channels||[]) c.out.set(c.rest);
+                previous=clip;
+            }
+            for (const c of clip?.channels||[]) sample(c,time);
+            sampled=time;
         }
-        for (const c of clip?.channels||[]) sample(c,time);
+        if (changed || headphones!==lastPress) {
+            for (const {weights,press} of pressure) weights[press]=Number(headphones);
+            for (const update of morphs) update();
+            lastPress=headphones;
+        }
         for (const bone of bones) {
             compose(bone);
+            if (moving && bone.sway) {
+                const {rx,rz,tip}=bone.sway;
+                const gain=headphones && !tip ? .32 : 1;
+                swing(bone.local,rx*gain,rz*gain);
+            }
             if (bone.parent) multiply(bone.parent.world,bone.local,bone.world);
             else bone.world.set(bone.local);
             multiply(bone.world,bone.inverse,bone.final);
         }
         gl.bufferSubData(gl.UNIFORM_BUFFER,0,palette);
-        for (const update of morphs) update();
     }
-    return {draws,clips,pose,uniforms};
+    return {draws,clips,pose,uniforms,hair};
 }
 
 function start(data) {
     if (!gl) throw Error('Для просмотра включите WebGL 2 в браузере.');
-    const {draws,clips,pose,uniforms:u}=load(data);
+    const {draws,clips,pose,uniforms:u,hair}=load(data);
     const hidden=new Set(['ears','clips','headphones']);
     const opaque=draws.filter(d=>!d.blend), transparent=draws.filter(d=>d.blend);
     const contours=opaque.filter(d=>d.lit && !/Lid/.test(d.name));
@@ -432,6 +491,7 @@ function start(data) {
         const b=button('#extras',label,group,()=>{
             if (!hidden.delete(group)) hidden.add(group);
             pressed(b,!hidden.has(group));
+            if (group==='headphones') applyPose();
             render();
         });
         pressed(b,false);
@@ -446,7 +506,7 @@ function start(data) {
     $('#toon').onclick=()=>style(true);
     for (const angle of [-135,-90,-45,0,45,90,135,180]) {
         const label=(angle>0 && angle<180 ? '+' : '')+angle+'°';
-        button('#angles',label,angle,()=>{yaw=angle; pitch=0; camera()});
+        button('#angles',label,angle,()=>{settle(); yaw=angle; pitch=0; camera()});
     }
     function framing(close) {
         portrait=close;
@@ -456,11 +516,14 @@ function start(data) {
     }
     $('#body').onclick=()=>framing(false);
     $('#portrait').onclick=()=>framing(true);
-    $('#home').onclick=canvas.ondblclick=()=>{yaw=pitch=0; framing(false)};
+    $('#home').onclick=canvas.ondblclick=()=>{settle(); yaw=pitch=0; framing(false)};
     function rotate(x,y) {
         yaw=(yaw+x)%360;
-        pitch=clamp(pitch+y,-90,90);
-        camera();
+        const next=clamp(pitch+y,-90,90);
+        turn+=x;
+        tilt+=next-pitch;
+        pitch=next;
+        schedule();
     }
     function magnify(factor) {
         zoom=clamp(zoom*factor,.3,portrait ? 5 : 14);
@@ -496,30 +559,69 @@ function start(data) {
     };
 
     const seek=$('#seek'), frame=$('#frame'), play=$('#play');
-    let clip=null, seconds=0, startTime=0, request=null;
+    let clip=null, seconds=0, startTime=0, request=null, playing=false;
+    let turn=0, tilt=0, moving=false, last=0;
+    function applyPose() {
+        pose(clip,seconds,!hidden.has('headphones'),moving);
+    }
+    function settle() {
+        turn=tilt=0;
+        if (!playing && request!==null) {
+            cancelAnimationFrame(request);
+            request=null;
+        }
+        if (!moving) return;
+        for (const h of hair) {
+            h.x=spring();
+            h.z=spring();
+        }
+        moving=false;
+        applyPose();
+    }
     function update(time) {
         seconds=time;
-        pose(clip,time);
+        applyPose();
         const index=1+Math.round(30*time);
         if (frame.textContent!==index+' / '+seek.max) {
             seek.value=index;
             frame.textContent=index+' / '+seek.max;
         }
     }
+    function schedule() {
+        if (request===null) request=requestAnimationFrame(tick);
+    }
     function tick(now) {
-        update(Math.max(0,(now-startTime)/1000)%clip.duration);
-        render();
-        request=requestAnimationFrame(tick);
+        request=null;
+        const rotated=turn!==0 || tilt!==0;
+        if (moving || rotated) {
+            const dt=Math.max(0,now-last)/1000, angle=yaw*Math.PI/180;
+            last=now;
+            moving=false;
+            for (const h of hair) {
+                const [frequency,x,z,p]=h.profile;
+                h.rx=h.x(dt,frequency,.002*(x*turn-p*tilt*Math.cos(angle)));
+                h.rz=h.z(dt,frequency,.002*(z*turn+(h.tip ? -p : p)*tilt*Math.sin(angle)));
+                if (h.rx || h.rz) moving=true;
+            }
+            turn=tilt=0;
+        }
+        if (playing) update(Math.max(0,(now-startTime)/1000)%clip.duration);
+        else applyPose();
+        if (rotated) camera();
+        else render();
+        if (playing || moving) schedule();
     }
     function playback(active) {
-        if (request!==null) cancelAnimationFrame(request);
+        playing=active;
         startTime=performance.now()-seconds*1000;
-        request=active ? requestAnimationFrame(tick) : null;
+        if (playing) schedule();
+        else settle();
         pressed(play,active);
         play.title=active ? 'Пауза' : 'Воспроизвести';
     }
     function select(name,time,active) {
         if (!clips.has(name)) throw Error('Нет клипа '+name);
+        settle();
         clip=clips.get(name);
         seek.max=1+Math.round(30*clip.duration);
         for (const b of $('#clips').children) pressed(b,b.value===name);
@@ -536,8 +638,8 @@ function start(data) {
         $('#track').hidden=false;
         window.naomiPlay=name=>select(name,0,true);
         window.naomiSeek=(name,time)=>select(name,time,false);
-        play.onclick=()=>playback(request===null);
-        seek.oninput=()=>{playback(false); update((seek.valueAsNumber-1)/30); render()};
+        play.onclick=()=>{playback(!playing); if (!playing) camera()};
+        seek.oninput=()=>{playback(false); update((seek.valueAsNumber-1)/30); camera()};
         document.addEventListener('keydown',e=>{
             if (e.altKey || e.metaKey || e.ctrlKey) return;
             if (e.shiftKey && ['ArrowLeft','ArrowRight'].includes(e.key)) {
@@ -552,7 +654,7 @@ function start(data) {
         });
         select($('#clips').firstChild.value,0,false);
     } else {
-        pose(null,0);
+        applyPose();
         camera();
     }
     new ResizeObserver(camera).observe(canvas);

@@ -1,0 +1,56 @@
+{
+  "rig_bones_unchanged": 81,
+  "clips": {
+    "QC.Voice": {
+      "unchanged": true
+    },
+    "QC.Hair": {
+      "modified_rotation_curves": 32,
+      "repeatable": true,
+      "peak_angle_degrees": {
+        "Hair.Fringe": 0.6,
+        "Hair.Temple.L": 2.3,
+        "Hair.Temple.R": 2.52,
+        "Hair.Nape.L": 2.78,
+        "Hair.Nape.R": 2.66,
+        "Hair.Back": 5.47,
+        "Hair.Fall.R": 11.86,
+        "Hair.Tip.R": 4.63
+      }
+    },
+    "QC.Face": {
+      "unchanged": true
+    },
+    "QC.Body": {
+      "modified_rotation_curves": 32,
+      "repeatable": true,
+      "peak_angle_degrees": {
+        "Hair.Fringe": 0.81,
+        "Hair.Temple.L": 1.54,
+        "Hair.Temple.R": 1.41,
+        "Hair.Nape.L": 7.35,
+        "Hair.Nape.R": 6.5,
+        "Hair.Back": 16.95,
+        "Hair.Fall.R": 3.58,
+        "Hair.Tip.R": 4.99
+      }
+    }
+  },
+  "layers": {
+    "ViewLayer": [
+      0.0,
+      45.0,
+      0.0
+    ],
+    "Anatomy \u2022 Study": [
+      0.0,
+      45.0,
+      0.0
+    ],
+    "Body \u2022 Fitting": [
+      0.0,
+      45.0,
+      0.0
+    ]
+  }
+}

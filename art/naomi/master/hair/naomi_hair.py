@@ -245,14 +245,33 @@ def _clip(collection, rig, sign, side):
     clip.finish(collection, rig, 'Clip.Crescent'+side)
 
 
-def _cup(collection, rig, sign, side):
+def _cup(collection, rig, sign, side, head):
     cup = Part()
-    # Амбушюра со стороны длинных волос вынесена на толщину прядей.
-    x = 113 if sign > 0 else 140
+    # У обеих чашек одна ось посадки. С длинной стороны остаются 3 мм под пряди.
+    x = 100 if sign > 0 else 103
     def place(u, v, h):
-        return (sign*(x+h+.075*u), 14+u, -12+v)
-    _disk(cup, place, [(-19,25,INK),(-24,30,INK),(-24,36,'34273e'),(-15,41,'49374e'),
-                       (-5,42,'3a2a46'),(0,41,INK),(2,33,INK),(1,24,INK)], 1.17, closed=True)
+        return (sign*(x+h-.042*u+.094*v), 12+u, -14+v)
+    # Измеряем голову под контактным кольцом. У края челюсти сохраняем
+    # скругление валика, а вокруг завитка оставляем свободную полость.
+    rings = []
+    for radius, ratio, bevel, tone in [
+        (29, .12, 1.4, INK), (30.5,.68,0,INK), (32,1,0,'34273e'),
+        (35.5,1,0,'534058'),(39,.88,0,'4b384e'),(42,.55,0,'3a2a46'),
+        (42,.18,0,'302238'),(40,0,0,INK),(30,0,0,INK)]:
+        row=[]
+        for i in range(80):
+            theta=2*pi*i/80
+            u, v = radius*cos(theta), 1.157*radius*sin(theta)
+            _,y,z=place(u,v,0)
+            hit=head.ray_cast((sign*165,y,z),(-sign,0,0))[0]
+            contour = 68.6+.178*v-.074*u
+            tissue = abs(hit.x)+.5 if hit else 0.
+            edge = max(tissue, contour) + (.25 if sign>0 else 2.9)
+            shell = x-.042*u+.094*v
+            depth = (edge-shell)*ratio + bevel
+            row.append((place(u,v,depth),tone))
+        rings.append(row)
+    cup.surface(rings,closed=True)
     _disk(cup, place, [(-2,37,INK),(-1,42,INK),(1.5,43,VELVET),(4,43,PLUM),
                        (4.8,43,INK),(5.1,43,LILAC),(7,43,LILAC),(7.4,43,INK),
                        (10,42,PLUM),(14,40,VELVET),(17,37,PLUM),(17.7,36,INK),
@@ -278,8 +297,8 @@ def _band(collection, rig):
     rows = []
     for j in range(-56,57):
         t = j*pi/112
-        radius = 147 if t < 0 else 121
-        x, y, z = radius*sin(t), 20+52*(1-(1-cos(t))**1.7), 30+123*cos(t)
+        radius = (114 if t < 0 else 111) + 16*cos(t)**1.65
+        x, y, z = radius*sin(t), 18+53*(1-(1-cos(t))**1.7), 27+126*cos(t)
         normal = Vector((125*sin(t),0,radius*cos(t))).normalized()
         origin = Vector((x,y,z))
         stripe = SILVER if abs(j) in (48,49,52) else PLUM
@@ -302,6 +321,63 @@ def build(rig):
         bpy.context.scene.collection.children.link(group)
     for sign, side in SIDES:
         _clip(clips, rig, sign, side)
-        _cup(phones, rig, sign, side)
-    _band(phones, rig)
+    headphones(rig, phones)
     bpy.context.view_layer.update()
+
+
+def headphones(rig, phones):
+    from mathutils.bvhtree import BVHTree
+    skin=bpy.data.objects['Skin.CrownToFeet'].data
+    head=BVHTree.FromPolygons([v.co*1000 for v in skin.vertices],
+                              [p.vertices[:] for p in skin.polygons if p.center.z>-.135])
+    for sign, side in SIDES:
+        _cup(phones, rig, sign, side, head)
+    _band(phones, rig)
+    for ob in bpy.data.collections['03 Hair'].objects:
+        _press(ob)
+
+
+def _press(ob):
+    # Одна непрерывная функция для лент и повторяющих их штрихов.
+    # Внешние волоски уходят за мягкую кромку. Маска затухает к кончикам.
+    import numpy as np
+    def fade(a,b,value):
+        f=np.clip((value-a)/(b-a),0,1)
+        return f*f*(3-2*f)
+    pts=np.empty((len(ob.data.vertices),3),dtype='f')
+    ob.data.vertices.foreach_get('co',pts.ravel())
+    x,y,z=pts.astype(float).T*1000
+    ax=np.abs(x)
+    u,v=y-12,z+14
+    r=np.hypot(u,v/1.157)
+    # Прижимаем только боковые пряди. Рост давления плавно нарастает от кожи.
+    fall=(x<0)*fade(-24,-62,z)
+    radius=np.hypot(u,v/(1.157+.81*fall))
+    factor=fade(93,37,radius)*fade(55,82,ax)
+    core=fade(34,18,r)
+    edge=77.2+.14*v-.039*u+np.where(x<0,4.1,1.1)
+    ceiling=edge+(94.-edge)*core
+    ceiling+=7*fade(38,60,r)
+    # Под правой чашкой прядь продолжает ниспадать. Давление сходит
+    # постепенно на всей длине, чтобы под амбушюрой не было угла.
+    ceiling+=fall*np.maximum(0,(94+3*fade(-50,-133,z)-ceiling))
+    excess=np.maximum(0,ax-ceiling+7)
+    delta=excess-7*(1-np.exp(-excess/7))
+    dx=-np.sign(x)*delta*factor
+    if np.max(abs(dx))<.05:
+        return
+    # Один контроллер на текущий слой. У каждого слоя свой набор аксессуаров.
+    if not ob.data.shape_keys:
+        ob.shape_key_add(name='Basis',from_mix=False)
+    key=ob.shape_key_add(name='Headset.Press',from_mix=False)
+    pts[:,0]+=dx*.001
+    key.data.foreach_set('co',pts.ravel())
+    d=key.driver_add('value').driver
+    var=d.variables.new()
+    var.name='excluded'
+    var.type='CONTEXT_PROP'
+    target=var.targets[0]
+    target.context_property='ACTIVE_VIEW_LAYER'
+    target.data_path='layer_collection.children["12 Headphones"].exclude'
+    d.expression='1-excluded'
+    assert d.is_simple_expression

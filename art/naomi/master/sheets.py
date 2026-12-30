@@ -49,6 +49,13 @@ def accessories():
 
 def layout():
     accessories()
+    sheet('headset','Посадка наушников','RC3   /   RC4',
+          [('rc3_0','До  ·  0°'),('phones_0','После  ·  0°'),
+           ('rc3_60','До  ·  60°'),('phones_60','После  ·  60°')],2,502)
+    sheet('headset_fit','Чашки и обод','RC4   /   CYCLES',
+          [(f'fit_{a}',f'{a}°') for a in (0,45,90,180,-90,-45)],3,398)
+    sheet('headset_ears','Проверка без волос','RC4   /   CYCLES',
+          [(f'check_{a}',f'{a}°') for a in (0,60,180,-60)],4,340)
     sheet('turnaround','Eclipse','01     •     CYCLES',
           [(f'turn_{a:+04d}',f'{a:+d}°' if a not in (0,180) else f'{a}°')
            for a in (0,45,90,135,180,-135,-90,-45)],4,420)

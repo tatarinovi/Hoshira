@@ -8,7 +8,7 @@
     "duration": "6.000000",
     "frames": 180,
     "unique_frames": 180,
-    "sha256": "259276bb37be3c97c5d42a49adda94ce5491483e4a2e6d63b64216034fea4f5c"
+    "sha256": "ada9baea57ea88ddb07bbff6d8b3de6ba585474a2c22c4e6144adb5a8b337260"
   },
   "Face": {
     "codec_name": "h264",
@@ -30,6 +30,28 @@
     "duration": "6.000000",
     "frames": 180,
     "unique_frames": 180,
-    "sha256": "b928c5f69dad24d3cf89e8590c6e4286970b353a3973695890a633a5c57c69d9"
+    "sha256": "835a35861d3d609f51f13337c11c7bc4eb8c580e928358f001fce94d090f20ad"
+  },
+  "Headset": {
+    "codec_name": "h264",
+    "codec_type": "video",
+    "width": 720,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "duration": "6.000000",
+    "frames": 180,
+    "unique_frames": 180,
+    "sha256": "51bd05ac9fa8fe3596d6194f7b14e38f4de1e5a55e2cc0ab52a1505eaa9d551e"
+  },
+  "Hair-pair": {
+    "codec_name": "h264",
+    "codec_type": "video",
+    "width": 1440,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "duration": "6.000000",
+    "frames": 180,
+    "unique_frames": 180,
+    "sha256": "472cfb4c17aa3f233cbd7d4c57d7b6e7ece8f80f93c804c19b8ac3f33b8600c1"
   }
 }

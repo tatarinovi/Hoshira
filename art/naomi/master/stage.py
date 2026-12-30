@@ -99,7 +99,9 @@ def series(tgt,name):
 def movie(tgt,name,start=1,stop=181):
     if name=='Hair':
         accessories('04 Cat ears','11 Clips')
-    pose(name,start)
+    if name=='Headset':
+        accessories('04 Cat ears','11 Clips','12 Headphones')
+    pose('Hair' if name=='Headset' else name,start)
     for f in range(start,stop):
         dest=tgt/name/f'{f-1:04d}.png'
         if dest.exists() and dest.stat().st_size>5000:
@@ -124,7 +126,7 @@ if __name__=='__main__':
     tgt=Path(dest).resolve()
     if kind=='display':
         display(tgt)
-    elif kind in ('Body','Face','Voice','Hair'):
+    elif kind in ('Body','Face','Voice','Hair','Headset'):
         movie(tgt,kind,*map(int,args))
     else:
         series(tgt,kind)

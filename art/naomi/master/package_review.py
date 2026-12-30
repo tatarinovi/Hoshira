@@ -24,8 +24,16 @@ def report(name):
 
 
 def videos():
+    # Два синхронных ролика из одного Action, без интерполяции кадров.
+    pair=REVIEW/'raw'/'Hair-pair.mp4'
+    subprocess.run(['ffmpeg','-v','error','-y','-nostdin','-i',str(REVIEW/'Hair.mp4'),
+            '-i',str(REVIEW/'Headset.mp4'),'-filter_complex','hstack=inputs=2:shortest=1',
+            '-an','-c:v','libx264','-threads','5','-preset','fast','-crf','14','-pix_fmt','yuv420p',
+            '-color_primaries','bt709','-colorspace','bt709','-color_trc','bt709',
+            '-movflags','+faststart',str(pair)],check=True)
+    pair.replace(REVIEW/pair.name)
     result={}
-    for mode in ('Body','Face','Hair'):
+    for mode in ('Body','Face','Hair','Headset','Hair-pair'):
         src=REVIEW/(mode+'.mp4')
         frames=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(src),
                                         '-map','0:v:0','-f','framemd5','-'],text=True)
@@ -56,18 +64,22 @@ def main():
     assert not report('poses')['contacts'] and all(report('poses')['checks'][m]['frames']==181 for m in ('DQ','LBS'))
     assert all(not row['self_contacts'] and not row['eclipse'] for row in report('reach'))
     assert not report('controls')['headband_ear_contacts']
-    assert report('controls')['morphs']==studio['morphs']==base['morphs']
+    assert report('controls')['morphs']==studio['morphs']==base['morphs']+report('controls')['headset_morphs']
+    assert all(not row['skin_contacts'] for row in report('headphones')['motion'].values())
+    assert report('motion_rc4')['ok'] and report('motion_rc3')['ok']
+    assert all(row==[0,45,0] for row in report('springs')['layers'].values())
+    assert report('springs')['rig_bones_unchanged']==identity['bones']
     assert all(not report(name)['errors'] and report(name)['gl_error']==0 for name in ('static','runtime'))
-    pics=['turnaround','poses','hands','cover','boots','detail','expressions','voice','accessories','mix','reach','desktop','runtime']
+    pics=['headset','headset_fit','headset_ears','turnaround','poses','hands','cover','boots','detail','expressions','voice','accessories','mix','reach','desktop','runtime']
     files=[ROOT/'Naomi.glb',ROOT/'Naomi.html']+[REVIEW/(k+'.png') for k in pics]+[
-        REVIEW/(k+'.mp4') for k in ('Body','Face','Hair')]
+        REVIEW/(k+'.mp4') for k in ('Body','Face','Hair','Headset','Hair-pair')]
     skill_files=['SKILL.md','scripts/weights.py','scripts/same.py']
     inputs=[f for pattern in ['*.py','*.cjs','*/*.py','*/*.cjs','next_actions.json','contract.md']
             for f in ROOT.glob(pattern)]
     manifest={
-        'version':'1.0-rc3','status':'На согласовании рига и костюма. Готовы только контрольные Actions.',
+        'version':'1.0-rc4','status':'На согласовании рига и костюма. Готовы только контрольные Actions.',
         'master':{'path':master.name,'sha256':sha(master),'private':True,'published':False},
-        'baseline':{'anatomy02':sha(SOURCE),'body02':identity['body02'],'head06':identity['head06'],
+        'baseline':{'rc3':sha(ROOT/'checkpoints/RC3.blend'),'anatomy02':sha(SOURCE),'body02':identity['body02'],'head06':identity['head06'],
                     'immutable':['../checkpoints/body02/master.blend','../checkpoints/06/master.blend']},
         'contract':{'file':'contract.md','rest':'review/skeleton.json','orientation':'Z up / -Y forward',
                     'units':'m','rig':'NaomiRig','bones':identity['bones'],'skin':'Skin.CrownToFeet',
@@ -83,13 +95,14 @@ def main():
             'Проверены Anatomy 02, Body 02 и Head 06. Для пяти разделов созданы идентичные временные копии.',
             'RC1. Единый скелет, Eclipse, мимика, управление волосами и независимые аксессуары.',
             'RC2. Уточнены обод и движение длинной пряди. Две конфигурации GLB и автономная проверка в браузере.',
-            'RC3. После независимой проверки изменены веса колена и плеча, положение сустава плеча. Добавлены ShoulderLift и PupilArc, уточнено раскрытие глаз, увеличен запас кадра над ушками.'
+            'RC3. После независимой проверки изменены веса колена и плеча, положение сустава плеча. Добавлены ShoulderLift и PupilArc, уточнено раскрытие глаз, увеличен запас кадра над ушками.',
+            'RC4. Изменены только наушники, деформация волос под амбушюрами, каналы восьми костей волос и реакция на вращение в автономном просмотрщике. Заколки, ушки и основные меши сохранены.'
         ],
         'runtime_excluded':['06 Fitting','08 Anatomy detail','контроллеры IK/FK','камеры','обводка Ink'],
         'review_files':{str(f.relative_to(ROOT)):sha(f) for f in files},
         'scripts':{str(f.relative_to(ROOT)):sha(f) for f in sorted(inputs)},
         'measurements':{f.name:sha(f) for f in sorted(REVIEW.glob('*.json'))},
-        'time_utc':{'start':'2026-12-30T21:07:33+00:00','packaged':datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')}
+        'time_utc':{'start':'2026-12-30T21:07:33+00:00','rc4_start':'2026-12-30T21:41:47+00:00','packaged':datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')}
     }
     (ROOT/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
     out=ROOT/'Naomi-review.zip'

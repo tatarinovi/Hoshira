@@ -51,3 +51,4 @@ master/*.html
 master/review/*-motion.png
 master/review/static.png
 master/review/runtime.png
+master/checkpoints/
