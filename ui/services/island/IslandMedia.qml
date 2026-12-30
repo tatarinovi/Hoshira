@@ -58,8 +58,10 @@ Scope {
         selected: !root.external
         Component.onCompleted: Qt.callLater(refresh)
     }
+    readonly property bool captionsEnabled: active && !Tokens.prefs.island?.hidden?.includes("track")
     readonly property YandexLyrics captions: YandexLyrics {
         service: root.yandex
+        enabled: root.captionsEnabled
         allowExternal: !!root.coreLink?.preferences?.lyrics_lrclib
     }
     readonly property var player: external ?? yandex.player
@@ -69,17 +71,21 @@ Scope {
     readonly property bool dashboardIdle: (Tokens.prefs.island?.compact_player ?? true) && !playing && !dashboardHold.running
     Timer { id: dashboardHold; interval: (Tokens.prefs.island?.pause_seconds ?? 30) * 1000 }
     readonly property real position: player?.positionSupported ? player.position : 0
-    readonly property var timedLines: !active || !controlsVisible || !player?.positionSupported ? []
+    readonly property var timedLines: !captionsEnabled || !controlsVisible || !player?.positionSupported ? []
         : yandex.selected ? captions.lines : Timed.fromMpris(player.metadata)
     property int lineIndex: -1
     readonly property string currentLine: timedLines.length
         ? (timedLines[lineIndex]?.text || "").replace(/\s+/g," ").trim() || "♪" : ""
     readonly property real playbackRate: yandex.selected ? 1 : (player?.rate ?? 1)
+    // CompactLine subscribes until its last fade-out frame. All screens share one clock.
+    property int captionViewers: 0
+    readonly property string lineMode: !captionViewers ? "hidden" : Tokens.reducedMotion ? "static" : "animated"
     property real lineProgress: 0
     property real nextStamp: -1
-    // Run one shared linear clock for every output, without polling the player.
+    property double sampledAt: Date.now()
     function alignLine(seconds: real): void {
         sweep.stop();
+        boundary.stop();
         if (!timedLines.length) {
             lineIndex = -1;
             lineProgress = 0;
@@ -88,31 +94,57 @@ Scope {
         const stamp = Timed.compactTiming(timedLines,seconds,player?.length ?? 0);
         lineIndex = stamp.index;
         nextStamp = stamp.next ?? -1;
-        lineProgress = stamp.fraction;
-        if (playing && playbackRate > 0 && stamp.remaining > 0) {
-            sweep.to = lineIndex < 0 ? 0 : 1;
-            sweep.duration = Math.max(1,Math.ceil(stamp.remaining*1000/playbackRate));
+        if (!playing || lineMode === "hidden") return;
+        if (lineMode === "animated") lineProgress = stamp.fraction;
+        if (playbackRate <= 0 || stamp.remaining <= 0) return;
+        const delay = Math.max(1, Math.ceil(stamp.remaining * 1000 / playbackRate));
+        if (lineMode === "animated" && lineIndex >= 0) {
+            sweep.duration = delay;
             sweep.start();
+        } else if (nextStamp >= 0) {
+            // For static captions and the leading music note, only the next line matters.
+            boundary.interval = delay;
+            boundary.start();
+        }
+    }
+    onLineModeChanged: {
+        if (lineMode === "hidden") {
+            sweep.stop();
+            boundary.stop();
+        } else if (playing) {
+            // A player update may be several seconds old when a panel closes.
+            const elapsed = Math.max(0, (Date.now() - sampledAt) / 1000);
+            alignLine(position + elapsed * playbackRate);
         }
     }
     onTimedLinesChanged: alignLine(position)
-    onPositionChanged: if (timedLines.length) alignLine(position)
+    onPositionChanged: {
+        sampledAt = Date.now();
+        if (captionViewers && timedLines.length) alignLine(position);
+    }
     onPlaybackRateChanged: if (timedLines.length) alignLine(position)
+    Timer {
+        id: boundary
+        onTriggered: if (root.nextStamp >= 0) root.alignLine(root.nextStamp - 0.5)
+    }
     NumberAnimation {
         id: sweep
         target: root
         property: "lineProgress"
+        to: 1
         onFinished: if (root.nextStamp >= 0) root.alignLine(root.nextStamp - 0.5)
     }
     onPlayerChanged: pauseHold.stop()
     onPlayingChanged: {
         if (playing) {
+            sampledAt = Date.now();
             dashboardHold.stop();
             pauseHold.stop();
             alignLine(position);
         } else {
             dashboardHold.restart();
             sweep.stop();
+            boundary.stop();
             if (player?.trackTitle) pauseHold.restart();
         }
     }

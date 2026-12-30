@@ -10,7 +10,7 @@ Glass {
     objectName: "compactMediaIsland"
     property var player: null
     property real position: player && typeof player.position === "number" ? player.position : 0
-    readonly property real trackProgress: player && player.lengthSupported !== false && player.positionSupported !== false && isFinite(Number(player.length)) && player.length > 0 && isFinite(position) ? Math.max(0, Math.min(1, position / player.length)) : 0
+    readonly property real trackProgress: visible && player && player.lengthSupported !== false && player.positionSupported !== false && isFinite(Number(player.length)) && player.length > 0 && isFinite(position) ? Math.max(0, Math.min(1, position / player.length)) : 0
     property bool showing: false
     property real reveal: showing ? 1 : 0
     implicitWidth: 116
@@ -37,12 +37,14 @@ Glass {
         readonly property real amount: width > 0 ? Math.round(root.trackProgress * width) / width : 0
         property color wash: Qt.alpha(Tokens.accent, 0.055)
         property color ink: Qt.alpha(Tokens.accent, 0.8)
-        onAmountChanged: requestPaint()
-        onWashChanged: requestPaint()
-        onInkChanged: requestPaint()
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
+        onAmountChanged: if (visible) requestPaint()
+        onWashChanged: if (visible) requestPaint()
+        onInkChanged: if (visible) requestPaint()
+        onWidthChanged: if (visible) requestPaint()
+        onHeightChanged: if (visible) requestPaint()
         onPaint: {
+            if (!visible) return;
             const c = getContext("2d");
             c.reset();
             if (width <= 0 || height <= 0 || amount <= 0)
