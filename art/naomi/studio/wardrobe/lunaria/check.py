@@ -39,13 +39,14 @@ def check():
     stage.accessories('11 Clips', '12 Headphones', '04 Cat ears')
     others = [obj for name in ('03 Hair', '11 Clips', '12 Headphones', '04 Cat ears')
               for obj in bpy.data.collections[name].objects if obj.type == 'MESH']
-    poses = [('Standing.Idle', 1), ('QC.Step', 50), ('QC.Step', 145), ('Stretch', 48)]
+    poses = [(None, 1), ('Standing.Idle', 1), ('QC.Step', 50), ('QC.Step', 145), ('Stretch', 48)]
     if 'Dock.Rest' in bpy.data.actions:
         poses.extend(('Dock.Rest', f) for f in (160, 242, 292, 337))
     for name, frame in poses:
         anim = rig.animation_data_create()
-        anim.action = bpy.data.actions[name]
-        anim.action_slot = anim.action.slots[0]
+        anim.action = bpy.data.actions[name] if name else None
+        if name:
+            anim.action_slot = anim.action.slots[0]
         bpy.context.scene.frame_set(frame)
         bpy.context.view_layer.update()
         graph = bpy.context.evaluated_depsgraph_get()
@@ -60,6 +61,8 @@ def check():
                 keys = obj.data.shape_keys.key_blocks
                 for k in list(keys)[1:]:
                     assert abs(k.value-rig[k.name]) < .0001, (obj, name, frame, k.name)
+        if not name:
+            assert not contacts, contacts
         print(name, frame, contacts)
     print('Lunaria OK', len(exporter.doc['meshes']), len(exporter.morphs))
 

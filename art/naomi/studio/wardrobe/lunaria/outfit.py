@@ -28,6 +28,25 @@ class Panel(Part):
         self.accent = accent
         self.accessory = accessory
 
+    def armscye(self, outside):
+        """Удалить внутренние припуски и компактно переиндексировать полотно."""
+        centers = np.asarray(self.points)[np.asarray(self.faces)].mean(axis=1)
+        keep = [i for i, p in enumerate(centers) if outside(*p)]
+        faces = np.asarray(self.faces)[keep]
+        indices, ids = np.unique(faces, return_inverse=True)
+        self.faces = ids.reshape(faces.shape).tolist()
+        self.tex = np.asarray(self.tex).reshape(-1, 4, 2)[keep].reshape(-1, 2)
+        self.points = np.asarray(self.points)[indices]
+        self.colors = np.asarray(self.colors)[indices]
+
+    def clear_seam(self, skin):
+        for i, p in enumerate(self.points):
+            world = (p-ORIGIN)*SCALE
+            u, n, _, _ = skin.find_nearest(world)
+            gap = .0028 + .0036*g((p[0]-36)/8)*g((p[2]-201)/7)
+            if (world-u) @ np.array(n) < gap:
+                self.points[i] = (np.array(u) + np.array(n)*gap)/SCALE + ORIGIN
+
     def finish(self):
         mesh = bpy.data.meshes.new('Lunaria.' + self.name)
         mesh.from_pydata((np.asarray(self.points)-ORIGIN)*SCALE, [], self.faces)
@@ -164,7 +183,7 @@ def shoulder_weights(x, y, h):
             'Hips': (1-chest)*(1-spine)*(1-cap), 'Shoulder'+side: cap}
 
 
-def bodice(rig):
+def bodice(rig, skin):
     # Два открытых борта и спинка образуют непрерывную дугу от левой полы до правой.
     coat = Panel('Haori', IVORY)
     lapel = Panel('Haori.Lapel', MOON, 'Satin', .35, accent=True)
@@ -189,7 +208,7 @@ def bodice(rig):
         if c > 0:
             depth = front + 4.8*g((h-253)/17)*smooth((sin(a)**2-.06)/.45)
             # Выборка на правом плече под асимметричную прядь.
-            depth += g((h-192)/10)*(2.6 if a < pi else .54)
+            depth += g((h-192)/10)*(2.6 if sin(a) > 0 else -.32)
         drop = 8*g((h-312)/20)*abs(sin(a))**2
         bevel = -2*g((h-189)/10)
         return ((width+pad+pleat)*sin(a),
@@ -214,30 +233,33 @@ def bodice(rig):
         row = []
         for a in np.linspace(lo, tau-lo, 73):
             x, y, z = surface(187, a)
-            dx, dy = 21.5*sin(a), 8-24*cos(a)
-            row.append(coat.v([(1-t)*x+t*dx, (1-t)*y+t*dy, z+3*t], .93))
+            dx, dy = 25.5*sin(a), 9-27*cos(a)
+            row.append(coat.v([(1-t)*x+t*dx, (1-t)*y+t*dy, z-1.2*t], .93))
         cap.append(row)
     coat.grid(cap, wrap=False, reverse=True)
+    coat.armscye(lambda x, y, h: h < 195 or
+                  ((abs(y-9)/(27.3+7*g((h-231)/16)))**2 + ((h-226)/45)**4 > 1 or abs(x) < 45.5))
+    coat.clear_seam(skin)
     # Центральный шов стойки идёт по затылку. Борта выходят на грудную клетку.
     for sign, _ in SIDES:
         rows = []
         for h in np.linspace(187, 316, 42):
-            arc = opening(h)
+            arc = sign*opening(h)
             row = []
             for off, tone in [(-11, .64), (-10, 1.01), (-5, 1.1), (.3, .92), (1, .59)]:
                 p = list(surface(h, arc, .9))
-                p[0] = sign*(p[0]+off)
+                p[0] += sign*off
                 p[1] += off*(.12 + .23*smooth((h-202)/24))
                 if sign < 0:
-                    p[1] += 2.24*g((h-214)/8.3)
+                    p[1] += 3.25*g((h-212)/9.8) + 3.65*g((h-219)/5.4)*smooth((-off+2)/7)
                 row.append(lapel.v(p, tone))
             rows.append(row)
         lapel.grid(rows, wrap=False, reverse=sign < 0)
         rows = []
-        for h in np.linspace(179, 190.5, 6):
+        for h in np.linspace(176, 185.8, 6):
             row = []
             for a in np.linspace(0, pi-.53, 30):
-                p = (sign*22*sin(a), 8+25*cos(a), h+3*sin(a/2))
+                p = (sign*26*sin(a), 10+28*cos(a), h+sin(a/2))
                 row.append(lapel.v(p, .91))
             rows.append(row)
         lapel.grid(rows, wrap=False, reverse=sign > 0)
@@ -277,7 +299,7 @@ def bodice(rig):
             })
 
 
-def sleeves(rig, sign, side):
+def sleeves(rig, sign, side, tree):
     cloth = Panel('Haori.Sleeve'+side, IVORY, ink=.36)
     lining = Panel('Haori.Lining'+side, '594066', 'Silk', 0)
     stars = Panel('Haori.Stars'+side, 'fff0e2', 'Silk', 0)
@@ -304,6 +326,15 @@ def sleeves(rig, sign, side):
         dx = sin(a)*(w+pad+pleat)
         dy = -cos(a)*(depth+pad+pleat)
         dz = -angle*sin(a)-drape*cos(a) + 2.9*t*t*sin(3*a+.4)
+        # Свободный угол прижатого к боку манжета огибает таз.
+        inner = smooth((-sin(a)-.27)/.72)*smooth((t-.55)/.43)
+        dx += 8*inner
+        dz -= 8*inner
+        dy *= 1+.146*g((t-.23)/.16)
+        if sign < 0:
+            dy += 5.3*g((t-.16)/.113)*smooth(-dy/16)
+        dy -= (9.2*g((t-.424)/.142) + 1.65*g((t-.208)/.068))*smooth(-dy/18)
+        dz -= 3.9*g((t-.12)/.13)
         return (sign*(x+dx), y+dy, h+dz), shade*(.97+.044*pleat-.06*sin(a+pi/4))
 
     def ring(panel, rows, reverse=False):
@@ -317,6 +348,10 @@ def sleeves(rig, sign, side):
     ring(bands, [(.898, .48, .75), (.902, .76, .98), (.953, .78, .86),
                  (.997, .69, 1.), (1.002, .5, .8), (1.002, -1.1, .6)])
     ring(bands, [(.823, .55, .79), (.828, .68, .96), (.844, .66, .96), (.85, .55, .76)])
+    for panel in (cloth, lining):
+        panel.armscye(lambda x, y, h: abs(x) > 50.5 or h < 191 or
+                      ((y-8)/25.5)**2 + ((h-227)/46)**4 > 1)
+        panel.clear_seam(tree)
     # На тёмной стороне вышивки четыре луча у крупных звёзд и тонкие нити между ними.
     patterns = [[(1.49, .88), (1.83, .75), (2.27, .82), (2.49, .68)],
                 [(2.65, .92), (3.01, .89), (3.39, .935), (3.86, .89), (4.38, .91)],
@@ -339,9 +374,16 @@ def sleeves(rig, sign, side):
     def weights(x, y, h):
         reach = .52*(abs(x)-51.7)+.85*(h-220.4)
         t = smooth((reach+30.5)/79)
-        forearm = .48*smooth((reach-55)/46)
-        return {'Shoulder'+side: (1-t)**2, 'Bend.UpperArm'+side: 2*t*(1-t),
-                'UpperArm'+side: t*t-forearm, 'Forearm'+side: forearm}
+        forearm = (.48+.21*smooth(-y/17))*smooth((reach-55+8*smooth(-y/16))/46)
+        w = {'Shoulder'+side: (1-t)**2, 'Bend.UpperArm'+side: 2*t*(1-t),
+             'UpperArm'+side: t*t-forearm, 'Forearm'+side: forearm}
+        # Внутренний шов следует за корпусом при сведении плеч.
+        seam = smooth((h-222)/26)*smooth((63-abs(x))/13)
+        hem = .22*smooth((h-278)/57)*smooth((94-abs(x))/24)
+        w = {name: value*(1-seam)*(1-hem) for name, value in w.items()}
+        w['Chest'] = seam*(1-hem)
+        w['Spine'] = hem
+        return w
 
     for panel in (cloth, lining, bands, stars):
         obj = panel.finish()
@@ -360,11 +402,13 @@ def build(rig):
     collection = bpy.data.collections.new(COLLECTION)
     bpy.context.scene.collection.children.link(collection)
     base_layers(rig)
-    bodice(rig)
+    skin = bpy.data.objects['Skin.CrownToFeet'].data
+    tree = BVHTree.FromPolygons([v.co[:] for v in skin.vertices], [p.vertices[:] for p in skin.polygons])
+    bodice(rig, tree)
     obi(rig)
     for sign, side in SIDES:
         sandal(rig, sign, side)
-        sleeves(rig, sign, side)
+        sleeves(rig, sign, side, tree)
     return collection
 
 
