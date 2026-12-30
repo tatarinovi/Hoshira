@@ -22,6 +22,7 @@ assert set(bpy.data.objects['Cat'].data.bones.keys())=={'Cat.L','Cat.R'}
 assert not [i for i in bpy.data.images if i.type=='IMAGE' and not i.packed_file]
 atlas={}
 eye_parts={}
+hair_parts={}
 for obj in scene.objects:
     if obj.type!='MESH':
         continue
@@ -46,6 +47,8 @@ for obj in scene.objects:
         assert boundary==0 and b.calc_volume(signed=True)>0,obj.name
     if not obj.name.startswith('Accent.'):
         tree=BVHTree.FromBMesh(b)
+        if obj.name.startswith('Hair.'):
+            hair_parts[obj.name]=tree
         if obj.name.startswith('Eye.'):
             for other,other_tree in eye_parts.items():
                 assert not tree.overlap(other_tree), (obj.name,other)
@@ -56,7 +59,11 @@ for obj in scene.objects:
     b.free()
     atlas[obj.name]=[len(data.vertices),len(data.loop_triangles),boundary]
 assert 'Skin.CrownToShoulders' in atlas and len(eye_parts)==32
+for strand,hair_tree in hair_parts.items():
+    for part,eye_tree in eye_parts.items():
+        assert not hair_tree.overlap(eye_tree),(strand,part)
 report={'blender':bpy.app.version_string,'angles':sorted(cams),'meshes':atlas,'imports':{}}
+report['eye_hair_pairs_checked']=len(eye_parts)*len(hair_parts)
 for path in paths[1:]:
     sc=setup()
     bpy.ops.import_scene.gltf(filepath=str(path), disable_bone_shape=True)

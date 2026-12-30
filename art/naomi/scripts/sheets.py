@@ -43,7 +43,7 @@ def grid(file,title,details,columns,rows,side,group='close'):
 
 grid('turn.png','Наоми    /    Семь ракурсов','Сверху — цвет, снизу — свет на геометрии.   Blender Cycles    •    434 мм в кадре',
      angles,['toon','clay'],376)
-grid('desktop.png','Наоми    /    Рабочий стол','Кадры 120 × 120 без увеличения    •    голова около 69 px    •    экран 1080p, масштаб 100 %',
+grid('desktop.png','Наоми    /    Рабочий стол','Кадры 120 × 120 без увеличения    •    голова около 71 px    •    экран 1080p, масштаб 100 %',
      angles,['toon','clay'],120,'desktop')
 grid('structure.png','Наоми    /    Непрерывная основа','Сверху — голова и плечевой пояс. Снизу — та же основа с глазами и прядями.',
      [0,45,90,180],['anatomy','clay'],388)
@@ -104,7 +104,7 @@ def compare_models(style,file,title):
 
 
 if (folder/'before').exists():
-    compare_models('clay','clay.png','Наоми    /    Форма головы и прядей')
+    compare_models('clay','clay_history.png','Наоми    /    Форма головы и прядей')
     compare_models('anatomy','anatomy.png','Наоми    /    Щёки, подбородок, шея и ключицы')
     if (refs/'head.png').exists():
         # Масштаб соответствует исходному листу. В 45° сохраняем центр головы
@@ -112,7 +112,7 @@ if (folder/'before').exists():
         windows=[(0,32,94,232,314),(45,404,91,596,311),
                  (90,790,94,973,314),(180,26,694,223,914)]
         page=Image.new('RGB',(1388,2340),PAPER)
-        label(page,(28,36),'Наоми    /    Второй проход',30)
+        label(page,(28,36),'Наоми    /    Предыдущий и финальный варианты',30)
         label(page,(28,79),'На листе №1 поворот подписан 45°. Оба рендера в этом ряду сняты при точных 45°.',18,True)
         for j,caption in enumerate(['Эталон · лист №1','До','После']):
             label(page,(308+j*426,132),caption,22,False,True)
@@ -127,7 +127,7 @@ if (folder/'before').exists():
                 page.paste(framed,(534+426*j,y))
             if i==0:
                 page.crop((0,108,1388,693)).save(folder/'front.png')
-        page.save(folder/'comparison.png')
+        page.save(folder/'history.png')
 
 if (folder/'before'/'relief_+000.png').exists():
     page=Image.new('RGB',(1684,800),PAPER)
@@ -142,3 +142,48 @@ if (folder/'before'/'relief_+000.png').exists():
                 label(page,(54,y+165),caption,20,False,True)
             page.paste(shot('relief',a,group=path).resize((770,331),Image.Resampling.LANCZOS),(x,y))
     page.save(folder/'shoulders.png')
+
+# Пары на общей шкале. Один пиксель рисунка соответствует 1/1,2 мм.
+# В исходных кадрах центр расположен на 33 мм ниже плоскости глаз.
+views=[(0,232,314,32,94),(180,223,914,26,694),
+       (45,596,311,404,91),(-45,997,911,795,691),
+       (90,973,314,790,94),(-90,615,911,410,691)]
+
+
+def caption(angle):
+    return f'{angle:+d}°'.replace('-','−') if angle not in (0,180) else f'{angle}°'
+
+
+def fitted(angle,u,v,left,top):
+    # Одинаковый масштаб и перенос только в плоскости кадра, без растяжения.
+    px=round(.434*1200)
+    raw=shot('toon',angle,px)
+    result=Image.new('RGB',(400,520),raw.getpixel((0,0)))
+    result.paste(raw,(round(u-left-px/2),round(v-top+33*1.2-px/2)))
+    return result
+
+
+if (refs/'head.png').is_file():
+    output=folder/'pairs'
+    output.mkdir(exist_ok=True)
+    sheet=Image.new('RGB',(1680,1836),PAPER)
+    label(sheet,(24,32),'Наоми    /    Head Turnaround',27)
+    label(sheet,(24,66),'Один масштаб для шести ракурсов    •    Blender Cycles    •    камеры ±45° повёрнуты на точный угол',17,True)
+    for i,(a,u,v,l,t) in enumerate(views):
+        pair=Image.new('RGB',(808,562),PAPER)
+        label(pair,(200,20),'Эталон    '+caption(a),19,True,True)
+        label(pair,(608,20),'Модель    '+caption(a),19,False,True)
+        pair.paste(reference.crop((l,t,l+400,t+520)),(0,42))
+        pair.paste(fitted(a,u,v,l,t),(408,42))
+        sheet.paste(pair,(24+(i%2)*824,94+(i//2)*581))
+        pair.save(output/f'pair_{a:+04d}.png')
+    sheet.save(folder/'comparison.png')
+
+page=Image.new('RGB',(1604,1188),PAPER)
+label(page,(24,30),'Наоми    /    Объём',26)
+label(page,(24,64),'Один материал без текстур    •    отключены обводка и вынос бровей    •    Blender Cycles',17,True)
+for i,a in enumerate((-45,0,45,-90,180,90)):
+    x,y=24+(i%3)*524,83+(i//3)*552
+    label(page,(x+254,y+16),caption(a),18,False,True)
+    page.paste(shot('clay',a,508),(x,y+36))
+page.save(folder/'clay.png')
