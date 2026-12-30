@@ -102,16 +102,16 @@ def arms(p, s, side, t, angle, walk, chest):
     arm = joint('UpperArm', 3+14*reach*cos(angle-.17)-29*brace,
                 12-3.8*loose-.2*ready, 0, 17-ready)
     fore = joint('Forearm', -8+17*reach*cos(angle-.35)-15*ready-37*brace,
-                 14-5*loose+6*ready, 0, 56-12*ready)
-    hand = joint('Hand', -6+18*reach*cos(angle-.54)-18*ready-39*brace,
-                 16-2*loose+3*ready, -12+8*ready, 88-20*ready)
+                 14-5*loose+6*ready-1.8*walk, 0, 56-12*ready)
+    hand = joint('Hand', -6+12*reach*cos(angle-.67)-18*ready-39*brace,
+                 16-2*loose+3*ready, -12+8*ready, 88-20*ready+4*reach*sin(angle-.35))
     a = joint('UpperArm', -17, 10, 0, 13)
     b = joint('Forearm', -75, 28, -47, 41)
     c = joint('Hand', -78, 24, -54, 58)
     p.bone('UpperArm'+side, chest @ arm.slerp(a, lie), absolute=True)
     p.bone('Forearm'+side, (arm.inverted() @ fore).slerp(a.inverted() @ b, lie))
     p.bone('Hand'+side, (fore.inverted() @ hand).slerp(b.inverted() @ c, lie))
-    p.fingers(side, .27+.073*walk+.06*lie)
+    p.fingers(side, .27+walk*(.14+.045*s*sin(angle-.65))+.06*lie)
 
 
 def pose(rig, t):
@@ -126,14 +126,17 @@ def pose(rig, t):
     weight = pulse(t, 5, 17, 157, 184)*sin(angle-.24)
     swing = walk*cos(angle)
     hip = rotation(0, -2.2*weight, -6*swing)
-    chest = rotation(2.6*walk, 2.8*weight, 5*swing+10*pulse(t, 3, 16, 28, 45))
+    chest = rotation(4.1*walk, 2.8*weight, 5*swing+10*pulse(t, 3, 16, 28, 45))
     head = rotation(.76*walk*sin(2*angle-.4)+3.6*pulse(t, 94, 161, 171, 193), .64*weight,
                     19*pulse(t, 1, 14, 23, 42)-3*walk)
     # Предел разгибания обеих ног определяет высоту таза.
     origin = shift+root @ p.bones['Hips'].head_local
     sway = .036*weight
     origin += root @ Vector((sway, 0, 0))
-    drop = .002 + .016*sin(pi*turn)**2 + walk*(.018+.010*cos(2*angle-.59))
+    # На коротком выходе из поворота нужен меньший ход таза. К середине
+    # опоры почти выпрямляем ногу, сохраняя запас для следующих шагов.
+    depth = walk*(1-.36*pulse(t, 32, 49, 56, 71))
+    drop = .002 + .012*sin(pi*turn)**2 + depth*(.012+.009*cos(2*angle-.36))
     legs = []
     for s, side in SIDES:
         thigh, shin = ('UpperLeg'+side, 'Shin'+side)
@@ -142,8 +145,10 @@ def pose(rig, t):
         point = origin + root @ hip @ (p.bones[thigh].head_local-p.bones['Hips'].head_local)
         a, b = direction(p.bones[thigh]), direction(p.bones[shin])
         distance = point-target
-        limit = sqrt((a.length+b.length-.0016)**2-distance.x**2-distance.y**2)
-        drop = max(drop, distance.z-limit)
+        limit = sqrt((a.length+b.length-.00135)**2-distance.x**2-distance.y**2)
+        # Плавно подхватываем ограничение длины, сохраняя мягкий сгиб колена.
+        margin = distance.z-limit-drop
+        drop += .5*(margin+sqrt(margin**2+(.0025*walk)**2))
         legs.append((s, side, target, point, shoe, yaw, a, b))
     p.bone('Hips', hip, shift=Vector((sway, 0, -drop)))
     spine = hip.slerp(chest, .48)
@@ -184,6 +189,11 @@ def check(bones, t):
         assert gap > -1e-5, (t, side, gap)
         gaps.append(gap)
     assert min(gaps) < 1e-5, (t, gaps)
+    if 1 < u < 6 and abs(u%1-.5) < .01:
+        side = '.L' if int(u)%2 == 0 else '.R'
+        thigh, shin = bones['UpperLeg'+side], bones['Shin'+side]
+        bend = (thigh.tail-thigh.head).angle(shin.tail-shin.head)
+        assert radians(5) < bend < radians(14), (t, side, bend)
     if t in CONTACTS[2:6]:
         # На ударе пятки разноимённая рука должна быть впереди.
         legs = bones['AnkleFoot.L'].head.x-bones['AnkleFoot.R'].head.x
