@@ -130,7 +130,7 @@ ColumnLayout {
                 : "Не удалось удалить историю с диска. Проверьте права на каталог уведомлений."
         }
         SettingChoices {
-            title:"Срок хранения · до 50 уведомлений"
+            title:"Срок хранения уведомлений"
             current:page.prefs.retention_minutes ?? 0
             options:[[0,page.prefs.persist_notifications ? "По умолчанию" : "До остановки ядра"],[15,"15 мин"],[60,"Час"],[1440,"Сутки"],[10080,"Неделя"]]
             onChosen:value=>page.link.setOption("retention_minutes",value)
@@ -140,18 +140,29 @@ ColumnLayout {
         heading: "Правила приложений"
         icon: "rules"
         PageText { Layout.fillWidth:true; wrapMode:Text.Wrap; text:"Выберите отправителя или введите его имя из уведомления. Отключение истории удалит записи и напоминания этого отправителя." }
-        Flow {
-            Layout.fillWidth:true
+        ListView {
+            id: senders
+            Layout.fillWidth: true
+            Layout.preferredHeight: Tokens.itemHeight + 4
             visible: page.apps.length > 0
+            orientation: ListView.Horizontal
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            reuseItems: true
             spacing: 8
-            Repeater {
-                model:page.apps
-                ActionButton {
-                    required property string modelData
-                    width:Math.min(220,implicitWidth)
-                    text:modelData
-                    selected:page.selected===modelData
-                    onClicked: page.selected=modelData
+            model: page.apps
+            delegate: ActionButton {
+                required property string modelData
+                width: Math.min(220, implicitWidth)
+                text: modelData
+                selected: page.selected === modelData
+                onClicked: page.selected = modelData
+            }
+            WheelHandler {
+                target: null
+                onWheel: event => {
+                    const delta = event.pixelDelta.y || event.angleDelta.y / 2;
+                    senders.contentX = Math.max(0, Math.min(senders.contentWidth - senders.width, senders.contentX - delta));
                 }
             }
         }

@@ -212,7 +212,9 @@ fn managed_handover() {
         f.notify(&i.to_string(), "Chat");
     }
     let expected = f.list();
-    assert_eq!(expected["unread_count"], 49);
+    assert_eq!(expected["unread_count"], 51);
+    assert_eq!(expected["snoozed"][0]["key"], "a");
+    assert_eq!(expected["notifications"][50]["key"], "0");
     restart_with_handover(&mut f, expected.clone());
     assert_eq!(f.list(), expected);
     assert!(!f.file().exists());
@@ -324,4 +326,56 @@ fn storage_failure() {
     assert_eq!(f.list()["notification_storage_error"], true);
     assert_eq!(f.list()["notifications"], json!([]));
     assert_eq!(fs::read(file).unwrap(), before);
+}
+
+#[test]
+fn unlimited_history_and_snoozed() {
+    let mut f = Fixture::new();
+    for i in 0..180 {
+        f.notify(&i.to_string(), "Chat");
+    }
+    for i in 0..64 {
+        f.snooze(&i.to_string(), "1h");
+    }
+    f.prefs(json!({"persist_notifications":true}));
+    let before = f.list();
+    assert_eq!(before["notifications"].as_array().unwrap().len(), 116);
+    assert_eq!(before["snoozed"].as_array().unwrap().len(), 64);
+    assert_eq!(before["unread_count"], 116);
+    f.stop();
+    f.start();
+    assert_eq!(f.list(), before);
+    let keys: Vec<_> = (0..148).map(|i| i.to_string()).collect();
+    f.call(json!({"op":"dismiss_notifications", "keys":keys}));
+    assert_eq!(f.list()["unread_count"], 32);
+    assert_eq!(f.disk()["snoozed"], json!([]));
+    assert_eq!(f.disk()["notifications"][31]["key"], "148");
+}
+
+#[test]
+fn large_archive_and_cli() {
+    let mut f = Fixture::new();
+    let text = "a".repeat(60_000);
+    for i in 0..145 {
+        f.call(
+            json!({"op":"notify","key":i.to_string(),"app":"Test","summary":"title","body":text}),
+        );
+    }
+    f.prefs(json!({"persist_notifications":true}));
+    assert!(fs::metadata(f.file()).unwrap().len() > 8 * 1024 * 1024);
+    f.stop();
+    f.start();
+    let out = Command::new(env!("CARGO_BIN_EXE_hoshira"))
+        .env_clear()
+        .env("XDG_RUNTIME_DIR", &f.dir)
+        .env("HOME", &f.dir)
+        .args(["--json", "notifications", "list"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let data: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(data["notifications"].as_array().unwrap().len(), 145);
+    assert_eq!(data["unread_count"], 145);
+    assert_eq!(data["notifications"][144]["key"], "0");
+    assert_eq!(data["notifications"][144]["body"], text);
 }

@@ -7,7 +7,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    collections::HashSet,
+    collections::{HashSet, VecDeque},
     ffi::{c_char, c_int, c_long},
     fs, io,
     os::unix::fs::{DirBuilderExt, PermissionsExt},
@@ -15,7 +15,8 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-const LIMIT: usize = 50;
+// A size guard for files and trusted notification replies, never a count-based eviction policy.
+pub(super) const ARCHIVE_BYTES: u64 = 64 * 1024 * 1024;
 const MINUTE: u64 = 60_000;
 const WEEK: u64 = 10_080 * MINUTE;
 
@@ -114,7 +115,7 @@ impl Entry {
 
 #[derive(Default, Serialize, Deserialize)]
 pub(super) struct Inbox {
-    notifications: Vec<Entry>,
+    notifications: VecDeque<Entry>,
     unread_count: usize,
     #[serde(default)]
     snoozed: Vec<Entry>,
@@ -160,8 +161,7 @@ impl Inbox {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
             other => other?,
         };
-        if !meta.is_file() || meta.permissions().mode() & 0o077 != 0 || meta.len() > 4 * 1024 * 1024
-        {
+        if !meta.is_file() || meta.permissions().mode() & 0o077 != 0 || meta.len() > ARCHIVE_BYTES {
             return Err(Error::new(
                 "invalid_history",
                 "Некорректный файл уведомлений",
@@ -181,7 +181,15 @@ impl Inbox {
             remove(&path)?;
             return remove(&temp);
         }
-        let result = config::replace(&path, &serde_json::to_vec(self).unwrap());
+        let data = serde_json::to_vec(self).unwrap();
+        let result = if data.len() as u64 > ARCHIVE_BYTES {
+            Err(Error::new(
+                "invalid_history",
+                "Архив уведомлений превышает допустимый размер",
+            ))
+        } else {
+            config::replace(&path, &data)
+        };
         if result.is_err() {
             // Keep the last committed archive unless the user removed private text.
             let _ = remove(&temp);
@@ -208,7 +216,7 @@ impl Inbox {
         inbox.snoozed.retain(|n| n.remind_ms.is_some());
         inbox.snoozed.sort_by_key(|n| n.remind_ms);
         let mut seen = HashSet::new();
-        inbox.retain(|n| seen.len() < LIMIT && seen.insert(n.key.clone()));
+        inbox.retain(|n| seen.insert(n.key.clone()));
         let before = inbox.notifications.len() + inbox.snoozed.len();
         inbox.advance(prefs, now_ms());
         let purged = before > inbox.notifications.len() + inbox.snoozed.len();
@@ -237,9 +245,7 @@ impl Inbox {
     }
 
     fn insert(&mut self, entry: Entry) {
-        self.notifications.insert(0, entry);
-        self.notifications
-            .truncate(LIMIT.saturating_sub(self.snoozed.len()));
+        self.notifications.push_front(entry);
         self.unread_count = (self.unread_count + 1).min(self.notifications.len());
     }
 
@@ -262,14 +268,16 @@ impl Inbox {
                 .iter()
                 .position(|n| n.key == key)
                 .ok_or_else(missing)?;
-            let mut entry = self.notifications.remove(index);
+            let mut entry = self.notifications.remove(index).unwrap();
             if index < self.unread_count {
                 self.unread_count -= 1;
             }
             entry.remind_ms = Some(deadline);
             entry.reminder_pending = false;
-            self.snoozed.push(entry);
-            self.snoozed.sort_by_key(|entry| entry.remind_ms);
+            let at = self
+                .snoozed
+                .partition_point(|n| n.remind_ms <= entry.remind_ms);
+            self.snoozed.insert(at, entry);
         }
         Ok(())
     }
@@ -289,15 +297,14 @@ impl Inbox {
                 && at <= now.saturating_add(WEEK)
                 && ttl.is_none_or(|ms| at.saturating_add(ms) > now)
         });
-        while self
+        let due = self
             .snoozed
-            .first()
-            .is_some_and(|n| n.remind_ms.unwrap_or_default() <= now)
-        {
-            let mut n = self.snoozed.remove(0);
+            .partition_point(|n| n.remind_ms.unwrap_or_default() <= now);
+        for mut n in self.snoozed.drain(..due) {
             n.received_ms = n.remind_ms.take().unwrap_or(now);
             n.reminder_pending = true;
-            self.insert(n);
+            self.notifications.push_front(n);
+            self.unread_count += 1;
             changed = true;
         }
         changed
@@ -339,6 +346,9 @@ impl Core {
         let prefs = &self.store.current.preferences;
         if prefs.persist_notifications || self.inbox.storage_error {
             self.inbox.storage_error = self.inbox.save(prefs.persist_notifications, purge).is_err();
+        }
+        if !self.watchers.values().any(|watcher| watcher.notifications) {
+            return;
         }
         let mut event = json!({"v":1,"ok":true,"event":"notifications"});
         self.inbox.describe(&mut event);
@@ -437,10 +447,11 @@ impl Core {
                 return self.notice_command(Command::DismissNotifications { keys: vec![key] });
             }
             Command::DismissNotifications { keys } => {
-                if keys.len() > LIMIT || keys.iter().any(|key| key.is_empty() || key.len() > 128) {
+                if keys.iter().any(|key| key.is_empty() || key.len() > 128) {
                     return Err(Error::new("invalid_value", "Invalid notification keys"));
                 }
                 purge = true;
+                let keys: HashSet<_> = keys.into_iter().collect();
                 if !inbox.retain(|item| !keys.contains(&item.key)) {
                     return Ok(reply);
                 }

@@ -364,8 +364,21 @@ Scope {
         const archived = link.notices.concat(link.snoozed).filter(n => keys.has(n.key)).map(n => n.key);
         for (const key of keys)
             live[key]?.notice.dismiss();
-        if (link.ready && archived.length)
-            link.send({v:1, op:"dismiss_notifications", keys:archived});
+        // Keep every request below the 64 KiB IPC frame, even with escaped keys.
+        if (!link.ready) return;
+        let batch = [];
+        let bytes = 0;
+        for (const key of archived) {
+            const bound = JSON.stringify(key).length * 3 + 1;
+            if (bytes + bound > 64000) {
+                link.send({v:1, op:"dismiss_notifications", keys:batch});
+                batch = [];
+                bytes = 0;
+            }
+            batch.push(key);
+            bytes += bound;
+        }
+        if (batch.length) link.send({v:1, op:"dismiss_notifications", keys:batch});
     }
     function clear(): void {
         clearBanners();

@@ -27,7 +27,7 @@ ColumnLayout {
         resetFilters();
         openGroups = {};
         snoozeKey = "";
-        scroll.contentY = 0;
+        scroll.positionViewAtBeginning();
     }
     readonly property string query: normalize(search.text)
     readonly property bool filtering: !!sender || !!query
@@ -43,8 +43,8 @@ ColumnLayout {
         sender = "";
         senders.positionViewAtBeginning();
     }
-    onSenderChanged: scroll.contentY = 0
-    onQueryChanged: scroll.contentY = 0
+    onSenderChanged: scroll.positionViewAtBeginning()
+    onQueryChanged: scroll.positionViewAtBeginning()
     onVisibleChanged: if (!visible) {
         resetFilters();
         openGroups = {};
@@ -52,7 +52,7 @@ ColumnLayout {
         snoozeKey = "";
         chooseQuiet = false;
         later = false;
-        scroll.contentY = 0;
+        scroll.positionViewAtBeginning();
     }
     readonly property var allGroups: {
         if (!visible)
@@ -66,12 +66,14 @@ ColumnLayout {
                              body: live.notice.body.slice(0, 900), received_ms: live.received, liveOnly:true});
         }
         const result = [];
+        const byApp = new Map();
         if (!later) entries.sort((a,b) => b.received_ms - a.received_ms);
         for (const entry of entries) {
             const app = entry.app || "Приложение";
-            let group = result.find(g => g.app === app);
+            let group = byApp.get(app);
             if (!group) {
                 group = {app, entries: []};
+                byApp.set(app, group);
                 result.push(group);
             }
             group.entries.push(entry);
@@ -264,181 +266,186 @@ ColumnLayout {
             }
         }
     }
-    Flickable {
+    // Flatten only expanded groups. ListView creates delegates for the viewport, including
+    // when a single sender has thousands of matching messages.
+    ListView {
         id: scroll
+        objectName: "notificationList"
         Layout.fillHeight: true
         Layout.fillWidth: true
-        Layout.preferredHeight: Math.ceil(cards.implicitHeight)
+        Layout.preferredHeight: Math.max(0, Math.ceil(contentHeight))
         Layout.minimumHeight: 0
         interactive: contentHeight > height
         clip: true
-        contentWidth: width
-        contentHeight: cards.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: scroll.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
-        ColumnLayout {
-            id: cards
-            width: scroll.width - (scroll.contentHeight > scroll.height ? 9 : 0)
-            spacing: 12
-            Repeater {
-                model: inbox.groups
-                ColumnLayout {
-                    id: group
-                    required property var modelData
-                    readonly property string app: modelData.app
-                    readonly property bool opened: inbox.openGroups[app] === true
+        reuseItems: true
+        spacing: 5
+        model: {
+            const rows = [];
+            for (const group of inbox.groups) {
+                const count = inbox.openGroups[group.app] === true ? group.entries.length : 1;
+                for (let i = 0; i < count; ++i)
+                    rows.push({group, entry:group.entries[i], first:i === 0});
+            }
+            return rows;
+        }
+        delegate: ColumnLayout {
+            id: group
+            required property var modelData
+            required property int index
+            readonly property var section: modelData.group
+            readonly property string app: section.app
+            readonly property bool opened: inbox.openGroups[app] === true
+            width: scroll.width - (scroll.interactive ? 9 : 0)
+            spacing: 5
+            Item { visible: group.index > 0 && group.modelData.first; implicitHeight: 2 }
+            RowLayout {
+                visible: group.modelData.first
+                Item {
+                    Layout.preferredWidth: 22
+                    Layout.preferredHeight: 22
+                    Image {
+                        id: appIcon
+                        objectName: "noticeGroupIcon"
+                        anchors.fill: parent
+                        sourceSize: Qt.size(44, 44)
+                        fillMode: Image.PreserveAspectFit
+                        readonly property var entry: group.section.entries[0]
+                        readonly property var live: inbox.notices.live[entry.key]?.notice
+                        source: {
+                            const icon = live?.appIcon || entry.icon || "";
+                            if (icon.startsWith("/")) return "file://" + icon;
+                            if (icon.startsWith("file://") || icon.startsWith("image://")) return icon;
+                            const path = icon ? Quickshell.iconPath(icon, true) : "";
+                            if (path) return path;
+                            const id = live?.desktopEntry || group.app;
+                            const fallback = DesktopEntries.applications.values.length
+                                ? DesktopEntries.heuristicLookup(id)?.icon : "";
+                            return fallback ? Quickshell.iconPath(fallback, true) : "";
+                        }
+                    }
+                    Glyph {
+                        anchors.centerIn: parent
+                        visible: appIcon.status !== Image.Ready
+                        kind: "bell"
+                        ink: Tokens.accent
+                    }
+                }
+                LabelText {
+                    text: group.app
                     Layout.fillWidth: true
-                    spacing: 5
+                    color: Tokens.accent
+                    font.weight: Font.DemiBold
+                    font.pixelSize: Tokens.label
+                }
+                Icon {
+                    visible: group.section.entries.length > 1
+                    glyph: "trash"
+                    implicitWidth: 26
+                    implicitHeight: 26
+                    text: (inbox.query ? "Удалить найденные" : "Очистить группу") + " · " + group.app
+                    onClicked: inbox.notices.dismissGroup(group.section.entries)
+                }
+                ActionButton {
+                    visible: group.section.entries.length > 1
+                    implicitHeight: 26
+                    text: group.opened ? "Свернуть" : "Ещё " + (group.section.entries.length - 1)
+                    onClicked: inbox.openGroups = inbox.flipped(inbox.openGroups, group.app)
+                }
+            }
+            Rectangle {
+                id: card
+                readonly property var modelData: group.modelData.entry
+                readonly property var live: inbox.notices.live[modelData.key]?.notice
+                readonly property bool full: !!inbox.expanded[modelData.key]
+                Layout.fillWidth: true
+                implicitHeight: content.implicitHeight + 20
+                radius: Tokens.radius
+                color: Tokens.surface
+                ColumnLayout {
+                    id: content
+                    width: card.width - 24
+                    x: 12
+                    y: 10
+                    spacing: 4
                     RowLayout {
-                        Item {
-                            Layout.preferredWidth: 22
-                            Layout.preferredHeight: 22
-                            Image {
-                                id: appIcon
-                                objectName: "noticeGroupIcon"
-                                anchors.fill: parent
-                                sourceSize: Qt.size(44, 44)
-                                fillMode: Image.PreserveAspectFit
-                                readonly property var entry: group.modelData.entries[0]
-                                readonly property var live: inbox.notices.live[entry.key]?.notice
-                                source: {
-                                    const icon = live?.appIcon || entry.icon || "";
-                                    if (icon.startsWith("/")) return "file://" + icon;
-                                    if (icon.startsWith("file://") || icon.startsWith("image://")) return icon;
-                                    const path = icon ? Quickshell.iconPath(icon, true) : "";
-                                    if (path) return path;
-                                    const id = live?.desktopEntry || group.app;
-                                    const fallback = DesktopEntries.applications.values.length
-                                        ? DesktopEntries.heuristicLookup(id)?.icon : "";
-                                    return fallback ? Quickshell.iconPath(fallback, true) : "";
-                                }
-                            }
-                            Glyph {
-                                anchors.centerIn: parent
-                                visible: appIcon.status !== Image.Ready
-                                kind: "bell"
-                                ink: Tokens.accent
-                            }
+                        LabelText {
+                            Layout.fillWidth: true
+                            text: card.modelData.summary || group.app
+                            font.family: Tokens.headingFont
+                            font.weight: Font.DemiBold
+                            wrapMode: Text.Wrap
+                            maximumLineCount: card.full ? 40 : 1
+                            TapHandler { onTapped: inbox.toggle(card.modelData.key) }
                         }
                         LabelText {
-                            text: group.app
-                            Layout.fillWidth: true
-                            color: Tokens.accent
-                            font.weight: Font.DemiBold
-                            font.pixelSize: Tokens.label
+                            visible: !inbox.later
+                            text: card.modelData.received_ms ? Qt.formatTime(new Date(card.modelData.received_ms), "HH:mm") : ""
+                            color: Tokens.muted
+                            font.family: Tokens.numberFont
+                            font.pixelSize: Tokens.caption
                         }
                         Icon {
-                            visible: group.modelData.entries.length > 1
-                            glyph: "trash"
+                            visible: !card.modelData.liveOnly && !inbox.later
+                            enabled: inbox.link.ready && !inbox.link.needsUpdate
+                            glyph: "clock"
+                            text: "Отложить уведомление"
+                            selected: inbox.snoozeKey === card.modelData.key
                             implicitWidth: 26
                             implicitHeight: 26
-                            text: (inbox.query ? "Удалить найденные" : "Очистить группу") + " · " + group.app
-                            onClicked: inbox.notices.dismissGroup(group.modelData.entries)
+                            onClicked: inbox.snoozeKey = selected ? "" : card.modelData.key
+                        }
+                        Icon {
+                            glyph: "close"
+                            text: "Удалить уведомление"
+                            implicitWidth: 26
+                            implicitHeight: 26
+                            onClicked: inbox.notices.dismiss(card.modelData.key)
+                        }
+                    }
+                    LabelText {
+                        Layout.fillWidth: true
+                        visible: !!text
+                        text: card.modelData.body
+                        color: Tokens.muted
+                        wrapMode: Text.Wrap
+                        maximumLineCount: card.full ? 1000 : 2
+                        TapHandler { onTapped: inbox.toggle(card.modelData.key) }
+                    }
+                    Durations {
+                        visible: inbox.snoozeKey === card.modelData.key && !inbox.later
+                        Layout.topMargin: 4
+                        onPicked: delay => {
+                            inbox.snoozeKey = "";
+                            inbox.notices.snooze(card.modelData.key, delay);
+                        }
+                    }
+                    RowLayout {
+                        visible: !!card.modelData.remind_ms
+                        Layout.topMargin: 4
+                        LabelText {
+                            Layout.fillWidth: true
+                            color: Tokens.accent
+                            font.pixelSize: Tokens.label
+                            text: card.modelData.remind_ms
+                                ? Qt.formatDateTime(new Date(card.modelData.remind_ms), "dd.MM · HH:mm") : ""
                         }
                         ActionButton {
-                            visible: group.modelData.entries.length > 1
-                            implicitHeight: 26
-                            text: group.opened ? "Свернуть" : "Ещё " + (group.modelData.entries.length - 1)
-                            onClicked: inbox.openGroups = inbox.flipped(inbox.openGroups, group.app)
+                            enabled: inbox.link.ready && !inbox.link.needsUpdate
+                            text: "Вернуть сейчас"
+                            implicitHeight: 30
+                            onClicked: inbox.notices.snooze(card.modelData.key, "off")
                         }
                     }
                     Repeater {
-                        model: group.opened ? group.modelData.entries : group.modelData.entries.slice(0,1)
-                        Rectangle {
-                            id: card
+                        model: card.live?.actions ?? []
+                        ActionButton {
                             required property var modelData
-                            readonly property var live: inbox.notices.live[modelData.key]?.notice
-                            readonly property bool full: !!inbox.expanded[modelData.key]
+                            Layout.topMargin: 5
                             Layout.fillWidth: true
-                            implicitHeight: content.implicitHeight + 20
-                            radius: Tokens.radius
-                            color: Tokens.surface
-                            ColumnLayout {
-                                id: content
-                                width: card.width - 24
-                                x: 12
-                                y: 10
-                                spacing: 4
-                                RowLayout {
-                                    LabelText {
-                                        Layout.fillWidth: true
-                                        text: card.modelData.summary || group.app
-                                        font.family: Tokens.headingFont
-                                        font.weight: Font.DemiBold
-                                        wrapMode: Text.Wrap
-                                        maximumLineCount: card.full ? 40 : 1
-                                        TapHandler { onTapped: inbox.toggle(card.modelData.key) }
-                                    }
-                                    LabelText {
-                                        visible: !inbox.later
-                                        text: card.modelData.received_ms ? Qt.formatTime(new Date(card.modelData.received_ms), "HH:mm") : ""
-                                        color: Tokens.muted
-                                        font.family: Tokens.numberFont
-                                        font.pixelSize: Tokens.caption
-                                    }
-                                    Icon {
-                                        visible: !card.modelData.liveOnly && !inbox.later
-                                        enabled: inbox.link.ready && !inbox.link.needsUpdate
-                                        glyph: "clock"
-                                        text: "Отложить уведомление"
-                                        selected: inbox.snoozeKey === card.modelData.key
-                                        implicitWidth: 26
-                                        implicitHeight: 26
-                                        onClicked: inbox.snoozeKey = selected ? "" : card.modelData.key
-                                    }
-                                    Icon {
-                                        glyph: "close"
-                                        text: "Удалить уведомление"
-                                        implicitWidth: 26
-                                        implicitHeight: 26
-                                        onClicked: inbox.notices.dismiss(card.modelData.key)
-                                    }
-                                }
-                                LabelText {
-                                    Layout.fillWidth: true
-                                    visible: !!text
-                                    text: card.modelData.body
-                                    color: Tokens.muted
-                                    wrapMode: Text.Wrap
-                                    maximumLineCount: card.full ? 1000 : 2
-                                    TapHandler { onTapped: inbox.toggle(card.modelData.key) }
-                                }
-                                Durations {
-                                    visible: inbox.snoozeKey === card.modelData.key && !inbox.later
-                                    Layout.topMargin: 4
-                                    onPicked: delay => {
-                                        inbox.snoozeKey = "";
-                                        inbox.notices.snooze(card.modelData.key, delay);
-                                    }
-                                }
-                                RowLayout {
-                                    visible: !!card.modelData.remind_ms
-                                    Layout.topMargin: 4
-                                    LabelText {
-                                        Layout.fillWidth: true
-                                        color: Tokens.accent
-                                        font.pixelSize: Tokens.label
-                                        text: card.modelData.remind_ms
-                                            ? Qt.formatDateTime(new Date(card.modelData.remind_ms), "dd.MM · HH:mm") : ""
-                                    }
-                                    ActionButton {
-                                        enabled: inbox.link.ready && !inbox.link.needsUpdate
-                                        text: "Вернуть сейчас"
-                                        implicitHeight: 30
-                                        onClicked: inbox.notices.snooze(card.modelData.key, "off")
-                                    }
-                                }
-                                Repeater {
-                                    model: card.live?.actions ?? []
-                                    ActionButton {
-                                        required property var modelData
-                                        Layout.topMargin: 5
-                                        Layout.fillWidth: true
-                                        text: modelData.text || "Открыть"
-                                        onClicked: inbox.notices.invoke(card.modelData.key,modelData)
-                                    }
-                                }
-                            }
+                            text: modelData.text || "Открыть"
+                            onClicked: inbox.notices.invoke(card.modelData.key,modelData)
                         }
                     }
                 }
@@ -467,9 +474,13 @@ ColumnLayout {
         Layout.fillWidth: true
         text: inbox.later ? "Удалить отложенные" : inbox.laterCount ? "Очистить входящие" : "Очистить все"
         onClicked: {
-            if (inbox.laterCount)
-                inbox.notices.dismissGroup(inbox.allGroups.reduce((all, group) => all.concat(group.entries), []));
-            else inbox.notices.clear();
+            if (inbox.laterCount) {
+                const entries = [];
+                for (const group of inbox.allGroups) {
+                    for (const entry of group.entries) entries.push(entry);
+                }
+                inbox.notices.dismissGroup(entries);
+            } else inbox.notices.clear();
         }
     }
     function flipped(source: var, key: string): var {

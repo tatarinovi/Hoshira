@@ -71,6 +71,42 @@ ShellRoot {
                 verify(preview.truncated);
                 mouseClick(preview, 12, 8);
                 tryVerify(() => preview.lineCount > 5 && !preview.truncated);
+                click("Очистить все");
+                tryCompare(inbox, "count", 0);
+                inbox.visible = false;
+                for (let i = 0; i < 190; ++i) {
+                    const key = "k".repeat(120) + i;
+                    core.send({v:1,op:"notify",key,app:"Архив",summary:"Номер " + i,body:"Сохранено"});
+                }
+                tryCompare(core, "unreadCount", 190);
+                inbox.visible = true;
+                tryCompare(inbox, "count", 190);
+                const list = findChild(inbox,"notificationList");
+                tryCompare(list, "count", 1);
+                tryVerify(() => !!find(inbox, obj => obj.text === "Ещё 189"));
+                click("Ещё 189");
+                tryCompare(list, "count", 190);
+                list.positionViewAtEnd();
+                tryVerify(() => !!find(inbox, obj => obj.text === "Номер 0"));
+                verify(list.contentItem.children.length < 32);
+                field.text = "Номер 189";
+                tryCompare(inbox, "count", 1);
+                field.text = "";
+                tryCompare(inbox, "count", 190);
+                tryVerify(() => !!find(inbox, obj => obj.text === "Очистить группу · Архив"));
+                click("Очистить группу · Архив");
+                tryCompare(inbox, "count", 0);
+                compare(core.ready, true);
+                // Keep this stress case local to the model, independent of socket throughput.
+                const rows = [];
+                for (let i = 0; i < 3000; ++i)
+                    rows.push({key:"n"+i,app:"Источник "+i,summary:"Запись "+i,body:"Текст",received_ms:3000-i});
+                core.notices = rows;
+                tryCompare(list, "count", 3000);
+                list.positionViewAtEnd();
+                tryVerify(() => !!find(inbox, obj => obj.text === "Запись 2999"));
+                console.log("NOTIFICATION_STRESS", list.count, list.contentItem.children.length);
+                verify(list.contentItem.children.length < 32);
                 console.log("NOTIFICATION_FILTERS_PASS");
                 Qt.quit();
             }

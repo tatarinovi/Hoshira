@@ -31,6 +31,7 @@ pub const UI_API: u32 = 38;
 pub const REVISION: Option<&str> = option_env!("HOSHIRA_BUILD_REVISION");
 
 const LIMIT: u64 = 65536;
+const REPLY_LIMIT: u64 = 8 * 1024 * 1024;
 const MAX_CLIENTS: usize = 32;
 
 #[derive(Deserialize)]
@@ -180,7 +181,13 @@ pub fn call(request: Value) -> Result<Value> {
     stream.set_read_timeout(Some(Duration::from_secs(3)))?;
     stream.set_write_timeout(Some(Duration::from_secs(3)))?;
     send(&stream, &request)?;
-    let reply = receive(&mut BufReader::new(stream), 8 * 1024 * 1024)?
+    let reply_limit = if request["op"] == "notifications" {
+        // The same private response is also used to prepare a managed restart.
+        notices::ARCHIVE_BYTES + 1024
+    } else {
+        REPLY_LIMIT
+    };
+    let reply = receive(&mut BufReader::new(stream), reply_limit)?
         .ok_or_else(|| Error::new("disconnected", "No response"))?;
     if reply["v"] != 1 || !reply["ok"].is_boolean() {
         return Err(Error::new("protocol", "Invalid response"));
