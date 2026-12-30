@@ -12,7 +12,7 @@ Item {
     readonly property string style: spec.visualizer_style ?? "wave"
     readonly property bool aura: style === "aura"
     readonly property bool bars: style === "bars"
-    readonly property bool live: visible && !preview && !Tokens.userReducedMotion
+    readonly property bool live: visible && !preview && !Tokens.userReducedMotion && !AudioHistory.suspended
     property bool subscribed: false
     function subscribe(wanted: bool): void {
         if (wanted === subscribed) return;
@@ -52,7 +52,8 @@ Item {
     AuraMotion {
         id: auraMotion
         cfg: root.cfg
-        sourceAudio: AudioHistory
+        // Inactive bindings still receive every FFT frame, even with the timer stopped.
+        sourceAudio: active ? AudioHistory : null
         frameRate: 30
         adaptive: true
         reduceMotion: Tokens.userReducedMotion
@@ -61,7 +62,7 @@ Item {
     Motion {
         id: motion
         cfg: root.cfg
-        sourceAudio: AudioHistory
+        sourceAudio: active ? AudioHistory : null
         frameRate: 30
         adaptive: true
         reduceMotion: Tokens.userReducedMotion
