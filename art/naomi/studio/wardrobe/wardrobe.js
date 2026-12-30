@@ -1,5 +1,5 @@
 const NaomiWardrobe=(() => {
-    const outfits = Object.freeze({eclipse: '10 Eclipse', home: '13 Home'});
+    const outfits = Object.freeze({eclipse: '10 Eclipse', home: '13 Home', nova: '13 Nova', lunaria: '14 Lunaria', afterglow: '15 Afterglow', basic: '18 Base outfit'});
     const accessories = Object.freeze({
         ears: '04 Cat ears',
         headphones: '12 Headphones',
@@ -23,7 +23,9 @@ const NaomiWardrobe=(() => {
     // В просмотрщике всегда присутствует базовый костюм Eclipse.
     function resolve(options = {}, available = ['eclipse']) {
         const requested = requestedOutfit(options);
-        const outfit = new Set(available).has(requested) ? requested : 'eclipse';
+        const optionsSet = new Set(available);
+        const outfit = requested==='home' && optionsSet.has('afterglow') ? 'afterglow' :
+            optionsSet.has(requested) ? requested : 'eclipse';
         const result = {outfit, accent: color(options.accent)};
         for (const id of Object.keys(accessories)) result[id] = options[id] === true;
         return result;

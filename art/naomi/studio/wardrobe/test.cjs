@@ -36,3 +36,12 @@ assert.ok(!isAccent('Eclipse.Cuff.R', [0.09, 0.04, 0.11]));
 assert.ok(!isAccent('Eclipse.Eyelets.R', [0.809, 0.539, 0.809]));
 assert.ok(!isAccent('Skin.CrownToFeet', [0.665, 0.287, 0.761]));
 console.log('Гардероб, аксессуары и акцент проверены.');
+
+const catalogue = ['eclipse', 'nova', 'lunaria', 'afterglow', 'basic'];
+for (const id of catalogue) {
+    assert.equal(resolve({outfit:id, hour:23}, catalogue).outfit,id);
+}
+for (const [hour,id] of [[6.99,'afterglow'],[7,'eclipse'],[21.99,'eclipse'],[22,'afterglow']]) {
+    assert.equal(resolve({outfit:'auto',hour},catalogue).outfit,id);
+}
+assert.equal(resolve({outfit:'home'},catalogue).outfit,'afterglow');

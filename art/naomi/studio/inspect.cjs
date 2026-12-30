@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path'), fs=require('node:fs'), {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright');
 const [html,output,movie]=process.argv.slice(2);
-const frames=[112,61,82,87,85,69,82,90,55,51,335];
+const frames=[112,61,98,87,85,69,82,90,55,51,335,76,125,81,74,226];
 async function check() {
     const browser=await chromium.launch({headless:true,chromiumSandbox:true,
       executablePath:process.env.NAOMI_BROWSER||'/opt/helium-browser-bin/helium',
@@ -28,7 +28,9 @@ async function check() {
             a=>studio.seek(...a),[name,(frame-1)/30,yaw,portrait]);
         assert.deepEqual(errors,[]);
         assert.ok(await page.evaluate(()=>!!window.studio),await page.textContent('#status'));
+        await wait(()=>studio.snapshot().mapsReady);
         const data=await snapshot();
+        assert.equal(data.look.outfit,'eclipse');
         const keys=Object.keys(data.durationsMs);
         assert.equal(keys.length,frames.length);
         assert.equal(data.channels,198);
@@ -39,11 +41,55 @@ async function check() {
             assert.equal(sample.name,key);
             assert.equal(sample.error,0);
         }
+        for (const [key,frame,on] of [['Headset.On',1,false],['Headset.On',75,true],['Headset.On',157,true],
+                  ['Music.Nod',27,true],['Headset.Off',1,true],['Headset.Off',157,false],['Standing.Idle',50,false]]) {
+            await seek(key,frame);
+            assert.equal((await snapshot()).look.headphones,on);
+        }
+        const png=new Set();
+        for (const item of ['basic','afterglow','lunaria','nova','eclipse']) {
+            await page.selectOption('#outfit',item);
+            await shot(item);
+            const current=await snapshot();
+            assert.equal(current.look.outfit,item);
+            assert.equal(current.t,49/30);
+            png.add(await page.evaluate(()=>canvas.toDataURL().length));
+        }
+        assert.equal(png.size,5);
+        // Пройма хаори при опущенных руках отличается от примерки в A-позе.
+        await page.selectOption('#outfit','lunaria');
+        for (const yaw of [-45,45,180]) {
+            await seek('Standing.Idle',50,yaw);
+            await shot('Lunaria-'+yaw);
+            assert.equal((await snapshot()).error,0);
+        }
+        await seek('Dock.Rest',337);
+        await shot('Lunaria-rest');
+        await page.selectOption('#outfit','eclipse');
+        await seek('Standing.Idle',50);
+        await page.evaluate(()=>{for(const [id,v] of [['pitch',-26],['height',12]]){
+            const el=document.getElementById(id);
+            el.value=v; el.dispatchEvent(new Event('input'));
+        }});
+        assert.equal((await snapshot()).pitch,-26);
+        assert.equal((await snapshot()).shift,12);
+        await shot('Camera');
+        await page.click('#reset');
+        assert.equal((await snapshot()).pitch,0);
+        assert.equal((await snapshot()).shift,0);
         console.log('WebGL',keys.length,'клипов,',data.channels,'ключей');
         for (const f of [20,70,120,205,226,248,268,285,300,322,356]) {
             await seek('Dock.Rest',f);
             await shot('dock'+f);
         }
+        await seek('Dock.Rest',360);
+        await page.click('#play');
+        await wait(()=>studio.snapshot().name==='Dock.Breathe' && studio.snapshot().t>.1);
+        await page.locator('canvas').hover({position:{x:86,y:184}});
+        await wait(()=>studio.snapshot().tracking.weight>.7 && studio.snapshot().tracking.z>.12);
+        await shot('RestGaze');
+        await page.locator('canvas').hover({position:{x:580,y:260}});
+        await wait(()=>studio.snapshot().tracking.z<-.1);
         await seek(keys[0],30);
         for (const b of ['ears','clips','headphones']) await page.click('#extras [value='+b+']');
         await page.click('#colors button:nth-child(3)');
@@ -72,7 +118,10 @@ async function check() {
         await page.click('#colors button:first-child');
         await page.click('#modes [value=live]');
         await page.fill('#time','22:00');
-        assert.match(await page.textContent('#dress'),/остаётся Eclipse/);
+        assert.equal((await snapshot()).look.outfit,'eclipse');
+        await page.selectOption('#outfit','auto');
+        assert.equal((await snapshot()).look.outfit,'afterglow');
+        await page.selectOption('#outfit','eclipse');
         await page.selectOption('#idleTime','60');
         await wait(()=>studio.snapshot().name==='Yawn');
         await page.check('#music');
@@ -99,6 +148,9 @@ async function check() {
         await page.click('#lean');
         await wait(()=>studio.snapshot().name==='Edge.Lean' && studio.snapshot().t>2.05);
         await shot('Lean');
+        await page.click('#back');
+        await wait(()=>studio.snapshot().name==='Edge.Back' && studio.snapshot().t>1);
+        await page.click('#back');
         await page.click('#rest');
         await wait(()=>studio.snapshot().name==='Dock.Rest' && studio.snapshot().actor?.visible && studio.snapshot().t>1);
         await shot('Route');
@@ -195,7 +247,7 @@ async function record(page,keys,durations) {
     });
     let number=0;
     for (const [i,key] of keys.entries()) {
-        const frames=durations[key]*24/1000;
+        const frames=Math.round(durations[key]*24/1000);
         if (movie==='dock' && key!=='Dock.Rest') {
             assert.ok(fs.existsSync(path.join(dir,String(number+frames).padStart(4,'0')+'.jpg')));
             number+=frames;
