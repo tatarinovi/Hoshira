@@ -1,5 +1,5 @@
-// Test-only keyboard. TEST_PID and TEST_RUNTIME are baked in after spawning
-// Biri.
+// Test-only keyboard, bound to the PID, runtime and display of the
+// isolated compositor spawned by the test.
 #define _GNU_SOURCE
 #include "virtual-keyboard.h"
 #include <linux/input-event-codes.h>
@@ -29,7 +29,7 @@ int main(void) {
   if (!getenv("XDG_RUNTIME_DIR") ||
       strcmp(getenv("XDG_RUNTIME_DIR"), TEST_RUNTIME) ||
       getenv("WAYLAND_SOCKET") || !getenv("WAYLAND_DISPLAY") ||
-      strcmp(getenv("WAYLAND_DISPLAY"), "wayland-1"))
+      strcmp(getenv("WAYLAND_DISPLAY"), TEST_DISPLAY))
     return 7;
   struct wl_display *d = wl_display_connect(NULL);
   if (!d)

@@ -64,6 +64,29 @@ pub fn query(cmd: &str) -> Result<Value> {
     request(json!({"cmd":cmd}))
 }
 
+// The clipboard worker is a separate process. Never trust a cached window or
+// the workspace's last selection while an overlay owns keyboard focus.
+pub(crate) fn paste_app(id: &str, deadline: std::time::Instant) -> Option<String> {
+    let mut reader = connect(json!({"cmd":"subscribe","events":[
+        "windows","workspaces","overview","layers"
+    ]}))
+    .ok()?;
+    let mut desktop = Desktop::default();
+    let (mut overview, mut layers) = (false, false);
+    for _ in 0..8 {
+        let remaining = deadline.checked_duration_since(std::time::Instant::now())?;
+        reader.get_ref().set_read_timeout(Some(remaining)).ok()?;
+        let event: Event = read_frame(&mut reader).ok()?;
+        overview |= matches!(event, Event::Overview { .. });
+        layers |= matches!(event, Event::Layers { .. });
+        desktop.apply(event);
+        if overview && layers && desktop.ready() {
+            return desktop.paste_app(id).map(str::to_owned);
+        }
+    }
+    None
+}
+
 pub fn power(on: bool) -> Result<()> {
     let action = if on { "dpms-on" } else { "dpms-off" };
     request(json!({"cmd":"action","action":action})).map(drop)

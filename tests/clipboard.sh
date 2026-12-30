@@ -7,7 +7,7 @@ if [[ ${1:-} != --session ]]; then
     export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config
     export XDG_CACHE_HOME=$root/cache XDG_STATE_HOME=$root/state XDG_DATA_HOME=$root/data
     mkdir -m700 "$XDG_RUNTIME_DIR"
-    unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
+    unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET UMBRIEL_SOCKET XDG_SESSION_DESKTOP SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
     export QT_QUICK_BACKEND=software LIBGL_ALWAYS_SOFTWARE=1 XDG_CURRENT_DESKTOP=hoshira
     cat > "$root/dbus.conf" <<'BUS'
 <busconfig>
@@ -238,43 +238,7 @@ for _ in {1..50}; do [[ -S "$XDG_RUNTIME_DIR/hoshira.sock" ]] && break; sleep .0
 sed -i '/target:"desktop"/a\        function selectFirst():void{cardLoader.item.choose(0)}' "$HOME/ui/layout/DesktopTools.qml"
 sed -i '/target:"desktop"/a\        function reopen():bool{paste.restart();tools.requestClipboard();return !paste.running}' "$HOME/ui/layout/DesktopTools.qml"
 sed -i '/target:"desktop"/a\        function info():string{return JSON.stringify([tools.output,tools.origin.x,tools.origin.y,card.x,card.y,overlay.width,overlay.height])}' "$HOME/ui/layout/DesktopTools.qml"
-cat >"$HOME/ui/shell.qml" <<'QML'
-import QtQuick
-import Quickshell
-import "services"
-import "layout"
-import Quickshell.Io
-ShellRoot {
-    CoreLink { id: core }
-    Window {
-        id: target
-        visible: true
-        width: 400; height: 150
-        title: "Test paste target"
-        TextInput {
-            id: field
-            anchors.fill: parent
-            focus: true
-        }
-    }
-    Window {
-        id: other
-        title: "Other window"
-        visible: false
-        width: 250; height: 100
-        TextInput {id: second; anchors.fill: parent; focus: true}
-    }
-    IpcHandler {
-        target: "test"
-        function switchTarget():void {other.visible=true}
-        function changed():bool {return second.text.length > 0}
-        function copy():void {Quickshell.clipboardText="Hoshira-paste-123"}
-        function value():string {return field.text}
-    }
-    ClockSource { id:clock; showSeconds:false }
-    DesktopTools {id:tools;link:core;activeOutput:Quickshell.screens[0].name;timeSource:clock;weather:({});media:({})}
-}
-QML
+cp tests/clipboard-target.qml "$HOME/ui/shell.qml"
 quickshell -p "$HOME/ui" >"$HOME/log" 2>&1 & shell=$!
 trap 'kill "$core" "$shell" "$compositor" 2>/dev/null || true' EXIT
 info(){ quickshell ipc --pid "$shell" call desktop info; }

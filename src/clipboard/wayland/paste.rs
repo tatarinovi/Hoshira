@@ -1,15 +1,14 @@
 //! A single, fixed paste shortcut. No clipboard payload or arbitrary key input.
 use super::*;
+use std::io::Seek;
 
 const MANAGER_NAME: &str = "zwp_virtual_keyboard_manager_v1";
-#[derive(Clone, Copy)]
 enum Stage {
     Offered,
-    Waiting { callback: u32, window: u64 },
-    Ready { window: u64 },
+    Waiting { callback: u32, window: String },
+    Ready { window: String },
 }
 
-#[derive(Clone, Copy)]
 pub(super) struct Pending {
     pub source: u32,
     pub deadline: Instant,
@@ -30,10 +29,12 @@ impl Pending {
     }
 
     pub(super) fn acknowledge(&mut self, id: u32) -> bool {
-        if let Stage::Waiting { callback, window } = self.stage
-            && id == callback
+        if let Stage::Waiting { callback, window } = &mut self.stage
+            && id == *callback
         {
-            self.stage = Stage::Ready { window };
+            self.stage = Stage::Ready {
+                window: std::mem::take(window),
+            };
             return true;
         }
         false
@@ -69,7 +70,12 @@ impl State {
         Ok(())
     }
 
-    pub(super) fn paste(&mut self, conn: &mut UnixStream, source: u32, window: &str) -> Result<()> {
+    pub(super) fn paste(
+        &mut self,
+        conn: &mut UnixStream,
+        source: u32,
+        window: String,
+    ) -> Result<()> {
         let Some(p) = self
             .pending_paste
             .as_mut()
@@ -77,11 +83,14 @@ impl State {
         else {
             return skipped();
         };
-        let Some(window) = window
-            .parse::<u64>()
-            .ok()
-            .filter(|_| Instant::now() < p.deadline)
-        else {
+        let valid = if crate::compositor::umbriel() {
+            window
+                .strip_prefix("umbriel:")
+                .is_some_and(|id| !id.is_empty() && id.len() <= 256)
+        } else {
+            window.parse::<u64>().is_ok()
+        };
+        if !valid || Instant::now() >= p.deadline {
             self.pending_paste = None;
             return skipped();
         };
@@ -101,26 +110,50 @@ impl State {
             stage: Stage::Ready { window },
             source,
             deadline,
-        }) = self.pending_paste
+        }) = self
+            .pending_paste
+            .take_if(|p| matches!(p.stage, Stage::Ready { .. }))
         else {
             return Ok(());
         };
-        self.pending_paste = None;
         let Some(&manager) = self.globals.get(MANAGER_NAME) else {
             return skipped();
         };
         if !self.sources.contains_key(&source) || Instant::now() >= deadline {
             return skipped();
         }
-        let Ok(win) = crate::niri::query("FocusedWindow") else {
+        let focused_app = || {
+            if let Some(id) = window.strip_prefix("umbriel:") {
+                crate::umbriel::paste_app(id, deadline)
+            } else {
+                let win = crate::niri::query("FocusedWindow").ok()?;
+                (win["id"].as_u64()? == window.parse::<u64>().ok()?)
+                    .then(|| win["app_id"].as_str().unwrap_or_default().to_owned())
+            }
+        };
+        let Some(app) = focused_app().filter(|_| Instant::now() < deadline) else {
             return skipped();
         };
-        if win["id"].as_u64() != Some(window) || Instant::now() >= deadline {
-            return skipped();
-        }
-        let shift = terminal(win["app_id"].as_str().unwrap_or_default());
-        // Keep the seat's own keymap. Submit physical key events in one batch.
-        let fd = File::open("/dev/null")?;
+        let shift = terminal(&app);
+        let umbriel = crate::compositor::umbriel();
+        let (fd, format, size) = if umbriel {
+            // wlroots expects a NUL-terminated XKB keymap and explicit modifiers.
+            // Only this virtual device uses US so Ctrl+V works with Cyrillic layouts.
+            const MAP: &std::ffi::CStr = c"xkb_keymap {
+                xkb_keycodes { include \"evdev+aliases(qwerty)\" };
+                xkb_types { include \"complete\" };
+                xkb_compatibility { include \"complete\" };
+                xkb_symbols { include \"pc+us\" };
+            };";
+            let mut fd = socket::memory_file(c"hoshira-paste")?;
+            let bytes = MAP.to_bytes_with_nul();
+            fd.write_all(bytes)?;
+            fd.rewind()?;
+            (fd, 1, bytes.len() as u32)
+        } else {
+            // Biri uses the seat's layout (WL_KEYBOARD_KEYMAP_FORMAT_NO_KEYMAP).
+            (File::open("/dev/null")?, 0, 0)
+        };
         if self.keyboard_manager == 0 {
             self.source += 1;
             self.keyboard_manager = self.source;
@@ -141,37 +174,42 @@ impl State {
             None,
             &[],
         ))?;
-        // WL_KEYBOARD_KEYMAP_FORMAT_NO_KEYMAP uses the compositor layout on Biri.
         socket::send(
             conn,
-            &packet(keyboard, 0, &[0, 0], None, &[]),
+            &packet(keyboard, 0, &[format, size], None, &[]),
             fd.as_raw_fd(),
         )?;
         let mut batch = Vec::new();
         const CTRL: u32 = 29;
         const SHIFT: u32 = 42;
         const V: u32 = 47;
-        let keys = if shift {
-            &[CTRL, SHIFT, V][..]
+        if umbriel {
+            let modifiers = 4 | u32::from(shift); // Control and optional Shift
+            batch.extend(packet(keyboard, 2, &[modifiers, 0, 0, 0], None, &[]));
+            for down in [1, 0] {
+                batch.extend(packet(keyboard, 1, &[0, V, down], None, &[]));
+            }
+            batch.extend(packet(keyboard, 2, &[0; 4], None, &[]));
         } else {
-            &[CTRL, V][..]
-        };
-        for (down, code) in keys
-            .iter()
-            .map(|k| (1, k))
-            .chain(keys.iter().rev().map(|k| (0, k)))
-        {
-            batch.extend(packet(keyboard, 1, &[0, *code, down], None, &[]));
+            let keys = if shift {
+                &[CTRL, SHIFT, V][..]
+            } else {
+                &[CTRL, V][..]
+            };
+            for (down, code) in keys
+                .iter()
+                .map(|k| (1, k))
+                .chain(keys.iter().rev().map(|k| (0, k)))
+            {
+                batch.extend(packet(keyboard, 1, &[0, *code, down], None, &[]));
+            }
         }
         let destroy = packet(keyboard, 3, &[], None, &[]);
         batch.extend_from_slice(&destroy);
 
         // Keyboard setup can block. Recheck focus immediately before committing.
-        // Niri IPC and Wayland have no shared atomic check-and-send operation.
-        // Defer to manual paste if events arrived while we were querying Niri.
-        let focused = crate::niri::query("FocusedWindow").is_ok_and(|current| {
-            current["id"].as_u64() == Some(window) && current["app_id"] == win["app_id"]
-        });
+        // The compositor IPC and Wayland requests cannot be atomic.
+        let focused = focused_app().as_ref() == Some(&app);
         let mut incoming = [
             Poll::new(conn.as_raw_fd(), false),
             Poll::new(io::stdin().as_raw_fd(), false),

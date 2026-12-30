@@ -163,7 +163,12 @@ impl State {
                 let types = self.offers.remove(&offer).ok_or_else(invalid)?;
                 // Our own echo precedes sync. A later selection supersedes it
                 // even if it carries another Hoshira instance's private marker.
-                if op == 1 && self.pending_paste.is_some_and(|p| !p.is_echo(&types)) {
+                if op == 1
+                    && self
+                        .pending_paste
+                        .as_ref()
+                        .is_some_and(|p| !p.is_echo(&types))
+                {
                     self.cancel_paste()?;
                 }
                 let kind = if self.paste_image {
@@ -230,7 +235,7 @@ impl State {
                 }
             }
             (_, 1) if self.sources.remove(&id).is_some() => {
-                if self.pending_paste.is_some_and(|p| p.source == id) {
+                if self.pending_paste.as_ref().is_some_and(|p| p.source == id) {
                     self.cancel_paste()?;
                 }
                 conn.write_all(&packet(id, 1, &[], None, &[]))?
@@ -301,7 +306,7 @@ impl State {
                 return Ok(true);
             }
             Command::Paste { source, window } => {
-                self.paste(conn, source, &window)?;
+                self.paste(conn, source, window)?;
                 return Ok(true);
             }
             Command::Copy { id } => {
@@ -321,7 +326,10 @@ impl State {
         self.history.publish(
             message,
             copied,
-            self.pending_paste.filter(|_| copied).map(|p| p.source),
+            self.pending_paste
+                .as_ref()
+                .filter(|_| copied)
+                .map(|p| p.source),
         )?;
         Ok(true)
     }
@@ -426,7 +434,7 @@ fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, V
             .map(|o| o.deadline)
             .chain(state.input.iter().map(|i| i.deadline))
             .chain(paste_deadline)
-            .chain(state.pending_paste.map(|p| p.deadline))
+            .chain(state.pending_paste.as_ref().map(|p| p.deadline))
             .min()
             .map_or(-1, |deadline| {
                 deadline
@@ -440,6 +448,7 @@ fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, V
         }
         if state
             .pending_paste
+            .as_ref()
             .is_some_and(|p| Instant::now() >= p.deadline)
         {
             state.cancel_paste()?;
