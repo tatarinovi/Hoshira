@@ -37,13 +37,14 @@
    <label><input id="full" type="checkbox"> На весь экран</label>
    <label>Положение окна<input type="range" min="0" max="100" id="position" value="40"></label>
    <button id="lean">Опереться на окно</button>
+   <button id="rest">Дойти до дока и лечь</button>
    <p id="positionInfo"></p>
    <p>Пример на двух экранах. Внешние события можно передать через адаптер.</p>
   </section>
  </aside>
  <div id="stage">
    <div id="desk" hidden><div id="pane"></div><div id="island"></div><div id="tasks"></div><div id="blocked">Полноэкранный режим</div></div>
-   <div id="shadow"></div><div id="ledge" hidden></div>
+   <div id="dockEdge" hidden></div><div id="shadow"></div><div id="ledge" hidden></div>
    <canvas aria-label="Трёхмерная Наоми"></canvas>
    <div id="caption" hidden></div>
    <div id="status">Открываю сцену…</div>

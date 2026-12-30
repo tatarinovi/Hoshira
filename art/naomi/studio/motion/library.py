@@ -14,7 +14,7 @@ from master.rig.naomi_rig import FINGERS, SIDES, X
 LENGTHS = {
     'Standing.Idle': 210, 'Weight.Shift': 180, 'Stretch': 210,
     'Yawn': 180, 'Bored': 180, 'Cursor.Look': 150,
-    'Turn.90': 180, 'Edge.Lean': 210, 'Petting': 150, 'Music.Nod': 120,
+    'Turn.90': 180, 'Edge.Lean': 210, 'Petting': 150, 'Music.Nod': 120, 'Dock.Rest': 360,
 }
 
 
@@ -311,7 +311,11 @@ def pose(rig, name, t):
 
 
 def action(rig, name):
-    frames = [pose(rig, name, t) for t in range(LENGTHS[name]+1)]
+    if name == 'Dock.Rest':
+        from . import dock
+        frames = [dock.pose(rig, t) for t in range(dock.DURATION+1)]
+    else:
+        frames = [pose(rig, name, t) for t in range(LENGTHS[name]+1)]
     clip = bpy.data.actions.new(name)
     clip.use_fake_user = True
     rig.animation_data.action = clip
@@ -322,7 +326,7 @@ def action(rig, name):
                 for i in range(1, len(values)):
                     if values[i] @ values[i-1] < 0:
                         values[i] *= -1
-            if np.max(abs(values[0]-values[-1])) > 1e-5:
+            if name != "Dock.Rest" and np.max(abs(values[0]-values[-1])) > 1e-5:
                 raise ValueError((name, path, 'Разрыв на стыке'))
             for i, column in enumerate(values.T):
                 times = np.arange(1, len(column)+1)
@@ -339,6 +343,8 @@ def action(rig, name):
         rig.animation_data.action = None
     locks.bake(rig, clip)
     hem.bake(rig, clip)
+    if name == "Dock.Rest":
+        dock.ground(rig, clip)
     return clip
 
 

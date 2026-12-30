@@ -72,7 +72,8 @@ class LibraryPackage(portable.Package):
                 for i in range(1,len(v)):
                     if v[i]@v[i-1]<0: v[i]*=-1
             assert np.isfinite(v).all()
-            assert abs(v[-1]-v[0]).max()<.0002,(action.name,node,prop,v[0],v[-1])
+            if action.name != "Dock.Rest":
+                assert abs(v[-1]-v[0]).max()<.0002,(action.name,node,prop,v[0],v[-1])
             if abs(v-baseline).max()<2e-6: continue
             values = self.access(v.ravel() if prop=='weights' else v)
             out['channels'].append(dict(sampler=len(out['samplers']),target=dict(node=node,path=prop)))

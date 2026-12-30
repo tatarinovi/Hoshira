@@ -3,9 +3,11 @@ function runStudio() {
     const {draws,clips,pose,uniforms:u,states,file}=load('__STUDIO__');
     const names={'Standing.Idle':'Спокойная стойка','Weight.Shift':'Перенос веса',Stretch:'Потягивание',
         Yawn:'Зевок',Bored:'Скука','Cursor.Look':'Взгляд на курсор','Turn.90':'Поворот на 90°',
-        'Edge.Lean':'Опора на край',Petting:'Поглаживание','Music.Nod':'В ритме музыки'};
+        'Edge.Lean':'Опора на край',Petting:'Поглаживание','Music.Nod':'В ритме музыки','Dock.Rest':'К доку и отдых'};
     const labels={idle:'Покой',curious:'Интерес',sleepy:'Сонливость',listening:'Слушает',
         thinking:'Думает',speaking:'Говорит',pleased:'Довольна',music:'Музыка'};
+    const rest='Dock.Rest';
+    const hips=states[file.nodes.findIndex(n=>n.name==='Hips')];
     const durationsMs=Object.fromEntries([...clips].map(([k,c])=>[k,c.duration*1000]));
     const face=NaomiDialogue.create();
     let behavior=NaomiBehavior.create({durationsMs});
@@ -42,9 +44,12 @@ function runStudio() {
         });
     });
     function change(next,ms,seconds=0) {
+        if (name===rest && next!==rest) ms=0;
+        if (next===rest && name!==rest) zoom=1;
         if (!clips.has(next)) throw Error('Нет клипа '+next);
         for (const c of channels.values()) c.source.set(c.out);
         name=next;
+        $('#portrait').disabled=mode==='room'||name===rest;
         start=now;
         fade=ms;
         t=seconds;
@@ -98,13 +103,18 @@ function runStudio() {
             if (!$('#dock').checked) s.dock=null;
             s.fullscreen=$('#full').checked;
         }
-        actor=space.update(s,dt);
+        const resting=name===rest;
+        actor=resting?NaomiSpace.dockRoute(s):space.update(s,dt);
+        $('#rest').disabled=!resting && !!geometry && !NaomiSpace.dockRoute(s).visible;
+        $('#rest').textContent=resting?'Вернуть в стойку':'Дойти до дока и лечь';
         $('#lean').disabled=!!geometry || actor.support!=='window' || actor.moving;
         if ($('#lean').disabled) demoLean=false;
         const screen=actor.screen;
         $('#blocked').hidden=actor.visible;
         $('#blocked').textContent=s.fullscreen?'Полноэкранный режим':'Наоми скрыта';
         $('#positionInfo').textContent=actor.visible?screen.name+'  ·  '+({window:'окно',dock:'док',floor:'рабочая область'})[actor.support]:'Скрыта';
+        if (resting) $('#positionInfo').textContent=actor.visible?
+            screen.name+'  ·  '+(t<6.5?'Путь к доку':t<10.7?'Укладывается':'Отдых'):'Путь перекрыт';
         if (!screen) return null;
         const k=.94*Math.min(w/screen.width,h/screen.height);
         const x=(w-k*screen.width)/2, y=(h-k*screen.height)/2;
@@ -115,6 +125,8 @@ function runStudio() {
             if (b) box(el,(b.x-screen.x)*k,(b.y-screen.y)*k,k*b.width,k*b.height);
         }
         if (!actor.visible) return null;
+        if (resting) return {px:k*actor.px,cx:x+k*(actor.originX-screen.x),
+            cy:y+k*(actor.floorY-screen.y-1.555*actor.px),center:0};
         const px=260*k/1.74;
         // Кисти выходят на верх окна. Остальная фигура плавно уходит за окно.
         const edge=y+k*(actor.y-screen.y);
@@ -133,14 +145,28 @@ function runStudio() {
         if (canvas.height!==Math.round(h*dpr)) canvas.height=Math.round(h*dpr);
         gl.viewport(0,0,canvas.width,canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        const room=mode==='room';
+        const room=mode==='room', route=name===rest;
+        // Сначала получаем положение таза из фактической матрицы скелета.
+        for (const c of channels.values()) c.out.set(c.raw);
+        pose(clips.get(name),t,look.headphones,false,overlay);
+        gl.uniform2f(u.anchor,0,0);
         const cam=room?desktop(w,h,dt):{cx:w/2,cy:h/2,center:portrait?-.044:-.61,
             px:zoom*(portrait?Math.min(h,w*1.16)/.52:Math.min(h/2.05,w/1.42))};
-        $('#shadow').hidden=room || portrait;
+        $('#dockEdge').hidden=room || !route;
+        if (route && !room) {
+            const f=clamp((t-6.4)/4.2,0,1), a=f*f*(3-2*f);
+            cam.px=zoom*Math.min(h/(2.09-a*.71),w/(1.48+.68*a));
+            cam.center=-.635-.636*a;
+            const x=hips.world[12]+.09*a;
+            gl.uniform2f(u.anchor,x,hips.world[14]);
+            box($('#dockEdge'),cam.cx+(2.21-x)*cam.px*Math.cos(yaw*Math.PI/180)-1.6*cam.px,
+                cam.cy+(1.555+cam.center)*cam.px,3.2*cam.px,.13*cam.px);
+        }
+        $('#shadow').hidden=room || portrait || route;
         $('#ledge').hidden=!cam || name!=='Edge.Lean' || portrait || room;
         $('#desk').hidden=!room;
         $('#caption').hidden=room || !expression?.speaking || !$('#caption').textContent;
-        $('#readout').textContent=mode==='library'?name:labels[expression?.state]+'  ·  '+names[name];
+        $('#readout').textContent=route?names[name]:mode==='library'?name:labels[expression?.state]+'  ·  '+names[name];
         $('#seek').value=1+Math.round(t*30);
         $('#count').textContent=$('#seek').value+' / '+$('#seek').max;
         if (!cam) return;
@@ -154,9 +180,6 @@ function runStudio() {
         gl.uniform1f(u.center,center);
         gl.uniform2f(u.scale,2*px/w,2*px/h);
         gl.uniform2f(u.pan,2*cx/w-1,1-2*cy/h);
-        // Восстанавливаем сэмпл до наложения, включая паузу и оборванный переход.
-        for (const c of channels.values()) c.out.set(c.raw);
-        pose(clips.get(name),t,look.headphones,false,overlay);
         if (cam.clip!=null) {
             const bottom=Math.round((h-cam.clip)*dpr);
             gl.enable(gl.SCISSOR_TEST);
@@ -189,7 +212,10 @@ function runStudio() {
     }
     function tick(ms) {
         now+=ms;
-        if (mode==='library') t=(t+ms/1000)%clips.get(name).duration;
+        if (name===rest) {
+            t=Math.min(t+ms/1000,clips.get(name).duration);
+            if (t===clips.get(name).duration) play(false);
+        } else if (mode==='library') t=(t+ms/1000)%clips.get(name).duration;
         else {
             const inputs=external || {hour:demoLean?12:options.hour,music:mode==='live' && $('#music').checked,cursorNear:near && !demoLean,
                 emptyDesktop:mode==='room'?!$('#windows').checked:$('#empty').checked,
@@ -221,6 +247,7 @@ function runStudio() {
         requestAnimationFrame(frame);
     }
     function play(v) {
+        if (v && name===rest && t===clips.get(name).duration) t=0;
         playing=v;
         $('#play').textContent=v?'Пауза':'Пуск';
         last=undefined;
@@ -248,7 +275,8 @@ function runStudio() {
         }
         $('#seek').disabled=mode!=='library';
         $('#portrait').disabled=mode==='room';
-        if (mode==='room') camera(0,false);
+        if (mode==='room' || name===rest) camera(0,false);
+        for (const b of $('#angles').children) b.disabled=mode==='room';
         wardrobe(); play(true);
     }
     function button(id,value,title,action) {
@@ -258,7 +286,7 @@ function runStudio() {
         return b;
     }
     for (const [key,label] of Object.entries(names)) {
-        const b=button('#actions',key,label,()=>{change(key,playing?380:0);play(true)});
+        const b=button('#actions',key,label,()=>{if(key===rest)camera(0,false);change(key,playing?380:0);play(true)});
         b.dataset.no=String($('#actions').children.length).padStart(2,'0');
     }
     for (const [key,label] of Object.entries(labels)) $('#state').add(new Option(label,key));
@@ -275,6 +303,16 @@ function runStudio() {
     $('#outfit').onchange=$('#time').oninput=wardrobe;
     $('#play').onclick=()=>play(!playing);
     $('#seek').oninput=()=>{play(false);change(name,0,(Number($('#seek').value)-1)/30)};
+    $('#rest').onclick=()=>{
+        if (name===rest) {resetTime(0);change('Standing.Idle',0);return}
+        if (!geometry) {
+            $('#windows').checked=false;
+            $('#dock').checked=true;
+            $('#full').checked=false;
+        }
+        expression=result=null;
+        camera(0,false);change(rest,320);play(true);
+    };
     $('#lean').onclick=()=>{resetTime(55);demoLean=true};
     $('#idleTime').onchange=()=>{resetTime(Number($('#idleTime').value))};
     $('#stroke').onclick=()=>{strokeEnd=now+durationsMs.Petting;$('#state').value='';play(true)};
@@ -286,7 +324,7 @@ function runStudio() {
     };
     $('#cancel').onclick=()=>{face.cancel();$('#caption').textContent='';tick(0)};
     for (const el of document.querySelectorAll('#controls input:not(#seek), #controls select'))
-        el.addEventListener('input',()=>{dirty=true;play(true)});
+        el.addEventListener('input',()=>{dirty=true;if (name!==rest) play(true)});
     canvas.onpointerdown=e=>{drag={x:e.clientX,yaw};canvas.setPointerCapture(e.pointerId)};
     canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};
     canvas.onpointerleave=()=>{near=false};
@@ -296,7 +334,7 @@ function runStudio() {
         near=true;
         gazeX=clamp(2*e.offsetX/canvas.clientWidth-1,-1,1);
         gazeZ=clamp((portrait ? .4 : .17)-e.offsetY/canvas.clientHeight,-1,1);
-        if (drag) camera(drag.yaw+(e.clientX-drag.x)*.55,portrait);
+        if (drag && mode!=='room') camera(drag.yaw+(e.clientX-drag.x)*.55,portrait);
     };
     canvas.onwheel=e=>{
         if (mode==='room') return;

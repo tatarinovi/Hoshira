@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path'), fs=require('node:fs'), {pathToFileURL}=require('node:url');
 const {chromium}=require(process.env.PLAYWRIGHT_PATH||'playwright');
 const [html,output,movie]=process.argv.slice(2);
-const frames=[112,61,82,87,85,69,82,90,55,51];
+const frames=[112,61,82,87,85,69,82,90,55,51,335];
 async function check() {
     const browser=await chromium.launch({headless:true,chromiumSandbox:true,
       executablePath:process.env.NAOMI_BROWSER||'/opt/helium-browser-bin/helium',
@@ -40,6 +40,10 @@ async function check() {
             assert.equal(sample.error,0);
         }
         console.log('WebGL',keys.length,'клипов,',data.channels,'ключей');
+        for (const f of [20,70,120,205,226,248,268,285,300,322,356]) {
+            await seek('Dock.Rest',f);
+            await shot('dock'+f);
+        }
         await seek(keys[0],30);
         for (const b of ['ears','clips','headphones']) await page.click('#extras [value='+b+']');
         await page.click('#colors button:nth-child(3)');
@@ -95,6 +99,14 @@ async function check() {
         await page.click('#lean');
         await wait(()=>studio.snapshot().name==='Edge.Lean' && studio.snapshot().t>2.05);
         await shot('Lean');
+        await page.click('#rest');
+        await wait(()=>studio.snapshot().name==='Dock.Rest' && studio.snapshot().actor?.visible && studio.snapshot().t>1);
+        await shot('Route');
+        await page.check('#full');
+        await wait(()=>!studio.snapshot().actor.visible);
+        await page.uncheck('#full');
+        await page.click('#rest');
+        await wait(()=>studio.snapshot().name!=='Dock.Rest');
         await page.selectOption('#system','umbriel');
         await page.uncheck('#windows');
         await wait(()=>studio.snapshot().actor?.support==='dock' && studio.snapshot().actor.screen.x===0);
@@ -146,8 +158,8 @@ async function record(page,keys,durations) {
             ctx.fillStyle='#e9e1f0';ctx.fillRect(36,70,1208,4);
             ctx.fillStyle='#8954a6';ctx.fillRect(36,70,1208*fraction,4);
             for(let col=0;col<2;col++) {
-                const x=36+610*col,close=col===1 && [0,3,4,5,8,9].includes(i);
-                const angle=col?(close?-19:-54):0;
+                const x=36+610*col,close=col===1 && [0,3,4,5].includes(i);
+                const angle=col?(close?-19:i===10?32:-54):0;
                 title(col?(close?'Портрет':'Три четверти'):'Анфас',x+300,110,17,'#795f92','center');
                 const bg=ctx.createLinearGradient(x,120,x,780);
                 bg.addColorStop(0,'#f6f3fa');bg.addColorStop(1,'#e8dff4');
@@ -158,7 +170,7 @@ async function record(page,keys,durations) {
                     let count=0;
                     for (let k=0;k<rgba.length;k+=64)
                         if (rgba[k+3]===255 && rgba[k+1]<120) count++;
-                    if (count*64/rgba.length>(close ? .115 : .029)) break;
+                    if (count*64/rgba.length>(close ? .115 : i===10 ? .012 : .029)) break;
                     if (pass===3) throw Error('Неполный кадр '+[name,col,time,count]);
                     gl.finish();
                 }
@@ -166,6 +178,14 @@ async function record(page,keys,durations) {
                 r.putImageData(img,0,0);
                 if (name==='Edge.Lean') {
                     ctx.fillStyle='#b6a3ce';ctx.fillRect(x+175,421,248,6);
+                }
+                if (name==='Dock.Rest') {
+                    const dock=document.querySelector('#dockEdge');
+                    const y=124+parseFloat(dock.style.top)*656/828;
+                    const left=x+22+parseFloat(dock.style.left)*554/700;
+                    const right=left+parseFloat(dock.style.width)*554/700;
+                    ctx.fillStyle='#c3b4da';
+                    if (right>x && left<x+598) ctx.fillRect(Math.max(x,left),y,Math.min(x+598,right)-Math.max(x,left),12);
                 }
                 ctx.save();ctx.translate(x+22,780);ctx.scale(1,-1);
                 ctx.drawImage(copy,0,0,554,656);ctx.restore();
@@ -176,6 +196,11 @@ async function record(page,keys,durations) {
     let number=0;
     for (const [i,key] of keys.entries()) {
         const frames=durations[key]*24/1000;
+        if (movie==='dock' && key!=='Dock.Rest') {
+            assert.ok(fs.existsSync(path.join(dir,String(number+frames).padStart(4,'0')+'.jpg')));
+            number+=frames;
+            continue;
+        }
         for (let j=0;j<frames;j++) {
             const buf=await page.evaluate(a=>capture(a),[i,key,j/24,(j+1)/frames]);
             fs.writeFileSync(path.join(dir,String(++number).padStart(4,'0')+'.jpg'),Buffer.from(buf,'base64'));

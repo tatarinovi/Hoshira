@@ -35,7 +35,7 @@ def compare(src, output, count):
     joints = doc['skins'][0]['joints']
     assert [doc['nodes'][i] for i in joints] == [base['nodes'][i] for i in joints]
     assert all('uri' not in x for x in doc['buffers'])
-    assert not doc.get('images') and len(doc['animations']) == 10
+    assert not doc.get('images') and len(doc['animations']) == 11
     particles = [n for n in doc['nodes'] if 'mesh' in n]
     groups = {'face', 'base', 'hair', 'eclipse'}
     if count == 173:
@@ -64,7 +64,7 @@ def package(folder, report):
     portable, studio = folder / 'Naomi-Actions.glb', folder / 'Studio.glb'
     actions = compare(MASTER / 'Naomi.glb', portable, 152)
     assert compare(MASTER / 'Naomi.glb', studio, 173) == actions
-    assert sum(actions.values()) == 1780 and set(actions) <= set(identity['actions'])
+    assert sum(actions.values()) == 2141 and set(actions) <= set(identity['actions'])
     html = folder / 'Naomi-Studio.html'
     assert base64.b64encode(studio.read_bytes()) in html.read_bytes()
     movie = folder / 'Naomi-Motion.mp4'
@@ -87,7 +87,7 @@ def package(folder, report):
            'bones_blend': 92, 'bones_glb': 84, 'private': [blend.name],
            'sha256': {p.name: digest(p) for p in [blend, portable, studio, html, movie, archive, *sheets]}}
     (folder / 'manifest.json').write_text(json.dumps(out, indent=2) + '\n')
-    print('Проверены 5 листов, 10 клипов, сцена Blender, 2 GLB, WebGL и видео.')
+    print('Проверены 5 листов, 11 клипов, сцена Blender, 2 GLB, WebGL и видео.')
 
 
 if __name__ == '__main__':

@@ -18,11 +18,12 @@ def engine():
         # В ANGLE/GL при аппаратном MSAA один и тот же статичный кадр иногда
         # терял заливку. Студия использует буфер увеличенного разрешения.
         ('antialias:true,preserveDrawingBuffer:true','antialias:false,preserveDrawingBuffer:true'),
-        ('uniform float center, outline, retreat;', 'uniform float center, outline, retreat;\nuniform vec3 accent;'),
+        ('uniform float center, outline, retreat;', 'uniform float center, outline, retreat;\nuniform vec3 accent;\nuniform vec2 anchor;'),
+        ('p.y -= center;', 'p.y -= center; p.xz -= anchor;'),
         ('C = color;', '''C = color;
     if(color.b > .35 && color.r > .32 && color.g < color.r*.62)
         C.rgb = min(vec3(1.),color.rgb * accent);'''),
-        ("'retreat','lit','skin'", "'retreat','lit','skin','accent'"),
+        ("'retreat','lit','skin'", "'retreat','lit','skin','accent','anchor'"),
         ('function pose(clip,time,headphones,moving)', 'function pose(clip,time,headphones,moving,overlay)'),
         ('if (changed || headphones!==lastPress) {', '''if (overlay) overlay();
         if (overlay || changed || headphones!==lastPress) {'''),

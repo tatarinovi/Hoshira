@@ -39,8 +39,11 @@ def channels(action, length):
     for c in curves:
         key = c.data_path, c.array_index
         values = np.array([k.co.y for k in c.keyframe_points])
-        assert np.isfinite(values).all() and abs(values[0]-values[-1]) < 1e-6, key
-        assert abs(values).max() <= 1.00001, key
+        assert np.isfinite(values).all(), key
+        if action.name != 'Dock.Rest':
+            assert abs(values[0]-values[-1]) < 1e-6, key
+        if key[0]!='pose.bones["Root"].location':
+            assert abs(values).max() <= 1.00001, key
         if c.data_path.endswith('rotation_quaternion'):
             assert np.max(abs(np.diff(values))) < .16, (action.name, key)
         seam[key] = values[0]
@@ -63,8 +66,24 @@ def check(rig):
         rig.animation_data.action = clip
         rig.animation_data.action_slot = clip.slots[0]
         peaks = [0., 0.]
+        wrists = []
         for f in range(1, length+2):
             scene.frame_set(f)
+            if name=='Dock.Rest':
+                from studio.motion.dock import START, STOP, PERIOD, footprint, DISTANCE
+                root = bones['Root']
+                if START <= f-1 <= STOP:
+                    for s, side in library.SIDES:
+                        x,lift = footprint((f-1-START)/PERIOD,s)
+                        foot = bones['AnkleFoot'+side]
+                        assert abs(foot.head.x-x)<1e-5, (f,foot.head.x,x)
+                        assert abs(foot.head.z-foot.bone.head_local.z-lift)<1e-5
+                if f==length+1:
+                    assert abs(root.head.x-(DISTANCE+.059))<1e-5
+                    assert bones['Head'].head.x+0.5 < bones['Hips'].head.x
+                    assert abs(bones['Head'].head.z-bones['Hips'].head.z)<.14
+                continue
+            wrists.append([bones['Hand'+side].head.z for _,side in library.SIDES])
             standing = []
             for i, (s, side) in enumerate(library.SIDES):
                 foot = bones['AnkleFoot'+side]
@@ -89,9 +108,30 @@ def check(rig):
                 root = bones['Root']
                 facing = (root.tail-root.head).normalized()
                 assert (facing-Vector((1, 0, 0))).length < .00001
+        if name in ('Petting','Music.Nod'):
+            excursions = np.ptp(wrists,axis=0)
+            assert max(excursions)>.25 and min(excursions)>.1, excursions
+            if name=='Music.Nod':
+                assert np.ptp(np.subtract(*np.array(wrists).T))>.3
         if name == 'Turn.90':
             assert min(peaks) > .047
         print(name, length+1, 'кадров, стык и опоры проверены', flush=True)
+
+
+def intersect(left, right):
+    # Вдали от начала координат BVH с float32 иногда сообщает контакт
+    # у близких складок ушной раковины. Проверяем кандидата разделяющими
+    # осями в локальных координатах с двойной точностью.
+    a, b = left.astype('d') - left[0], right.astype('d') - left[0]
+    u, v = np.roll(a,-1,axis=0)-a, np.roll(b,-1,axis=0)-b
+    n, m = np.cross(u[0],u[1]), np.cross(v[0],v[1])
+    axes = [n,m,*np.cross(u,n),*np.cross(v,m)]
+    axes.extend(np.cross(u[:,None],v[None,:]).reshape(-1,3))
+    for axis in axes:
+        p, q = a@axis, b@axis
+        if p.max()<q.min() or q.max()<p.min():
+            return False
+    return True
 
 
 def contacts(rig, mode, step, names):
@@ -125,7 +165,8 @@ def contacts(rig, mode, step, names):
             mesh.vertices.foreach_get('co', xyz.ravel())
             mesh.loop_triangles.foreach_get('vertices', tri.ravel())
             surface = BVHTree.FromPolygons(xyz, tri, all_triangles=True)
-            if any(i < j and set(tri[i]).isdisjoint(tri[j]) for i, j in surface.overlap(surface)):
+            if any(i < j and set(tri[i]).isdisjoint(tri[j]) and intersect(xyz[tri[i]],xyz[tri[j]])
+                   for i, j in surface.overlap(surface)):
                 issues.append((name, f, body.name))
             for obj in parts:
                 if surface.overlap(BVHTree.FromObject(obj, dg)):
