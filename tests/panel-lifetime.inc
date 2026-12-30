@@ -2,6 +2,11 @@
 [[ $HOME == /tmp/hoshira-ui.* && $XDG_RUNTIME_DIR == "$HOME/run" ]]
 export HOSHIRA_MOTION=0 HOSHIRA_PROFILE_GPU=0
 sed -i '/^    LoginSync {/d;s/city: core.preferences.weather_city ?? ""/city: ""/' "$HOME/probe/shell.qml"
+if [[ ${HOSHIRA_TEST_FOX_ACTIVE:-0} == 1 ]]; then
+    # Fix only the controller input in this disposable UI, not system load.
+    sed -i 's/cpu: root.media.cpu/cpu: 0.55/; /function rebuild() {/a\        if (root.active) console.log("FOX_FRAME");
+' "$HOME/probe/modules/island/Fox.qml"
+fi
 # Count frames at the existing socket boundary, never print requests or replies.
 sed -i '/^    function send(message: var,/a\        console.log("TEST_TX", message.op);
  /const message = JSON.parse(data);/a\                console.log("TEST_RX");
@@ -30,12 +35,16 @@ visible() { [[ $(panel opened) == true ]]; }
 unloaded() { [[ $(panel unloaded) == true ]]; }
 watchers() { [[ $("$bin" --json doctor | jq .core.watchers) == "$1" ]]; }
 no_poll() {
-    local before tx rx
+    local before tx rx frames
     before=$(grep -c 'TEST_TX performance' "$log" || :)
     tx=$(grep -c TEST_TX "$log")
     rx=$(grep -c TEST_RX "$log")
+    frames=$(grep -c FOX_FRAME "$log" || :)
     # Cgroups also include the test driver and virtual compositor.
     bash tools/profile.sh "$ui_pid" 4 | jq -c '{cpu_percent,pss_kib,threads,fds}'
+    if [[ ${HOSHIRA_TEST_FOX_ACTIVE:-0} == 1 ]]; then
+        echo "Fox rebuilds in 4s: $(( $(grep -c FOX_FRAME "$log" || :) - frames ))"
+    fi
     echo "Idle IPC in 4s: sent $(( $(grep -c TEST_TX "$log") - tx )), received $(( $(grep -c TEST_RX "$log") - rx ))"
     [[ $before -eq $(grep -c 'TEST_TX performance' "$log" || :) ]]
 }

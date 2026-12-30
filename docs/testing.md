@@ -106,9 +106,14 @@ tests/magnifier.sh            # нужен Biri
 tests/magnifier-umbriel.sh    # нужны Umbriel, jq и доступ к рендерингу GLES
 tests/magnifier-render.sh     # дополнительно ffmpeg и Python 3
 tests/island-tools.sh
+cargo test --locked --test notification-history
 tests/notification-filters.sh
 tests/notification-banners.sh
 tests/notification-stack.sh
+bash tests/live-activities.sh
+bash tests/island-progress.sh
+bash tools/build-motion
+python3 tests/motion-lifetime.py target/motion/hoshira-motion
 tests/clipboard.sh
 tests/capture.sh
 tests/capture-editor.sh
@@ -144,6 +149,7 @@ tests/ui.sh
 bash tests/check.sh
 HOSHIRA_BENCHMARK=1 bash tests/ui.sh
 HOSHIRA_PANEL_BENCHMARK=1 bash tests/ui.sh
+HOSHIRA_PANEL_BENCHMARK=1 HOSHIRA_TEST_FOX_ACTIVE=1 bash tests/ui.sh
 bash tests/launcher-terminal.sh
 bash tests/thumbnails.sh
 bash tests/personalization.sh
@@ -165,7 +171,10 @@ bash tests/personalization.sh
 | [Копия записи под лимит](screenshots.md#копия-записи-под-лимит) | `bash tests/capture-compress.sh` |
 | Поиск сочетаний в лаунчере | `bash tests/launcher-shortcuts.sh` |
 | [Контраст часов](widget-contrast.md) | `bash tests/widget-contrast.sh` |
+| [Панели, подписки и нагрузка](panel-performance.md) | `HOSHIRA_PANEL_BENCHMARK=1 bash tests/ui.sh` |
 | [Ход операций](island-progress.md) | `bash tests/island-progress.sh` |
+| [Прогресс скриптов](live-activities.md) | `bash tests/live-activities.sh` |
+| [Архив и отложенные сообщения](notification-history.md) | `cargo test --locked --test notification-history` и `bash tests/notification-banners.sh` |
 | Автоматический выбор темы | `bash tests/theme.sh` |
 | [Игровой режим по экранам](game-outputs.md) | `bash tests/visualizer.sh` |
 
