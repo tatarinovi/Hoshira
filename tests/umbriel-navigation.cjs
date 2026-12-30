@@ -10,6 +10,8 @@ assert.equal(umbrielOverview, 34)
 assert.equal(umbrielAdvanced, 35)
 assert.equal(pages[umbrielOverview][3], 'UmbrielOverview')
 assert.equal(pages[umbrielAdvanced][3], 'UmbrielAdvanced')
+assert.equal(pages[36][3], 'NightLight')
+assert.equal(nav.category(36), nav.category(4))
 assert.deepEqual([...order, account].sort((a,b) => a-b), Array.from(pages.keys()))
 for (const fork of [false, true]) {
     const search = query => nav.find(query, fork, true)
@@ -20,8 +22,12 @@ for (const fork of [false, true]) {
     assert.deepEqual(windows(false), fork ? [5,6,12,13,14,7,8] : [5,6,12,13,14,7])
     for (const [index, page] of pages.entries()) {
         assert.equal(nav.pageInfo(index, true)[3], page[3])
-        assert.equal(nav.supportsPage(index, fork), index < 34 && (index !== 8 || fork))
+        assert.equal(nav.supportsPage(index, fork), ![umbrielOverview, umbrielAdvanced].includes(index) && (index !== 8 || fork))
         assert.equal(nav.supportsPage(index, fork, true), index !== 8)
+    }
+    for (const query of ['Ночной свет', 'Night light', 'температура белого', 'серый', 'желтый', 'плавный переход']) {
+        assert.equal(search(query)[0]?.[0], 36, query)
+        assert.equal(previous(query)[0]?.[0], 36, query)
     }
     for (const row of search('')) {
         const page = pages[row[0]]

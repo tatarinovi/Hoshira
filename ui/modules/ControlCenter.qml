@@ -4,6 +4,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "../design"
 import "../services"
+import "../settings/Navigation.js" as Nav
 
 ColumnLayout {
     id: center
@@ -203,6 +204,31 @@ ColumnLayout {
                         detail: center.awake.active ? "Без сна до " + center.awake.deadline : [center.service.present ? center.service.percent + " %" : "", center.profiles[system.current]].filter(Boolean).join(" · ") || "Яркость"
                         selected: center.awake.active || system.current === "power-saver"
                         onClicked: center.page = 2
+                    }
+                }
+                RowLayout {
+                    visible: center.link.coreApi >= 35
+                    Layout.fillWidth: true
+                    spacing: 6
+                    Tile {
+                        id: nightSettings
+                        glyph: "night_light"
+                        text: "Ночной свет"
+                        detail: center.link.nightStatus
+                        selected: !!center.link.nightLight.applied
+                        Accessible.name: "Настроить ночной свет · " + detail
+                        Hint { showing: nightSettings.hovered; text: center.link.nightLight.error || "Настроить ночной свет" }
+                        onClicked: {
+                            center.closePanel();
+                            center.link.openSettingField(Nav.nightLight, "", -1);
+                        }
+                    }
+                    QuickSwitch {
+                        id: nightToggle
+                        text: "Ночной свет"
+                        checkedState: !!center.link.nightLight.active
+                        enabled: center.link.ready && !center.link.needsUpdate
+                        onClicked: center.link.toggleNightLight()
                     }
                 }
                 RowLayout {

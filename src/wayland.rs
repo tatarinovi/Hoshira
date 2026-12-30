@@ -1,8 +1,9 @@
 //! Linux ancillary descriptors for Wayland. All raw calls stay in this module.
 use std::{
     collections::VecDeque,
-    ffi::{c_int, c_void},
-    io::{self, Write},
+    ffi::{CStr, c_char, c_int, c_void},
+    fs::File,
+    io::{self, Read, Write},
     os::{
         fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
         unix::net::UnixStream,
@@ -52,10 +53,20 @@ impl Poll {
     }
 }
 unsafe extern "C" {
+    fn memfd_create(name: *const c_char, flags: u32) -> c_int;
     fn recvmsg(fd: c_int, data: *mut Message, flags: c_int) -> isize;
     fn sendmsg(fd: c_int, data: *const Message, flags: c_int) -> isize;
     fn poll(data: *mut Poll, count: usize, timeout: c_int) -> c_int;
     fn fcntl(fd: c_int, op: c_int, ...) -> c_int;
+}
+
+pub(crate) fn memory_file(name: &CStr) -> io::Result<File> {
+    // SAFETY: имя с NUL, MFD_CLOEXEC. Только File владеет новым fd.
+    let fd = unsafe { memfd_create(name.as_ptr(), 1) };
+    if fd < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(unsafe { File::from_raw_fd(fd) })
 }
 
 pub(super) fn wait(events: &mut [Poll], timeout: c_int) -> io::Result<()> {
@@ -176,6 +187,21 @@ pub(crate) fn word(bytes: &[u8]) -> Result<u32> {
     Ok(u32::from_ne_bytes(
         bytes.get(..4).ok_or_else(invalid)?.try_into().unwrap(),
     ))
+}
+
+// Только для протоколов без входящих файловых дескрипторов.
+pub(crate) fn event(conn: &mut UnixStream) -> Result<(u32, u32, Vec<u8>)> {
+    let mut header = [0; 8];
+    conn.read_exact(&mut header)?;
+    let id = word(&header)?;
+    let code = word(&header[4..])?;
+    let len = (code >> 16) as usize;
+    if len < 8 || len % 4 != 0 || (id == 1 && code & 65535 == 0) {
+        return Err(invalid());
+    }
+    let mut body = vec![0; len - 8];
+    conn.read_exact(&mut body)?;
+    Ok((id, code & 65535, body))
 }
 pub(crate) fn string(bytes: &[u8]) -> Result<&str> {
     let len = word(bytes)? as usize;

@@ -25,15 +25,8 @@ impl Filter {
             }
             Self::Invert => "s.rgb = vec3(s.a) - s.rgb;".into(),
             Self::Warm => {
-                // Relative warm white point, normalised at 6500 K.
-                let t = kelvin as f64 / 100.;
-                let green = (99.4708025861 * t.ln() - 161.1195681661) / 254.11;
-                let blue = (138.5177312231 * (t - 10.).ln() - 305.0447927307) / 250.04;
-                format!(
-                    "s.rgb *= vec3(1.0,{:.5},{:.5});",
-                    green.min(1.),
-                    blue.min(1.)
-                )
+                let [_, green, blue] = crate::night_light::white_point(kelvin);
+                format!("s.rgb *= vec3(1.0,{green:.5},{blue:.5});")
             }
             Self::Off => return String::new(),
         };

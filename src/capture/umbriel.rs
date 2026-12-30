@@ -3,9 +3,9 @@ use super::{Region, Result, failure};
 use crate::wayland::{self, packet, string, word};
 use std::{
     fs::File,
-    io::{Read, Write},
+    io::Write,
     os::{
-        fd::{AsRawFd, FromRawFd},
+        fd::AsRawFd,
         unix::{fs::FileExt, net::UnixStream},
     },
     time::{Duration, Instant},
@@ -18,17 +18,10 @@ const MANAGER: u32 = 5;
 const FIRST_OUTPUT: u32 = 6;
 
 fn event(conn: &mut UnixStream) -> Result<(u32, u32, Vec<u8>)> {
-    let mut header = [0; 8];
-    conn.read_exact(&mut header)?;
-    let id = word(&header)?;
-    let code = word(&header[4..])?;
-    let len = (code >> 16) as usize;
-    if len < 8 || len % 4 != 0 || (id == DISPLAY && code & 65535 == 0) {
-        return Err(failure("Ошибка протокола Wayland"));
-    }
-    let mut body = vec![0; len - 8];
-    conn.read_exact(&mut body)?;
-    Ok((id, code & 65535, body))
+    wayland::event(conn).map_err(|err| match err.code {
+        "wayland_protocol" => failure("Ошибка протокола Wayland"),
+        _ => err,
+    })
 }
 
 fn bind(conn: &mut UnixStream, target: &str) -> Result<(u32, u32)> {
@@ -105,15 +98,7 @@ impl Stream {
         if bytes > 256 * 1024 * 1024 {
             return Err(failure("Слишком большой кадр"));
         }
-        unsafe extern "C" {
-            fn memfd_create(name: *const std::ffi::c_char, flags: u32) -> i32;
-        }
-        // SAFETY: статическое имя с NUL, MFD_CLOEXEC. Только File владеет новым fd.
-        let fd = unsafe { memfd_create(c"hoshira-frame".as_ptr(), 1) };
-        if fd < 0 {
-            return Err(std::io::Error::last_os_error().into());
-        }
-        let file = unsafe { File::from_raw_fd(fd) };
+        let file = wayland::memory_file(c"hoshira-frame")?;
         file.set_len(bytes)?;
         wayland::send(
             &mut conn,

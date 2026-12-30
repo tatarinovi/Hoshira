@@ -34,6 +34,7 @@ impl Session {
         let mut cmd = Command::new(program);
         cmd.env("HOME", &self.root)
             .env_remove("XDG_STATE_HOME")
+            .env_remove("WAYLAND_DISPLAY")
             .env_remove("NIRI_SOCKET")
             .env_remove("UMBRIEL_SOCKET")
             .env_remove("XDG_CURRENT_DESKTOP")
@@ -133,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 34);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 34\n"));
+        assert_eq!(initial["ui_api"], 35);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 35\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -2470,3 +2471,6 @@ fn naomi_chat_configuration() {
 
 #[path = "core/umbriel.rs"]
 mod umbriel;
+
+#[path = "core/night_light.rs"]
+mod night_light;

@@ -10,13 +10,14 @@ pages=(StylePage Zones Wallpapers Modules Displays Geometry Shortcuts Effects)
 if "$bin" effects detect | jq -e '.biri' >/dev/null; then pages+=(Effects); fi
 pages[9]=Alerts
 pages+=(Applications InputDevices WindowRules Workspaces Autostart Account NetworkPage Home Integrations Diagnostics MotionPage LanguageModels PowerIdle Updates CalendarControls LaunchSettings ToolsSettings GameSettings AiUsageSettings OpenCodeSettings NaomiSettings IslandSettings ActivityPage)
+pages[36]=NightLight
 for index in "${!pages[@]}"; do
     settings_call page "$index"
     until_ok page_ready "${pages[$index]}" || { tail -30 "$HOME/shell.log"; exit 1; }
     if [[ -n ${HOSHIRA_TEST_SHOTS:-} ]]; then capture "settings-$index"; fi
 done
 field_ready() { [[ $(settings_call field) == "$1" ]]; }
-for label in "Моноширинный" "Starship" "Размер текста" "Фокус следует за указателем" "Хранение в памяти" "Проводная сеть" "Сила размытия" "Одежда" "Базовый образ" "Наушники" "AI и общение" "Искусственный интеллект" "Смена карточек"; do
+for label in "Моноширинный" "Starship" "Размер текста" "Фокус следует за указателем" "Хранение в памяти" "Проводная сеть" "Сила размытия" "Одежда" "Базовый образ" "Наушники" "AI и общение" "Искусственный интеллект" "Смена карточек" "Оттенки серого"; do
     settings_call find "$label"
     until_ok field_ready "$label" || { echo "Не найдено поле $label"; tail -20 "$HOME/shell.log"; exit 1; }
     if [[ $label == "Проводная сеть" ]]; then

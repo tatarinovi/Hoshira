@@ -48,7 +48,7 @@ fn read_frame<T: DeserializeOwned>(reader: &mut impl BufRead) -> Result<T> {
     serde_json::from_slice(&bytes).map_err(problem)
 }
 
-fn request(command: Value) -> Result<Value> {
+pub(crate) fn request(command: Value) -> Result<Value> {
     let mut reply: Value = read_frame(&mut connect(command)?)?;
     if let Some(reason) = reply["err"].as_str() {
         return Err(problem(reason));

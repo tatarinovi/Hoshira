@@ -140,6 +140,12 @@ fn label(key: &str) -> &str {
         "quiet_schedule" => "Тишина по расписанию",
         "quiet_start" => "Начало тишины",
         "quiet_end" => "Конец тишины",
+        "night_mode" => "Ночной свет",
+        "night_filter" => "Фильтр",
+        "night_kelvin" => "Температура",
+        "night_start" => "Включение",
+        "night_end" => "Выключение",
+        "night_transition" => "Плавный переход",
         "idle_lock_minutes" => "Блокировка",
         "idle_screen_minutes" => "Выключение экрана",
         "idle_sleep_minutes" => "Сон",
@@ -215,7 +221,11 @@ fn setting(key: &str, v: &Value) -> String {
             ("theme", "dark") => "тёмная",
             ("theme_mode", "manual") => "вручную",
             ("theme_mode", "wallpaper") => "по обоям",
-            ("theme_mode", "schedule") => "по расписанию",
+            ("theme_mode" | "night_mode", "schedule") => "по расписанию",
+            ("night_mode", "on") => "включён",
+            ("night_mode", "off") => "выключен",
+            ("night_filter", "warm") => "тёплый",
+            ("night_filter", "mono") => "оттенки серого",
             ("shape", "circle") => "круг",
             ("shape", "square") => "квадрат",
             ("panel_style", "capsules") => "капсулы",
@@ -248,7 +258,10 @@ fn setting(key: &str, v: &Value) -> String {
     }
     if let Some(n) = v.as_u64() {
         return match key {
-            "light_start" | "dark_start" | "quiet_start" | "quiet_end" => {
+            "night_kelvin" => format!("{n} К"),
+            "night_transition" => format!("{n} мин"),
+            "light_start" | "dark_start" | "quiet_start" | "quiet_end" | "night_start"
+            | "night_end" => {
                 format!("{:02}:{:02}", n / 60, n % 60)
             }
             "surface_opacity" | "opacity" | "motion" | "naomi_scale" | "zoom"
@@ -325,6 +338,7 @@ fn category(key: &str) -> &'static str {
         | "clipboard_history"
         | "privacy" => "Снимки и буфер обмена",
         k if k.starts_with("game_") => "Игры",
+        k if k.starts_with("night_") => "Ночной свет",
         k if k.starts_with("naomi_") => "Наоми",
         k if k.starts_with("idle_")
             || k.starts_with("update_")

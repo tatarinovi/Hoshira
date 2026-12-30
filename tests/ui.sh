@@ -7,7 +7,7 @@ if [[ ${1-} != --session ]]; then
     export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config
     export XDG_CACHE_HOME=$root/cache XDG_DATA_HOME=$root/data XDG_STATE_HOME=$root/state
     mkdir -m700 "$XDG_RUNTIME_DIR"
-    unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION CODEX_HOME OPENROUTER_API_KEY
+    unset DISPLAY WAYLAND_SOCKET WAYLAND_DISPLAY NIRI_SOCKET UMBRIEL_SOCKET XDG_SESSION_DESKTOP SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION CODEX_HOME OPENROUTER_API_KEY
     export XDG_CURRENT_DESKTOP=hoshira LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software
     # The nested compositor needs an EGL-capable parent and frame callbacks.
     # Pin software GL for the virtual job, including runners without DRM nodes.
@@ -139,7 +139,7 @@ sed -i '/import QtQuick$/a import Quickshell.Io
 /id: page$/a IpcHandler {target:"perfTest";function tab(n:int):void {selectors.itemAt(n).click()} function state():string{return page.metric + ":" + thermal.visible} function toggle():void { details.click() } function rows():int {return top.item?.sampler?.rows.length ?? 0}}' "$HOME/probe/modules/PerformancePage.qml"
 sed -i '/id: button$/a function trigger():void { cell.click() }' "$HOME/probe/modules/StatusButton.qml"
 sed -i '/id: control$/a function trigger():void {item.children[0].click()}' "$HOME/probe/layout/EdgePanel.qml"
-sed -i '/id: center$/a function activateLoad():void{performanceButton.click()}\nfunction testOpenSettings(): void {settingsButton.click()}\nfunction testHistory(): void {history.click()}\nfunction testFits():bool {return scroll.height >= scroll.contentHeight && !scroll.interactive && scroll.contentY === 0}' "$HOME/probe/modules/ControlCenter.qml"
+sed -i '/id: center$/a function activateLoad():void{performanceButton.click()}\nfunction testOpenSettings(): void {settingsButton.click()}\nfunction testNightLight(toggle:bool):void {if (toggle) nightToggle.click(); else nightSettings.click()}\nfunction testHistory(): void {history.click()}\nfunction testFits():bool {return scroll.height >= scroll.contentHeight && !scroll.interactive && scroll.contentY === 0}' "$HOME/probe/modules/ControlCenter.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: page$/a IpcHandler {target:"panelStyleTest";function solid():void {panelOptions.itemAt(1).click()}}
 /model: \["capsules", "solid"\]/a id: panelOptions' "$HOME/probe/settings/Zones.qml"
@@ -704,7 +704,14 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     until_ok panel_fits
     capture session
     launcher_call panel-winit-top page 0
-    launcher_call panel-winit-top openSettings
+    night_mode() { "$bin" config get | jq -e --arg mode "$1" '.config.preferences.night_mode == $mode' >/dev/null; }
+    launcher_call panel-winit-top nightLight true
+    until_ok night_mode on
+    launcher_call panel-winit-top nightLight true
+    until_ok night_mode off
+    launcher_call panel-winit-top nightLight false
+    until_ok settings_ready NightLight
+    capture night-light
     launcher_call settings page 0
     until_ok settings_ready StylePage
     capture appearance

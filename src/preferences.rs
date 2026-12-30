@@ -161,6 +161,18 @@ fn light_start() -> u16 {
 fn dark_start() -> u16 {
     1170
 }
+fn night_start() -> u16 {
+    20 * 60
+}
+fn night_end() -> u16 {
+    7 * 60
+}
+fn night_kelvin() -> u16 {
+    4500
+}
+fn night_transition() -> u8 {
+    30
+}
 fn naomi_scale() -> u8 {
     100
 }
@@ -330,6 +342,18 @@ pub struct Preferences {
     pub quiet_start: u16,
     pub quiet_end: u16,
     #[serde(default)]
+    pub night_mode: crate::night_light::Mode,
+    #[serde(default)]
+    pub night_filter: crate::night_light::Filter,
+    #[serde(default = "night_kelvin")]
+    pub night_kelvin: u16,
+    #[serde(default = "night_start")]
+    pub night_start: u16,
+    #[serde(default = "night_end")]
+    pub night_end: u16,
+    #[serde(default = "night_transition")]
+    pub night_transition: u8,
+    #[serde(default)]
     pub theme: Theme,
     #[serde(default)]
     pub glass_material: GlassMaterial,
@@ -460,6 +484,12 @@ impl Default for Preferences {
             update_aur: false,
             quiet_start: 1320,
             quiet_end: 480,
+            night_mode: Default::default(),
+            night_filter: Default::default(),
+            night_kelvin: night_kelvin(),
+            night_start: night_start(),
+            night_end: night_end(),
+            night_transition: night_transition(),
             theme: Theme::default(),
             glass_material: GlassMaterial::default(),
             attachment_limit_mb: attachment_limit_mb(),
@@ -492,6 +522,17 @@ impl Default for Preferences {
 }
 impl Preferences {
     pub fn validate(&self) -> Result<()> {
+        if !(2500..=6500).contains(&self.night_kelvin)
+            || self.night_transition > 60
+            || self.night_start >= 1440
+            || self.night_end >= 1440
+            || self.night_start == self.night_end
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Ночной свет требует 2500–6500 К, переход до 60 минут и разное время начала и конца",
+            ));
+        }
         self.integrations.validate()?;
         if self.osd.position > 8
             || !(300..=3000).contains(&self.osd.duration_ms)

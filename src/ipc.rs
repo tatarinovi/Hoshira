@@ -2,7 +2,7 @@ use crate::config::{Error, Result, Store, absolute, config_path};
 use crate::{
     compositor, game,
     launcher::{self, App, History},
-    niri,
+    night_light, niri,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -22,9 +22,10 @@ use std::{
 };
 
 mod handover;
+mod shutdown;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
-pub const UI_API: u32 = 34;
+pub const UI_API: u32 = 35;
 
 const LIMIT: u64 = 65536;
 const MAX_CLIENTS: usize = 32;
@@ -68,6 +69,9 @@ enum Command {
     ReadNotifications {},
     ClearNotifications {},
     Get {},
+    NightLight {
+        action: night_light::Action,
+    },
     Set {
         key: String,
         value: Value,
@@ -167,6 +171,8 @@ struct Core {
     activity: crate::activity::Activity,
     desktop: Value,
     game: game::Session,
+    night: night_light::Session,
+    night_wake: std::sync::mpsc::SyncSender<()>,
     store: Store,
     timer: std::sync::mpsc::SyncSender<()>,
     watchers: HashMap<usize, Watcher>,
@@ -231,6 +237,9 @@ impl Core {
     }
 
     fn broadcast(&mut self, mut event: Value, desktop: bool) {
+        if matches!(event["event"].as_str(), Some("changed" | "night_light")) {
+            event["night_light"] = json!(self.night.status);
+        }
         if desktop || event["event"] == "changed" {
             self.game
                 .describe(self.store.current.preferences.game_mode, &mut event);
@@ -239,7 +248,7 @@ impl Core {
         self.watchers.retain(|_, peer| {
             if (event["event"] == "usage" && !peer.launcher)
                 || (event["event"] == "notifications" && !peer.notifications)
-                || (desktop && !peer.desktop)
+                || ((desktop || event["event"] == "night_light") && !peer.desktop)
                 || peer.stream.write_all(frame.as_bytes()).is_ok()
             {
                 return true;
@@ -360,6 +369,34 @@ impl Core {
                 return Ok(reply);
             }
             Command::Get {} => (),
+            Command::NightLight { action } => {
+                let prefs = &self.store.current.preferences;
+                if action == night_light::Action::Toggle
+                    && prefs.night_mode != night_light::Mode::Schedule
+                {
+                    let mode = if prefs.night_mode == night_light::Mode::On {
+                        "off"
+                    } else {
+                        "on"
+                    };
+                    return self.handle(
+                        id,
+                        stream,
+                        Command::Set {
+                            key: "preferences".into(),
+                            value: json!({"night_mode":mode}),
+                        },
+                    );
+                }
+                let before = self.night.status.clone();
+                self.night.refresh(prefs, Some(action));
+                if before != self.night.status {
+                    let _ = self.night_wake.try_send(());
+                    self.broadcast(json!({"v":1,"ok":true,"event":"night_light"}), false);
+                }
+                reply["night_light"] = json!(self.night.status);
+                return Ok(reply);
+            }
             Command::Performance {} => {
                 reply["performance"] = self.performance.lock().unwrap().snapshot();
                 return Ok(reply);
@@ -416,6 +453,9 @@ impl Core {
                 }
                 let changed = self.store.set(&key, value)?;
                 let prefs = &self.store.current.preferences;
+                if changed && self.night.configure(prefs, &previous) {
+                    let _ = self.night_wake.try_send(());
+                }
                 if previous.activity_tracking && !prefs.activity_tracking {
                     self.activity.stop(None);
                 }
@@ -451,6 +491,7 @@ impl Core {
         }
         self.game
             .describe(self.store.current.preferences.game_mode, &mut reply);
+        reply["night_light"] = json!(self.night.status);
         reply["config"] = json!(self.store.current);
         Ok(reply)
     }
@@ -568,7 +609,12 @@ pub fn run() -> Result<()> {
     let listener = UnixListener::bind(&path)?;
     fs::set_permissions(path, Permissions::from_mode(0o600))?;
     let (timer, wake) = std::sync::mpsc::sync_channel(1);
+    let (night_wake, night_rx) = std::sync::mpsc::sync_channel(1);
+    let mut night = night_light::Session::default();
+    night.refresh(&store.current.preferences, None);
     let core = Arc::new(Mutex::new(Core {
+        night,
+        night_wake,
         executable,
         performance: crate::performance::History::start(saved.performance)?,
         store,
@@ -619,8 +665,16 @@ pub fn run() -> Result<()> {
     thread::Builder::new()
         .name("deadlines".into())
         .spawn(move || deadlines(worker, wake))?;
+    shutdown::install(&listener)?;
+    let worker = core.clone();
+    let night_thread = thread::Builder::new()
+        .name("night-light".into())
+        .spawn(move || night_worker(worker, night_rx))?;
     let owners = Arc::strong_count(&core);
     for (id, incoming) in listener.incoming().enumerate() {
+        if shutdown::stopping() {
+            break;
+        }
         let stream = incoming?;
         stream.set_write_timeout(Some(Duration::from_millis(200)))?;
         let shared = core.clone();
@@ -634,7 +688,50 @@ pub fn run() -> Result<()> {
         }
         thread::Builder::new().spawn(move || serve(shared, id, stream))?;
     }
+    let _ = core.lock().unwrap().night_wake.try_send(());
+    let _ = night_thread.join();
     Ok(())
+}
+
+// Ни композитор, ни медленный монитор не должны задерживать другие запросы IPC.
+fn night_worker(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
+    let mut driver = night_light::Driver::default();
+    while !shutdown::stopping() {
+        let (before, target) = {
+            let mut state = core.lock().unwrap();
+            let Core { night, store, .. } = &mut *state;
+            let before = night.status.clone();
+            night.refresh(&store.current.preferences, None);
+            (before, night.target)
+        };
+        let result = driver.apply(target);
+        let wait = {
+            let mut state = core.lock().unwrap();
+            if state.night.target != target {
+                continue;
+            }
+            state.night.complete(result);
+            if state.night.status != before {
+                state.broadcast(json!({"v":1,"ok":true,"event":"night_light"}), false);
+            }
+            state
+                .night
+                .interval(state.store.current.preferences.night_mode)
+        };
+        if let Some(duration) = wait {
+            if matches!(
+                wake.recv_timeout(duration),
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected)
+            ) {
+                return;
+            }
+        } else if wake.recv().is_err() {
+            return;
+        }
+    }
+    if let Err(e) = driver.apply(night_light::Target::Native) {
+        eprintln!("Hoshira: не удалось снять ночной свет — {}", e.message);
+    }
 }
 
 // One sleeping worker serves rotation, notification expiry and game grace periods.

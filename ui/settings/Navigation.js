@@ -37,10 +37,12 @@ const pages = [
     ["Активность", "Время использования приложений", "performance", "ActivityPage"],
     ["Звук", "Аудиовыходы и входы для всех приложений", "sound", "AudioSettings"],
     ["Umbriel", "Обзор, горячие углы и приложения X11", "modules", "UmbrielOverview"],
-    ["Все параметры Umbriel", "Поиск и редактирование параметров config.toml", "settings", "UmbrielAdvanced"]
+    ["Все параметры Umbriel", "Поиск и редактирование параметров config.toml", "settings", "UmbrielAdvanced"],
+    ["Ночной свет", "Температура экрана, оттенки серого и расписание", "night_light", "NightLight"]
 ];
 
 const audio = pages.findIndex(page => page[3] === "AudioSettings");
+const nightLight = pages.findIndex(page => page[3] === "NightLight");
 const home = pages.findIndex(page => page[3] === "Home");
 const activity = pages.findIndex(page => page[3] === "ActivityPage");
 const account = pages.findIndex(page => page[3] === "Account");
@@ -52,7 +54,7 @@ const categories = [
     ["Внешний вид", "palette", [0, 2, 1, 20]],
     ["Рабочий стол", "modules", [3, 31, 24, 25, 26, 27, 9, 10, 18, 28, 29]],
     ["Наоми", "ai_usage", [30]],
-    ["Устройства", "monitor", [4, audio, 11, 16, 22]],
+    ["Устройства", "monitor", [4, nightLight, audio, 11, 16, 22]],
     ["Окна и ввод", "window", [5, 6, 12, 13, 14, 7, 8, umbrielOverview, umbrielAdvanced]],
     ["Система", "settings", [23, activity, 19, 21]]
 ];
@@ -125,6 +127,10 @@ const searchTargets = umbriel => [
         [11,"Четыре пальца","жесты тачпада пальцы четырьмя пальцами свайпы touchpad",3],
         [11,"Перетаскивание у края экрана","жесты прокрутка у края ширина зоны",3]
     ] : []),
+    [nightLight,"Ночной свет","ночной режим night light nightlight night shift экран монитор цветовой фильтр"],
+    [nightLight,"Тёплый","температура экрана белого кельвин желтый янтарный синий свет"],
+    [nightLight,"Оттенки серого","серый монохром черно-белый grayscale"],
+    [nightLight,"По расписанию","ночной свет время включения выключения плавный переход"],
     [audio,"Выходы","звук аудио HDMI наушники колонки динамики"], [audio,"Входы","микрофон запись звук аудио"],
     [activity,"Учитывать время в приложениях","статистика фокус активность экранное время"],
     [22,"Автоблокировка","блокировка пароль защита"],[22,"Гашение экранов","выключить мониторы DPMS"],[22,"Сон","бездействие спящий режим"],

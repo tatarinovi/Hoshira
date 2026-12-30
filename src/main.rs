@@ -22,6 +22,7 @@ mod launcher;
 mod layout;
 mod login;
 mod magnifier_options;
+mod night_light;
 mod niri;
 mod output;
 mod output_desktop;

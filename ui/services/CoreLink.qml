@@ -68,7 +68,21 @@ Scope {
     readonly property bool unread: unreadCount > 0
     property var notices: []
     property bool ready: false
-    readonly property int requiredApi: 34
+    readonly property int requiredApi: 35
+    property var nightLight: ({})
+    readonly property string nightStatus: {
+        if (!ready) return "Нет связи с ядром";
+        if (needsUpdate) return "Обновите ядро Hoshira";
+        if (nightLight.error) return "Фильтр не применён";
+        const state = nightLight.applied ? (preferences.night_filter === "mono"
+            ? "Оттенки серого" : nightLight.kelvin + " К") : nightLight.active ? "Включение…" : "Выключен";
+        if (nightLight.override) return state + " · временно";
+        return preferences.night_mode === "schedule" ? state + " · по расписанию" : state;
+    }
+    function toggleNightLight(): void {
+        if (ready && !needsUpdate)
+            send({v: 1, op: "night_light", action: "toggle"});
+    }
     property bool gameActive: false
     property var gameSources: []
     property var gameOutputs: []
@@ -179,6 +193,7 @@ Scope {
         }
         onConnectionStateChanged: {
             root.ready = false;
+            root.nightLight = {};
             root.gameActive = false;
             root.gameSources = [];
             root.gameOutputs = [];
@@ -248,6 +263,10 @@ Scope {
                     if (JSON.stringify(root.preferences) !== JSON.stringify(message.config.preferences ?? {}))
                         root.preferences = message.config.preferences ?? {};
                 }
+                if (message.night_light !== undefined)
+                    root.nightLight = message.night_light;
+                if (message.event === "night_light")
+                    return;
                 if (typeof message.game_active === "boolean") {
                     if (JSON.stringify(root.gameSources) !== JSON.stringify(message.game_sources))
                         root.gameSources = message.game_sources ?? [];
