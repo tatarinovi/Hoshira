@@ -177,4 +177,16 @@ console.log('ISLAND_FOX_LOOK_PASS')
     assert(checked > 1000)
 }
 console.log('ISLAND_FOX_BOUNDS_PASS')
+// FNV-1a over the original palette IDs in 48 frames, before the scanline rewrite.
+{
+    const sprite = moduleAt('ui/modules/island/FoxSprite.js')
+    let pixels = 2166136261
+    for (const rest of [0, 0.35, 0.8, 1]) for (const tail of [-5.6, 0, 4.9]) {
+        for (const stride of [0, 1.4, 3.2, 4.61]) {
+            const pose = {rest, tail, stride, walk:0.86, breath:0.93, x:0.4, y:-0.87, head:0.57}
+            for (const ink of sprite.render(pose)) pixels = Math.imul(pixels ^ ink, 16777619)
+        }
+    }
+    assert.equal(pixels >>> 0, 212271843)
+}
 console.log('ISLAND_FOX_SPRITE_PASS')

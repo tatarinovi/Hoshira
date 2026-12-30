@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Hoshira, 2026-12-31: scanline polygon fill and per-segment capsule bounds.
 // Pixel renderer for the island fox. Pure function: pose in, 52x30 palette ids out.
 // Shapes are rasterised by pixel centres, so the result is crisp at 1x and
 // deterministic for tests. Palette ids are mapped to tokens by Fox.qml.
@@ -22,44 +24,64 @@ function draw(pose) {
     var look = pose.head || 0
     var px = pose.x || 0, py = pose.y || 0
 
-    function polyInside(pts, x, y) {
-        var inside = false
-        for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-            var a = pts[i], b = pts[j]
-            if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside
-        }
-        return inside
-    }
-    // Shape = bounding box + predicate(x, y).
-    function poly(pts) {
-        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
-        pts.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]) })
-        return { x0: x0, y0: y0, x1: x1, y1: y1, has: function (x, y) {
-            return polyInside(pts, x, y)
-        } }
-    }
-    // Chain of round "capsules"; every point is [x, y, radius].
-    function chain(pts) {
-        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
-        pts.forEach(function (p) { x0 = Math.min(x0, p[0] - p[2]); x1 = Math.max(x1, p[0] + p[2]); y0 = Math.min(y0, p[1] - p[2]); y1 = Math.max(y1, p[1] + p[2]) })
-        return { x0: x0, y0: y0, x1: x1, y1: y1, has: function (x, y) {
-            for (var i = 0; i < pts.length; i++) {
-                var a = pts[i], b = pts[Math.min(i + 1, pts.length - 1)]
-                var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy
-                var t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / l2)) : 0
-                var ex = a[0] + dx * t - x, ey = a[1] + dy * t - y
-                if (Math.sqrt(ex * ex + ey * ey) <= lerp(a[2], b[2], t)) return true
+    function poly(pts) { return { polygon: pts } }
+    function chain(pts) { return { chain: pts } }
+
+    // Test each capsule only inside its own bounds. Paint in the same layer:
+    // overlapping segments always use the same colour and coat mask.
+    function paintChain(pts, color, over) {
+        for (var i = 0; i < pts.length; i++) {
+            var a = pts[i], b = pts[i + 1] || a
+            var dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy
+            var xa = Math.max(-MARGIN, Math.ceil(Math.min(a[0] - a[2], b[0] - b[2]) - 0.5))
+            var xb = Math.min(W + MARGIN - 1, Math.floor(Math.max(a[0] + a[2], b[0] + b[2]) - 0.5))
+            var ya = Math.max(-MARGIN, Math.ceil(Math.min(a[1] - a[2], b[1] - b[2]) - 0.5))
+            var yb = Math.min(H + MARGIN - 1, Math.floor(Math.max(a[1] + a[2], b[1] + b[2]) - 0.5))
+            for (var y = ya; y <= yb; y++) for (var x = xa; x <= xb; x++) {
+                var at = (y + MARGIN) * BW + x + MARGIN
+                if (buf[at] === color || (over && over.indexOf(buf[at]) < 0)) continue
+                var cx = x + 0.5, cy = y + 0.5
+                var t = l2 > 0 ? ((cx - a[0]) * dx + (cy - a[1]) * dy) / l2 : 0
+                if (t < 0) t = 0
+                if (t > 1) t = 1
+                var ex = a[0] + dx * t - cx, ey = a[1] + dy * t - cy
+                if (Math.sqrt(ex * ex + ey * ey) <= lerp(a[2], b[2], t)) buf[at] = color
             }
-            return false
-        } }
+        }
     }
-    // Limit markings to selected underlying coat colours when requested.
+
+    // Even-odd fill. A row crosses each edge at most once, independent of the
+    // width of the polygon. Keep the original half-open pixel-centre rule.
     function paint(shape, color, over) {
-        var xa = Math.max(-MARGIN, Math.floor(shape.x0)), xb = Math.min(W + MARGIN - 1, Math.ceil(shape.x1))
-        var ya = Math.max(-MARGIN, Math.floor(shape.y0)), yb = Math.min(H + MARGIN - 1, Math.ceil(shape.y1))
-        for (var y = ya; y <= yb; y++) for (var x = xa; x <= xb; x++) {
-            var cx = x + 0.5, cy = y + 0.5, at = (y + MARGIN) * BW + x + MARGIN
-            if (shape.has(cx, cy) && (!over || over.indexOf(buf[at]) >= 0)) buf[at] = color
+        if (shape.chain) return paintChain(shape.chain, color, over)
+        var pts = shape.polygon, lo = H + MARGIN, hi = -MARGIN
+        for (var k = 0; k < pts.length; k++) {
+            lo = Math.min(lo, pts[k][1])
+            hi = Math.max(hi, pts[k][1])
+        }
+        var first = Math.max(-MARGIN, Math.ceil(lo - 0.5))
+        var end = Math.min(H + MARGIN, Math.ceil(hi - 0.5))
+        var crossings = []
+        for (var y = first; y < end; y++) {
+            var cy = y + 0.5, n = 0
+            for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+                var a = pts[i], b = pts[j]
+                if ((a[1] > cy) === (b[1] > cy)) continue
+                var edge = (b[0] - a[0]) * (cy - a[1]) / (b[1] - a[1]) + a[0]
+                var p = n++
+                while (p > 0 && crossings[p - 1] > edge) {
+                    crossings[p] = crossings[p - 1]
+                    p--
+                }
+                crossings[p] = edge
+            }
+            for (var c = 0; c < n; c += 2) {
+                var left = Math.max(-MARGIN, Math.ceil(crossings[c] - 0.5))
+                var right = Math.min(W + MARGIN, Math.ceil(crossings[c + 1] - 0.5))
+                var row = (y + MARGIN) * BW + MARGIN
+                for (var x = left; x < right; x++)
+                    if (!over || over.indexOf(buf[row + x]) >= 0) buf[row + x] = color
+            }
         }
     }
     function mixPts(lying, standing) { return lying.map(function (p, i) { return lerpPt(p, standing[i], up) }) }
