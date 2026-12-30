@@ -7,10 +7,18 @@ fi
 shift
 if (( ! $# )); then set -- services one both no-input no-input both; fi
 export XDG_CURRENT_DESKTOP=Umbriel QT_QPA_PLATFORM=wayland HOSHIRA_MOTION=0 XDG_SESSION_TYPE=wayland
-source tests/umbriel-headless.inc <<'TOML'
+first= second=
+if [[ $1 == cycle ]]; then
+    [[ $# == 1 ]] || exit 2
+    first='workspaces=["A","B"]'
+    second='workspaces=["C","D"]'
+fi
+source tests/umbriel-headless.inc <<TOML
 [output.HEADLESS-1]
+$first
 mode="2560x1440@60"
 [output.HEADLESS-2]
+$second
 mode="2560x1440@60"
 TOML
 printf '{"cmd":"outputs"}\n'|socat - UNIX-CONNECT:"$UMBRIEL_SOCKET" |jq -c '.ok[]|{name,logical_size}'
@@ -32,6 +40,10 @@ start_core
 change '{"motion":0}'
 cp -r ui "$tmp/"
 sed -i '/^    LoginSync {/d;s/city: core.preferences.weather_city ?? ""/city: ""/' "$tmp/ui/shell.qml"
+if [[ $1 == cycle ]]; then
+    source tests/desktop-cycle.inc
+    exit
+fi
 cp "$tmp/ui/shell.qml" "$tmp/orig"
 for stage in "$@"; do
   cp "$tmp/orig" "$tmp/ui/shell.qml"
