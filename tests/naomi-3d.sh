@@ -35,6 +35,8 @@ export NIRI_SOCKET="$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock"
 wait_for test -S "$NIRI_SOCKET"
 cp -r ui "$HOME/"
 cat > "$HOME/ui/probe.qml" <<'QML'
+import QtQuick
+import QtTest
 import Quickshell
 import Quickshell.Io
 import "layout"
@@ -47,7 +49,26 @@ ShellRoot {
         chat: core.naomiChat
         preferences: core.preferences
     }
+    TestCase {
+        id: input
+        when: false
+        function stroke() {
+            const item = findChild(overlay.contentItem, "naomi-carry");
+            const mid = Math.round(item.width / 2), y = Math.round(item.height * .19);
+            mouseMove(item, mid, y);
+            wait(200);
+            if (overlay.petting) return "hover";
+            for (let i=0; i<36; i++) {
+                mouseMove(item, mid + Math.round(18*Math.sin(i*.39)), y);
+                wait(18);
+            }
+            mouseMove(item, mid, item.height * .6);
+            wait(200);
+            return overlay.petting ? "pet" : "miss";
+        }
+    }
     IpcHandler {
+        function stroke():string { return input.stroke(); }
         target:"naomiTest"
         function mode():string {return overlay.threeD ? "3D" : overlay.actor?.ready ? "flat" : "waiting";}
     }
@@ -71,6 +92,10 @@ wait_for mode flat
 configure '{"naomi_3d":{"enabled":true,"outfit":"eclipse"}}'
 wait_for mode 3D
 shot eclipse
+result=$(call stroke)
+echo "stroke $result"
+[[ $result == pet ]]
+shot pet
 configure '{"naomi_3d":{"outfit":"afterglow"}}'
 shot afterglow
 configure '{"naomi_3d":{"enabled":false}}'

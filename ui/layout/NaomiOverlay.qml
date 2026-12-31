@@ -44,6 +44,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int sh: output?.height ?? 0
     readonly property ModularFigure actor: scene.item as ModularFigure
     readonly property bool threeD: renderer.ready
+    readonly property bool petting: threeD && animate && !carry.busy && !carry.pressed && petHold.running
     readonly property bool interactive: threeD || (!!actor?.ready && !actor.software)
     readonly property EdgeLean lean: actor?.lean ?? null
     function pin(): void {
@@ -136,8 +137,10 @@ PanelWindow { // qmllint disable uncreatable-type
     HeadStroke {
         id: strokes
         earTargets: !!surface.preferences.naomi_3d?.ears
-        readonly property point local: Qt.point(carry.absolute.x - carry.figureX, carry.absolute.y - carry.figureY)
-        readonly property bool tracking: surface.threeD && pointer.present && !carry.busy && surface.animate
+        readonly property point local: carry.containsMouse ? Qt.point(carry.mouseX, carry.mouseY)
+            : Qt.point(carry.absolute.x - carry.figureX, carry.absolute.y - carry.figureY)
+        readonly property bool tracking: surface.threeD && (carry.containsMouse || pointer.present)
+            && !carry.busy && !carry.pressed && surface.animate
         onTrackingChanged: if (!tracking) leave()
         onLocalChanged: {
             if (!tracking) return;
@@ -145,9 +148,19 @@ PanelWindow { // qmllint disable uncreatable-type
             sample(local.x * scale - 20, local.y * scale - 75);
         }
     }
+    Timer {
+        id: petHold
+        interval: 2700
+    }
     FrameAnimation {
         running: surface.threeD && surface.animate
-        onTriggered: strokes.advance(Math.min(frameTime, .08))
+        onRunningChanged: if (!running) petHold.stop()
+        onTriggered: {
+            strokes.advance(Math.min(frameTime, .08));
+            if (carry.pressed || carry.busy) petHold.stop();
+            else if (strokes.tracking && strokes.inside && strokes.quiet < .08 && strokes.intensity > .10)
+                petHold.restart();
+        }
     }
     NaomiRenderer {
         id: renderer
@@ -158,7 +171,7 @@ PanelWindow { // qmllint disable uncreatable-type
             wallpaperAccent: Tokens.wallpaperAccent.toString(),
             visible: true, animate: surface.animate, busy: carry.busy,
             turn: carry.turn * 30, music: surface.musicPlaying,
-            pet: strokes.tracking && strokes.intensity > .25,
+            pet: surface.petting,
             cursorNear: strokes.tracking && strokes.inside,
             gazeX: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.x / surface.figureWidth - 1)) : 0,
             gazeY: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.y / surface.implicitHeight - .38)) : 0,
@@ -230,6 +243,7 @@ PanelWindow { // qmllint disable uncreatable-type
     CarryGesture {
         id: carry
         objectName: "naomi-carry"
+        hoverEnabled: surface.threeD
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         anchors.fill: parent
         enabled: surface.visible && (surface.threeD || !!surface.actor?.ready)
