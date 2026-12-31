@@ -26,7 +26,8 @@ const NaomiWardrobe=(() => {
         const optionsSet = new Set(available);
         const outfit = requested==='home' && optionsSet.has('afterglow') ? 'afterglow' :
             optionsSet.has(requested) ? requested : 'eclipse';
-        const result = {outfit, accent: color(options.accent)};
+        const accent = options.accent === 'wallpaper' ? options.wallpaperAccent : options.accent;
+        const result = {outfit, accent: color(accent)};
         for (const id of Object.keys(accessories)) result[id] = options[id] === true;
         return result;
     }

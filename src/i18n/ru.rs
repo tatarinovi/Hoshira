@@ -539,7 +539,7 @@ pub(crate) const INVALID_INDICATORS: &str = "Проверьте параметр
 pub(crate) const INVALID_ISLAND: &str = "Проверьте порядок карточек и интервалы острова";
 pub(crate) const INVALID_MAGNIFIER: &str = "Проверьте масштаб и размер лупы";
 pub(crate) const INVALID_NAOMI_3D: &str = "Гардероб Наоми 3D должен быть объектом";
-pub(crate) const INVALID_NAOMI_3D_ACCENT: &str = "Выберите акцент из палитры Наоми 3D";
+pub(crate) const INVALID_NAOMI_3D_ACCENT: &str = "Выберите акцент Наоми 3D из палитры или обоев";
 pub(crate) const INVALID_NAOMI_3D_OUTFIT: &str = "Неизвестный комплект Наоми 3D";
 pub(crate) const INVALID_NAOMI_OUTFIT: &str =
     "Выберите для Наоми комплект «Карго» (cargo) или «Ирис» (iris)";

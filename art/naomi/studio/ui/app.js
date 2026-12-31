@@ -670,6 +670,7 @@ function runStudio() {
             const previous=external?.headphones;
             if (profile) {
                 $('#outfit').value=profile.outfit;
+                options.wallpaperAccent=signals.wallpaperAccent;
                 for (const k of ['accent','ears','clips','ornaments']) options[k]=profile[k];
             }
             geometry=snapshot;external=NaomiBehavior.fromShell(signals);

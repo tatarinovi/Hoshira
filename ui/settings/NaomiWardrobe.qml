@@ -11,7 +11,8 @@ SettingsGroup {
     readonly property var profile: link.preferences.naomi_3d
     readonly property var accents: [
         ["#d592e2", Tr.t("naomiWardrobe.lilac")], ["#ffa6b9", Tr.t("naomiWardrobe.rose")], ["#97ded1", Tr.t("naomiWardrobe.mint")],
-        ["#92bfff", Tr.t("naomiWardrobe.sky")], ["#ffd68d", Tr.t("naomiWardrobe.honey")]
+        ["#92bfff", Tr.t("naomiWardrobe.sky")], ["#ffd68d", Tr.t("naomiWardrobe.honey")],
+        ["wallpaper", Tr.t("common.fromWallpaper")]
     ]
     heading: Tr.t("common.wardrobe3d")
     icon: "palette"
@@ -124,6 +125,7 @@ SettingsGroup {
             ActionButton {
                 id: swatch
                 required property var modelData
+                readonly property bool automatic: modelData[0] === "wallpaper"
                 text: modelData[1]
                 leftPadding: 34
                 selected: wardrobe.profile?.accent === modelData[0]
@@ -135,14 +137,15 @@ SettingsGroup {
                     width: 18
                     height: 18
                     radius: 9
-                    color: swatch.modelData[0]
+                    objectName: "naomi3dAccent-" + swatch.modelData[0]
+                    color: swatch.automatic ? Tokens.wallpaperAccent : swatch.modelData[0]
                     border.color: Tokens.divider
                     Glyph {
-                        visible: swatch.selected
+                        visible: swatch.selected || swatch.automatic
                         anchors.centerIn: parent
                         size: 15
-                        kind: "check"
-                        ink: "black"
+                        kind: swatch.selected ? "check" : "palette"
+                        ink: Tokens.brightness(parent.color) > 0.179 ? "black" : "white"
                     }
                 }
             }

@@ -229,6 +229,15 @@ async function check() {
         await seek('Standing.Idle',112);
         await shot('Mobile');
         assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+        const accents=await page.evaluate(()=>{
+            const link={preferences:{naomi_3d:{outfit:'eclipse',accent:'wallpaper'}}};
+            return ['#E4B5CD','#abebcf',undefined].map(wallpaperAccent=>{
+                studio.shell({link,wallpaperAccent});
+                return studio.snapshot().look.accent;
+            });
+        });
+        assert.deepEqual(accents,['#e4b5cd','#abebcf','#d592e2']);
+        await page.click('#modes [value=library]');
         assert.deepEqual(errors,[]);
         console.log('Аксессуары, пауза речи, маска, переходы и скрытие прошли проверку');
         if (movie) await record(page,keys,data.durationsMs);

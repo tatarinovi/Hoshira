@@ -11,7 +11,7 @@
 | Помощники | `hoshira-motion`, `hoshira-magnifier`, `hoshira-alt-gate`, `hoshira-preview`. Состав зависит от выбранных функций |
 | Службы пользователя | В `$XDG_CONFIG_HOME/systemd/user` устанавливаются `hoshira-core.service` и `hoshira-ui.service`. Обновление через интерфейс создаёт временную `hoshira-upgrade.service` |
 | Связь с ядром | В `$XDG_RUNTIME_DIR` находятся `hoshira.sock` и `hoshira.lock`. Для передачи истории при перезапуске служат `hoshira.handover` и `hoshira.handover.lock` |
-| Версии | [JSON IPC](ipc.md) v1, UI API 39, схема настроек v14. Перезагрузка QML через `hoshiraDev.reload` |
+| Версии | [JSON IPC](ipc.md) v1, UI API 40, схема настроек v14. Перезагрузка QML через `hoshiraDev.reload` |
 | Обновления | `sources.hoshira` в ответах CLI, `hoshira updates check hoshira` для проверки и `hoshira upgrade hoshira` для обновления |
 | Окружение | Собственные переменные имеют префикс `HOSHIRA_`. Навыки проекта — `hoshira-development`, `hoshira-apps`, `hoshira-settings` |
 

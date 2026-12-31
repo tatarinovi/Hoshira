@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import QtTest
 import "services"
+import "design" as Design
 import "modules/desktop"
 import "modules/naomi"
 import "settings"
@@ -122,7 +123,7 @@ ShellRoot {
                 button(settings, "Предпросмотр").click();
                 compare(Array.from(previews.signalArguments[0]), ["sound"]);
                 const from = button(zones, "Рабочие столы");
-                const to = button(zones, "Слева внизу");
+                const to = button(zones, "Снизу слева");
                 const start = from.mapToItem(zones, from.width / 2, from.height / 2);
                 const end = to.mapToItem(zones, to.width / 2, to.height / 2);
                 mouseDrag(zones, start.x, start.y, end.x - start.x, end.y - start.y);
@@ -380,6 +381,21 @@ ShellRoot {
                     choice.click();
                     tryVerify(() => choice.selected && core.preferences.naomi_3d.outfit === value);
                 }
+                const shellAccent = core.preferences.accent;
+                const autoAccent = core.preferences.auto_accent;
+                const fromWallpaper = button(wardrobe, "Из обоев");
+                const sample = findChild(wardrobe, "naomi3dAccent-wallpaper");
+                const original = Design.Tokens.wallpaperAccent;
+                fromWallpaper.click();
+                tryVerify(() => fromWallpaper.selected && core.preferences.naomi_3d.accent === "wallpaper");
+                for (const value of ["#e4b5cd", "#abebcf"]) {
+                    Design.Tokens.wallpaperAccent = value;
+                    tryVerify(() => sample.color.toString() === value);
+                    compare(core.preferences.naomi_3d.accent, "wallpaper");
+                }
+                Design.Tokens.wallpaperAccent = original;
+                compare(core.preferences.auto_accent, autoAccent);
+                compare(core.preferences.accent, shellAccent);
                 button(wardrobe, "Мята").click();
                 tryVerify(() => button(wardrobe, "Мята").selected && core.preferences.naomi_3d.accent === "#97ded1");
                 for (const [label, key, initial] of [["Ушки", "ears", false], ["Заколки", "clips", false],

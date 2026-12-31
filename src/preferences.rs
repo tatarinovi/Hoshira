@@ -618,7 +618,7 @@ impl Preferences {
         }
         if !matches!(
             self.naomi_3d.accent.as_str(),
-            "#d592e2" | "#ffa6b9" | "#97ded1" | "#92bfff" | "#ffd68d"
+            "#d592e2" | "#ffa6b9" | "#97ded1" | "#92bfff" | "#ffd68d" | "wallpaper"
         ) {
             return Err(Error::new("invalid_value", tr::INVALID_NAOMI_3D_ACCENT));
         }

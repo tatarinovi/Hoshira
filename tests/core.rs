@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 39);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 39\n"));
+        assert_eq!(initial["ui_api"], 40);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 40\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -255,6 +255,8 @@ fn naomi_3d_wardrobe() {
         json!({"outfit":"iris"}),
         json!({"outfit":{"nova":null}}),
         json!({"accent":"#123456"}),
+        json!({"accent":"Wallpaper"}),
+        json!({"accent":"auto"}),
         json!({"ears":1}),
         json!({"clips":"true"}),
         json!({"headphones":null}),
@@ -286,9 +288,19 @@ fn naomi_3d_wardrobe() {
         assert_eq!(updated["config"], profile);
         assert_eq!(patch(choice)["changed"], false);
     }
+    let wallpaper = json!({"accent":"wallpaper"});
+    profile["preferences"]["naomi_3d"]["accent"] = json!("wallpaper");
+    assert_eq!(patch(wallpaper.clone())["config"], profile);
+    assert_eq!(patch(wallpaper)["changed"], false);
     s.stop();
     s.start();
     assert_eq!(s.call(&["config", "get"])["config"], profile);
+    let color = json!({"naomi_3d":{"accent":"#97ded1"}});
+    profile["preferences"]["naomi_3d"]["accent"] = json!("#97ded1");
+    assert_eq!(
+        s.call(&["config", "set", "preferences", &color.to_string()])["config"],
+        profile
+    );
 }
 
 #[test]

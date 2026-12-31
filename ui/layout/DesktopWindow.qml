@@ -66,7 +66,9 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     WallpaperPalette {
         id: palette
-        source: desktop.primary && (Tokens.prefs.auto_accent || Tokens.prefs.auto_tint) ? (backdrop.failedSource === backdrop.requested ? backdrop.builtin : backdrop.requested) : ""
+        source: desktop.primary && (Tokens.prefs.auto_accent || Tokens.prefs.auto_tint
+                || Tokens.prefs.naomi_3d?.accent === "wallpaper")
+            ? (backdrop.failedSource === backdrop.requested ? backdrop.builtin : backdrop.requested) : ""
     }
     Binding {
         target: Tokens

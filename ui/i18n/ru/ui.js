@@ -2110,7 +2110,7 @@ var messages = {
     "settings.naomiNaomiOutfitEclipseNova": "Наоми Naomi 3д одежда комплект eclipse nova lunaria afterglow авто расписание auto аксессуары ушки наушники заколки украшения костюма ears clips headphones ornaments",
     "settings.naomiNaomiPrivacyRecording": "Наоми Naomi приватность запись",
     "settings.naomiNaomiRemoveOutfitWithout": "Наоми Naomi снять комплект одежда бельё без аксессуаров",
-    "settings.naomiNaomiWardrobeColor": "Наоми Naomi 3д гардероб цвет сирень роза мята небо мёд",
+    "settings.naomiNaomiWardrobeColor": "Наоми Naomi 3д гардероб цвет сирень роза мята небо мёд автоматически из обоев",
     "settings.naomiScaleHeight": "Naomi масштаб высота",
     "settings.networkVpn": "Сеть и VPN",
     "settings.nightLightTimeGo": "ночной свет время включения выключения плавный переход",

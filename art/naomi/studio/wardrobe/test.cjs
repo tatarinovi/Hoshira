@@ -19,6 +19,11 @@ const choices = Object.freeze({outfit: 'home', ears: true, clips: true,
                                headphones: false, accent: '#AAdEff'});
 assert.deepEqual(resolve(choices), {...choices, outfit: 'eclipse', accent: '#aadeff'});
 assert.deepEqual(resolve(choices, both), {...choices, accent: '#aadeff'});
+assert.equal(resolve({...choices, wallpaperAccent: '#eeeeee'}).accent, '#aadeff');
+for (const wallpaperAccent of ['#E4B5CD', '#abebcf', undefined, 'not-a-color']) {
+    const actual = resolve({accent: 'wallpaper', wallpaperAccent}).accent;
+    assert.equal(actual, wallpaperAccent?.startsWith('#') ? wallpaperAccent.toLowerCase() : wardrobe.defaultAccent);
+}
 assert.deepEqual(resolve({hour: 9, ears: 'false', accent: '#f00'}), {
     outfit: 'eclipse', ears: false, clips: false, headphones: false, accent: '#d592e2',
 });
