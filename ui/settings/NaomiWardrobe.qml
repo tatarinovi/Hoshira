@@ -16,7 +16,7 @@ SettingsGroup {
     ]
     heading: Tr.t("common.wardrobe3d")
     icon: "palette"
-    description: Tr.t("naomiWardrobe.value3dNaomi25dDesktop")
+    description: Tr.t("naomiWardrobe.separateOutfits")
     enabled: !!profile
 
     GridLayout {

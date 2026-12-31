@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 40);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 40\n"));
+        assert_eq!(initial["ui_api"], 41);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 41\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -231,7 +231,7 @@ fn naomi_3d_wardrobe() {
     let mut profile = s.call(&["config", "get"])["config"].clone();
     s.stop();
     let defaults = json!({
-        "outfit": "eclipse", "accent": "#d592e2", "ears": false,
+        "enabled": false, "outfit": "eclipse", "accent": "#d592e2", "ears": false,
         "clips": false, "headphones": false, "ornaments": true
     });
     let prefs = profile["preferences"].as_object_mut().unwrap();
@@ -252,6 +252,9 @@ fn naomi_3d_wardrobe() {
     for invalid in [
         json!(null),
         json!([]),
+        json!({"enabled":1}),
+        json!({"enabled":"true"}),
+        json!({"enabled":null}),
         json!({"outfit":"iris"}),
         json!({"outfit":{"nova":null}}),
         json!({"accent":"#123456"}),
@@ -267,7 +270,8 @@ fn naomi_3d_wardrobe() {
         assert_eq!(patch(invalid)["error"]["code"], "invalid_value");
     }
     assert_eq!(s.call(&["config", "get"])["config"], profile);
-    let flags = json!({"ears":true, "clips":true, "headphones":true, "ornaments":false});
+    let flags =
+        json!({"enabled":true, "ears":true, "clips":true, "headphones":true, "ornaments":false});
     assert_eq!(patch(flags.clone())["changed"], true);
     let wardrobe = &mut profile["preferences"]["naomi_3d"];
     wardrobe
@@ -301,6 +305,15 @@ fn naomi_3d_wardrobe() {
         s.call(&["config", "set", "preferences", &color.to_string()])["config"],
         profile
     );
+    s.stop();
+    profile["preferences"]["naomi_3d"]
+        .as_object_mut()
+        .unwrap()
+        .remove("enabled");
+    fs::write(s.path(), profile.to_string()).unwrap();
+    s.start();
+    profile["preferences"]["naomi_3d"]["enabled"] = json!(false);
+    assert_eq!(s.call(&["config", "get"])["config"], profile);
 }
 
 #[test]

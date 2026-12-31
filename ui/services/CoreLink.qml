@@ -88,7 +88,7 @@ Scope {
             send({v:1, op:"quiet_notifications", delay});
     }
     property bool ready: false
-    readonly property int requiredApi: 40
+    readonly property int requiredApi: 41
     property bool magnifierActive: false
     property string magnifierError: ""
     function magnifierAction(action: string): void {

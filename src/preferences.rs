@@ -205,6 +205,7 @@ pub enum GlassMaterial {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct NaomiWardrobe {
+    pub enabled: bool,
     pub outfit: String,
     pub accent: String,
     pub ears: bool,
@@ -216,6 +217,7 @@ pub struct NaomiWardrobe {
 impl Default for NaomiWardrobe {
     fn default() -> Self {
         Self {
+            enabled: false,
             outfit: "eclipse".into(),
             accent: "#d592e2".into(),
             ears: false,

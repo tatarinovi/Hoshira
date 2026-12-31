@@ -169,6 +169,7 @@ const searchTargets = umbriel => [
     [28,Tr.t("common.opencodeIsland"),Tr.t("settings.showQuakeLiveActivities")],
     [28,Tr.t("common.modelOpencode"),Tr.t("settings.defaultChats")],
     [30,Tr.t("common.showNaomi"),Tr.t("settings.naomiEnablePoweroffDesktop")],
+    [30,Tr.t("naomiSettings.model"),Tr.t("settings.naomiModel")],
     [30,Tr.t("common.outfit"),Tr.t("settings.naomiNaomi")],
     [30,Tr.t("common.baseOutfit"),Tr.t("settings.naomiNaomiRemoveOutfitWithout")],
     [30,Tr.t("common.ears"),Tr.t("settings.naomiNaomiEars")],

@@ -59,6 +59,18 @@ ColumnLayout {
             visible: accessory.current
             text: Tr.t("naomiSettings.headphonesHint")
         }
+        SettingChoices {
+            title: Tr.t("naomiSettings.model")
+            options: [[false, Tr.t("naomiSettings.model25d")], [true, Tr.t("naomiSettings.model3d")]]
+            current: page.prefs.naomi_3d?.enabled ?? false
+            onChosen: value => page.link.setOption("naomi_3d", {enabled: value})
+        }
+        PageText {
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            visible: page.prefs.naomi_3d?.enabled ?? false
+            text: Tr.t("naomiSettings.modelFallback")
+        }
         PageText {
             visible: page.hiddenByPrivacy
             Layout.fillWidth: true

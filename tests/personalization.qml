@@ -369,6 +369,12 @@ ShellRoot {
                 verify(!cargoView.ears && !irisView.ears);
                 const wardrobe = find(naomi, obj => obj.heading === "Гардероб 3D");
                 verify(!!wardrobe && wardrobe.enabled);
+                const model25d = button(naomi, "Наоми 2,5D");
+                const model3d = button(naomi, "Наоми 3D");
+                verify(model25d.selected && !model3d.selected && core.preferences.naomi_3d.enabled === false);
+                model3d.click();
+                tryVerify(() => model3d.selected && !model25d.selected && core.preferences.naomi_3d.enabled);
+                verify(!core.preferences.naomi_enabled);
                 verify(button(wardrobe, "Eclipse").selected && button(wardrobe, "Сирень").selected);
                 for (const key of ["eclipse", "nova", "lunaria", "afterglow"]) {
                     const preview = findChild(wardrobe, "naomi3dPreview-" + key);
@@ -407,6 +413,14 @@ ShellRoot {
                     reset(wardrobe, label);
                     compare(row.current, initial);
                 }
+                verify(core.preferences.naomi_3d.outfit === "auto" && core.preferences.naomi_3d.accent === "#97ded1");
+                verify(model3d.selected);
+                model25d.click();
+                tryVerify(() => model25d.selected && !core.preferences.naomi_3d.enabled);
+                model3d.click();
+                tryVerify(() => model3d.selected);
+                reset(naomi, "Модель Наоми");
+                verify(model25d.selected && !model3d.selected && !core.preferences.naomi_3d.enabled);
                 verify(core.preferences.naomi_3d.outfit === "auto" && core.preferences.naomi_3d.accent === "#97ded1");
                 reset(wardrobe, "Комплект 3D");
                 reset(wardrobe, "Акцент 3D");
