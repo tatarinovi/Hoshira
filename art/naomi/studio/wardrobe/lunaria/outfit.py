@@ -350,6 +350,30 @@ def bodice(rig, skin):
             })
 
 
+def brace(obj, rig):
+    """При укладывании предплечья на опору окат освобождает место для плеча."""
+    xyz = arr(obj.data.vertices, 'co', 3)
+    x, y, h = (xyz / SCALE + ORIGIN).T
+    fold = np.exp(-(((x+55)/17)**2 + ((h-266)/28)**2)**2)
+    fold *= np.clip((y-8)/15, 0, 1)
+    xyz[:, 1] += .027*fold
+    xyz[:, 0] += .006*fold
+    key = obj.shape_key_add(name='Haori.Brace', from_mix=False)
+    key.data.foreach_set('co', xyz.astype('f').ravel())
+    driver = key.driver_add('value').driver
+    for name, bone in [('top', 'Chest'), ('base', 'Hips')]:
+        variable = driver.variables.new()
+        variable.name = name
+        variable.type = 'TRANSFORMS'
+        target = variable.targets[0]
+        target.id = rig
+        target.bone_target = bone
+        target.transform_type = 'LOC_Z'
+        target.transform_space = 'WORLD_SPACE'
+    driver.type = 'SCRIPTED'
+    driver.expression = 'max(0, min(1, (.030 - abs(top - base)) / .020))'
+
+
 def sleeves(rig, sign, side, tree):
     cloth = Panel('Haori.Sleeve'+side, IVORY, ink=.36)
     lining = Panel('Haori.Lining'+side, '594066', 'Silk', 0)
@@ -466,6 +490,8 @@ def sleeves(rig, sign, side, tree):
             'Skirt.Twist': lambda x, y, h: np.column_stack((-.054*y, .092*x, 2*np.sin(.06*x))) *
                 np.clip((h-219)/117, 0, 1)[:, None]**2,
         })
+        if side == '.R' and panel is cloth:
+            brace(obj, rig)
 
 
 def build(rig):

@@ -53,11 +53,13 @@ def check():
     stage.accessories('11 Clips', '12 Headphones', '04 Cat ears')
     others = [obj for name in ('03 Hair', '11 Clips', '12 Headphones', '04 Cat ears')
               for obj in bpy.data.collections[name].objects if obj.type == 'MESH']
-    poses = [(None, 1), ('Standing.Idle', 1), ('QC.Step', 50), ('QC.Step', 145), ('Stretch', 48)]
+    poses = [(None, 1), ('Standing.Idle', 1), ('QC.Step', 50), ('QC.Step', 145), ('Stretch', 48), ('Stretch', 111)]
     poses.extend((name, f) for name, f in [('Headset.On', 107), ('Petting', 61)]
                  if name in bpy.data.actions)
     if 'Dock.Rest' in bpy.data.actions:
-        poses.extend(('Dock.Rest', f) for f in (160, 242, 292, 337))
+        poses.extend(('Dock.Rest', f) for f in (160, 234, 242, 292, 337))
+    if 'Dock.Breathe' in bpy.data.actions:
+        poses.extend(('Dock.Breathe', f) for f in (1, 61, 226))
     for name, frame in poses:
         anim = rig.animation_data_create()
         anim.action = bpy.data.actions[name] if name else None
@@ -79,6 +81,13 @@ def check():
             if obj.data.shape_keys:
                 keys = obj.data.shape_keys.key_blocks
                 for k in list(keys)[1:]:
+                    if k.name == 'Haori.Brace':
+                        assert obj.name == 'Lunaria.Haori.Sleeve.R'
+                        if name == 'Dock.Breathe' or (name, frame) == ('Dock.Rest', 337):
+                            assert k.value > .94, (name, frame, k.value)
+                        elif name != 'Dock.Rest' or frame <= 234:
+                            assert k.value == 0., (name, frame, k.value)
+                        continue
                     assert abs(k.value-rig[k.name]) < .0001, (obj, name, frame, k.name)
         if not name:
             assert not contacts, contacts
