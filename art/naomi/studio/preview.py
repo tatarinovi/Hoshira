@@ -39,7 +39,9 @@ def engine():
     if(recolor || (color.b > .35 && color.r > .32 && color.g < color.r*.62))
         C.rgb = min(vec3(1.),color.rgb * accent);'''),
         ("'retreat','lit','skin'", "'retreat','lit','skin','accent','anchor','knit','fabric','relief','recolor'"),
-        ('function pose(clip,time,headphones,moving)', 'function pose(clip,time,headphones,moving,overlay)'),
+        ('function pose(clip,time,headphones,moving)', 'function pose(clip,time,headphones,moving,overlay,adjust)'),
+        ('gl.bufferSubData(gl.UNIFORM_BUFFER,0,palette);', '''if (adjust) adjust(time*30);
+        gl.bufferSubData(gl.UNIFORM_BUFFER,0,palette);'''),
         ('if (changed || headphones!==lastPress) {', '''if (overlay) overlay();
         if (overlay || changed || headphones!==lastPress) {'''),
         ('return {draws,clips,pose,uniforms,hair};','return {draws,clips,pose,uniforms,hair,states,file,bytes,length};'),
@@ -64,6 +66,7 @@ def assemble(path,dest):
     for part in ['space','behavior','dialogue','wardrobe']:
         scripts.append((HERE/part/(part+'.js')).read_text())
     scripts.append((HERE/'behavior/headset.js').read_text())
+    scripts.append((HERE/'motion/barefoot.js').read_text())
     scripts.append((HERE/'ui/app.js').read_text())
     page=(HERE/'ui/template.html').read_text()
     page=page.replace('/*THEME*/',(HERE/'ui/theme.css').read_text())

@@ -16,6 +16,10 @@
 
 ## Сборка и проверки
 
+В выпуске 08 можно запросить наушники и во время отдыха. При нажатии в положении лёжа Наоми встаёт по обратной части `Dock.Rest`, поворачивается и берёт наушники у края кадра. [Сценарий сравнения и записи](wardrobe/README.md#сравнение-посадки-и-отдыха-в-студии) воспроизводит этот переход.
+
+Для Afterglow и базы студия компенсирует высоту подошвы при переносе веса на ладонь. В `Dock.Rest` между индексами 218 и 264 (от нуля) она корректирует сгиб коленей по положению стопы с сохранением длин костей. Та же поправка работает при подъёме. Решение вычисляется в WebGL-просмотрщике перед передачей матриц. В отдельном GLB остаётся общий клип для обуви.
+
 Работайте из `art/naomi` с локальными ресурсами RC5. Используются имеющиеся Blender 5.3.1, Python 3, Node, Qt 6, Quickshell, Playwright, Helium и FFmpeg. Для Blender нужен фоновый запуск с заводскими настройками, отключёнными скриптами и кодом возврата при исключении, здесь это `local/b`. Нужен свободный выходной каталог. Команда `prepare` проверяет SHA-256 исходной сцены, сохраняет приватную копию и отказывается перезаписывать её.
 
 ```sh
@@ -40,6 +44,7 @@ for name in Nova Lunaria Afterglow; do
 done
 python3 studio/preview.py "$d/Wardrobe.glb" "$d/Naomi-Studio.html"
 node studio/wardrobe/test.cjs
+node --test studio/motion/barefoot.test.cjs
 node studio/behavior/test.cjs
 node studio/dialogue/test.cjs "$d/Wardrobe.glb"
 bash studio/space/check.sh
@@ -49,6 +54,7 @@ bash studio/space/check.sh
 
 ```sh
 node studio/inspect.cjs "$d/Naomi-Studio.html" "$d/web"
+node studio/headset-transition.cjs "$d/Naomi-Studio.html"
 node studio/wardrobe/compare.cjs "$d"
 node studio/wardrobe/record.cjs "$d" sheets
 node studio/wardrobe/record.cjs "$d" video

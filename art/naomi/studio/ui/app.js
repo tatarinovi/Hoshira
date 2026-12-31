@@ -11,6 +11,7 @@ function runStudio() {
     const atDock=key=>key===rest || key===breathe;
     const tracking={x:0,z:0,weight:0};
     const hips=states[file.nodes.findIndex(n=>n.name==='Hips')];
+    const barefoot=barefootSupport(states,file,compose,multiply);
     const durationsMs=Object.fromEntries([...clips].map(([k,c])=>[k,c.duration*1000]));
     const face=NaomiDialogue.create();
     let behavior=NaomiBehavior.create({durationsMs});
@@ -358,7 +359,9 @@ function runStudio() {
         tracking.weight+=approach*((name===breathe && near && !drag ? .86:0)-tracking.weight);
         tracking.x+=approach*(clamp(-.22+.56*gazeZ,-.7,.26)-tracking.x);
         tracking.z+=approach*(clamp(-.72*gazeX,-.72,.72)-tracking.z);
-        pose(clips.get(name),t,press,false,overlay);
+        const unshod=look.outfit==='basic' || look.outfit==='afterglow';
+        const landing=unshod && name===rest;
+        pose(clips.get(name),t,press,false,overlay,landing?barefoot.adjust:null);
         gl.uniform2f(u.anchor,0,0);
         const cam=room?desktop(w,h,dt):{cx:w/2,cy:h/2,center:portrait?-.044:-.61,
             px:zoom*(portrait?Math.min(h,w*1.16)/.52:Math.min(h/2.05,w/1.42))};
@@ -415,8 +418,8 @@ function runStudio() {
             if (dockFade) shadow.style.opacity=1-dockFade;
         }
         const matrix=new DOMMatrix().rotateAxisAngle(1,0,0,room?0:pitch).rotateAxisAngle(0,1,0,-yaw);
-        const bare=['basic','afterglow'].includes(look.outfit)?.031:look.outfit==='lunaria'?.009:0;
-        const ground=bare*(name===breathe?0:route?clamp((8.5-t)/1.2,0,1):1);
+        const sole=unshod?.031:look.outfit==='lunaria'?.009:0;
+        const ground=sole*(landing?barefoot.landing(t*30):name===breathe?0:route?clamp((8.5-t)/1.2,0,1):1);
         if (!$('#ledge').hidden) ledge(cam,matrix,ground);
         gl.uniformMatrix4fv(u.rotation,false,matrix.toFloat32Array());
         gl.uniform1f(u.center,center+ground);
