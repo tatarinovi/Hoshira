@@ -1,11 +1,31 @@
 // Сигналы приходят из QML. На странице нет доступа к настройкам или IPC.
-window.naomiReady = false;
+// Общая шкала надевания и снятия для выбора гардероба и музыки.
+// Ручное снятие во время песни действует до следующего запуска музыки.
+function desktopHeadset(durationsMs) {
+    const motion = NaomiHeadset.create(durationsMs);
+    let selected, dismissed = false;
+    function update({headphones, music, animate = true}, now, interrupted) {
+        const initial = selected === undefined && headphones === true;
+        if (!music) dismissed = false;
+        else if (selected === true && headphones === false) dismissed = true;
+        selected = headphones;
+        const wear = !!(selected || (music && !dismissed));
+        if (initial || !animate) {
+            // Первое состояние из QML и режим без анимации сразу показывают
+            // конечную позу. У автомата нет незавершённого жеста при возврате.
+            motion.reset();
+            if (wear) motion.update({music: true}, now - durationsMs["Headset.On"]);
+        }
+        return motion.update({music: wear}, now, interrupted);
+    }
+    return {update, get visible() { return motion.visible; }};
+}
 
 async function startDesktop() {
     if (!gl) throw Error("Для Наоми нужен WebGL 2");
     const {draws, clips, pose, uniforms: u, states, file, bytes, length} = load("__WARDROBE__");
     const durationsMs = Object.fromEntries([...clips].map(([key, clip]) => [key, clip.duration * 1000]));
-    const headset = NaomiHeadset.create(durationsMs);
+    const headset = desktopHeadset(durationsMs);
     const behavior = NaomiBehavior.create({durationsMs, headset});
     const face = NaomiDialogue.create();
     const available = [...new Set(draws.map(d => d.group))];
@@ -39,7 +59,8 @@ async function startDesktop() {
     function animate() {
         const result = behavior.update({
             hour, reaction: inputs.speaking ? "Responding" : inputs.thinking ? "Thinking" : inputs.reaction,
-            music: !!inputs.music, petting: !!inputs.pet, headphones: look.headphones,
+            music: !!inputs.music, petting: !!inputs.pet, animate: inputs.animate,
+            headphones: inputs.profile.headphones,
             busy: !!inputs.busy, cursorNear: !!inputs.cursorNear, atEdge: !!inputs.atEdge,
             inactiveMs: inputs.inactiveMs ?? now - active, emptyDesktop: !!inputs.emptyDesktop
         }, now);
@@ -54,7 +75,7 @@ async function startDesktop() {
         const phone = NaomiHeadset.handles(name);
         const elapsed = result.elapsedMs % durationsMs[name];
         const press = phone ? clamp((NaomiHeadset.position(name, elapsed, durationsMs) - 2900)/600, 0, 1)
-            : Number(look.headphones || headset.visible);
+            : Number(headset.visible);
         for (const c of channels.values()) c.out.set(c.raw);
         pose(clips.get(name), elapsed/1000, press, false, () => {
             // Смешиваем с последним показанным кадром, не изменяя ключи клипа.
@@ -79,7 +100,7 @@ async function startDesktop() {
     function draw(list, outline = false) {
         for (const d of list) {
             if (d.group in NaomiWardrobe.outfits && d.group !== look.outfit) continue;
-            if (d.group === "headphones" ? !(look.headphones || headset.visible)
+            if (d.group === "headphones" ? !headset.visible
                 : d.group in NaomiWardrobe.accessories && !look[d.group]) continue;
             if (d.meta.accessory && inputs.profile.ornaments === false) continue;
             gl.uniform3fv(u.accent, d.group === "eclipse" || d.meta.accent ? tint : white);
@@ -174,4 +195,7 @@ async function startDesktop() {
     loaded = true;
     frame(performance.now());
 }
-startDesktop().catch(error => console.error(error));
+if (typeof window !== "undefined") {
+    window.naomiReady = false;
+    startDesktop().catch(error => console.error(error));
+}
