@@ -18,7 +18,7 @@ FocusScope {
         if (ru === en) return;
         const pair = ru > en ? "ru_en" : "en_ru";
         if (ocr.directions.includes(pair)) ocr.translate(pair,result.text);
-        else if (!ocr.translationIssue) ocr.translationIssue = "Установите " + (ru > en ? "RU → EN" : "EN → RU") + " в настройках языковых моделей.";
+        else if (!ocr.translationIssue) ocr.translationIssue = "Установите перевод %1 в разделе «Рабочий стол → Текст и перевод».".arg(ru > en ? "RU → EN" : "EN → RU");
     }
     id: pane
     objectName: "shotOcr"

@@ -375,6 +375,10 @@ ColumnLayout {
                 visible: center.page === 1
                 Layout.fillWidth: true
                 service: center.service
+                onConfigure: section => {
+                    center.closePanel();
+                    center.link.openSettingField(16, section, -1);
+                }
             }
             BluetoothQuickPage {
                 visible: center.page === 3
@@ -455,7 +459,8 @@ ColumnLayout {
                 RowLayout {
                     LabelText { Layout.fillWidth: true; text: "Яркость дисплеев" }
                     ActionButton {
-                        text: center.backlight.writing ? "Сохранение…" : center.backlight.busy ? "Чтение…" : "Обновить"
+                        text: center.backlight.writing ? "Сохранение…" : center.backlight.busy ? "Чтение…"
+                            : center.backlight.errorText ? "Повторить" : center.backlight.displays.length ? "Обновить" : "Узнать яркость"
                         enabled: !!center.link.executable && !center.backlight.busy
                         onClicked: center.backlight.probe()
                     }
@@ -474,8 +479,8 @@ ColumnLayout {
                     }
                 }
                 Caption {
-                    visible: !!center.backlight.errorText || (!center.backlight.displays.length && !center.backlight.busy)
-                    text: center.backlight.errorText || "Нажмите «Обновить», чтобы прочитать яркость мониторов."
+                    visible: !!center.backlight.errorText
+                    text: center.backlight.errorText
                     wrapMode: Text.Wrap
                     color: Tokens.warning
                 }
@@ -496,6 +501,10 @@ ColumnLayout {
                 visible: center.page === 5
                 Layout.fillWidth: true
                 spacing: 12
+                Caption {
+                    text: "Удерживайте кнопку 0,5 с"
+                    horizontalAlignment: Text.AlignHCenter
+                }
                 GridLayout {
                     columns: 2
                     rowSpacing: 10

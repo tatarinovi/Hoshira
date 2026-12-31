@@ -8,6 +8,7 @@ ColumnLayout {
     required property url wallpaperUrl
     required property string current
     signal chosen(string material)
+    readonly property bool software: GraphicsInfo.api === GraphicsInfo.Software
     readonly property string title: "Материал стекла"
     readonly property var options: [
         ["classic", "Классика", "Ровный оттенок без бликов"],
@@ -18,6 +19,41 @@ ColumnLayout {
     spacing: 8
     Layout.fillWidth: true
 
+    component Sample: Item {
+        id: sampleFrame
+        required property string material
+        Layout.fillWidth: true
+        Layout.preferredHeight: 52
+        clip: true
+        Image {
+            id: sample
+            anchors.fill: parent
+            source: sampleFrame.visible ? row.wallpaperUrl : ""
+            asynchronous: true
+            retainWhileLoading: true
+            sourceSize: Qt.size(360, 180)
+            fillMode: Image.PreserveAspectCrop
+        }
+        Glass {
+            anchors.centerIn: parent
+            width: Math.max(0, parent.width - 16)
+            height: 36
+            radius: height / 2
+            wallpaper: sample
+            material: sampleFrame.material
+            Text {
+                anchors.centerIn: parent
+                text: "18:42"
+                font.family: Tokens.numberFont
+                font.pixelSize: Tokens.label
+                font.weight: Font.DemiBold
+                color: Tokens.text
+                style: Text.Outline
+                styleColor: Tokens.panel
+            }
+        }
+    }
+
     RowLayout {
         PageText { text: row.title; color: Tokens.text; font.pixelSize: Tokens.body; Layout.fillWidth: true }
         ResetButton {
@@ -27,7 +63,13 @@ ColumnLayout {
             onClicked: row.chosen("classic")
         }
     }
+    Sample {
+        visible: row.software
+        material: "classic"
+    }
     GridLayout {
+        Accessible.role: Accessible.Grouping
+        Accessible.name: row.title
         Layout.fillWidth: true
         columns: width >= 460 + Tokens.delta * 20 ? 4 : 2
         columnSpacing: 8
@@ -41,44 +83,18 @@ ColumnLayout {
                 objectName: "glass-" + material
                 text: modelData[1]
                 selected: row.current === material
-                Accessible.checked: selected
+                Accessible.role: Accessible.RadioButton
                 Accessible.description: modelData[2]
                 onClicked: row.chosen(material)
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
-                implicitHeight: 92 + Tokens.delta
+                implicitHeight: row.software ? Tokens.itemHeight + 4 : 92 + Tokens.delta
                 padding: 6
                 contentItem: ColumnLayout {
                     spacing: 5
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: 52
-                        clip: true
-                        Image {
-                            id: sample
-                            anchors.fill: parent
-                            source: row.visible ? row.wallpaperUrl : ""
-                            asynchronous: true
-                            retainWhileLoading: true
-                            sourceSize: Qt.size(360, 180)
-                            fillMode: Image.PreserveAspectCrop
-                        }
-                        Glass {
-                            anchors.centerIn: parent
-                            width: Math.max(0, parent.width - 16)
-                            height: 36
-                            radius: height / 2
-                            wallpaper: sample
-                            material: option.material
-                            Text {
-                                anchors.centerIn: parent
-                                text: "18:42"
-                                font.family: Tokens.numberFont
-                                font.pixelSize: Tokens.label
-                                font.weight: Font.DemiBold
-                                color: Tokens.text
-                            }
-                        }
+                    Sample {
+                        visible: !row.software
+                        material: option.material
                     }
                     RowLayout {
                         Layout.alignment: Qt.AlignHCenter
@@ -97,8 +113,9 @@ ColumnLayout {
     PageText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: GraphicsInfo.api === GraphicsInfo.Software
-            ? "При программной отрисовке доступно только классическое стекло."
+        text: row.software
+            ? (row.current === "classic" ? "Без аппаратного ускорения доступна только «Классика»."
+                : "Сохранён материал «%1». Без аппаратного ускорения используется «Классика».".arg(row.options.find(o => o[0] === row.current)?.[1] ?? row.current))
             : row.options.find(o => o[0] === row.current)?.[2] ?? ""
     }
 }

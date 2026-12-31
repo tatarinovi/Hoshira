@@ -12,6 +12,7 @@ Popup {
     required property var extensions
     property bool directories: false
     property bool previewImages: true
+    property string directoryTitle: "Папка галереи"
     property string imageTitle: "Выберите обои"
     property string directory: ""
     property string selection: ""
@@ -118,9 +119,10 @@ Popup {
         spacing: 12
         RowLayout {
             PageText {
+                objectName: "pathPickerTitle"
                 heading: true
                 Layout.fillWidth: true
-                text: picker.directories ? "Папка галереи" : picker.imageTitle
+                text: picker.directories ? picker.directoryTitle : picker.imageTitle
             }
             ActionButton {
                 text: "Скрытые"
@@ -178,6 +180,7 @@ Popup {
                     showOnlyReadable: true
                     nameFilters: picker.extensions
                     showDirsFirst: true
+                    showFiles: !picker.directories
                     showHidden: picker.hiddenFiles
                     caseSensitive: false
                     sortCaseSensitive: false
@@ -240,7 +243,7 @@ Popup {
             PageText {
                 anchors.centerIn: parent
                 visible: entries.count === 0
-                text: "Нет папок и поддерживаемых файлов"
+                text: picker.directories ? "В этой папке нет подпапок" : "Нет папок и поддерживаемых файлов"
             }
         }
         RowLayout {

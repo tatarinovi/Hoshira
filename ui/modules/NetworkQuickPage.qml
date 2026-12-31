@@ -7,6 +7,7 @@ import "../design"
 ColumnLayout {
     id: page
     required property var service
+    signal configure(string section)
     readonly property var sakura: service.sakura
     readonly property var ng: service.ngate
     readonly property var wg: service.wireguard
@@ -43,6 +44,27 @@ ColumnLayout {
         font.pixelSize: Tokens.label
         color: Tokens.text
         elide: Text.ElideRight
+    }
+    component ConnectionHelp: RowLayout {
+        id: help
+        required property string message
+        required property string section
+        visible: !!message
+        Layout.fillWidth: true
+        LabelText {
+            text: help.message
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            color: Tokens.warning
+            wrapMode: Text.Wrap
+            font.pixelSize: Tokens.caption
+        }
+        ActionButton {
+            objectName: "configure-" + help.section
+            text: "Настройки сети"
+            Accessible.name: "Открыть настройки сети · " + help.section
+            onClicked: page.configure(help.section)
+        }
     }
     component Entry: QuickCard {
         id: entry
@@ -269,8 +291,13 @@ ColumnLayout {
         toggleName: "wireguardToggle"
         checkedState: page.wg.available && page.wg.active
         allowed: page.wg.canToggle
-        detail: page.wg.busy ? "Проверка…" : !page.wg.available ? "Недоступен" : page.wg.selectedName || "Выберите профиль"
+        detail: page.wg.busy ? "Проверка…" : !page.wg.available ? "Недоступен" : page.wg.selectedName || (page.wg.profiles?.length ? "Не выбран" : "Нет профиля")
         onSwitched: page.wg.toggle()
+    }
+    ConnectionHelp {
+        section: "WireGuard"
+        message: page.wg.error || (page.wg.available && !page.wg.busy && !page.wg.selectedName
+            ? (page.wg.profiles?.length ? "Выберите профиль WireGuard" : "Добавьте профиль WireGuard") : "")
     }
     Entry {
         title: "Rawline"
@@ -282,6 +309,10 @@ ColumnLayout {
         detail: page.rawline.busy ? "Проверка…" : page.rawline.needsKey ? "Нужен ключ" : !page.rawline.available ? (page.rawline.installed && !page.rawline.background ? "Остановлен" : "Недоступен")
             : checkedState ? page.rawline.profileName || "Подключён" : "Выключен"
         onSwitched: page.rawline.toggle()
+    }
+    ConnectionHelp {
+        section: "Rawline"
+        message: page.rawline.error
     }
     ColumnLayout {
         visible: page.rawline.choices.length > 0
@@ -331,12 +362,8 @@ ColumnLayout {
             page.ng.toggle();
         }
     }
-    LabelText {
-        text: [page.wg.error, page.rawline.error, page.ng.error, page.sakura.error].filter(Boolean).join("\n")
-        visible: !!text
-        Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        color: Tokens.warning
-        font.pixelSize: Tokens.caption
+    ConnectionHelp {
+        section: "CryptoPro NGate"
+        message: [page.ng.error, page.sakura.error].filter(Boolean).join("\n")
     }
 }

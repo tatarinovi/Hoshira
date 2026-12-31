@@ -14,6 +14,15 @@ ColumnLayout {
     property var openGroups: ({})
     property var expanded: ({})
     property string sender: ""
+    property var pendingRemoval: null
+    function askRemoval(app: string, entries: var): void {
+        pendingRemoval = { app, entries: entries.slice() };
+    }
+    function removeConfirmed(): void {
+        const request = pendingRemoval;
+        pendingRemoval = null;
+        if (request) notices.dismissGroup(request.entries);
+    }
     readonly property string query: normalize(search.text)
     readonly property bool filtering: !!sender || !!query
     readonly property int total: allGroups.reduce((count, group) => count + group.entries.length, 0)
@@ -24,12 +33,13 @@ ColumnLayout {
         return value.trim().toLowerCase().replace(/ё/g,"е");
     }
     function resetFilters(): void {
+        pendingRemoval = null;
         search.clear();
         sender = "";
         senders.positionViewAtBeginning();
     }
-    onSenderChanged: scroll.contentY = 0
-    onQueryChanged: scroll.contentY = 0
+    onSenderChanged: { pendingRemoval = null; scroll.contentY = 0; }
+    onQueryChanged: { pendingRemoval = null; scroll.contentY = 0; }
     onVisibleChanged: if (!visible) {
         resetFilters();
         openGroups = {};
@@ -60,6 +70,7 @@ ColumnLayout {
         return result;
     }
     onAllGroupsChanged: {
+        if (pendingRemoval && !allGroups.some(g => g.app === pendingRemoval.app)) pendingRemoval = null;
         if (sender && !allGroups.some(g => g.app === sender))
             sender = "";
     }
@@ -182,6 +193,7 @@ ColumnLayout {
     }
     Flickable {
         id: scroll
+        layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
         Layout.fillHeight: true
         Layout.fillWidth: true
         Layout.preferredHeight: Math.ceil(cards.implicitHeight)
@@ -203,9 +215,11 @@ ColumnLayout {
                     required property var modelData
                     readonly property string app: modelData.app
                     readonly property bool opened: inbox.openGroups[app] === true
+                    readonly property bool confirming: inbox.pendingRemoval?.app === app
                     Layout.fillWidth: true
                     spacing: 5
                     RowLayout {
+                        visible: !group.confirming
                         Item {
                             Layout.preferredWidth: 22
                             Layout.preferredHeight: 22
@@ -243,19 +257,38 @@ ColumnLayout {
                             font.weight: Font.DemiBold
                             font.pixelSize: Tokens.label
                         }
-                        Icon {
-                            visible: group.modelData.entries.length > 1
-                            glyph: "trash"
-                            implicitWidth: 26
-                            implicitHeight: 26
-                            text: (inbox.query ? "Удалить найденные" : "Очистить группу") + " · " + group.app
-                            onClicked: inbox.notices.dismissGroup(group.modelData.entries)
-                        }
                         ActionButton {
                             visible: group.modelData.entries.length > 1
                             implicitHeight: 26
                             text: group.opened ? "Свернуть" : "Ещё " + (group.modelData.entries.length - 1)
                             onClicked: inbox.openGroups = inbox.flipped(inbox.openGroups, group.app)
+                        }
+                        Icon {
+                            visible: group.modelData.entries.length > 1
+                            glyph: "trash"
+                            implicitWidth: 32
+                            implicitHeight: 32
+                            Layout.leftMargin: 10
+                            text: (inbox.query ? "Удалить найденные" : "Очистить группу") + " · " + group.app
+                            onClicked: inbox.askRemoval(group.app, group.modelData.entries)
+                        }
+                    }
+                    RowLayout {
+                        visible: group.confirming
+                        LabelText {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            maximumLineCount: 3
+                            wrapMode: Text.Wrap
+                            text: group.confirming ? "Удалить уведомления %1 (%2)?".arg(group.app).arg(inbox.pendingRemoval?.entries.length ?? 0) : ""
+                        }
+                        ActionButton {
+                            text: "Отмена"
+                            onClicked: inbox.pendingRemoval = null
+                        }
+                        ActionButton {
+                            text: "Удалить"
+                            onClicked: inbox.removeConfirmed()
                         }
                     }
                     Repeater {

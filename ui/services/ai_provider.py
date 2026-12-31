@@ -101,7 +101,7 @@ def request(job):
         emit(stored=action == "store")
         return
     if not ai["enabled"]:
-        raise Problem("Включите AI-интеграцию")
+        raise Problem("Подключите ИИ в разделе «ИИ и OpenCode»")
     timeout = ai["timeout"]
     signal.signal(signal.SIGALRM, deadline)
     signal.alarm(timeout)

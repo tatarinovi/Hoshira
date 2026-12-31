@@ -50,7 +50,7 @@ Rectangle {
             radius: Tokens.radius
             targetColor: !button.selected && button.hovered ? Tokens.hover : "transparent"
             border.width: button.visualFocus ? 1 : 0
-            border.color: Tokens.accent
+            border.color: Tokens.focusRing
         }
         contentItem: Item {
             clip: true
@@ -61,7 +61,7 @@ Rectangle {
                 width: rail.fullWidth - rail.compactWidth - 6
                 visible: rail.expanded
                 text: button.text
-                color: button.selected ? Tokens.accent : Tokens.text
+                color: button.selected ? Tokens.fgAccent : Tokens.text
                 font.family: Tokens.uiFont
                 font.weight: button.selected ? Font.DemiBold : Font.Medium
                 font.pixelSize: Tokens.body
@@ -72,7 +72,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 kind: button.iconPath
                 size: 20
-                ink: button.selected || button.hovered ? Tokens.accent : Tokens.text
+                ink: button.selected || button.hovered ? Tokens.fgAccent : Tokens.text
                 scale: Tokens.reducedMotion ? 1 : button.down ? 0.96 : 1
                 Behavior on ink { ColorAnimation { duration: Tokens.fade } }
                 Behavior on scale {

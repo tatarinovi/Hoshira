@@ -4,8 +4,8 @@ import QtQuick.Controls
 TextField {
     id: inputField
     implicitHeight: 36
-    leftPadding: Tokens.radius
-    rightPadding: Tokens.radius
+    leftPadding: Tokens.fieldPaddingX
+    rightPadding: Tokens.fieldPaddingX
     font.family: Tokens.uiFont
     font.pixelSize: Tokens.body
     color: Tokens.text
@@ -15,7 +15,7 @@ TextField {
     background: Rectangle {
         radius: Tokens.radius
         color: Tokens.surface
-        border.color: Tokens.accent
+        border.color: Tokens.focusRing
         border.width: inputField.activeFocus ? 1 : 0
     }
 }

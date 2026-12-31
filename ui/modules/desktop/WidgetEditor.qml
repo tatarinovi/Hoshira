@@ -174,6 +174,23 @@ FocusScope {
     component Caption: Text {
         color:Tokens.text;font.family:Tokens.uiFont;font.pixelSize:Tokens.body
     }
+    component HistoryButton: ActionButton {
+        id: historyButton
+        required property bool forward
+        text: forward ? "Повторить правку" : "Отменить правку"
+        enabled: forward ? !!editor.future.length : !!editor.history.length
+        onClicked: forward ? editor.redo() : editor.undo()
+        contentItem: Item {
+            implicitWidth: 18
+            Glyph {
+                anchors.centerIn: parent
+                size: 18
+                kind: "shot_undo"
+                transform: Scale { origin.x: 9; xScale: historyButton.forward ? -1 : 1 }
+            }
+        }
+        Hint { showing: historyButton.hovered || historyButton.visualFocus; text: historyButton.text }
+    }
     component Card: Rectangle {
         color:Qt.alpha(Tokens.tint,0.98);radius:Tokens.radius+6
         anchors.horizontalCenter:parent.horizontalCenter
@@ -194,8 +211,8 @@ FocusScope {
                     onClicked: layers.open()
                 }
                 ActionButton {leadingGlyph:editor.above?"down":"up";Accessible.name:"Переместить панель";onClicked:editor.above=!editor.above}
-                ActionButton {text:"Назад";enabled:!!editor.history.length;onClicked:editor.undo()}
-                ActionButton {text:"Вперёд";enabled:!!editor.future.length;onClicked:editor.redo()}
+                HistoryButton { forward: false }
+                HistoryButton { forward: true }
                 ActionButton {text:"Отмена";onClicked:editor.dismiss()}
                 ActionButton {text:"Готово";selected:true;enabled:editor.link.ready && !editor.waiting && !editor.conflict;onClicked:editor.save()}
             }
@@ -205,7 +222,8 @@ FocusScope {
                     model:editor.catalog
                     ActionButton {
                         required property var modelData
-                        text:modelData[1];leadingGlyph:modelData[2]
+                        text:"+ " + modelData[1];leadingGlyph:modelData[2]
+                        Accessible.name: "Добавить виджет «" + modelData[1] + "»"
                         enabled:editor.draft.length<16
                         onClicked:editor.add(modelData[0])
                     }
@@ -234,7 +252,7 @@ FocusScope {
                 Layout.fillWidth:true
                 spacing:6
                 Repeater {
-                    model:[["show_date","Дата"],["show_weekday","День недели"],["show_seconds","Секунды"],["local_contrast","Контраст по месту"]]
+                    model:[["show_date","Показывать дату"],["show_weekday","День недели"],["show_seconds","Секунды"],["local_contrast","Контраст по месту"]]
                     ActionButton {
                         required property var modelData
                         objectName:modelData[0]

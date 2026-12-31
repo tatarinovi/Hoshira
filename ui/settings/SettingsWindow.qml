@@ -155,8 +155,11 @@ Window {
         }
         Qt.callLater(ensureSelection);
     }
+    function currentMenuItem(): var {
+        return menu.itemAt(results.findIndex(row => row[0] === section && (section !== 0 || row[3] === stylePart)));
+    }
     function ensureSelection(): void {
-        const entry=menu.itemAt(results.findIndex(row => row[0] === section && (section !== 0 || row[3] === stylePart)));
+        const entry = currentMenuItem();
         if (entry && !search.text) navScroll.contentY=Math.max(0,Math.min(entry.y,Math.max(navScroll.contentY,entry.y+entry.height-navScroll.height)));
     }
     function movePage(direction: int): void {
@@ -335,9 +338,13 @@ Window {
                     navScroll.contentY=0;
                     if (!text) Qt.callLater(window.ensureSelection);
                 }
-                onAccepted: window.selectResult(window.cursor)
-                Keys.onDownPressed: window.cursor=Math.max(0, Math.min(window.results.length-1,window.cursor+1))
-                Keys.onUpPressed: window.cursor=Math.max(0,window.cursor-1)
+                onAccepted: if (window.searching) window.selectResult(window.cursor)
+                Keys.onDownPressed: {
+                    if (window.searching) window.cursor = Math.min(Math.max(0,window.results.length - 1), window.cursor + 1);
+                    else if (window.standalone) scroll.forceActiveFocus(Qt.TabFocusReason);
+                    else window.currentMenuItem()?.focusEntry();
+                }
+                Keys.onUpPressed: if (window.searching) window.cursor = Math.max(0,window.cursor - 1)
             }
             Flickable {
                 id: navScroll
@@ -391,7 +398,9 @@ Window {
                                 implicitHeight: 1
                                 color: Qt.alpha(Tokens.text, 0.12)
                             }
+                            function focusEntry(): void { entryButton.forceActiveFocus(Qt.TabFocusReason); }
                             NavItem {
+                                id: entryButton
                                 compact: window.narrow || window.compact
                                 showDetail: window.searching || !compact
                                 text: group.isStyle ? Nav.styleViews[group.part][0] : group.modelData[1] || group.info[0]
@@ -491,9 +500,8 @@ Window {
                 else if (y + control.height > contentY + height)
                     contentY = Math.min(maxY, y + control.height + 8 - height);
             }
-            // Clip vector icons to the viewport on software renderers. Avoid
-            // compositing nested wallpaper layers on the home and style pages.
-            layer.enabled: GraphicsInfo.api === GraphicsInfo.Software && window.section !== Nav.home && window.section !== 0
+            // Software Shape nodes otherwise escape the viewport during scrolling.
+            layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
             Layout.topMargin: 4
             Layout.fillWidth:true
             Layout.fillHeight:true
@@ -502,6 +510,16 @@ Window {
             boundsBehavior: Flickable.StopAtBounds
             clip: true
             ScrollBar.vertical: ScrollBar {}
+            // A software layer containing an opaque wallpaper can lose its alpha channel.
+            // Paint its base explicitly so translucent sections still blend with the panel.
+            Rectangle {
+                visible: scroll.layer.enabled
+                z: -1
+                y: scroll.contentY
+                width: scroll.width
+                height: scroll.height
+                color: Tokens.panel
+            }
             Loader {
                 id: pageLoader
                 readonly property var loadedPage: item

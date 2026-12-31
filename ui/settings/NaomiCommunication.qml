@@ -11,6 +11,9 @@ ColumnLayout {
     readonly property NaomiChat chat: link.naomiChat
     readonly property var prefs: chat.persona
     property bool confirming: false
+    readonly property string confirmedPrompt: prefs.prompt ?? ""
+    readonly property bool promptChanged: prompt.text.trim() !== confirmedPrompt
+    readonly property bool hasChanges: promptChanged || personaName.dirty || userName.dirty
     Layout.fillWidth: true
     spacing: 16
     function change(patch: var): void { link.setOption("naomi_chat", patch); }
@@ -47,11 +50,13 @@ ColumnLayout {
         heading: "Персонаж и диалог"
         icon: "account"
         AiField {
+            id: personaName
             title: "Имя персонажа"
             current: group.prefs.name ?? "Наоми"
             onEdited: value => group.change({name:value})
         }
         AiField {
+            id: userName
             title: "Ваше имя"
             current: group.prefs.user ?? "Вы"
             onEdited: value => group.change({user:value})
@@ -59,6 +64,7 @@ ColumnLayout {
         PageText { visible: !group.chat.masked; text: "Системный промпт"; color: Tokens.text }
         TextArea {
             id: prompt
+            objectName: "naomiSystemPrompt"
             Layout.fillWidth: true
             visible: !group.chat.masked
             color: Tokens.text
@@ -67,7 +73,7 @@ ColumnLayout {
             padding: Tokens.gap
             textFormat: TextEdit.PlainText
             wrapMode: TextEdit.Wrap
-            text: group.prefs.prompt ?? ""
+            text: group.confirmedPrompt
             placeholderText: group.chat.defaultPrompt
             placeholderTextColor: Tokens.muted
             Accessible.name: "Системный промпт"
@@ -82,7 +88,7 @@ ColumnLayout {
             spacing: 8
             ActionButton {
                 text: "Применить"
-                enabled: prompt.text.trim() !== (group.prefs.prompt ?? "")
+                enabled: group.promptChanged
                 onClicked: group.change({prompt:prompt.text.trim()})
             }
             ActionButton {

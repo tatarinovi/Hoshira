@@ -64,7 +64,7 @@ class Session:
         ai, persona = job["ai"], job["persona"]
         if not (ai["enabled"] and ai["model"] and persona["enabled"]
                 and persona["integration"] == "system"):
-            emit("error", error="Настройте AI-интеграцию и включите диалоги")
+            emit("error", error="Подключите ИИ и включите диалоги с Наоми")
             return
         retry = job["op"] == "retry"
         user, self.reply = self.history.begin(ai, None if retry else job["text"])

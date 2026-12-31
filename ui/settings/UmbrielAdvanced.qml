@@ -311,7 +311,7 @@ ColumnLayout {
                     objectName: "umbrielAdvancedRow"
                     Accessible.name: "Запись таблицы"
                     model: records.local.map((r, i) => "Локально  ·  " + Model.describeRow(r, i))
-                           .concat(records.inherited.map((r, i) => "Из include  ·  " + Model.describeRow(r, i)))
+                           .concat(records.inherited.map((r, i) => "Из подключённых файлов  ·  " + Model.describeRow(r, i)))
                     currentIndex: records.index
                     onActivated: index => records.chosen = index
                 }
@@ -354,8 +354,8 @@ ColumnLayout {
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: records.included ? "Запись из include доступна для просмотра. Копия добавится в конец локального списка."
-                    : "В текущем файле — " + records.local.length + ". Из include — " + records.inherited.length + "."
+                text: records.included ? "Запись из подключённого файла доступна для просмотра. Копия добавится в конец локального списка."
+                    : "В текущем файле — " + records.local.length + ". Из подключённых файлов — " + records.inherited.length + "."
             }
             RowLayout {
                 ActionButton {

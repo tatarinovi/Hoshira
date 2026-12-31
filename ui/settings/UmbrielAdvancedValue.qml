@@ -77,8 +77,8 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: editor.snapshot.local && !editor.included ? Tokens.accent : Tokens.muted
-            text: editor.included ? "Из include · только просмотр" : editor.snapshot.local ? "В текущем файле"
-                : editor.snapshot.inherited !== null ? "Наследуется из include"
+            text: editor.included ? "Задано в подключённом файле · только просмотр" : editor.snapshot.local ? "В текущем файле"
+                : editor.snapshot.inherited !== null ? "Наследуется из подключённого файла"
                 : editor.snapshot.value !== null ? "Общее значение" : editor.value !== null ? "По умолчанию" : "Не задано"
         }
         ActionButton {
@@ -97,7 +97,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: editor.snapshot.local && editor.snapshot.inherited !== null && !editor.included
         wrapMode: Text.Wrap
-        text: "Из include  ·  " + editor.summary(editor.snapshot.inherited)
+        text: "Из подключённых файлов  ·  " + editor.summary(editor.snapshot.inherited)
     }
     PageText {
         Layout.fillWidth: true

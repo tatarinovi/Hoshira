@@ -116,14 +116,14 @@ ShellRoot {
                 shot("list");
                 field("ShortcutSearch").text = "обзор окон";
                 compare(page.matches.length,1);
-                click("Из include");
+                click("Из подключённых файлов");
                 compare(page.matches.length,0);
                 click("Локальные");
                 compare(page.matches.length,1);
                 click("Обзор окон");
                 field("Chord").text = "Mod+q";
                 verify(!!editor().duplicate);
-                click("Вернуть из include");
+                click("Вернуть исходное назначение");
                 verify(!model.has(["keybinds","Mod+Q"]));
                 compare(model.get(["keybinds","Mod+Q"],null).action,"window-close");
                 page.shortcutTarget = "Mod+B";
@@ -196,7 +196,7 @@ ShellRoot {
                 snapshot();
                 click("Приложения");
                 click("org.example.App · toggle.overlay");
-                click("Вернуть из include");
+                click("Вернуть исходное назначение");
                 compare(model.get(["global_shortcuts","org.example.App","toggle.overlay"],null),"Mod+Ctrl+G");
                 page.shortcutTarget = "XF86AudioMute";
                 tryVerify(() => editor()?.entry.key === page.shortcutTarget);

@@ -18,6 +18,11 @@ Item {
     property Notices notifications: null
     property var packageProgress: null
     signal openUpdates()
+    signal openClockSettings(string field)
+    function configureClock(field: string): void {
+        close();
+        openClockSettings(field);
+    }
     LiveActivities {
         id: live
         recorder: island.recorder
@@ -495,7 +500,11 @@ Item {
             now: island.now
             weather: island.weather
             onShowYandex: island.pane = "yandex"
-            onShowWeather: island.pane = "weather"
+            onShowWeather: {
+                if (island.weather.city) island.pane = "weather";
+                else island.configureClock("Погода");
+            }
+            onConnectCalendar: island.configureClock("Календарь CalDAV")
         }
     }
     Component {
@@ -509,6 +518,7 @@ Item {
         id: weatherPage
         WeatherPane {
             weather: island.weather
+            onChooseCity: island.configureClock("Погода")
             onBack: island.pane = "home"
         }
     }

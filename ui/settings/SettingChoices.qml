@@ -22,6 +22,8 @@ ColumnLayout {
         }
     }
     Flow {
+        Accessible.role: Accessible.Grouping
+        Accessible.name: row.title
         Layout.fillWidth: true
         spacing: 8
         Repeater {
@@ -29,6 +31,7 @@ ColumnLayout {
             ActionButton {
                 required property var modelData
                 text: modelData[1]
+                Accessible.role: Accessible.RadioButton
                 selected: row.current === modelData[0]
                 onClicked: row.chosen(modelData[0])
             }

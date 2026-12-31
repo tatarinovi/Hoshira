@@ -14,15 +14,32 @@ use std::{
 
 const TEXT_LIMIT: u64 = 65536;
 
+fn file_error(error: std::io::Error) -> Error {
+    match error.kind() {
+        std::io::ErrorKind::NotFound => Error::new(
+            "invalid_file",
+            "Файл не найден. Возможно, его переместили или удалили.",
+        ),
+        std::io::ErrorKind::PermissionDenied => {
+            Error::new("io", "Нет доступа к файлу. Проверьте права на чтение.")
+        }
+        _ => error.into(),
+    }
+}
+
 pub fn preview(path: &str) -> Result<Value> {
     let path = Path::new(path);
-    if !path.is_absolute() || !path.is_file() {
+    if !path.is_absolute() || !path.metadata().map_err(file_error)?.is_file() {
         return Err(Error::new(
             "invalid_file",
             "Выберите обычный локальный файл",
         ));
     }
-    let file = File::options().read(true).custom_flags(0o4000).open(path)?; // O_NONBLOCK for FIFOs
+    let file = File::options()
+        .read(true)
+        .custom_flags(0o4000)
+        .open(path)
+        .map_err(file_error)?; // O_NONBLOCK for FIFOs
     let meta = file.metadata()?;
     if !meta.is_file() {
         return Err(Error::new("invalid_file", "Файл недоступен"));

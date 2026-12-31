@@ -117,7 +117,7 @@ ColumnLayout {
                 color: page.issue ? Tokens.warning : Tokens.muted
                 wrapMode: Text.Wrap
             }
-            ActionButton { text: "Повторить"; visible: !events.running; onClicked: page.refresh() }
+            ActionButton { text: "Подключиться снова"; visible: !events.running; onClicked: page.refresh() }
         }
         UmbrielDisplayMap {
             visible: screens.length > 0

@@ -96,7 +96,7 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 8
             Repeater {
-                model: [["","Все"],["local","Локальные"],["include","Из include"],["spawn","Запуск"],
+                model: [["","Все"],["local","Локальные"],["include","Из подключённых файлов"],["spawn","Запуск"],
                     ["locked","При блокировке"],["global","Приложения"],["conflict","Конфликты"]]
                 ActionButton {
                     required property var modelData
@@ -112,7 +112,7 @@ ColumnLayout {
             color: Tokens.warning
             wrapMode: Text.Wrap
             text: page.notice || (page.source.ready && !page.source.get("keybinds", null)
-                ? "Первая запись в [keybinds] заменит встроенные сочетания Umbriel. Чтобы сохранить штатный набор, подключите его через include." : "")
+                ? "Первая запись в [keybinds] заменит встроенные сочетания Umbriel. Чтобы сохранить штатный набор, подключите его через подключённый файл." : "")
         }
         PageText {
             Layout.fillWidth: true

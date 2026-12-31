@@ -32,19 +32,44 @@ Item {
         if (actions.visible) actions.close();
         else actions.present(null, 0);
     }
+    // The worker can prepend, remove or reorder entries between a key press and
+    // Enter. A missing selection must not authorize copying its replacement.
+    property var selectedId: null
+    property bool selectionLost: false
+    readonly property int selectedIndex: selectedId === null ? -1 : matches.findIndex(row => row.id === selectedId)
+    function revealSelection(): void {
+        if (!shown) return;
+        list.currentIndex = selectedIndex;
+        if (selectedIndex >= 0)
+            list.positionViewAtIndex(selectedIndex, ListView.Contain);
+    }
     function firstRow(): void {
+        selectionQuery = search.text;
+        selectionFilter = filter;
+        selectionLost = false;
+        selectedId = matches?.[0]?.id ?? null;
         if (!shown) return;
         list.cancelFlick();
-        list.currentIndex = matches.length ? 0 : -1;
         list.positionViewAtBeginning();
+        Qt.callLater(revealSelection);
     }
+    function moveSelection(step: int): void {
+        if (!matches.length) return;
+        const next = selectedIndex < 0 ? (step > 0 ? 0 : matches.length - 1)
+            : Math.max(0, Math.min(matches.length - 1, selectedIndex + step));
+        selectedId = matches[next].id;
+        selectionLost = false;
+        revealSelection();
+    }
+    property string selectionQuery: ""
+    property int selectionFilter: 0
     function reset(): void {
         copyToken = {};
         actions.close();
         search.clear();
         filter = 0;
         panel.enlarged = "";
-        if (shown) Qt.callLater(firstRow);
+        firstRow();
         if (shown) Qt.callLater(() => {
             if (shown) (clipboard.ready ? search : begin).forceActiveFocus();
         });
@@ -53,7 +78,18 @@ Item {
     Component.onCompleted: reset()
     onMatchesChanged: {
         panel.enlarged = "";
-        if (shown) Qt.callLater(firstRow);
+        if (!shown) return;
+        if (selectionQuery !== search.text || selectionFilter !== filter) {
+            firstRow();
+            return;
+        }
+        if (selectedId !== null && !matches.some(row => row.id === selectedId)) {
+            selectionLost = true;
+            selectedId = null;
+        } else if (selectedId === null && !selectionLost) {
+            selectedId = matches?.[0]?.id ?? null;
+        }
+        Qt.callLater(revealSelection);
     }
     Connections {
         target: panel.clipboard
@@ -127,15 +163,15 @@ Item {
                 size: 17
                 ink: Tokens.muted
             }
-            onAccepted: panel.choose(list.currentIndex)
-            Keys.onDownPressed: list.incrementCurrentIndex()
-            Keys.onUpPressed: list.decrementCurrentIndex()
+            onAccepted: panel.choose(panel.selectedIndex)
+            Keys.onDownPressed: panel.moveSelection(1)
+            Keys.onUpPressed: panel.moveSelection(-1)
             Keys.onEscapePressed: event => {
                 if (text) clear();
                 else if (panel.filter) panel.filter = 0;
                 else event.accepted = false;
             }
-            Keys.onMenuPressed: if (list.currentIndex >= 0) actions.present(panel.matches[list.currentIndex], 44)
+            Keys.onMenuPressed: if (panel.selectedIndex >= 0) actions.present(panel.matches[panel.selectedIndex], 44)
         }
         Label {
             visible: !!text
@@ -416,7 +452,7 @@ Item {
             }
             Label {
                 visible: !!actions.confirm
-                text: actions.confirm === "stop" ? "Отключить запись и удалить всю историю?" : "Удалить все записи, включая закреплённые?"
+                text: actions.confirm === "stop" ? "Отключить запись и удалить всю историю, включая закреплённые записи?" : "Удалить все записи, включая закреплённые?"
             }
             ActionButton {
                 Layout.fillWidth: true
@@ -428,7 +464,7 @@ Item {
                 Layout.fillWidth: true
                 visible: !!actions.confirm
                 selected: true
-                text: actions.confirm === "stop" ? "Отключить" : "Удалить всё"
+                text: actions.confirm === "stop" ? "Отключить и удалить" : "Удалить всё"
                 onClicked: {
                     if (actions.confirm === "stop") panel.clipboard.enableHistory(false);
                     else panel.clipboard.send({op:"clear"});

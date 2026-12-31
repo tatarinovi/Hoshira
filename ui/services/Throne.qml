@@ -121,7 +121,7 @@ Scope {
     function finish(code: int, output: string, diagnostic: string): void {
         needsKey = false;
         if (code === 70) return fail("Не установлен rawlinectl");
-        if (code === 71) { needsKey = true; return fail("Сохраните ключ в настройках сети"); }
+        if (code === 71) { needsKey = true; return fail("Добавьте ключ API Rawline в настройках сети"); }
         if (code === 72 || code === 2 || diagnostic.includes("key is probably wrong")) {
             needsKey = true;
             return fail(code === 72 ? "Проверьте права на файл ключа Rawline" : "Rawline не подтвердил ключ API");

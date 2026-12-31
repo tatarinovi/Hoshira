@@ -59,6 +59,10 @@ ColumnLayout {
             anchors.fill: parent
             gradient: Gradient {
                 GradientStop { position: 0; color: "transparent" }
+                GradientStop {
+                    position: Math.max(0, (profile.y + identity.y - 6) / Math.max(1, banner.height))
+                    color: Tokens.overlayScrim
+                }
                 GradientStop { position: 1; color: Qt.alpha("black", 0.62) }
             }
         }
@@ -73,6 +77,7 @@ ColumnLayout {
             border.color: Tokens.panel
         }
         RowLayout {
+            id: profile
             objectName: "profileInfo"
             anchors.left: parent.left
             anchors.bottom: parent.bottom
@@ -135,6 +140,7 @@ ColumnLayout {
                 }
             }
             ColumnLayout {
+                id: identity
                 Layout.minimumWidth: 0
                 Layout.fillWidth: true
                 spacing: 4
@@ -197,6 +203,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         text: modelData[1]
+                        Accessible.role: Accessible.RadioButton
                         selected: Tokens.light === (modelData[0] === "light")
                         onClicked: page.link.send({v:1,op:"set",key:"preferences",value:{theme:modelData[0],theme_mode:"manual"}})
                     }
@@ -226,6 +233,7 @@ ColumnLayout {
                         Layout.preferredWidth: 1
                         text: "Акцент " + modelData
                         contentItem: Item {}
+                        Accessible.role: Accessible.RadioButton
                         selected: Tokens.sourceAccent.toString() === modelData
                         onClicked: if (!page.automatic) page.link.setOption("accent", modelData)
                         background: Rectangle {
@@ -272,7 +280,7 @@ ColumnLayout {
         id: shortcut
         required property string glyph
         required property string detail
-        implicitHeight: 60 + 2 * Tokens.delta
+        implicitHeight: Math.max(60 + 2 * Tokens.delta, contentItem.implicitHeight + 12)
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         leftPadding: 16
@@ -295,6 +303,8 @@ ColumnLayout {
                     id: value
                     Layout.fillWidth: true
                     color: Qt.alpha(Tokens.text, 0.74)
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
                     text: shortcut.detail
                 }
             }
@@ -342,9 +352,7 @@ ColumnLayout {
         ShortcutRow {
             text: "Приватность"
             glyph: "shield"
-            detail: page.link.umbriel ? (page.link.privacyActive ? "Всегда на всех экранах" : "Скрытие выключено")
-                : page.link.privacyActive ? "Скрытие включено"
-                : (page.link.preferences.privacy?.enabled ?? true) ? "При демонстрации" : "Скрытие выключено"
+            detail: page.link.privacySummary
             onClicked: page.navigate(26, page.link.umbriel ? "Приватность" : "Приватность при демонстрации", -1)
         }
     }

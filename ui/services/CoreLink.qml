@@ -141,6 +141,17 @@ Scope {
         return desktop?.casts_ready && desktop.active_casts === 1 && name
             && Quickshell.screens.some(s => s.name === name) ? name : "";
     }
+    readonly property bool privacyConfigured: ["notifications", "clipboard", "calendar", "notes", "naomi"]
+        .some(field => preferences.privacy?.[field] ?? true)
+    readonly property string privacySummary: {
+        if (!ready || needsUpdate) return "Нет связи с ядром";
+        if (preferences.privacy?.enabled === false)
+            return umbriel ? "Скрытие выключено" : "Автоматическое скрытие выключено";
+        if (!privacyConfigured) return "Не выбрано, что скрывать";
+        if (!privacyActive) return "При демонстрации экрана";
+        return castOutput ? "Выбранные данные скрыты на экране %1".arg(castOutput)
+                          : "Выбранные данные скрыты на всех экранах";
+    }
     function privateOn(output: string): bool {
         return privacyActive && (!castOutput || !output || output === castOutput);
     }

@@ -61,6 +61,11 @@ ShellRoot {
             tryCompare(settings, "lastTarget", "Моноширинный");
             compare(settings.stylePart, 1);
             keyClick(Qt.Key_F, Qt.ControlModifier);
+            keyClick(Qt.Key_Return);
+            compare(settings.stylePart, 1);
+            keyClick(Qt.Key_Down);
+            tryVerify(() => button("Шрифты и размеры").activeFocus);
+            keyClick(Qt.Key_F, Qt.ControlModifier);
             keyClick(Qt.Key_A);
             keyClick(Qt.Key_B);
             keyClick(Qt.Key_Backspace);
@@ -166,10 +171,84 @@ ShellRoot {
             verify(!pane.dirty);
             button("Клавиатура").click();
             verify(!lens.visible);
+            settings.openPage(30);
+            verify(!button("Настройки приватности"));
+            core.setOption("naomi_enabled", true);
+            tryVerify(() => !!button("Настройки приватности"));
+            button("Настройки приватности").click();
+            tryCompare(settings, "section", 26);
+            verify(core.conceals("naomi", ""));
+            core.setOption("naomi_enabled", false);
+            tryVerify(() => !core.preferences.naomi_enabled);
             settings.openPage(7);
             compare(settings.section, 7);
             core.backendName = "niri";
             tryCompare(settings, "section", Nav.home);
+        }
+        function checkNaomiPrompt() {
+            settings.present(30);
+            tryCompare(settings, "section", 30);
+            const prompt = findChild(settings.contentItem, "naomiSystemPrompt");
+            tryVerify(() => prompt.visible);
+            prompt.insert(0, "Черновик");
+            verify(settings.dirty());
+            button("Настроить интеграцию").click();
+            tryVerify(() => !!button("Остаться"));
+            button("Остаться").click();
+            compare(settings.section, 30);
+            compare(prompt.text, "Черновик");
+            button("Настроить интеграцию").click();
+            tryVerify(() => !!button("Отменить изменения"));
+            button("Отменить изменения").click();
+            tryCompare(settings, "section", 28);
+            verify(!core.naomiChat.persona.prompt);
+            settings.openPage(30);
+            const editor = findChild(settings.contentItem, "naomiSystemPrompt");
+            editor.insert(0, "Сохранено");
+            const apply = button("Применить");
+            apply.click();
+            tryVerify(() => core.naomiChat.persona.prompt === "Сохранено" && !settings.dirty());
+            editor.insert(editor.length, "x".repeat(16385));
+            apply.click();
+            tryVerify(() => !!core.errorMessage);
+            verify(settings.dirty() && editor.length > 16384);
+            compare(core.naomiChat.persona.prompt, "Сохранено");
+            editor.clear();
+            apply.click();
+            tryVerify(() => !settings.dirty() && !core.naomiChat.persona.prompt);
+            settings.close();
+            tryCompare(settings, "visible", false);
+        }
+        function checkPrivacy() {
+            settings.present(26);
+            tryCompare(settings, "section", 26);
+            const pane = findChild(settings.contentItem, "sharingPrivacy");
+            const summary = findChild(settings.contentItem, "privacySummary");
+            const control = find(pane, o => o.Accessible.name === "Скрывать историю буфера обмена" && !!o.click);
+            core.setOption("privacy", {enabled:false});
+            tryVerify(() => !control.enabled);
+            verify(control.Accessible.checked);
+            verify(control.parent.opacity < 1);
+            verify(summary.text.includes("выключено"));
+            core.setOption("privacy", {enabled:true, notifications:false, clipboard:false, calendar:false, notes:false, naomi:false});
+            tryCompare(summary, "text", "Не выбрано, что скрывать");
+            compare(core.privacySummary, summary.text);
+            core.setOption("privacy", {notifications:true, clipboard:true, calendar:true, notes:true, naomi:true});
+            tryVerify(() => core.privacyConfigured);
+            if (core.umbriel) compare(summary.text,"Выбранные данные скрыты на всех экранах");
+            const history = findChild(settings.contentItem, "recordClipboard");
+            history.edited(true);
+            tryVerify(() => history.current);
+            const confirm = findChild(settings.contentItem, "confirmStopClipboard");
+            history.edited(false);
+            verify(confirm.visible);
+            findChild(settings.contentItem, "cancelStopClipboard").click();
+            verify(!confirm.visible && history.current);
+            history.edited(false);
+            confirm.click();
+            tryVerify(() => !history.current);
+            settings.close();
+            tryCompare(settings, "visible", false);
         }
         function checkPage() {
             tryCompare(core, "ready", true);
@@ -262,6 +341,9 @@ ShellRoot {
             wait(280);
             if (Quickshell.env("HOSHIRA_HOME_SHOT"))
                 grabImage(settings.contentItem).save(Quickshell.env("HOSHIRA_HOME_SHOT"));
+            verify(button("Тёмная").Accessible.checkable);
+            compare(button("Тёмная").Accessible.checked, !Tokens.light);
+            compare(button("Светлая").Accessible.checked, Tokens.light);
             button("Светлая").click();
             tryVerify(() => core.preferences.theme === "light");
             button("Акцент #8bd3ff").click();
@@ -428,6 +510,8 @@ ShellRoot {
             tryCompare(settings,"visible",false);
             compare(settings.recent.length, 0);
             checkBack(search);
+            checkNaomiPrompt();
+            checkPrivacy();
             console.log("HOME_PASS");
         }
     }

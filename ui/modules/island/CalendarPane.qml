@@ -10,6 +10,11 @@ import "CalendarDays.js" as CalendarDays
 FocusScope {
     id: root
     property var service: null
+    signal requestConnection()
+    readonly property bool disconnected: !!service && !service.url && !service.busy && !service.error && !periods.length
+    readonly property string syncStatus: service?.busy ? "Обновляем…" : service?.error || ""
+    readonly property string emptyMessage: !service ? "События скрыты"
+        : disconnected ? "Календарь не подключён" : syncStatus || "На этот день событий нет"
     property date now: new Date()
     property date month: new Date(now.getFullYear(), now.getMonth(), 1)
     readonly property date today: new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -214,7 +219,10 @@ FocusScope {
                 font.pixelSize: root.split ? Tokens.title : 20
             }
         }
-        Caption { text: root.split ? root.locale.toString(root.selectedDate, "dddd, d MMMM") : root.locale.toString(root.selectedDate, "dddd") + " · событий: " + root.selectedEvents.length }
+        Caption {
+            text: root.split ? root.locale.toString(root.selectedDate, "dddd, d MMMM")
+                : root.locale.toString(root.selectedDate, "dddd") + (root.selectedEvents.length ? " · событий: " + root.selectedEvents.length : "")
+        }
         Rectangle { visible: !root.split; Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.muted, 0.4) }
         ListView {
             id: agenda
@@ -303,18 +311,46 @@ FocusScope {
                     }
                 }
             }
-            Caption { anchors.fill: parent; visible: !agenda.count; wrapMode: Text.Wrap; text: !root.service ? "События скрыты" : root.service.busy ? "Обновляем…" : root.service && root.service.error ? root.service.error : "На этот день событий нет" }
+            Caption {
+                anchors.fill: parent
+                visible: !agenda.count
+                wrapMode: Text.Wrap
+                text: root.emptyMessage
+                color: root.service?.error ? Tokens.warning : Tokens.muted
+            }
+        }
+        Action {
+            objectName: "calendarConnect"
+            visible: root.disconnected
+            text: "Подключить CalDAV"
+            onClicked: root.requestConnection()
         }
         RowLayout {
             Layout.fillWidth: true
-            Caption { objectName: "calendarSyncStatus"; Layout.fillWidth: true; text: root.service && root.service.error ? "Не удалось обновить" : root.service && root.service.busy ? "Обновляем…" : ""; elide: Text.ElideRight }
+            visible: !!root.service?.url
+            Caption {
+                objectName: "calendarSyncStatus"
+                Layout.fillWidth: true
+                text: agenda.count && root.syncStatus ? root.syncStatus
+                    : root.service?.updated && !root.syncStatus ? "Обновлено в " + root.service.updated : ""
+                color: root.service?.error ? Tokens.warning : Tokens.muted
+                maximumLineCount: 2
+                wrapMode: Text.Wrap
+                elide: Text.ElideRight
+            }
             Action {
+                visible: !root.service?.error
                 implicitWidth: 36
                 padding: 9
                 contentItem: Glyph { kind: "reset"; muted: true }
                 Accessible.name: "Обновить календарь"
-                visible: !!root.service?.url
                 enabled: !root.service?.busy
+                onClicked: root.service.refresh()
+            }
+            Action {
+                objectName: "calendarRetry"
+                visible: !!root.service?.error && !root.service?.busy
+                text: "Повторить"
                 onClicked: root.service.refresh()
             }
         }

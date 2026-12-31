@@ -151,7 +151,7 @@ def change(action, key):
 
 
 def translate(key):
-    check(key in ("en_ru", "ru_en") and managed(key), "Установите направление в настройках языковых моделей.")
+    check(key in ("en_ru", "ru_en") and managed(key), "Установите направление в разделе «Рабочий стол → Текст и перевод».")
     text = sys.stdin.read(8001)
     check(text.strip() and len(text) <= 8000, "Введите от 1 до 8000 символов.")
     sys.path.insert(0, str(ENGINE))

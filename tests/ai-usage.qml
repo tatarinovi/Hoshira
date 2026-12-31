@@ -79,6 +79,9 @@ ShellRoot {
                 compare(usage.percent, "68%");
                 compare(view.windows.length, 2);
                 compare(view.limited, true);
+                const label = findChild(view, "routerAmountLabel");
+                compare(label.text, "Осталось по ключу");
+                compare(view.cost(31.4), (31.4).toLocaleString(Qt.locale(), "f", 2) + " $");
                 capture("usage");
                 usage.refresh(false);
                 compare(usage.busy, false);
@@ -90,6 +93,7 @@ ShellRoot {
                 compare(usage.openrouter.remaining, 31.4);
                 usage.openrouter = {daily: 1, weekly: 2, monthly: 3};
                 compare(view.limited, false);
+                compare(label.text, "Потрачено за месяц");
                 capture("unlimited");
                 usage.openrouter = {error: "Укажите ключ OpenRouter в настройках"};
                 usage.codex = {error: "Войдите в Codex CLI"};
@@ -116,6 +120,7 @@ ShellRoot {
                 compare(usage.codex,null);
                 compare(usage.openrouter.balance,15.5);
                 compare(view.hasBalance,true);
+                compare(label.text, "Баланс аккаунта");
                 usage.openrouterEnabled = false;
                 compare(usage.active,false);
                 usage.refresh(true);

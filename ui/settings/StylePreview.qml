@@ -56,6 +56,8 @@ Item {
         font.family: Tokens.numberFont
         font.weight: Font.Medium
         color: Tokens.text
+        style: Text.Outline
+        styleColor: Tokens.panel
     }
     Capsule {
         anchors {left: parent.left; top: parent.top; margins: 12}
@@ -64,7 +66,7 @@ Item {
             implicitWidth: 30
             radius: 12
             color: Tokens.panelSelection
-            Label {anchors.centerIn: parent; text: "1"; color: Tokens.accent}
+            Label {anchors.centerIn: parent; text: "1"; color: Tokens.fgAccent}
         }
         Label {text: "2"}
         Label {text: "3"}

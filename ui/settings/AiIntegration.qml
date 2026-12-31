@@ -136,14 +136,14 @@ ColumnLayout {
             onEdited: value => group.change({max_tokens:Number(value)})
         }
         SettingRange {
-            title: "Temperature"
+            title: "Температура"
             minimum: 0; maximum: 2; step: 0.1
             current: group.options.temperature ?? 0.7
             resetValue: 0.7
             onEdited: value => group.change({temperature:Number(value.toFixed(1))})
         }
         SettingRange {
-            title: "Top P"
+            title: "Порог выборки (Top P)"
             minimum: 0.01; maximum: 1; step: 0.01
             current: group.options.top_p ?? 0.95
             resetValue: 0.95

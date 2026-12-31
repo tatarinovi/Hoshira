@@ -528,6 +528,7 @@ PanelWindow { // qmllint disable uncreatable-type
             id: capsule
             packageProgress: panel.link.updates.progress
             onOpenUpdates: panel.link.openSettingField(23, "", -1)
+            onOpenClockSettings: field => panel.link.openSettingField(3, field, -1)
             notifications: panel.indicators.notices
             backdrop.path: lensSource.path
             backdrop.outputWidth: panel.width

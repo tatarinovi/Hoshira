@@ -25,6 +25,17 @@ ListView {
         if (queue && visible && playingIndex >= 0 && playingIndex < count)
             positionViewAtIndex(playingIndex, ListView.Contain);
     }
+    // Keep the playing row on screen when the mini player takes space.
+    // If the listener scrolled elsewhere, preserve that part of the queue.
+    property real previousHeight: 0
+    onHeightChanged: {
+        if (queue && visible && !moving && previousHeight > 0 && height < previousHeight) {
+            const row = itemAtIndex(playingIndex);
+            if (row && row.y < contentY + previousHeight && row.y + row.height > contentY)
+                Qt.callLater(revealCurrent);
+        }
+        previousHeight = height;
+    }
     onPlayingIndexChanged: Qt.callLater(revealCurrent)
     onCountChanged: Qt.callLater(revealCurrent)
     onVisibleChanged: if (visible) Qt.callLater(revealCurrent)
@@ -84,7 +95,7 @@ ListView {
                 horizontalAlignment: Text.AlignHCenter
                 visible: list.queue || list.numbered
                 text: entry.index + 1
-                color: entry.current ? Tokens.accent : Tokens.muted
+                color: entry.current ? Tokens.fgAccent : Tokens.muted
                 font.family: Tokens.numberFont
                 lineHeight: 1
                 wrapMode: Text.NoWrap
@@ -106,7 +117,7 @@ ListView {
                     text: entry.titleLabel
                     font.pixelSize: list.highlights ? Tokens.subtitle : Tokens.body
                     font.weight: list.numbered ? Font.Medium : Font.DemiBold
-                    color: entry.current ? Tokens.accent : Tokens.text
+                    color: entry.current ? Tokens.fgAccent : Tokens.text
                     lineHeight: 1
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
@@ -116,7 +127,7 @@ ListView {
                     text: entry.subtitle
                     visible: !!text
                     font.pixelSize: Tokens.caption
-                    color: Tokens.muted
+                    color: entry.current ? Tokens.onSelectionSecondary : Tokens.muted
                     lineHeight: 1
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
@@ -134,7 +145,7 @@ ListView {
                     : Math.floor(entry.modelData.duration / 60) + ":" + String(Math.floor(entry.modelData.duration % 60)).padStart(2, "0")
                 font.family: Tokens.numberFont
                 font.pixelSize: Tokens.label
-                color: Tokens.muted
+                color: entry.current ? Tokens.onSelectionSecondary : Tokens.muted
                 lineHeight: 1
                 wrapMode: Text.NoWrap
             }

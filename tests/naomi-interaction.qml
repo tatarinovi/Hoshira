@@ -74,6 +74,10 @@ ShellRoot {
             core.ai.run("models");
             tryVerify(() => core.ai.models.length === 2);
             compare(core.ai.thinking.local,"toggle");
+            compare(core.ai.status, "Список моделей обновлён");
+            core.ai.run("check");
+            tryCompare(core.ai, "status", core.ai.models.includes(core.ai.modelId) ? "Сервер доступен. Модель есть в списке"
+                : "Сервер доступен. Указанной модели нет в списке");
             input.insert(0, "Привет, Наоми!");
             tryVerify(() => chat.draft === input.text);
             keyClick(Qt.Key_Return,Qt.ShiftModifier);
@@ -127,6 +131,7 @@ ShellRoot {
             tryVerify(() => dialogue.visible && input.activeFocus);
             core.setOption("ai", {model:"long"});
             tryVerify(() => core.ai.options.model === "long");
+            compare(core.ai.status,"");
             chat.edit("Расскажи подробнее");
             chat.send();
             tryVerify(() => !chat.busy && chat.tail.text.length > 2000);
@@ -154,6 +159,16 @@ ShellRoot {
             chat.query = "ПРИВЕТ";
             chat.page(false);
             tryVerify(() => !chat.paging && chat.messages.count === 2);
+            compare(history.dateLabel("2026-12-31"), "31.12.2026");
+            chat.edit("Сообщение за фильтром");
+            chat.send();
+            const returnToDialog = findChild(history.contentItem, "naomiReturnToDialog");
+            tryVerify(() => returnToDialog.visible);
+            compare(chat.query, "ПРИВЕТ");
+            returnToDialog.click();
+            tryVerify(() => !chat.busy && !chat.paging && chat.messages.count === 10);
+            compare(chat.query, "");
+            verify(!returnToDialog.visible);
             chat.secured = true;
             tryVerify(() => !history.visible && !dialogue.visible);
             chat.secured = false;

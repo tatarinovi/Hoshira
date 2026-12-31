@@ -24,6 +24,7 @@ Item {
     signal select(int index)
     signal change(int index,var patch)
     signal editText(int index)
+    signal chooseCity()
     signal contextRequested(int index,point pos)
     signal beginMove()
     signal endMove()
@@ -46,6 +47,8 @@ Item {
         WidgetFace {
             id: card
             hideNotes: board.hideNotes
+            editing: board.editing
+            onChooseCity: if (!board.editing) board.chooseCity()
             outputName: board.outputName
             required property int index
             objectName: "desktopCard-" + index

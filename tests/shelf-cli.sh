@@ -25,5 +25,7 @@ truncate -s 65537 "$tmp/large"
 truncate -s 33M "$tmp/huge.png"
 printf '\0' >"$tmp/binary"
 for file in fifo invalid.png large huge.png binary missing .; do reject "$tmp/$file"; done
+reject "$tmp/missing"
+jq -e '.error.code == "invalid_file" and (.error.message | startswith("Файл не найден"))' "$tmp/error" >/dev/null
 reject relative
 echo SHELF_CLI_PASS

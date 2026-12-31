@@ -105,7 +105,27 @@ ShellRoot {
                 list.positionViewAtEnd();
                 tryVerify(() => !list.atYBeginning);
                 service.rows = [row(25),...service.rows];
-                tryVerify(() => list.currentIndex === 0 && list.atYBeginning && list.itemAtIndex(0)?.modelData.id === 25);
+                tryVerify(() => list.currentIndex === 1 && list.itemAtIndex(1)?.modelData.id === 24);
+                search.forceActiveFocus();
+                keyClick(Qt.Key_Down);
+                keyClick(Qt.Key_Down);
+                compare(panel.selectedId,22);
+                service.rows = [row(26),...service.rows];
+                tryVerify(() => list.currentIndex === 4 && list.itemAtIndex(4)?.modelData.id === 22);
+                service.rows = service.rows.map(r => r.id === 22 ? Object.assign({},r,{pinned:true}) : r);
+                tryVerify(() => list.currentIndex === 4 && list.itemAtIndex(4)?.modelData.pinned);
+                compare(panel.selectedId,22);
+                service.rows = service.rows.filter(r => r.id !== 22);
+                tryCompare(list,"currentIndex",-1);
+                keyClick(Qt.Key_Return);
+                verify(!service.copying);
+                service.rows = [row(27),...service.rows];
+                wait(50);
+                compare(list.currentIndex,-1);
+                keyClick(Qt.Key_Down);
+                compare(panel.selectedId,27);
+                search.text = "copy-4";
+                tryVerify(() => list.currentIndex === 0 && panel.selectedId === 4);
                 console.log("CLIPBOARD_ORDER_PASS");
             }
             function reopenDuringCopy() {

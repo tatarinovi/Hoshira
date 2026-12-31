@@ -81,7 +81,7 @@ ColumnLayout {
             return "Интервал должен быть целым числом от 0 до 3 600 000 мс.";
         if (transition.includes("]") || transition === "disable") return "Недопустимое имя режима.";
         if (value === null)
-            return "Параметры из include останутся в таблице. Чтобы убрать их, оставьте только действие при нажатии, включите повтор и сбросьте остальные параметры.";
+            return "Параметры из подключённого файла останутся в таблице. Чтобы убрать их, оставьте только действие при нажатии, включите повтор и сбросьте остальные параметры.";
         return "";
     }
     function choose(item: var): void {
@@ -103,8 +103,8 @@ ColumnLayout {
         heading: form.globalBinding ? form.entry.name : form.existing ? "Изменить сочетание" : "Новое сочетание"
         icon: "keyboard"
         description: form.globalBinding ? "Глобальное сочетание приложения. Пустое поле отключает его."
-            : form.inherited ? (form.entry.local ? "Локальное назначение заменяет значение из include."
-                : "Из include. Можно переопределить здесь. Удалить сочетание в Umbriel 1.1.0 можно только в подключённом файле.")
+            : form.inherited ? (form.entry.local ? "Локальное назначение заменяет значение из подключённого файла."
+                : "Задано в подключённом файле. Можно переопределить здесь. Удалить сочетание в Umbriel 1.1.0 можно только в подключённом файле.")
             : "Mod — " + form.modifier + ". Можно ввести сочетание вручную."
         RowLayout {
             Layout.fillWidth: true
@@ -160,7 +160,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             text: form.recording ? (form.unrecognized ? "Не распознано. Введите имя клавиши вручную."
                 : "Нажмите сочетание · Esc для отмены")
-                : form.moving && form.inherited ? "На " + form.entry.key + " останется назначение из include." : ""
+                : form.moving && form.inherited ? "На " + form.entry.key + " останется назначение из подключённого файла." : ""
         }
         RowLayout {
             visible: !form.globalBinding
@@ -365,7 +365,7 @@ ColumnLayout {
             visible: !!form.entry.local
             enabled: !form.stale
             leadingGlyph: form.inherited ? "reset" : "trash"
-            text: form.inherited ? "Вернуть из include" : "Удалить"
+            text: form.inherited ? "Вернуть исходное назначение" : "Удалить"
             onClicked: {
                 form.source.reset(form.entry.path);
                 form.done();

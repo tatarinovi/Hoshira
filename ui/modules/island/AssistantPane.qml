@@ -100,6 +100,8 @@ FocusScope {
     }
     PathPicker {
         id: picker
+        directoryTitle: "Папка проекта"
+        previewImages: false
         extensions: []
         onChosen: location => pane.service.change({command:"new",directory:picker.pathOf(location)})
         onClosed: pane.focusInput()

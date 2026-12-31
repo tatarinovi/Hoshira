@@ -26,7 +26,7 @@ function catalog(executable, home, shell) {
         [cli + "magnifier toggle"]: "Переключить лупу",
         [cli + "settings"]: "Открыть настройки Hoshira",
         [cli + "lock"]: "Заблокировать сеанс",
-        [cli + "assistant toggle"]: "Открыть консоль OpenCode",
+        [cli + "assistant toggle"]: "Показать или скрыть консоль OpenCode",
         [cli + "brightness up"]: "Увеличить яркость",
         [cli + "brightness down"]: "Уменьшить яркость",
         [ipc + "media toggle"]: "Пуск или пауза",
@@ -184,7 +184,7 @@ function entries(source, modifier, catalog, applications) {
         const local = source.has(path);
         const inherited = source.inherited(path, null);
         const entry = Object.assign({}, info, {path, key, value, local, inherited, global,
-            origin: !local ? "Из include" : inherited !== null ? "Переопределено" : "Локально",
+            origin: !local ? "Из подключённых файлов" : inherited !== null ? "Переопределено" : "Локально",
             canonical: key ? canonical(key, modifier) : ""});
         result.push(entry);
     }

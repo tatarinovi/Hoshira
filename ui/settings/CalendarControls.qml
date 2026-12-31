@@ -9,6 +9,8 @@ ColumnLayout {
     required property CoreLink link
     readonly property CalendarService service: link.calendar
     readonly property bool connected: !!service.url
+    property bool disconnectRequested: false
+    onConnectedChanged: if (connected) disconnectRequested = false
     readonly property bool editable: link.ready && !link.needsUpdate && !service.busy
     spacing: 16
     SettingsGroup {
@@ -56,6 +58,7 @@ ColumnLayout {
                 text: group.connected ? "Переподключить" : "Подключить"
                 enabled: group.editable && !!password.text && !!login.text.trim() && !!address.text.trim()
                 onClicked: {
+                    group.disconnectRequested = false;
                     group.service.sync(address.text.trim(), login.text.trim(), password.text);
                     password.clear();
                 }
@@ -69,8 +72,9 @@ ColumnLayout {
             ActionButton {
                 visible: group.connected
                 enabled: group.editable
-                text: "Отключить"
+                text: "Отключить календарь"
                 onClicked: {
+                    group.disconnectRequested = true;
                     password.clear();
                     group.link.setOption("calendar", null);
                 }
@@ -81,7 +85,8 @@ ColumnLayout {
             wrapMode: Text.Wrap
             visible: !!text
             text: group.service.busy ? "Синхронизация…" : group.service.error || (group.connected
-                ? "Событий · " + group.service.events.length + " · Обновлено в " + group.service.updated + " · Каждые 15 мин" : "")
+                ? "Событий · " + group.service.events.length + " · Обновлено в " + group.service.updated + " · Каждые 15 мин"
+                : group.disconnectRequested ? "Пароль остался в связке ключей. Чтобы удалить его, найдите Hoshira CalDAV в менеджере паролей." : "")
             color: group.service.error ? Tokens.warning : Tokens.muted
         }
     }

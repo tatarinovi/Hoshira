@@ -8,6 +8,7 @@ ColumnLayout {
     id: pane
     required property WeatherService weather
     signal back()
+    signal chooseCity()
     property bool weekly: false
     property int offset: 0
     readonly property bool ready: weather.temperature !== null
@@ -47,9 +48,14 @@ ColumnLayout {
             anchors.centerIn: parent
             width: parent.width-32
             horizontalAlignment: Text.AlignHCenter
-            visible: !pane.ready
-            text: !pane.weather.city ? "Укажите город в настройках\nЧасы и календарь → Погода"
-                : pane.weather.issue || "Загружаем прогноз…"
+            visible: !pane.ready && !!pane.weather.city
+            text: pane.weather.issue || "Загружаем прогноз…"
+        }
+        ActionButton {
+            anchors.centerIn: parent
+            visible: !pane.weather.city
+            text: "Выбрать город"
+            onClicked: pane.chooseCity()
         }
         Flickable {
             anchors.fill: parent

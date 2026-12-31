@@ -16,6 +16,7 @@ Flickable {
     required property date now
     signal activateActivity(string key)
     signal showWeather()
+    signal connectCalendar()
     signal showYandex()
 
     readonly property bool popupOpen: music.popupOpen
@@ -190,6 +191,7 @@ Flickable {
             height: parent.height - y
             split: !dashboard.narrow
             service: dashboard.calendarService
+            onRequestConnection: dashboard.connectCalendar()
             now: dashboard.now
         }
     }

@@ -41,7 +41,7 @@ function title(action) {
         if (/(^|[ /])hoshira desktop record$/.test(command)) return "Запись области экрана";
         if (/(^|[ /])hoshira desktop (capture|screenshot)$/.test(command)) return "Снимок области экрана";
         if (/(^|[ /])hoshira desktop clipboard$/.test(command)) return "Буфер обмена";
-        if (/(^|[ /])hoshira assistant toggle$/.test(command)) return "Консоль OpenCode";
+        if (/(^|[ /])hoshira assistant toggle$/.test(command)) return "Показать или скрыть консоль OpenCode";
         if (action.includes('"launcher" "toggle"'))
             return "Открыть лаунчер";
         if (action.includes('"media"'))

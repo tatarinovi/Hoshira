@@ -53,9 +53,15 @@ ShellRoot {
                 return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);
             }
             function checkColors() {
-                for (const bg of [Tokens.panel, Tokens.tint, Tokens.panelSelection, Tokens.selected]) {
-                    for (const ink of [Tokens.text, Tokens.muted, Tokens.accent, Tokens.secondaryAccent])
+                // Check the rendered selection, including the translucent dark-theme overlay.
+                const selected = Qt.tint(Tokens.sidebar, Tokens.panelSelection);
+                for (const bg of [Tokens.panel, Tokens.tint, selected, Qt.tint(Tokens.panel, Tokens.selected)]) {
+                    const inks = [Tokens.text, Tokens.fgAccent, Tokens.onSelectionSecondary];
+                    if (Tokens.light || Qt.colorEqual(bg, Tokens.panel) || Qt.colorEqual(bg, Tokens.tint))
+                        inks.push(Tokens.muted, Tokens.accent, Tokens.secondaryAccent);
+                    for (const ink of inks)
                         if (contrast(ink, bg) < 4.5) throw Error(ink + " / " + bg + ": " + contrast(ink,bg));
+                    verify(contrast(Tokens.focusRing, bg) >= 3);
                 }
                 verify(contrast(Tokens.accentInk,Tokens.badge) >= 4.5);
                 verify(contrast(Tokens.warning,Tokens.panel) >= 4.5);
@@ -142,8 +148,13 @@ ShellRoot {
                 const dark = [Tokens.accent, Tokens.tint, Tokens.panel, Tokens.text].map(c => c.toString());
                 page.part = 0;
                 wait(50);
-                mouseClick(find(page,"Светлая"));
+                const darkChoice = find(page,"Тёмная");
+                const lightChoice = find(page,"Светлая");
+                compare(darkChoice.Accessible.role, Accessible.RadioButton);
+                verify(darkChoice.Accessible.checked && darkChoice.Accessible.checkable && !lightChoice.Accessible.checked);
+                mouseClick(lightChoice);
                 tryVerify(() => Tokens.light && second.preferences.theme === "light");
+                verify(!darkChoice.Accessible.checked && lightChoice.Accessible.checked);
                 checkColors();
                 mouseClick(find(page,"Восстановить оформление по умолчанию"));
                 tryVerify(() => !Tokens.light);
@@ -167,7 +178,8 @@ ShellRoot {
                 }
                 mouseClick(find(page,"Вручную"));
                 tryVerify(() => !core.preferences.auto_accent);
-                for (const hex of ["#ffff00", "#00ff00", "#0000ff", "#000000", "#ffffff", "#ff00ff", "#8bd3ff"]) {
+                const extremes = ["#ffff00", "#00ff00", "#0000ff", "#000000", "#ffffff", "#ff00ff", "#8bd3ff"];
+                for (const hex of extremes) {
                     core.send({v:1, op:"set", key:"preferences", value:{accent:hex,tint:hex}});
                     tryVerify(() => core.preferences.accent === hex);
                     checkColors();
@@ -177,10 +189,34 @@ ShellRoot {
                 mouseClick(find(page,"Тёмная"));
                 tryVerify(() => !Tokens.light && second.preferences.theme === "dark");
                 compare(Tokens.accent.toString(),"#8bd3ff");
+                for (const hex of extremes) {
+                    const tint = hex === "#000000" ? "#242d3b" : "#ffffff";
+                    core.send({v:1, op:"set", key:"preferences", value:{accent:hex,tint}});
+                    tryVerify(() => Tokens.sourceAccent.toString() === hex && Tokens.sourceTint.toString() === tint);
+                    checkColors();
+                }
                 mouseClick(find(page,"Восстановить оформление по умолчанию"));
                 tryVerify(() => core.preferences.accent === dark[0]);
                 tryCompare(Tokens, "glassMaterial", "classic");
                 compare([Tokens.accent, Tokens.tint, Tokens.panel, Tokens.text].map(c=>c.toString()), dark);
+                const reset = () => find(page,"Восстановить оформление по умолчанию");
+                verify(!reset());
+                findChild(page,"glass-prism").click();
+                tryVerify(() => Tokens.glassMaterial === "prism" && !!reset());
+                verify(!reset().Accessible.checkable);
+                reset().click();
+                tryVerify(() => Tokens.glassMaterial === "classic" && !reset());
+                const hexField = findChild(page,"hex-accent");
+                for (const radius of [0,12,20]) {
+                    core.send({v:1, op:"set", key:"preferences", value:{radius,text_size:17}});
+                    tryVerify(() => Tokens.radius === radius && Tokens.body === 17);
+                    wait(50);
+                    compare(hexField.leftPadding, 12);
+                    compare(hexField.rightPadding, 12);
+                    verify(hexField.width - hexField.leftPadding - hexField.rightPadding > hexField.contentWidth);
+                }
+                reset().click();
+                tryVerify(() => Tokens.body === 14 && !reset());
                 automaticTheme();
                 console.log("THEME_PASS");
                 Qt.quit();

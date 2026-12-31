@@ -16,9 +16,23 @@ Window {
     minimumHeight: 340
     color: Tokens.panel
     visible: chat.full && !chat.masked
+    property bool sentWhileFiltered: false
+    function dateLabel(iso: string): string {
+        return iso ? iso.split("-").reverse().join(".") : "Все даты";
+    }
+    function showDialog(): void {
+        delay.stop();
+        search.clear();
+        chat.query = chat.date = "";
+        sentWhileFiltered = false;
+        feed.follow = true;
+        chat.page(false);
+        composer.focusEditor();
+    }
     onClosing: event => { event.accepted = false; chat.close(); }
     onVisibleChanged: {
         if (visible) {
+            sentWhileFiltered = false;
             search.clear();
             feed.follow = true;
             Qt.callLater(composer.focusEditor);
@@ -28,6 +42,8 @@ Window {
     Shortcut { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
     Connections {
         target: window.chat
+        function onSentWhileFiltered() { window.sentWhileFiltered = true; }
+        function onCleared() { window.sentWhileFiltered = false; search.clear(); }
         function onOpened() {
             if (window.chat.full) { window.raise(); window.requestActivate(); }
         }
@@ -42,6 +58,7 @@ Window {
         onTriggered: {
             feed.follow = true;
             window.chat.query = search.text.trim();
+            if (!window.chat.query && !window.chat.date) window.sentWhileFiltered = false;
             window.chat.page(false);
         }
     }
@@ -72,7 +89,7 @@ Window {
             }
             ActionButton {
                 id: dates
-                text: window.chat.date || "Все даты"
+                text: window.dateLabel(window.chat.date)
                 leadingGlyph: "clock"
                 trailingGlyph: "down"
                 onClicked: picker.open()
@@ -91,7 +108,7 @@ Window {
                         delegate: ActionButton {
                             required property string modelData
                             width: days.width
-                            text: modelData || "Все даты"
+                            text: window.dateLabel(modelData)
                             selected: window.chat.date === modelData
                             onClicked: {
                                 window.chat.date = modelData;
@@ -158,6 +175,23 @@ Window {
                 visible: !feed.count && window.chat.loaded && !window.chat.paging
                 text: window.chat.query || window.chat.date ? "Ничего не найдено" : "Сообщений пока нет"
                 color: Tokens.muted; font.family: Tokens.uiFont; font.pixelSize: Tokens.body
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: window.sentWhileFiltered
+            Text {
+                Layout.fillWidth: true
+                text: "Сообщение отправлено"
+                color: Tokens.muted
+                font.family: Tokens.uiFont
+                font.pixelSize: Tokens.body
+                wrapMode: Text.Wrap
+            }
+            ActionButton {
+                objectName: "naomiReturnToDialog"
+                text: "К диалогу"
+                onClicked: window.showDialog()
             }
         }
         ChatComposer { id: composer; Layout.fillWidth: true; chat: window.chat }

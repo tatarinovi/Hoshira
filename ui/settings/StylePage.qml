@@ -83,6 +83,7 @@ ColumnLayout {
     }
     SettingsGroup {
         id: theme
+        Accessible.name: sourceTitle.text
         visible: page.part === 0
         heading: ""
         icon: "palette"
@@ -94,22 +95,25 @@ ColumnLayout {
             Glyph { kind: "palette"; size: 18; ink: Tokens.muted }
             PageText {
                 Layout.fillWidth: true
+                id: sourceTitle
                 text: "Источник цветов"
                 heading: true
                 wrapMode: Text.Wrap
             }
             ActionButton {
                 text: "Из обоев"
+                Accessible.role: Accessible.RadioButton
                 selected: theme.autoAccent && theme.autoGlass
                 onClicked: theme.choose(true)
             }
             ActionButton {
                 text: "Вручную"
+                Accessible.role: Accessible.RadioButton
                 selected: !theme.autoAccent && !theme.autoGlass
                 onClicked: theme.choose(false)
             }
             ResetButton {
-                field: "Источник цветов"
+                field: sourceTitle.text
                 enabled: theme.autoAccent || theme.autoGlass
                 hint: "Вручную"
                 onClicked: theme.choose(false)
@@ -157,6 +161,7 @@ ColumnLayout {
             }
         }
         PaletteRow {
+            objectName: "accent"
             visible: !theme.autoAccent
             title: "Акцент"
             current: Tokens.sourceAccent.toString()
@@ -164,6 +169,7 @@ ColumnLayout {
             onChosen: hex => page.link.setOption("accent",hex)
         }
         PaletteRow {
+            objectName: "tint"
             visible: !theme.autoGlass
             title: "Оттенок стекла"
             current: Tokens.sourceTint.toString()
@@ -232,7 +238,7 @@ ColumnLayout {
     ActionButton {
         visible: !appearance.editing && (Tokens.light || (page.prefs.theme_mode ?? "manual") !== "manual" || (page.prefs.light_start ?? 480)!==480 || (page.prefs.dark_start ?? 1170)!==1170 || appearance.fontsChanged || page.link.surfaceOpacity !== 62 || !!page.prefs.auto_accent || !!page.prefs.auto_tint
             || page.prefs.accent !== "#a8e6d2" || page.prefs.tint !== "#242d3b" || page.prefs.text_size !== 14
-            || page.prefs.radius !== 12 || page.prefs.spacing !== 8)
+            || page.prefs.radius !== 12 || page.prefs.spacing !== 8 || (page.prefs.glass_material ?? "classic") !== "classic")
         text: "Восстановить оформление по умолчанию"
         Layout.alignment: Qt.AlignRight
         onClicked: page.link.send({v:1, op:"set",key:"reset_appearance",value:true})

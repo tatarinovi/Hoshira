@@ -633,7 +633,6 @@ ColumnLayout {
         SettingToggle {
             visible: !page.readOnly && !!page.current
             enabled: !!page.outputs[page.selected]?.vrr_supported && !job.running
-            opacity: enabled ? 1 : 0.55
             text: page.outputs[page.selected]?.vrr_supported ? "Переменная частота обновления (VRR)" : "VRR недоступна на этом экране"
             current: !!page.current?.vrr
             resetValue: !!page.original?.vrr

@@ -15,6 +15,7 @@ Scope {
     readonly property bool secured: guard.locked && guard.secure
     readonly property bool accepting: secured && pam.active && pam.responseRequired && !pam.responseVisible && !submitted
     property bool submitted: false
+    property bool unsupportedPrompt: false
     property string problem: ""
     property var loginWatcher: null
     signal resetForms()
@@ -28,7 +29,8 @@ Scope {
     function begin(): void {
         if (!secured || pam.active) return;
         submitted = false;
-        if (!pam.start()) problem = "Не удалось запустить PAM";
+        unsupportedPrompt = false;
+        if (!pam.start()) problem = "Служба аутентификации недоступна";
     }
     onSecuredChanged: {
         if (secured) Qt.callLater(begin);
@@ -56,13 +58,14 @@ Scope {
                 root.submitted = false;
                 root.resetForms();
             } else if (responseRequired) {
-                root.problem = "Не поддерживается открытый запрос PAM";
+                root.unsupportedPrompt = true;
+                root.problem = "Экран блокировки не поддерживает этот способ входа";
                 abort();
             }
         }
-        onError: root.problem = "Служба аутентификации недоступна"
+        onError: if (!root.unsupportedPrompt) root.problem = "Служба аутентификации недоступна"
         onCompleted: result => {
-            if (!root.secured) return;
+            if (!root.secured || root.unsupportedPrompt) return;
             if (root.submitted && result === PamResult.Success) {
                 root.submitted = false;
                 guard.locked = false;
@@ -91,7 +94,7 @@ Scope {
                 accent: Tokens.accent
                 tint: Tokens.tint
                 readonly property bool canRetry: root.secured && !!root.problem && !pam.active && !retry.running
-                statusText: canRetry ? root.problem + ". Нажмите для повтора" : root.problem
+                statusText: canRetry ? root.problem + ". Нажмите Enter или коснитесь экрана, чтобы повторить" : root.problem
                 TapHandler {
                     enabled: form.canRetry
                     onTapped: root.begin()

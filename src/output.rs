@@ -116,7 +116,7 @@ fn local(args: &[&str], r: &Value) -> Option<String> {
         ),
         ["settings"] => "Запрошено окно настроек Hoshira".into(),
         ["lock"] => "Запрошена блокировка сеанса".into(),
-        ["assistant", "toggle"] => "Команда переключения передана Quake Console".into(),
+        ["assistant", "toggle"] => "Команда передана консоли OpenCode".into(),
         ["core"] => "Ядро Hoshira остановлено".into(),
         ["assistant-context", "--paste"] => r["image"]["name"].as_str().map_or_else(
             || "В буфере нет изображения".into(),

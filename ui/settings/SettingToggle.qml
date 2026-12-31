@@ -11,6 +11,8 @@ RowLayout {
     property string resetHint: resetValue ? "По умолчанию включено" : "По умолчанию выключено"
     required property bool current
     signal edited(bool state)
+    function focusControl(): void { action.forceActiveFocus(Qt.TabFocusReason); }
+    opacity: enabled ? 1 : 0.55
     Layout.fillWidth: true
     spacing: 12
     T.AbstractButton {

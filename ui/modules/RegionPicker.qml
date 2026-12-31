@@ -57,13 +57,19 @@ FocusScope {
     onHeightChanged:reset()
     Component.onCompleted:forceActiveFocus()
     Keys.onEscapePressed:dismiss()
-    Keys.onReturnPressed:confirm()
-    Keys.onEnterPressed:confirm()
+    function activate(): void {
+        const target = picker.Window.window?.activeFocusItem;
+        if (target instanceof ActionButton) {
+            if (target.enabled && target.visible) target.click();
+        } else if (target === picker || target === editor.item) confirm();
+    }
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) activate(); }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) activate(); }
     Keys.onPressed:e=>{
         if (editor.active && (editor.item as ShotEditor).shortcut(e)) { e.accepted=true; return; }
         if (!video && (e.key === Qt.Key_I || e.text.toLowerCase() === "ш")) startPicking();
         else if(e.key===Qt.Key_F)full();
-        else if(e.key===Qt.Key_Tab)cycle();
+        else if(e.key===Qt.Key_Tab && (e.modifiers & Qt.ControlModifier) && screens.length > 1)cycle();
         else if(e.key===Qt.Key_Backspace)reset();
         else if(ready && [Qt.Key_Left,Qt.Key_Right,Qt.Key_Up,Qt.Key_Down].includes(e.key)) {
             const step=(e.modifiers&Qt.ShiftModifier)?10:1;
@@ -112,6 +118,7 @@ FocusScope {
         cursorShape:picker.ready && picker.inside(mouseX,mouseY) ? Qt.SizeAllCursor : Qt.CrossCursor
         onPressed:e=>{
             if(e.button===Qt.RightButton){picker.dismiss();return;}
+            picker.forceActiveFocus();
             start=Qt.point(Math.round(e.x),Math.round(e.y));
             original=picker.selection;
             const nearX=Math.abs(start.x-original.x)<14 || Math.abs(start.x-original.right)<14;
@@ -147,23 +154,43 @@ FocusScope {
                 Text {
                     Layout.fillWidth:true
                     font.family:Tokens.headingFont;font.weight:Font.DemiBold;font.pixelSize:Tokens.body;color:Tokens.text
-                    text:(picker.video?"Запись области":"Снимок области") + (picker.ready?"":"  ·  Выделите участок мышью")
+                    text: picker.video ? "Запись области" : "Снимок области"
                     elide:Text.ElideRight
                 }
-                ActionButton {text:picker.output;visible:picker.screens.length>1;leadingGlyph:"monitor";onClicked:picker.cycle()}
+                ActionButton {
+                    id: outputButton
+                    text: picker.output
+                    visible: picker.screens.length > 1
+                    Layout.maximumWidth: panel.width * 0.36
+                    leadingGlyph: "monitor"
+                    Accessible.description: "Следующий экран · Ctrl+Tab"
+                    onClicked: picker.cycle()
+                    Hint { showing: outputButton.hovered || outputButton.visualFocus; text: outputButton.Accessible.description }
+                }
                 ActionButton {leadingGlyph:"close";Accessible.name:"Закрыть";onClicked:picker.dismiss()}
             }
-            RowLayout {
+            Text {
+                Layout.fillWidth: true
+                visible: !picker.ready
+                text: "Выделите область или нажмите F"
+                color: Tokens.muted
+                font.family: Tokens.uiFont
+                font.pixelSize: Tokens.label
+                wrapMode: Text.Wrap
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 6
                 visible: picker.video
-                ActionButton {text:"Микрофон";leadingGlyph:"mic";selected:picker.microphone;onClicked:picker.microphone=!picker.microphone}
-                ActionButton {text:"Системный звук";leadingGlyph:"sound";selected:picker.systemAudio;onClicked:picker.systemAudio=!picker.systemAudio}
+                ActionButton {text:"Микрофон";leadingGlyph:"mic";Accessible.role:Accessible.CheckBox;selected:picker.microphone;onClicked:picker.microphone=!picker.microphone}
+                ActionButton {text:"Системный звук";leadingGlyph:"sound";Accessible.role:Accessible.CheckBox;selected:picker.systemAudio;onClicked:picker.systemAudio=!picker.systemAudio}
             }
             Flow {
                 Layout.fillWidth:true;spacing:6
                 ActionButton {text:picker.ready?"Заново":"Весь экран";onClicked:picker.ready?picker.reset():picker.full()}
                 ActionButton {visible:!picker.video;text:"Пипетка · I";onClicked:picker.startPicking()}
-                ActionButton {visible:picker.video;text:"Курсор";selected:picker.pointer;onClicked:picker.pointer=!picker.pointer}
-                ActionButton {visible:picker.video;text:picker.delay?"Старт через 3 с":"Без задержки";onClicked:picker.delay=picker.delay?0:3}
+                ActionButton {visible:picker.video;text:"Курсор";Accessible.role:Accessible.CheckBox;selected:picker.pointer;onClicked:picker.pointer=!picker.pointer}
+                ActionButton {visible:picker.video;Accessible.role:Accessible.CheckBox;selected:picker.delay>0;text:picker.delay?"Старт через 3 с":"Без задержки";onClicked:picker.delay=picker.delay?0:3}
                 ActionButton {
                     visible:picker.video
                     text:"Начать запись"

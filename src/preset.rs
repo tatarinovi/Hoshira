@@ -43,15 +43,32 @@ fn conflict() -> Error {
         "Файл изменился. Обновите страницу и повторите изменение.",
     )
 }
+fn read_error(error: std::io::Error) -> Error {
+    use std::io::ErrorKind;
+    let message = match error.kind() {
+        ErrorKind::NotFound => {
+            "Не найден файл настроек Niri. Проверьте конфигурацию и нажмите «Обновить»."
+        }
+        ErrorKind::PermissionDenied => "Нет доступа к настройкам Niri. Проверьте права на чтение.",
+        _ => return error.into(),
+    };
+    eprintln!("Niri: {error}");
+    Error::new("io", message)
+}
 fn read(path: &Path) -> Result<String> {
-    let meta = path.symlink_metadata()?;
+    let meta = path.symlink_metadata().map_err(read_error)?;
     if !meta.is_file() || meta.len() > 2_000_000 {
         return Err(unsupported());
     }
-    Ok(fs::read_to_string(path)?)
+    fs::read_to_string(path).map_err(read_error)
 }
 pub(crate) fn snapshot(root: &Path, file: &str) -> Result<BTreeMap<String, String>> {
-    if !root.join("cfg").symlink_metadata()?.is_dir() {
+    if !root
+        .join("cfg")
+        .symlink_metadata()
+        .map_err(read_error)?
+        .is_dir()
+    {
         return Err(unsupported());
     }
     let config = read(&root.join(CONFIG))?;
@@ -740,6 +757,16 @@ pub fn run(args: &[&str]) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn missing_and_unreadable_presets_have_distinct_messages() {
+        use std::io::ErrorKind;
+        let missing = read_error(ErrorKind::NotFound.into());
+        let denied = read_error(ErrorKind::PermissionDenied.into());
+        assert_eq!(missing.code, "io");
+        assert!(missing.message.contains("Не найден файл настроек Niri"));
+        assert!(denied.message.contains("Нет доступа"));
+    }
+
     fn shortcut(text: &str, patch: &Value) -> Result<String> {
         shortcut_with_mod(text, patch, "Super")
     }

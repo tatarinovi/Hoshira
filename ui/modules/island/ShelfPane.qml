@@ -148,6 +148,7 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 8
             clip: true
+            layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
             boundsBehavior: Flickable.StopAtBounds
             visible: !pane.receiving && !pane.previewing
             spacing: 4

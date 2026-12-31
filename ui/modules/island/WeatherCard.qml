@@ -17,7 +17,7 @@ AbstractButton {
     readonly property real panorama: Math.min(1, Math.max(0, (width - panoramaStart + 1) / panoramaRange))
     readonly property bool wide: panorama > 0 && height < 140
     readonly property color ink: ready ? "white" : Tokens.text
-    text: "Погода"
+    text: weather.city ? "Погода" : "Выбрать город"
     Accessible.name: ready ? weather.place + ", " + weather.temperature + "°, " + weather.summary : text
     hoverEnabled: true
     HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -79,7 +79,7 @@ AbstractButton {
                 IslandLabel {
                     Layout.fillWidth: true
                     text: forecast.weather.issue || (forecast.ready ? forecast.weather.summary :
-                        !forecast.weather.city ? "Укажите город в настройках" : "Обновление…")
+                        !forecast.weather.city ? "Выбрать город" : "Обновление…")
                     color: Qt.alpha(forecast.ink, 0.9)
                     font.pixelSize: Tokens.caption
                     maximumLineCount: 2

@@ -59,6 +59,7 @@ PanelWindow { // qmllint disable uncreatable-type
         hideNotes: desktop.link.conceals("notes", desktop.outputName)
         items: desktop.link.preferences.widgets?.[desktop.outputName] ?? []
         weather: desktop.tools.weather
+        onChooseCity: desktop.link.openSettingField(3, "Погода", -1)
         clock: desktop.tools.timeSource
         media: desktop.tools.media
     }

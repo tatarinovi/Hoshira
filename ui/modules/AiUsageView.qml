@@ -17,7 +17,7 @@ ColumnLayout {
     spacing: 10
 
     function cost(amount: var): string {
-        return Number.isFinite(amount) ? "$" + amount.toFixed(2) : "—";
+        return Number.isFinite(amount) ? amount.toLocaleString(Qt.locale(), "f", 2) + " $" : "—";
     }
     function resetTime(seconds: var): string {
         if (!seconds) return "Время сброса неизвестно";
@@ -203,7 +203,13 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: view.limited ? "из " + view.cost(view.router?.limit) : ""
                 }
-                Label { text: view.limited ? "Остаток ключа" : view.hasBalance ? "Баланс аккаунта" : "За месяц" }
+                Label {
+                    objectName: "routerAmountLabel"
+                    Layout.maximumWidth: view.width * 0.42
+                    horizontalAlignment: Text.AlignRight
+                    wrapMode: Text.Wrap
+                    text: view.limited ? "Осталось по ключу" : view.hasBalance ? "Баланс аккаунта" : "Потрачено за месяц"
+                }
             }
             Rectangle {
                 visible: view.limited && view.router.limit > 0

@@ -12,6 +12,8 @@ RowLayout {
     property string resetColor: colors[0]
     property bool isDefault: current === resetColor
     signal chosen(string hex)
+    Accessible.role: Accessible.Grouping
+    Accessible.name: paletteRow.title
     spacing: 8
     Layout.fillWidth: true
     PageText {
@@ -28,6 +30,9 @@ RowLayout {
             required property string modelData
             implicitWidth: 32
             implicitHeight: 32
+            Accessible.role: Accessible.RadioButton
+            Accessible.checkable: true
+            Accessible.checked: swatch.modelData === paletteRow.current
             Accessible.name: paletteRow.title + " " + modelData
             focusPolicy: Qt.StrongFocus
             hoverEnabled: true
@@ -43,7 +48,11 @@ RowLayout {
     }
     Field {
         id: custom
-        Layout.preferredWidth: 104
+        objectName: "hex-" + paletteRow.objectName
+        FontMetrics { id: metrics; font: custom.font }
+        Layout.minimumWidth: Math.ceil(Math.max(metrics.advanceWidth("#000000"), contentWidth)) + leftPadding + rightPadding + 2
+        Layout.preferredWidth: Math.max(104, Layout.minimumWidth)
+        font.family: Tokens.monoFont
         Accessible.name: paletteRow.title + " в формате HEX"
         text: paletteRow.current
         maximumLength: 7

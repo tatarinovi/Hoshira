@@ -9,7 +9,8 @@ RowLayout {
     required property UmbrielPane pane
     readonly property UmbrielFile file: pane.config
     readonly property bool preview: file.remaining > 0
-    readonly property string issue: file.issue || file.schemaIssue || pane.validationError
+    readonly property string issue: file.issue || file.schemaIssue
+        || (pane.section === 4 && pane.editorItem?.issue ? "" : pane.validationError)
     spacing: 8
     PageText {
         Layout.fillWidth: true
@@ -23,13 +24,13 @@ RowLayout {
     }
     ActionButton {
         objectName: "umbrielDiscard"
-        text: bar.preview ? "Вернуть" : bar.file.dirty ? "Сбросить" : "Обновить"
+        text: bar.preview ? "Вернуть" : bar.file.dirty ? "Сбросить" : bar.pane.section === 4 ? "Перечитать файл" : "Обновить"
         enabled: bar.preview || !bar.file.busy
         onClicked: {
             if (bar.preview) bar.file.confirm(false);
             else {
                 bar.file.refresh();
-                bar.pane.editorItem?.refresh?.();
+                if (bar.pane.section !== 4 || !bar.pane.editorItem?.issue) bar.pane.editorItem?.refresh?.();
             }
         }
     }

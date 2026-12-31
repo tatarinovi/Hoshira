@@ -28,13 +28,17 @@ T.AbstractButton {
     }
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
+    // Highlighted commands are still buttons. Only real choices report a checked state.
+    Accessible.role: Accessible.Button
     Accessible.name: text
+    Accessible.checkable: Accessible.role === Accessible.RadioButton || Accessible.role === Accessible.CheckBox
+    Accessible.checked: Accessible.checkable && selected
     opacity: enabled ? 1 : 0.45
     background: HoverFill {
         radius: Tokens.radius
         targetColor: action.down ? Tokens.selected : action.selected ? Tokens.panelSelection : action.hovered ? Tokens.hover : Tokens.surface
         border.width: action.visualFocus ? 1 : 0
-        border.color: Tokens.accent
+        border.color: Tokens.focusRing
     }
     contentItem: Text {
         text: action.text

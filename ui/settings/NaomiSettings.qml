@@ -10,6 +10,8 @@ ColumnLayout {
     id: page
     required property CoreLink link
     readonly property var prefs: link.preferences
+    readonly property bool hasChanges: communication.hasChanges
+    readonly property bool hiddenByPrivacy: !!prefs.naomi_enabled && link.umbriel && link.conceals("naomi", "")
     readonly property string outfit: prefs.naomi_outfit ?? "cargo"
     readonly property string upper: prefs.naomi_upper ?? "top"
     readonly property string output: prefs.naomi_output ?? ""
@@ -57,16 +59,15 @@ ColumnLayout {
             text: "Наоми надевает наушники под музыку и снимает через 1,8 с паузы"
         }
         PageText {
-            visible: page.link.umbriel && page.link.conceals("naomi", "")
+            visible: page.hiddenByPrivacy
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            color: Tokens.warning
-            text: "Защита в Umbriel всегда скрывает Наоми. Если отключить скрытие, Наоми будет видна и при трансляции в других сеансах."
+            text: "Наоми скрыта настройками приватности Umbriel"
         }
         ActionButton {
-            visible: page.link.umbriel && page.link.conceals("naomi", "")
-            text: "Отключить скрытие Наоми"
-            onClicked: page.link.setOption("privacy", {naomi:false})
+            visible: page.hiddenByPrivacy
+            text: "Настройки приватности"
+            onClicked: page.link.openSettingField(26, "Приватность", -1)
         }
         ActionButton {
             visible: !!page.prefs.naomi_hidden_until
@@ -278,5 +279,5 @@ ColumnLayout {
             onEdited: value => page.link.setOption("naomi_hide_fullscreen", value)
         }
     }
-    NaomiCommunication { link: page.link }
+    NaomiCommunication { id: communication; link: page.link }
 }

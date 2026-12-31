@@ -2,10 +2,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
+import "../island/CalendarDays.js" as CalendarDays
 
 Rectangle {
     id: face
     property bool hideNotes: false
+    property bool editing: false
+    signal chooseCity()
+    readonly property bool cityMissing: kind === "weather" && !weather.city
     required property var spec
     required property var clock
     required property var weather
@@ -64,7 +68,7 @@ Rectangle {
             text: {
                 switch (face.kind) {
                 case "clock": return face.locale.toString(face.today,"dddd");
-                case "calendar": return face.locale.toString(face.today,"MMMM yyyy");
+                case "calendar": return CalendarDays.monthName(face.locale, face.today) + " " + face.today.getFullYear();
                 case "music": return face.player?.trackArtist || "Музыка";
                 case "weather": return face.weather.place || "Погода";
                 default: return "";
@@ -90,13 +94,20 @@ Rectangle {
         }
         Line {
             objectName:"widgetDate"
-            visible:face.kind!=="music" && (face.kind!=="clock" || (face.spec.show_date ?? true))
+            visible:face.kind!=="music" && (!face.cityMissing || face.editing) && (face.kind!=="clock" || (face.spec.show_date ?? true))
             color:face.adaptive ? face.clockInk : Tokens.muted
             font.pixelSize:face.kind==="clock"?Math.round(Tokens.caption*face.labelScale):Tokens.caption
             fontSizeMode:Text.HorizontalFit
             minimumPixelSize:10
             text: face.kind==="weather" ? (face.weather.issue || face.weather.summary || (face.weather.loading ? "Обновление…" : "Укажите город в настройках")) :
                 face.kind==="calendar" ? face.locale.toString(face.today,"dddd") : face.locale.toString(face.today,"d MMMM")
+        }
+        ActionButton {
+            objectName: "widgetChooseCity"
+            Layout.alignment: Qt.AlignHCenter
+            visible: face.cityMissing && !face.editing
+            text: "Выбрать город"
+            onClicked: face.chooseCity()
         }
         RowLayout {
             // Transport controls stay available on the desktop.

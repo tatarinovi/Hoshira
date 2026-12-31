@@ -16,7 +16,7 @@ ColumnLayout {
         ai_usage: "Лимиты ИИ", keyboard: "Раскладка", control: "Центр управления", tasks: "Приложения", notifications: "Уведомления"
     })
     readonly property var zones: ["top_left", "top_center", "top_right", "bottom_left", "bottom_center", "bottom_right"]
-    readonly property var titles: ["Слева вверху", "По центру вверху", "Справа вверху", "Слева внизу", "По центру внизу", "Справа внизу"]
+    readonly property var titles: ["Сверху слева", "Сверху по центру", "Сверху справа", "Снизу слева", "Снизу по центру", "Снизу справа"]
     readonly property var presets: [
         {title: "Стандартная", layout: {top_left:["workspaces"], top_center:["island"], top_right:["tray","keyboard","status_icons","ai_usage","control"], bottom_center:["tasks"], bottom_right:["notifications"]}},
         {title: "Верхняя панель", layout: {top_left:["workspaces","tasks"], top_center:["island"], top_right:["tray","notifications","keyboard","status_icons","ai_usage","control"]}},
@@ -88,27 +88,44 @@ ColumnLayout {
         destination = "";
         viewport = null;
     }
+    FontMetrics {
+        id: moduleFont
+        font.family: Tokens.uiFont
+        font.pixelSize: Tokens.label
+        font.weight: Font.DemiBold
+    }
+    component ZoneLabel: Text {
+        id: label
+        required property ActionButton button
+        text: button.text
+        font.family: Tokens.uiFont
+        font.pixelSize: Tokens.label
+        font.weight: button.selected ? Font.DemiBold : Font.Medium
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
+        maximumLineCount: 2
+        elide: Text.ElideRight
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        color: Tokens.text
+        Hint { showing: label.button.hovered || label.button.visualFocus; text: label.text }
+    }
     component ModuleButton: ActionButton {
         id: chip
         required property string modelData
         text: page.labels[modelData]
-        contentItem: Text {
-            text: chip.text
-            font.family: Tokens.uiFont
-            font.pixelSize: Tokens.label
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: 11
-            elide: Text.ElideRight
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            color: Tokens.text
-        }
+        contentItem: ZoneLabel { button: chip }
         selected: page.chosen === modelData
-        implicitHeight: 32
+        Accessible.selectable: true
+        Accessible.selected: selected
+        implicitHeight: Math.max(32, contentItem.implicitHeight + 8)
         readonly property string symbol: ({control:"rules", notifications:"bell", tasks:"window", keyboard:"keyboard"})[modelData] ?? (Panels.icons.includes(modelData) ? modelData : "")
-        leftPadding: symbol ? 38 : 20
+        // Keep the drag handle. A long word takes precedence over its optional icon.
+        readonly property real longestWord: Math.max(...text.split(" ").map(word => moduleFont.advanceWidth(word)))
+        readonly property bool hasIcon: !!symbol && width >= longestWord + 38 + rightPadding
+        leftPadding: hasIcon ? 38 : 18
         Glyph {
-            visible: !!chip.symbol
+            visible: chip.hasIcon
             kind: chip.symbol
             x: 18
             anchors.verticalCenter: parent.verticalCenter
@@ -116,7 +133,7 @@ ColumnLayout {
             ink: Tokens.muted
         }
         rightPadding: 5
-        implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
+        implicitWidth: contentItem.implicitWidth + (symbol ? 38 : 18) + rightPadding
         opacity: page.dragging === modelData ? 0.4 : 1
         onClicked: page.chosen = selected ? "" : modelData
         Grid {
@@ -132,6 +149,7 @@ ColumnLayout {
         MouseArea {
             anchors.fill: parent
             preventStealing: true
+            hoverEnabled: true
             cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
             property point origin
             onPressed: mouse => origin = Qt.point(mouse.x, mouse.y)
@@ -240,8 +258,9 @@ ColumnLayout {
                         spacing: 4
                         ActionButton {
                             Layout.fillWidth: true
-                            implicitHeight: 28
+                            implicitHeight: Math.max(28, contentItem.implicitHeight + 6)
                             id: titleButton
+                            contentItem: ZoneLabel { button: titleButton }
                             text: page.titles[slot.index]
                             leftPadding: width >= 185 ? 30 : 8
                             Rectangle {
@@ -263,8 +282,12 @@ ColumnLayout {
                                 }
                             }
                             onClicked: page.move(page.chosen, slot.modelData, -1)
-                            hoverEnabled: false
-                            background: null
+                            background: Rectangle {
+                                radius: Tokens.radius
+                                color: page.chosen && titleButton.hovered ? Tokens.hover : "transparent"
+                                border.width: titleButton.visualFocus ? 1 : 0
+                                border.color: Tokens.focusRing
+                            }
                         }
                         Repeater {
                             id: chips
@@ -328,6 +351,7 @@ ColumnLayout {
             PageText {
                 Layout.fillWidth: true
                 text: page.chosen ? page.labels[page.chosen] : "Выберите модуль для изменения порядка"
+                wrapMode: Text.WordWrap
                 color: page.chosen ? Tokens.accent : Tokens.muted
             }
             ActionButton {
@@ -358,6 +382,7 @@ ColumnLayout {
                 model: ["capsules", "solid"]
                 ActionButton {
                     required property string modelData
+                    Accessible.role: Accessible.RadioButton
                     text: modelData === "capsules" ? "Капсулы" : "Сплошной"
                     selected: page.link.panelStyle === modelData
                     onClicked: page.link.send({v: 1, op: "set", key: "panel_style", value: modelData})
