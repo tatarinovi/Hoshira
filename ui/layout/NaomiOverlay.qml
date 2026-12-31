@@ -43,6 +43,8 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int sw: output?.width ?? 0
     readonly property int sh: output?.height ?? 0
     readonly property ModularFigure actor: scene.item as ModularFigure
+    readonly property bool threeD: renderer.ready
+    readonly property bool interactive: threeD || (!!actor?.ready && !actor.software)
     readonly property EdgeLean lean: actor?.lean ?? null
     function pin(): void {
         if (!requested || selected) initialOutput = "";
@@ -76,8 +78,8 @@ PanelWindow { // qmllint disable uncreatable-type
         (preferences.naomi_fit_area ? (sh - 2 * (Tokens.islandHeight + 2 * Tokens.gap)) / 2
             : Math.max(246, Math.min(sh * 0.29, 440))) * (preferences.naomi_scale ?? 100) / 100)))
     // Room for the arms' arc without resizing a grabbed Wayland surface.
-    readonly property int figureWidth: Math.ceil(implicitHeight * 420 / 1044)
-    readonly property int padding: Math.ceil(implicitHeight * 130 / 1044)
+    readonly property int figureWidth: Math.ceil(implicitHeight * (threeD ? 680 : 420) / 1044)
+    readonly property int padding: threeD ? 0 : Math.ceil(implicitHeight * 130 / 1044)
     implicitWidth: figureWidth + 2 * padding
     // qmllint disable missing-property
     margins.left: carry.windowX
@@ -97,7 +99,7 @@ PanelWindow { // qmllint disable uncreatable-type
         readonly property real yaw: surface.lean?.turn ?? 0
         readonly property real span: box.width + (profileWidth - box.width) * yaw
         readonly property real center: (box.x + .5 * box.width) * (1 - yaw) + 210 * yaw + shift
-        x: Math.round(scene.x + (center - span / 2) * scale)
+        x: Math.round(scene.x + (center + (surface.threeD ? 130 : 0) - span / 2) * scale)
         y: Math.round(scene.y + box.y * scale)
         width: carry.enabled && !carry.returning ? Math.round(span * scale) : 0
         height: Math.round(box.height * scale)
@@ -108,7 +110,8 @@ PanelWindow { // qmllint disable uncreatable-type
             profileWidth: 108
             shift: surface.lean?.headX ?? 0
             readonly property var stroke: surface.actor?.stroke
-            box: Qt.rect(150 + (stroke?.tilt ?? 0) * 87 + (stroke?.reach ?? 0) * 12, 58, 120, 120)
+            box: surface.threeD ? Qt.rect(122, 116, 176, 166)
+                : Qt.rect(150 + (stroke?.tilt ?? 0) * 87 + (stroke?.reach ?? 0) * 12, 58, 120, 120)
         }
         Hit { box: Qt.rect(192, 165, 36, 87); profileWidth: 30; shift: surface.lean?.headX ?? 0 }
         Hit { box: Qt.rect(120, 230, 180, 79); profileWidth: 89; shift: surface.lean?.ribX ?? 0 }
@@ -128,7 +131,41 @@ PanelWindow { // qmllint disable uncreatable-type
     NaomiPointer {
         id: pointer
         outputName: surface.output?.name ?? ""
-        active: surface.visible && surface.animate && !!surface.actor?.ready && !surface.actor.software
+        active: surface.visible && surface.animate && surface.interactive
+    }
+    HeadStroke {
+        id: strokes
+        earTargets: !!surface.preferences.naomi_3d?.ears
+        readonly property point local: Qt.point(carry.absolute.x - carry.figureX, carry.absolute.y - carry.figureY)
+        readonly property bool tracking: surface.threeD && pointer.present && !carry.busy && surface.animate
+        onTrackingChanged: if (!tracking) leave()
+        onLocalChanged: {
+            if (!tracking) return;
+            const scale = 1044 / surface.implicitHeight;
+            sample(local.x * scale - 20, local.y * scale - 75);
+        }
+    }
+    FrameAnimation {
+        running: surface.threeD && surface.animate
+        onTriggered: strokes.advance(Math.min(frameTime, .08))
+    }
+    NaomiRenderer {
+        id: renderer
+        outputName: surface.visible && surface.preferences.naomi_3d?.enabled ? surface.pinned : ""
+        bounds: Qt.rect(carry.windowX, carry.windowY, surface.implicitWidth, surface.implicitHeight)
+        frame: !outputName ? null : ({
+            profile: surface.preferences.naomi_3d,
+            wallpaperAccent: Tokens.wallpaperAccent.toString(),
+            visible: true, animate: surface.animate, busy: carry.busy,
+            turn: carry.turn * 30, music: surface.musicPlaying,
+            pet: strokes.tracking && strokes.intensity > .25,
+            cursorNear: strokes.tracking && strokes.inside,
+            gazeX: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.x / surface.figureWidth - 1)) : 0,
+            gazeY: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.y / surface.implicitHeight - .38)) : 0,
+            speaking: surface.chat?.reaction === "Responding",
+            thinking: surface.chat?.reaction === "Thinking",
+            reaction: surface.chat?.reaction ?? "Idle"
+        })
     }
     Loader {
         id: scene
@@ -136,7 +173,7 @@ PanelWindow { // qmllint disable uncreatable-type
         height: surface.implicitHeight
         x: carry.figureX - carry.windowX
         y: carry.figureY - carry.windowY
-        active: surface.visible
+        active: surface.visible && !surface.threeD
         sourceComponent: ModularFigure {
             cursor: pointer.present ? Qt.point(carry.absolute.x - carry.figureX,
                 carry.absolute.y - carry.figureY) : Qt.point(-1, -1)
@@ -195,8 +232,8 @@ PanelWindow { // qmllint disable uncreatable-type
         objectName: "naomi-carry"
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         anchors.fill: parent
-        enabled: surface.visible && !!surface.actor?.ready
-        animated: surface.animate && !!surface.actor && !surface.actor.software
+        enabled: surface.visible && (surface.threeD || !!surface.actor?.ready)
+        animated: surface.animate && surface.interactive
         // The helper reports output-local buffer pixels. The actual window
         // ratio can be fractional even when wl_output.scale is an integer.
         readonly property real ratio: Window.window?.devicePixelRatio || Screen.devicePixelRatio

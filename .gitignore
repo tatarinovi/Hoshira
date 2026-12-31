@@ -1,1 +1,5 @@
 /target/
+/ui/assets/naomi/desktop.html
+/ui/assets/naomi/desktop.qml
+/ui/assets/naomi/hoshira-naomi-3d
+/ui/assets/naomi/.build-3d.*/

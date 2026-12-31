@@ -31,6 +31,17 @@ stage() {
     mkdir "$src"
     git -C "$project" archive "$revision" Cargo.toml Cargo.lock src ui integrations \
         tools/build-naomi tools/build-motion tools/install-session | tar -x -C "$src"
+    # Рендерер берём из того же коммита. Локальный GLB доступен только
+    # в рабочей копии автора. В выпуск попадает лишь проверенный WebGL-пакет.
+    local studio=art/naomi/studio model=art/naomi/studio/output/Wardrobe.glb
+    if [[ -f $project/$model ]] && git -C "$project" cat-file -e "$revision:$studio/desktop.py" 2>/dev/null; then
+        git -C "$project" archive "$revision" "$studio" art/naomi/master/runtime/viewer.py tools/build-naomi-3d | tar -x -C "$src"
+        mkdir -p "$src/$studio/output"
+        cp "$project/$model" "$src/$model"
+        if ! "$src/tools/build-naomi-3d" >&2; then
+            echo 'Сборка Наоми 3D недоступна. Остаётся Наоми 2,5D.' >&2
+        fi
+    fi
     # Both inputs come from the same Git tree, regardless of changes during the build.
     (cd "$src"
         HOSHIRA_BUILD_REVISION=$revision cargo build --locked --release --bin hoshira \

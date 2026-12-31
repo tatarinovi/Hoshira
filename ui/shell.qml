@@ -40,7 +40,7 @@ ShellRoot {
     Binding {
         target: core.naomiChat
         property: "canReact"
-        value: naomi.animate && !!naomi.actor?.ready && !naomi.actor.software
+        value: naomi.animate && naomi.interactive
     }
     Binding { target: core.naomiChat; property: "onDesktop"; value: naomi.visible }
     NaomiDialogue { chat: core.naomiChat; display: naomi.output; figure: naomi.figure }
