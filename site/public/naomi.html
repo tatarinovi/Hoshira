@@ -1,0 +1,33 @@
+    <section class="hero wrap">
+      <div class="intro">
+        <p class="kicker">Hoshira Shell <span> / </span> <span data-en="A desktop tour">Экскурсия по рабочему столу</span></p>
+        <div id="tour" aria-live="polite">
+          <section>
+            <h1 data-en="Meet Naomi">Знакомьтесь, Наоми</h1>
+            <p class="lead" data-en="Naomi lives on the edge of your desktop. Let her show you around Hoshira, a Wayland shell for Niri and Biri.">Наоми живёт у края экрана. Она покажет, как устроена Hoshira — оболочка для Niri и Biri под Wayland.</p>
+          </section>
+          <section hidden>
+            <h1 data-en="Find the fox">Найдите лису</h1>
+            <p class="lead" data-en="Look between the clock and the date. The fox opens your music, the forecast and a calendar.">Между часами и датой свернулась лиса. Нажмите на неё, чтобы открыть плеер, прогноз и календарь.</p>
+            <a class="live-clock" href="#island"><time></time><canvas width="52" height="30" aria-hidden="true"></canvas><span class="date"></span><svg><use href="#down"/></svg></a>
+          </section>
+          <section hidden>
+            <h1 data-en="Pick an accent">Выберите акцент</h1>
+            <p class="lead" data-en="Hoshira can match your wallpaper. Try a colour here, or switch the scene behind me.">Hoshira умеет подбирать палитру под обои. Попробуйте выбрать цвет вручную или сменить пейзаж за спиной Наоми.</p>
+            <div class="tools"><div class="tones"></div><button class="wallpaper"><svg><use href="#image"/></svg><span data-en="Wallpaper">Обои</span></button></div>
+          </section>
+        </div>
+        <div class="actions">
+          <button class="primary" id="next"><span></span><svg><use href="#arrow"/></svg></button>
+          <a class="more" href="#start" data-en="Quick start">Быстрый запуск</a>
+        </div>
+        <div class="steps">
+          <button class="icon" id="back" aria-label="Предыдущий шаг" data-label="Previous step"><svg class="reverse"><use href="#arrow"/></svg></button>
+          <span id="count"></span><progress max="3" value="1"></progress>
+        </div>
+      </div>
+      <div class="portrait">
+        <div class="arch landscape"></div>
+        <div class="companion"></div>
+      </div>
+    </section>

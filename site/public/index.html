@@ -3,127 +3,190 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0d1722">
-  <meta name="description" content="Hoshira Shell — модульный рабочий стол для Niri и Biri под Wayland. Посмотрите остров с лисой, примерьте палитру и запустите оболочку из исходников.">
+  <meta name="description" content="Рабочий стол Hoshira для Niri и Biri под Wayland. Примерьте обои и панели, откройте остров с лисой и познакомьтесь с Наоми.">
   <title>Hoshira Shell — рабочий стол для Niri и Biri</title>
   <link rel="icon" href="fox.svg">
   <link rel="preload" href="assets/Onest.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script src="assets/FoxSprite.js" defer></script>
+  <script src="naomi.js" defer></script>
   <script src="site.js" defer></script>
 </head>
-<body id="top">
+<body id="top" class="@variant@">
   <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></symbol>
-    <symbol id="up" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 6 6 3-4 4 4"/><circle cx="15" cy="9" r="1.5"/></symbol>
+    <symbol id="panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/></symbol>
+    <symbol id="wifi" viewBox="0 0 24 24"><path d="M2 8Q12-.5 22 8M5.4 11.6Q12 6 18.6 11.6M8.7 15.2Q12 12.4 15.3 15.2M11.8 19h.4"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h3l5-4v14l-5-4H3zM15 9q2.8 3 0 6m3-9.2q6 6.2 0 12.4"/></symbol>
+    <symbol id="move" viewBox="0 0 24 24"><path d="M2 12h20M7 7l-5 5 5 5m10-10 5 5-5 5"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M5 18a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-7l-6 3zM8 9h8m-8 4h5"/></symbol>
   </svg>
   <header>
-    <nav class="wrap" aria-label="Основное меню">
-      <a class="brand" href="#top"><img width="34" height="34" src="fox.svg" alt="">Hoshira</a>
-      <div class="links">
-        <a href="#island">Остров</a>
-        <a href="#features">Возможности</a>
-        <a href="#start">Запуск</a>
+    <nav class="wrap" aria-label="Основное меню" data-label="Main menu">
+      <a class="brand" href="#top"><img width="32" height="32" src="fox.svg" alt="">Hoshira</a>
+      <details class="views">
+        <summary><span></span><svg><use href="#down"/></svg></summary>
+        <div class="popup">
+          <a href="index.html" data-page="dusk" data-en="Dusk">Сумерки</a>
+          <a href="workshop.html" data-page="workshop" data-en="Workshop">Мастерская</a>
+          <a href="naomi.html" data-page="naomi" data-en="Naomi">Наоми</a>
+        </div>
+      </details>
+      <button id="toggle" class="icon" aria-expanded="false" aria-controls="links" aria-label="Меню" data-label="Menu"><svg><use href="#menu"/></svg></button>
+      <div id="links">
+        <a href="#island" data-en="Island">Остров</a>
+        <a href="#features" data-en="Appearance">Оформление</a>
+        <a href="#start" data-en="Quick start">Запуск</a>
+        <a class="github" href="https://github.com/tatarinovi/Hoshira">GitHub <svg><use href="#up"/></svg></a>
       </div>
-      <a class="outline" href="https://github.com/tatarinovi/Hoshira">GitHub <svg aria-hidden="true"><use href="#up"/></svg></a>
+      <div class="languages">
+        <button lang="ru" aria-label="Русский">RU</button><span>/</span><button lang="en" aria-label="English">EN</button>
+      </div>
     </nav>
   </header>
   <main>
-    <section class="hero">
-      <div class="wrap">
-        <p class="label">Linux <i></i> Wayland</p>
-        <h1>Hoshira <span>Shell</span></h1>
-        <p class="lead">Модульный рабочий стол для Niri и Biri.<br>Свои панели, виджеты и обои на каждом мониторе.</p>
-        <div class="buttons">
-          <a class="primary" href="#start">Попробовать <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-          <a class="preview" href="assets/desktop.png"><svg aria-hidden="true"><use href="#expand"/></svg>Рабочий стол</a>
-        </div>
-      </div>
-    </section>
+    <!-- hero -->
     <section class="wrap split" id="island">
       <div>
-        <p class="label">Остров</p>
-        <h2>Наведите на лису</h2>
-        <p>В центре панели живёт маленькая лиса. Подведите курсор, чтобы переключить трек, посмотреть прогноз на неделю или свериться с календарём.</p>
-        <p>Плеер поддерживает MPRIS. Яндекс Музыка и синхронизация календаря по CalDAV подключаются отдельно.</p>
-        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/island.md">О возможностях острова <svg aria-hidden="true"><use href="#up"/></svg></a>
+        <p class="kicker" data-en="Island">Остров</p>
+        <h2 data-en="A fox between the clock and the date">Лиса между часами и датой</h2>
+        <p data-en="Click the fox to fold the island or open it again. Check the forecast, flip through the calendar or play an audio file from this device.">Нажмите на лису, чтобы свернуть или раскрыть остров. Посмотрите прогноз, полистайте календарь или включите аудио с устройства.</p>
+        <p data-en="In Hoshira, the player connects to MPRIS. Yandex Music and CalDAV sync are optional.">В оболочке плеер работает через MPRIS. Яндекс Музыку и синхронизацию по CalDAV можно подключить отдельно.</p>
+        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/island.md"><span data-en="Island guide">Как устроен остров</span><svg><use href="#up"/></svg></a>
       </div>
-      <figure>
-        <a class="preview island" href="assets/desktop.png" aria-label="Открыть снимок рабочего стола">
-          <img loading="lazy" src="assets/desktop.png" width="1920" height="1080" alt="Остров с лисой, плеером, погодой и календарём">
-        </a>
-        <figcaption>Снимок из тестового сеанса Biri. Прогноз демонстрационный.</figcaption>
-      </figure>
+      <div class="island-demo">
+        <div class="island-body">
+          <button class="live-clock" aria-expanded="true" aria-controls="panes" aria-label="Свернуть или раскрыть остров" data-label="Toggle island">
+            <time></time><canvas width="52" height="30" aria-hidden="true"></canvas><span class="date"></span>
+            <svg><use href="#down"/></svg>
+          </button>
+          <div id="panes">
+            <div class="tabs">
+              <button aria-pressed="true" aria-controls="weather" data-en="Weather">Погода</button>
+              <button aria-pressed="false" aria-controls="calendar" data-en="Calendar">Календарь</button>
+              <button aria-pressed="false" aria-controls="player" data-en="Music">Музыка</button>
+            </div>
+            <div id="weather">
+              <div class="forecast"><strong></strong><span></span></div>
+              <div class="days"></div>
+              <small data-en="Sample forecast">Пример прогноза</small>
+            </div>
+            <div id="calendar" hidden>
+              <div class="months">
+                <button class="icon" aria-label="Предыдущий месяц" data-label="Previous month"><svg class="reverse"><use href="#arrow"/></svg></button>
+                <button id="today"></button>
+                <button class="icon" aria-label="Следующий месяц" data-label="Next month"><svg><use href="#arrow"/></svg></button>
+              </div>
+              <div class="dates"></div>
+            </div>
+            <div id="player" hidden>
+              <div class="track">
+                <strong data-en="Your music">Ваша музыка</strong>
+                <button id="choose" data-en="Choose audio">Выбрать аудио</button>
+                <input type="file" accept="audio/*" hidden>
+              </div>
+              <audio controls hidden></audio>
+              <small role="status" data-en="The file stays on this device">Файл остаётся на устройстве</small>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
     <section class="wrap split" id="features">
       <div>
-        <p class="label">Оформление</p>
-        <h2>Под цвет обоев</h2>
-        <p>Выберите акцент вручную или доверьте палитру Hoshira. Оттенок стекла, прозрачность и шрифты можно менять независимо.</p>
-        <p>Попробуйте разные акценты на примере панели. В самой оболочке их можно перенести и в приложения, от Kitty до Zed.</p>
-        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/terminal-theme.md">Оформление приложений <svg aria-hidden="true"><use href="#up"/></svg></a>
+        <p class="kicker" data-en="Appearance">Оформление</p>
+        <h2 data-en="A panel for each display">Каждому экрану своя панель</h2>
+        <p data-en="Try moving the panel, changing its opacity or picking an accent. These changes only affect this page.">Перенесите панель, измените прозрачность или выберите акцент. Изменения останутся на странице.</p>
+        <p data-en="Hoshira can pick colours from your wallpaper and carry them over to apps from Kitty to Zed. You can set the tint and fonts independently.">Hoshira может подобрать палитру под обои и перенести её в приложения от Kitty до Zed. Оттенок и шрифты меняются независимо.</p>
+        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/terminal-theme.md"><span data-en="App themes">Оформление приложений</span><svg><use href="#up"/></svg></a>
       </div>
-      <fieldset>
-        <legend>Акцент панели</legend>
-        <input type="radio" name="tone" aria-label="Мятный" checked>
-        <input type="radio" name="tone" aria-label="Персиковый">
-        <input type="radio" name="tone" aria-label="Лавандовый">
-        <input type="radio" name="tone" aria-label="Голубой">
-        <div class="sample" aria-hidden="true">
-          <div class="bar"><span>1</span><span>2</span><span>3</span></div>
-          <div class="bar">18:26 <img src="fox.svg" width="25" height="25" alt=""> 28 дек.</div>
-          <div class="bar">RU <svg viewBox="0 0 24 24"><path d="M3 7h9m4 0h5M3 17h5m4 0h9"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></div>
+      <div class="workbench">
+        <div class="desktop landscape">
+          <div class="panel"></div>
+          <div class="widget"><time></time><span class="date"></span></div>
         </div>
-      </fieldset>
+        <div class="tools">
+          <div class="tones"></div>
+          <button class="place"><svg><use href="#panel"/></svg><span></span></button>
+          <button class="wallpaper"><svg><use href="#image"/></svg><span data-en="Wallpaper">Обои</span></button>
+        </div>
+        <label class="slider"><span data-en="Opacity">Плотность фона</span><input type="range" min="35" max="100" value="90"><output>90%</output></label>
+      </div>
     </section>
-    <div class="wrap grid">
-      <article>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8m-4-3v3M6 8h4m5 6h3"/></svg>
-        <h3>Шесть зон панелей</h3>
-        <p>Перетащите рабочие пространства, трей, приложения и индикаторы между зонами. У каждого монитора своя раскладка.</p>
-        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/usage.md">Руководство <svg aria-hidden="true"><use href="#up"/></svg></a>
-      </article>
-      <article>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4"/><circle cx="12" cy="12" r="4"/></svg>
-        <h3>Захват экрана</h3>
-        <p>Остановите кадр, выделите область и добавьте стрелки или размытие. Для записи видео выберите микрофон и системный звук.</p>
-        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/capture.md">Снимки и запись <svg aria-hidden="true"><use href="#up"/></svg></a>
-      </article>
-      <article>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>
-        <h3>Консоль OpenCode</h3>
-        <p>Откройте консоль поверх проекта. Переключайтесь между диалогами, выбирайте модель и копируйте код прямо из ответа.</p>
-        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/opencode.md">Подключить OpenCode <svg aria-hidden="true"><use href="#up"/></svg></a>
-      </article>
+    <div class="wrap features">
+      <details>
+        <summary><span data-en="Six panel zones">Шесть зон панелей</span><svg><use href="#down"/></svg></summary>
+        <p data-en="Move workspaces, the tray, apps and indicators between zones on each display.">Перетаскивайте рабочие пространства, трей, приложения и индикаторы между зонами каждого монитора.</p>
+        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/usage.md"><span data-en="User guide">Руководство</span><svg><use href="#up"/></svg></a>
+      </details>
+      <details>
+        <summary><span data-en="Screen capture">Захват экрана</span><svg><use href="#down"/></svg></summary>
+        <p data-en="Freeze the screen, select an area and add arrows or blur. For video, choose microphone and system audio.">Остановите кадр, выделите область и добавьте стрелки или размытие. Для записи видео выберите микрофон и системный звук.</p>
+        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/capture.md"><span data-en="Screenshots and recording">Снимки и запись</span><svg><use href="#up"/></svg></a>
+      </details>
+      <details>
+        <summary><span data-en="OpenCode console">Консоль OpenCode</span><svg><use href="#down"/></svg></summary>
+        <p data-en="Open the console over your project. Switch conversations, choose a model and copy code from the reply.">Откройте консоль поверх проекта. Переключайтесь между диалогами, выбирайте модель и копируйте код из ответа.</p>
+        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/opencode.md"><span data-en="Connect OpenCode">Подключить OpenCode</span><svg><use href="#up"/></svg></a>
+      </details>
     </div>
     <section class="wrap split" id="start">
       <div>
-        <p class="label">Быстрый запуск</p>
-        <h2>Попробуйте Hoshira</h2>
-        <p>Откройте терминал в сеансе Niri или Biri под 64-битным Linux. Нужны Git, Bash, findmnt, Rust 1.89+ с Cargo и Quickshell, совместимый с установленной версией Qt 6.</p>
-        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/testing.md#запуск">Все требования <svg aria-hidden="true"><use href="#up"/></svg></a>
+        <p class="kicker" data-en="Quick start">Быстрый запуск</p>
+        <h2 data-en="Run Hoshira">Запустите Hoshira</h2>
+        <p data-en="Open a terminal in Niri or Biri on 64-bit Linux. You’ll need Git, Bash, findmnt, Rust 1.89+ with Cargo, and Quickshell compatible with your version of Qt 6.">Откройте терминал в сеансе Niri или Biri под 64-битным Linux. Нужны Git, Bash, findmnt, Rust 1.89+ с Cargo и Quickshell, совместимый с вашей версией Qt 6.</p>
+        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/testing.md#запуск"><span data-en="All requirements">Все требования</span><svg><use href="#up"/></svg></a>
       </div>
       <div>
         <div class="terminal">
-          <div>Терминал<button hidden id="copy" aria-live="polite">Скопировать</button></div>
+          <div><span data-en="Terminal">Терминал</span><button id="copy" aria-live="polite" data-en="Copy">Скопировать</button></div>
           <pre><code>git clone https://github.com/tatarinovi/Hoshira.git
 cd Hoshira
 ./dev run</code></pre>
         </div>
-        <p class="note">Используется обычный профиль Hoshira. Автозапуск не меняется. Завершите запуск в этом терминале сочетанием <kbd>Ctrl+C</kbd>.</p>
-        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/session.md">Постоянная установка <svg aria-hidden="true"><use href="#up"/></svg></a>
+        <p class="note"><span data-en="Uses your regular Hoshira profile and leaves autostart unchanged. To stop, return to this terminal and press">Используется обычный профиль Hoshira. Автозапуск не меняется. Чтобы завершить работу, нажмите в этом терминале</span> <kbd>Ctrl+C</kbd>.</p>
+        <a class="more" href="https://github.com/tatarinovi/Hoshira/blob/main/docs/session.md"><span data-en="Permanent installation">Постоянная установка</span><svg><use href="#up"/></svg></a>
       </div>
     </section>
   </main>
   <footer class="wrap">
     <a class="brand" href="#top"><img width="28" height="28" src="fox.svg" alt="">Hoshira</a>
-    <a href="https://github.com/tatarinovi/Hoshira">Исходный код</a>
-    <a href="https://github.com/tatarinovi/Hoshira/blob/main/README.md#авторство-и-лицензии-компонентов">Авторство</a>
+    <a class="preview" href="assets/desktop.png" data-en="Screenshot">Снимок экрана</a>
+    <a href="https://github.com/tatarinovi/Hoshira" data-en="Source">Исходный код</a>
+    <a href="https://github.com/tatarinovi/Hoshira/blob/main/README.md#авторство-и-лицензии-компонентов" data-en="Credits">Авторство</a>
     <a href="assets/Onest-OFL.txt">Onest OFL</a>
+    <a href="assets/Nayori-NOTICE.txt">Nayori</a>
+    <a href="assets/Nayori-GPL-3.0.txt">GPL 3.0</a>
   </footer>
-  <dialog aria-label="Рабочий стол Hoshira в тестовой сессии Biri">
-    <form method="dialog"><a href="assets/desktop.png">Открыть оригинал <svg aria-hidden="true"><use href="#up"/></svg></a><button autofocus>Закрыть ×</button></form>
-    <img loading="lazy" width="1920" height="1080" alt="Рабочий стол Hoshira в Biri. Прогноз демонстрационный." src="assets/desktop.png">
+  <dialog aria-label="Снимок сеанса Biri" data-label="Screenshot of a Biri session">
+    <form method="dialog"><a href="assets/desktop.png"><span data-en="Original screenshot">Открыть оригинал</span> <svg><use href="#up"/></svg></a><button autofocus><span data-en="Close">Закрыть</span> <svg><use href="#cross"/></svg></button></form>
+    <img loading="lazy" width="1920" height="1080" alt="Hoshira Shell · Biri" src="assets/desktop.png">
+    <p data-en="Biri test session with a sample forecast">Тестовый сеанс Biri с демонстрационным прогнозом</p>
   </dialog>
+  <template id="strip">
+    <div class="spaces"><button aria-pressed="true">1</button><button aria-pressed="false">2</button><button aria-pressed="false">3</button></div>
+    <a class="live-clock" href="#island"><time></time><canvas width="52" height="30" aria-hidden="true"></canvas><span class="date"></span></a>
+    <div class="status"><svg><use href="#wifi"/></svg><svg><use href="#sound"/></svg></div>
+  </template>
+  <template id="character">
+    <div class="speech">
+      <button class="phrase" aria-live="polite"></button>
+      <div>
+        <button class="icon walk" aria-label="Перейти в другой угол" data-label="Walk to the other corner"><svg><use href="#move"/></svg></button>
+        <button class="icon speak" aria-label="Озвучить реплику" data-label="Read aloud"><svg><use href="#sound"/></svg></button>
+        <button class="icon another" aria-label="Новая реплика" data-label="Another tip"><svg><use href="#chat"/></svg></button>
+        <button class="icon hide" aria-label="Скрыть подсказку" data-label="Hide tip"><svg><use href="#cross"/></svg></button>
+      </div>
+    </div>
+    <button class="model" aria-label="Погладить Наоми и показать подсказку" data-label="Pet Naomi and show a tip">
+      <img src="assets/idle.webp" alt="Naomi · Nova" width="560" height="1120">
+    </button>
+  </template>
 </body>
 </html>
