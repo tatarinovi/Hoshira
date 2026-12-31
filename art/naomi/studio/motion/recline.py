@@ -9,25 +9,29 @@ from .library import Pose, SIDES, direction, ease, pulse, rotation, solve, swing
 
 TURN = rotation(z=90)
 BASE = Vector((DISTANCE, .059, FLOOR))
-WRIST = BASE + Vector((-.649, -.302, .030))
+WRIST = BASE + Vector((-.596, -.326, .0266))
 
 
 def legs(p, t, side, s, phase):
     thigh, shin, foot = ('UpperLeg'+side, 'Shin'+side, 'AnkleFoot'+side)
     hip, q = p.world['Hips']
     socket = hip + q @ (p.bones[thigh].head_local-p.bones['Hips'].head_local)
-    # Пятки расходятся в два приёма. Колени остаются по разные стороны таза.
-    slip = ease(t-s*1.4, 236, 264)
-    tilt = ease(t-s*2, 238, 274)
-    open_knee = pulse(t, 200, 233, 249, 275)
-    ankle = BASE + Vector((.292*slip, s*(.078+.043*open_knee), .15+.039*tilt-.04*tilt**3))
+    # Сначала раскрываем колени при неподвижных подошвах. Правую ногу
+    # разгружаем на ладони, левую только после касания подола.
+    step = t-s*5
+    extend = ease(step, 239, 264)
+    tilt = ease(step, 239, 274)
+    lift = .026*pulse(step, 235, 248, 260, 272)
+    open_knee = pulse(t, 195, 222, 222, 260)
+    ankle = BASE + Vector((.292*extend, s*(.078+.037*extend),
+                           .15+lift+.039*tilt-.04*tilt**3))
     # Пока обе стопы несут вес, решаем цепь от подошвы. После посадки
     # поочерёдно расслабляем ноги, сохраняя сгиб коленей.
     release = ease(t, 245, 271)
     if release < 1:
-        basis = TURN @ rotation(z=s*8*open_knee)
+        basis = TURN @ rotation(z=s*8*extend)
         a, b = solve(direction(p.bones[thigh]), direction(p.bones[shin]), ankle-socket,
-                     Vector((1., s*.29*open_knee, 1.3*ease(t, 215, 246))), basis)
+                     Vector((1., s*.29*open_knee, 1.3*ease(t, 202, 235))), basis)
         c = basis @ rotation(-48*tilt)
     if release:
         relax = ease(t-s*4, 267, 329)
@@ -35,7 +39,7 @@ def legs(p, t, side, s, phase):
         bend = 21 - (7-4*s)*relax - 4*stretch
         spread = (6+s)*relax
         basis = rotation(z=s*spread) @ TURN
-        a1 = basis @ rotation(-90-bend)
+        a1 = basis @ rotation(-90-bend-3.4*pulse(t, 248, 266, 281, 333))
         b1 = basis @ rotation(-69-(21-bend)*.84-1.4*stretch)
         c1 = basis @ rotation(-69-6*relax+4*stretch) @ rotation(z=s*(13*relax+6*stretch))
         if release < 1:
@@ -49,24 +53,30 @@ def support(p, t, palm, a, b, c):
     """Правая ладонь принимает вес у края дока. Кости не растягиваются."""
     shoulder = p.tip('Shoulder.R')
     # Высота цели до общей поправки ground на разворот каблука и подола.
-    sink = .009*ease(t, 245, 254) + .009*pulse(t, 257, 269, 275, 296)
-    sink += .005*pulse(t, 284, 292, 295, 300)
-    wrist = WRIST - Vector((0, 0, sink))
+    sink = .003*ease(t, 240, 245) + .005*ease(t, 247, 256) + .0035*ease(t, 261, 267)
+    # Снимаем нагрузку до того, как кисть начнёт двигаться вдоль дока.
+    lift = .029*pulse(t, 265, 282, 287, 302)
+    wrist = WRIST + Vector((0, 0, lift-sink))
     goal = wrist - shoulder
     u, d = direction(p.bones['UpperArm.R']), direction(p.bones['Forearm.R'])
-    limit = u.length + d.length - .004
-    # Сглаживаем начало сгиба вблизи предельного выпрямления локтя.
+    limit = u.length + d.length - .009
+    # Интеграл smoothstep сопрягает ограничение длины и точное решение
+    # без скачка ускорения. К касанию сужаем зону сглаживания.
     gap = limit - goal.length
-    soft = .024
-    slack = (gap+soft)**2/(4*soft) if abs(gap) < soft else max(0., gap)
+    soft = .125-.072*ease(t, 222, 228)
+    blend = (gap+soft)/(2*soft)
+    slack = soft*blend**3*(2-blend) if abs(gap) < soft else max(0., gap)
     end = goal.normalized()*(limit-slack)
-    i, j = solve(u, d, end, Vector((-.8, -.22, -.56)), TURN @ rotation(y=-20))
-    a = a.slerp(i, palm)
-    pronation = -18*pulse(t, 224, 238, 247, 260)
-    b = b.slerp(j @ Quaternion(d, radians(pronation)), palm)
+    i, j = solve(u, d, end, Vector((-.8, -.58, -.56)), TURN @ rotation(y=-20))
+    # Обводим бедро и распределяем разворот ладони по предплечью.
+    arc = rotation(-9*pulse(t, 199, 210, 214, 224))
+    a = arc @ a.slerp(i, palm)
+    pronation = -77-13*ease(t, 219, 243)
+    b = arc @ b.slerp(j @ Quaternion(d, radians(pronation)), palm)
     axis = direction(p.bones['Hand.R'])
     # Опускаем кисть на всю ладонь, большой палец уходит в сторону.
-    spread = rotation(88, 0, 229) @ rotation(y=-25) @ Quaternion(axis, radians(21))
+    extension = 91-22*pulse(t, 202, 217, 217, 227)
+    spread = rotation(extension, 0, 229) @ rotation(y=-25) @ Quaternion(axis, radians(21))
     c = c.slerp(spread, palm)
     return a, b, c
 
@@ -75,7 +85,7 @@ def resting_arm(p, side, t, phase, breath):
     upper, fore, hand = ('UpperArm'+side, 'Forearm'+side, 'Hand'+side)
     u, v, w = (direction(p.bones[name]) for name in (upper, fore, hand))
     if side == '.R':
-        # Правая рука скользит вдоль края и ложится ладонью вниз.
+        # Переносим свободную кисть вдоль дока и кладём ладонью вниз.
         axis = Vector((.15, -.077, -.091-.022*breath))
         a = swing(TURN @ u, axis) @ TURN @ Quaternion(u, radians(-12))
         b = orient(v, Vector((.22, -.035, -.011-.040*pulse(t, 274, 293, 298, 314))), Vector((0, -1, 0)), Vector((0, 1, -.6)))
@@ -116,7 +126,7 @@ def arms(p, t, side, s, chest, phase, breath):
     settle = ease(t, 235, 283)
     lift = 9 + 2*brace + 4*lead + 4*reach + 3*settle
     if s < 0:
-        lift -= 13*pulse(t, 218, 241, 248, 272)
+        lift -= 13*pulse(t, 201, 223, 235, 268)
     p.bone('Shoulder'+side, rotation(y=-s*lift))
     a = chain(arm, 3-29*brace, 8, 0, 16)
     b = chain(fore, -23-37*brace, 15, 0, 44)
@@ -132,8 +142,10 @@ def arms(p, t, side, s, chest, phase, breath):
         a = a0.slerp(chain(arm, -38, 0, 0, 16), reach).slerp(up, settle)
         b = b0.slerp(chain(fore, -70, 10, -1, 44), reach).slerp(low, settle)
         c = c0.slerp(chain(hand, -67, 15, -5, 65), reach).slerp(palm, settle)
-        lift_off = rotation(-41*pulse(t, 228, 246, 253, 282))
-        a, b, c = chest @ a, chest @ lift_off @ b, chest @ lift_off @ c
+        # Дальняя рука уравновешивает опорную и проходит над коленом.
+        reach_up = chest @ rotation(-35*pulse(t, 226, 241, 245, 264))
+        lift_off = rotation(-51*pulse(t, 226, 244, 253, 282))
+        a, b, c = reach_up @ a, reach_up @ lift_off @ b, reach_up @ lift_off @ c
 
         curl += .08*settle-.19*ease(t, 304, 331)
         relax = ease(t, 265, 337)
@@ -141,7 +153,7 @@ def arms(p, t, side, s, chest, phase, breath):
         a = TURN @ a.slerp(chain(arm, -31, 11, 0, 11), reach)
         b = TURN @ b.slerp(chain(fore, -59, 18, -7, 42), reach)
         c = TURN @ c.slerp(chain(hand, -50, 18, -9, 68), reach)
-        palm = ease(t, 202, 234)
+        palm = ease(t, 196, 225)
         relax = ease(t, 268, 314)
         if palm and relax < 1:
             a, b, c = support(p, t, palm, a, b, c)
@@ -167,21 +179,24 @@ def pose(rig, t):
     p = Pose(rig)
     pivot = Vector((0, .059, 0))
     p.bone('Root', TURN, shift=pivot-TURN @ pivot+Vector((DISTANCE, 0, 0)))
-    down = ease(t, STOP, 250)
-    forward = pulse(t, STOP, 217, 219, 251)
-    sit = ease(t, 221, 258)
+    down = ease(t, STOP, 242) + .08*pulse(t, STOP, 221, 221, 242)
+    forward = pulse(t, STOP, 209, 209, 239)
+    sit = ease(t, 210, 247)
     roll = ease(t, 250, 312)
-    lie = ease(t, 261, 323)
-    lean = pulse(t, 224, 248, 265, 307)
+    lie = ease(t, 237, 323)
+    lean = pulse(t, 212, 236, 265, 307)
     # При приседании таз уходит назад, затем переносим вес на правую ладонь.
-    retreat = .46*ease(t, STOP, 255) + .092*pulse(t, 217, 234, 236, 259)
-    shift = Vector((-.037*lean, retreat, -.002-.798*down+.067*roll-.089*ease(t, 255, 312)))
-    tuck = 30*pulse(t, 211, 227, 238, 264)
-    twist = 91*roll*(1-ease(t, 255, 266)) + 3*pulse(t, 258, 274, 284, 315)
-    pelvis = rotation(6*forward-tuck-36*ease(t, 214, 251)-54*roll, -6*lean) @ rotation(z=-twist)
-    weight = pulse(t, 215, 233, 236, 256)
-    pitch = 33*forward-23*pulse(t, 215, 230, 238, 263)-36*sit-59*lie+2*breath
-    chest = rotation(pitch, -19*lean-42*weight) @ rotation(z=-80*ease(t, 237, 308)*(1-ease(t, 255, 302)))
+    retreat = .46*ease(t, 195, 237) + .023*pulse(t, 204, 221, 221, 237)
+    height = -.002-.798*down+.067*roll-.089*ease(t, 255, 312)
+    shift = Vector((-.037*lean, retreat, height-.015*pulse(t, 232, 244, 277, 317)))
+    # В момент посадки подкручиваем таз и компенсируем поворот грудью.
+    seat = pulse(t, 225, 239, 241, 265)
+    tuck = 43*pulse(t, 203, 225, 246, 300) + 26*seat
+    twist = 13*seat + 91*roll*(1-ease(t, 255, 266)) + 3*pulse(t, 258, 274, 284, 315)
+    pelvis = rotation(6*forward-tuck-36*ease(t, 202, 240)-54*roll, -6*lean) @ rotation(z=-twist)
+    weight = pulse(t, 200, 221, 221, 243)
+    pitch = 29*forward+24*seat-23*pulse(t, 205, 223, 223, 254)-36*sit-59*lie+2*breath
+    chest = rotation(pitch, -19*lean-46*weight) @ rotation(z=-80*ease(t, 237, 308)*(1-ease(t, 255, 302)))
     yaw = -87*ease(t, 232, 311)*(1-ease(t, 255, 308))-23*lie-39*glance
     head = rotation(13*forward-24*sit-65*ease(t, 270, 330)-2*breath, -10*lean) @ rotation(z=yaw)
     p.bone('Hips', pelvis, shift=shift)
