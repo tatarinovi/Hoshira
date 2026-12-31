@@ -8,7 +8,8 @@ from .library import LENGTHS, Pose, SIDES, direction, ease, pulse, relaxed, rota
 
 CHANNELS = ('Phones.Side', 'Phones.Front', 'Phones.Up', 'Phones.Down', 'Phones.Wide')
 LENGTH = LENGTHS['Headset.On']
-SIDE, FRONT, UP, DOWN, WIDE, CLOSE = .235, .249, .062, .492, .068, .034
+# Запас до полного выпрямления локтя при боковом захвате около 2 см.
+SIDE, FRONT, UP, DOWN, WIDE, CLOSE = .290, .249, .062, .492, .068, .034
 
 
 def install(rig):

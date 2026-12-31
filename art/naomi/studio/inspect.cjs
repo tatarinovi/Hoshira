@@ -46,6 +46,17 @@ async function check() {
             await seek(key,frame);
             assert.equal((await snapshot()).look.headphones,on);
         }
+        // В момент захвата кисть пересекает границу кадра. После переноса
+        // гарнитуры в центр правый край кадра полностью свободен.
+        const border=await page.evaluate(()=>[1,2.5].map(t=>{
+            studio.seek('Headset.On',t);
+            const pixels=new Uint8Array(4*canvas.height);
+            gl.readPixels(canvas.width-1,0,1,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+            let count=0;
+            for (let i=3;i<pixels.length;i+=4) if (pixels[i]===255) count++;
+            return count;
+        }));
+        assert.ok(border[0]>8 && border[1]===0,'Правый край кадра '+border.join(', '));
         // При выходе из библиотеки учитываем достигнутую позу до повторного пуска.
         for (const [key,worn] of [['Headset.On',true],['Headset.Off',false]]) {
             await seek(key,154);
@@ -103,6 +114,7 @@ async function check() {
         for (const b of ['ears','clips','headphones']) await page.click('#extras [value='+b+']');
         await page.click('#colors button:nth-child(3)');
         await page.click('#portrait');
+        await wait(()=>studio.snapshot().name==='Headset.On' && !studio.snapshot().playing,15000);
         await wait(()=>studio.snapshot().look.accent==='#97ded1');
         const outfit=(await snapshot()).look;
         assert.ok(outfit.ears && outfit.clips && outfit.headphones);
@@ -124,6 +136,7 @@ async function check() {
         await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
         await shot('Accessories');
         for (const b of ['ears','clips','headphones']) await page.click('#extras [value='+b+']');
+        await wait(()=>studio.snapshot().name==='Headset.Off' && !studio.snapshot().playing,15000);
         await page.click('#colors button:first-child');
         await page.click('#modes [value=live]');
         await page.fill('#time','22:00');
@@ -153,6 +166,8 @@ async function check() {
         await page.uncheck('#music');
         await wait(()=>studio.snapshot().name==='Standing.Idle' && studio.snapshot().look.headphones);
         await page.click(phones);
+        await wait(()=>studio.snapshot().name==='Headset.Off' && studio.snapshot().look.headphones);
+        await wait(()=>studio.snapshot().name==='Standing.Idle' && !studio.snapshot().look.headphones,15000);
         assert.equal((await snapshot()).look.headphones,false);
         // Быстрый разворот, пока наушники в руках, затем ручное снятие.
         await page.check('#music');

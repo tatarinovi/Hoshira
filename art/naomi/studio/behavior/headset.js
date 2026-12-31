@@ -62,10 +62,16 @@ var NaomiHeadset = (() => {
             return {clip, elapsedMs: now - started};
         }
 
-        return {update, reset, get visible() { return visible(at); }};
+        // При выходе из опоры отсчёт жеста ещё не начинается.
+        function needsMotion(music, headphones) {
+            if (!music) dismissed = false;
+            return !headphones && !dismissed && !!music !== visible(at);
+        }
+
+        return {update, reset, needsMotion, get visible() { return visible(at); }};
     }
 
-    return {create, handles, position, visible, seated};
+    return {create, handles, position, reverseTime, visible, seated};
 })();
 
 if (typeof module !== "undefined" && module.exports)

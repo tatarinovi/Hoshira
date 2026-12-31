@@ -20,10 +20,42 @@ function runStudio() {
     const back='Edge.Back', handlesPhones=NaomiHeadset.handles;
     const headset=NaomiHeadset.create(durationsMs);
     const phoneTime=()=>NaomiHeadset.position(name,t*1000,durationsMs);
-    const headphones=()=>options.headphones===true || headset?.visible===true;
+    const music=()=>external?.music ?? (mode==='live' && $('#music').checked);
+    const headphones=()=>handlesPhones(name) ? NaomiHeadset.visible(phoneTime()) :
+        options.headphones===true || headset?.visible===true;
+    let manual=null, exit=null, roomOrigin=null, dockOrigin=null;
+    function smooth(x) {
+        const a=clamp(x,0,1);
+        return a*a*(3-2*a);
+    }
+    function wallDistance() {
+        // Оставляем место для кисти и рукава в стойке. Во время контакта
+        // граница неподвижна. Индексы совпадают с motion/library.py.
+        const frame=t*30;
+        return .30-.027*(smooth((frame-15)/33)-smooth((frame-206)/24));
+    }
+    // Край не следует за руками во время подхода. Снимаем точки контакта
+    // запястий и пальцев один раз в середине опоры и возвращаем исходную позу.
+    const contact=[];
+    if (clips.has('Edge.Lean')) {
+        pose(clips.get('Edge.Lean'),clips.get('Edge.Lean').duration/2,0,false);
+        for (const side of ['L','R']) for (const joint of ['Hand','Middle.03']) {
+            const m=states[file.nodes.findIndex(n=>n.name===joint+'.'+side)].world;
+            contact.push({x:m[12],z:m[14]});
+        }
+        pose(null,0,0,false);
+    }
+    function ledge(cam,matrix,ground) {
+        const {px,cx,cy,center}=cam;
+        const points=contact.map(({x,z})=>matrix.transformPoint({x,y:-.51-center-ground,z}));
+        const x=points.reduce((sum,p)=>sum+p.x,0)/points.length;
+        const y=points.reduce((sum,p)=>sum+p.y,0)/points.length;
+        const half=px*(.165+Math.max(...points.map(p=>Math.hypot(p.x-x,p.y-y))));
+        const edge=$('#ledge');
+        box(edge,cx+px*x-half,cy-px*y,2*half,7);
+        edge.style.transform='rotate('+Math.atan2(-matrix.m12,matrix.m11)+'rad)';
+    }
     function updatePhones() {
-        if (mode==='library' && handlesPhones(name))
-            options.headphones=NaomiHeadset.visible(phoneTime());
         if (headphones()!==look.headphones) wardrobe();
     }
     let pitch=0, shift=0, holdWall=false, mapsReady=false;
@@ -64,7 +96,7 @@ function runStudio() {
     let chat, external=null, geometry=null, look={}, demoLean=false;
     function resetTime(seconds,next=mode) {
         away=now-seconds*1000;
-        behavior=NaomiBehavior.create({durationsMs,headset:next==='live'?headset:null});
+        behavior=NaomiBehavior.create({durationsMs,headset:next==='library'?null:headset});
         strokeEnd=0;
         near=false;
         play(true);
@@ -84,14 +116,8 @@ function runStudio() {
         });
     });
     function change(next,ms,seconds=0) {
-        if (atDock(name) || next===breathe) ms=0;
-        if (mode==='library' && (handlesPhones(next) || handlesPhones(name))) {
-            ms=0;
-            if (!handlesPhones(next)) {
-                options.headphones=NaomiHeadset.seated(phoneTime());
-                wardrobe();
-            }
-        }
+        if (mode==='library' && handlesPhones(name) && !handlesPhones(next))
+            options.headphones=NaomiHeadset.seated(phoneTime());
         if (atDock(next) && !atDock(name)) zoom=1;
         if (!clips.has(next)) throw Error('Нет клипа '+next);
         for (const c of channels.values()) c.source.set(c.out);
@@ -103,6 +129,73 @@ function runStudio() {
         dirty=true;
         $('#seek').max=Math.round(durationsMs[name]*.03)+1;
         for (const b of $('#actions').children) pressed(b,b.value===name);
+    }
+    // В конце подхода стойка развёрнута на 90°. Выходим через вторую половину
+    // Turn.90 с поправкой на пройденный путь (motion/dock.py, STOP и DISTANCE).
+    const dockStop=193/30, dockDistance=2.56;
+    function leaveSupport() {
+        if (exit) return;
+        if (name===breathe) change(rest,380,clips.get(rest).duration);
+        if (name===rest) {
+            exit={end:t<1?0:dockStop, rate:1.45};
+        } else if (name===back || name==='Edge.Lean' || name==='Turn.90') {
+            const end=clips.get(name).duration;
+            exit={end:t<end/2?0:end, rate:1.65};
+        }
+        if (exit) {
+            demoLean=false;
+            away=now;
+            play(true);
+        }
+    }
+    function advanceExit(ms) {
+        const {end,rate}=exit;
+        const step=rate*ms/1000;
+        if (t!==end) {
+            t=t<end?Math.min(t+step,end):Math.max(t-step,end);
+            return;
+        }
+        if (mode==='room' && actor?.visible && (name===rest || holdWall))
+            roomOrigin={time:now,wall:holdWall?wallDistance():0,actor,offset:end===dockStop?dockDistance:0};
+        if (mode!=='room' && name===rest)
+            dockOrigin={time:now,anchor:hips.world[12],x:hips.world[12]-(end===dockStop?dockDistance:0),z:hips.world[14]};
+        holdWall=false;
+        if (name===rest && end===dockStop) {
+            change('Turn.90',360,3);
+            const root=states[file.skins[0].skeleton].translation;
+            channels.get(root).source[0]-=dockDistance;
+            exit={end:clips.get(name).duration,rate:1.5};
+            return;
+        }
+        exit=null;
+        if (manual!==null) startManual();
+        else change('Standing.Idle',180);
+    }
+    function startManual() {
+        const next=manual?'Headset.On':'Headset.Off';
+        const reverse=handlesPhones(name) && next!==name;
+        const at=reverse?phoneTime():0;
+        const elapsed=reverse && !manual?NaomiHeadset.reverseTime(at,durationsMs):at;
+        change(next,reverse?100:460,elapsed/1000);
+    }
+    function requestPhones(enable) {
+        if (!headset) {
+            options.headphones=enable;
+            wardrobe();
+            return;
+        }
+        if (manual===null && !handlesPhones(name)) options.headphones=headphones();
+        headset.reset(music());
+        // Повторный щелчок до подъёма отменяет жест. Наушники пока на месте.
+        manual=exit && enable===options.headphones ? null : enable;
+        leaveSupport();
+        if (!exit) startManual();
+        play(true);
+    }
+    function cancelRequest() {
+        if (manual!==null && handlesPhones(name))
+            options.headphones=NaomiHeadset.seated(phoneTime());
+        manual=exit=roomOrigin=dockOrigin=null;
     }
     function overlay() {
         for (const c of channels.values()) c.raw.set(c.out);
@@ -134,7 +227,7 @@ function runStudio() {
             if (rotation) for (let i=0;i<out.length;++i) out[i]/=Math.sqrt(len);
         }
     }
-    function draw(list,outline) {
+    function draw(list,outline,pan,panY,offset) {
         for (const d of list) {
             if (d.group in NaomiWardrobe.accessories && !look[d.group]) continue;
             if (d.group in NaomiWardrobe.outfits && d.group!==look.outfit) continue;
@@ -147,19 +240,40 @@ function runStudio() {
             gl.uniform1i(u.lit,d.lit);
             gl.uniform1f(u.retreat,outline?(d.skin ? .006 : .001):0);
             gl.bindVertexArray(d.vao);
-            const reveal=d.group==='headphones' && handlesPhones(name)?clamp((phoneTime()-900)/350,0,1):1;
-            if (reveal<1) {
-                if (outline) continue;
-                gl.enable(gl.BLEND);
-                gl.blendColor(0,0,0,reveal);
-                gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA);
-            }
+            const outside=offset && d.group==='headphones';
+            if (outside) gl.uniform2f(u.pan,pan+offset,panY);
             gl.drawElements(gl.TRIANGLES,d.indices.count,d.indices.componentType,0);
-            if (reveal<1) {
-                gl.disable(gl.BLEND);
-                gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-            }
+            if (outside) gl.uniform2f(u.pan,pan,panY);
         }
+    }
+    let pickupSide=0;
+    // Кисть уходит за обрез к 29-му интервалу, затем тянет дужку в кадр.
+    // Пользовательские ракурс и масштаб сохраняются. Обратный ход и перемотка
+    // используют ту же точку траектории, независимо от частоты отрисовки.
+    function headsetCamera(cam,w,h,room) {
+        const frame=phoneTime()*.03;
+        if (frame<=0 || frame>=66) {pickupSide=0;return 0}
+        const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+        const reach=ease(frame/27)-ease((frame-30)/36);
+        const angle=yaw*Math.PI/180;
+        // Проекция центра дужки в точке захвата из motion/headset.py.
+        // При вращении мышью держим выбранный край до конца прохода.
+        const x=.29*Math.cos(angle)-.10*Math.sin(angle);
+        if (!pickupSide) pickupSide=x>=0?1:-1;
+        const side=pickupSide;
+        if (!room) {
+            cam.px+=reach*(Math.min(h/1.24,w/.84)-cam.px);
+            cam.center+=reach*(-.36-cam.center);
+            cam.cy+=reach*(h/2-cam.cy);
+        }
+        const edge=side>0?w:0;
+        const dx=reach*(edge-side*.18*cam.px-cam.cx);
+        cam.cx+=dx;
+        if (room) $('#desk').style.transform='translateX('+dx+'px)';
+        // В профиль проекция вытянутой руки короче. Уводим чашки за обрез
+        // до захвата и возвращаем их в исходную позу к началу переноса.
+        const margin=side*x-.095*Math.abs(Math.cos(angle))-.100*Math.abs(Math.sin(angle));
+        return side*2*cam.px/w*Math.max(0,.184-margin)*(1-ease((frame-27)/9));
     }
     const white=[1,1,1];
     let tint=white;
@@ -202,7 +316,7 @@ function runStudio() {
         if (holdWall && !geometry) {
             const px=150*k;
             $('#positionInfo').textContent=screen.name+'  ·  Правый край';
-            return {px,cx:x+k*screen.width-.273*px,cy:y+k*(screen.height-70)-1.555*px,center:0};
+            return {px,cx:x+k*screen.width-wallDistance()*px,cy:y+k*(screen.height-70)-1.555*px,center:0};
         }
         if (resting) return {px:k*actor.px,cx:x+k*(actor.originX-screen.x),
             cy:y+k*(actor.floorY-screen.y-1.555*actor.px),center:0};
@@ -215,7 +329,18 @@ function runStudio() {
             cy+=a*a*(3-2*a)*(1.555-.51)*px;
             clip=edge;
         }
-        return {px,cx:x+k*(actor.x-screen.x),cy,center:0,clip};
+        let cx=x+k*(actor.x-screen.x);
+        if (roomOrigin) {
+            // После подъёма переносим начало координат в обычную точку опоры.
+            const {time,wall,actor:from,offset}=roomOrigin;
+            const f=1-smooth((now-time)/820);
+            const ox=wall?screen.width-wall*150:from.originX-screen.x+offset*from.px;
+            const oy=wall?screen.height-70:from.floorY-screen.y;
+            cx+=f*(x+k*ox-cx);
+            cy+=f*(y+k*oy-1.555*px-cy);
+            if (!f) roomOrigin=null;
+        }
+        return {px,cx,cy,center:0,clip};
     }
     function render(dt=0) {
         const w=canvas.clientWidth,h=canvas.clientHeight,dpr=clamp(devicePixelRatio,1.5,2);
@@ -237,21 +362,36 @@ function runStudio() {
         gl.uniform2f(u.anchor,0,0);
         const cam=room?desktop(w,h,dt):{cx:w/2,cy:h/2,center:portrait?-.044:-.61,
             px:zoom*(portrait?Math.min(h,w*1.16)/.52:Math.min(h/2.05,w/1.42))};
+        let dockFade=0, dockX=0;
         if (cam && !room) {
             cam.cy-=h*shift/100;
             if (name==='Stretch' && !portrait) {cam.center=-.575;cam.px*=.95}
+            if (dockOrigin) {
+                const f=1-smooth((now-dockOrigin.time)/360);
+                dockFade=f;
+                cam.px+=f*(zoom*Math.min(h/2.09,w/1.60)-cam.px);
+                cam.center+=f*(-.635-cam.center);
+                gl.uniform2f(u.anchor,f*dockOrigin.x,f*dockOrigin.z);
+                if (!f) dockOrigin=null;
+            }
         }
         $('#wall').hidden=room || name!==back || portrait || Math.abs(pitch)>2 || yaw%360!==0;
-        if (!$('#wall').hidden) box($('#wall'),cam.cx+.273*cam.px,h*.035,8,h*.93);
-        $('#dockEdge').hidden=room || !route || Math.abs(pitch)>2;
+        if (!$('#wall').hidden) box($('#wall'),cam.cx+wallDistance()*cam.px,h*.035,8,h*.93);
+        const dockEdge=$('#dockEdge');
+        dockEdge.hidden=room || (!route && !dockFade) || Math.abs(pitch)>2;
         if (route && !room) {
             const f=name===breathe?1:clamp((t-6.4)/4.2,0,1), a=f*f*(3-2*f);
             cam.px=zoom*Math.min(h/(2.09-a*.71),w/(1.60+.62*a));
             cam.center=-.635-.636*a;
-            const x=hips.world[12]+.09*a;
-            gl.uniform2f(u.anchor,x,hips.world[14]);
-            box($('#dockEdge'),cam.cx+(2.21-x)*cam.px*Math.cos(yaw*Math.PI/180)-1.6*cam.px,
+            dockX=hips.world[12]+.09*a;
+            gl.uniform2f(u.anchor,dockX,hips.world[14]);
+        }
+        if (!dockEdge.hidden) {
+            // На стыке подъёма и поворота док остаётся на месте, пока меняется камера.
+            const x=route?dockX:dockOrigin.anchor;
+            box(dockEdge,cam.cx+(2.21-x)*cam.px*Math.cos(yaw*Math.PI/180)-1.6*cam.px,
                 cam.cy+(1.555+cam.center)*cam.px,3.2*cam.px,.13*cam.px);
+            if (!route) dockEdge.style.opacity=dockFade;
         }
         $('#shadow').hidden=room || portrait || route || Math.abs(pitch)>2;
         $('#ledge').hidden=!cam || name!=='Edge.Lean' || portrait || room;
@@ -266,33 +406,38 @@ function runStudio() {
         $('#seek').value=1+Math.round(t*30);
         $('#count').textContent=$('#seek').value+' / '+$('#seek').max;
         if (!cam) return;
+        if (!handlesPhones(name)) pickupSide=0;
+        const offset=handlesPhones(name)?headsetCamera(cam,w,h,room):0;
         const {px,cx,cy,center}=cam;
         if (!room) {
-            box($('#shadow'),cx-.28*px,cy+px*(1.54+center),.56*px,.042*px);
-            box($('#ledge'),cx-.39*px,cy+px*(.51+center),.78*px,7);
+            const shadow=$('#shadow');
+            box(shadow,cx-.28*px,cy+px*(1.54+center),.56*px,.042*px);
+            if (dockFade) shadow.style.opacity=1-dockFade;
         }
         const matrix=new DOMMatrix().rotateAxisAngle(1,0,0,room?0:pitch).rotateAxisAngle(0,1,0,-yaw);
         const bare=['basic','afterglow'].includes(look.outfit)?.031:look.outfit==='lunaria'?.009:0;
         const ground=bare*(name===breathe?0:route?clamp((8.5-t)/1.2,0,1):1);
+        if (!$('#ledge').hidden) ledge(cam,matrix,ground);
         gl.uniformMatrix4fv(u.rotation,false,matrix.toFloat32Array());
         gl.uniform1f(u.center,center+ground);
         gl.uniform2f(u.scale,2*px/w,2*px/h);
-        gl.uniform2f(u.pan,2*cx/w-1,1-2*cy/h);
+        const pan=2*cx/w-1, panY=1-2*cy/h;
+        gl.uniform2f(u.pan,pan,panY);
         if (cam.clip!=null) {
             const bottom=Math.round((h-cam.clip)*dpr);
             gl.enable(gl.SCISSOR_TEST);
             gl.scissor(0,bottom,canvas.width,canvas.height-bottom);
         }
         gl.uniform1f(u.outline,0);
-        draw(opaque,false);
+        draw(opaque,false,pan,panY,offset);
         gl.enable(gl.CULL_FACE);
         gl.uniform1f(u.outline,clamp(1/px,.00065,.0022));
-        draw(contours,true);
+        draw(contours,true,pan,panY,offset);
         gl.disable(gl.CULL_FACE);
         gl.uniform1f(u.outline,0);
         gl.depthMask(false);
         gl.enable(gl.BLEND);
-        draw(transparent,false);
+        draw(transparent,false,pan,panY,offset);
         gl.disable(gl.BLEND);
         gl.depthMask(true);
         if (cam.clip!=null) gl.disable(gl.SCISSOR_TEST);
@@ -311,7 +456,22 @@ function runStudio() {
     }
     function tick(ms) {
         now+=ms;
-        if (holdWall) {
+        if (!exit && mode!=='library' && manual===null && !handlesPhones(name)
+                && headset?.needsMotion(music(),options.headphones))
+            leaveSupport();
+        const masked=!!chat && !NaomiDialogue.allowed(chat);
+        if (exit) {
+            advanceExit(ms);
+        } else if (manual!==null) {
+            const end=clips.get(name).duration;
+            t=Math.min(end,t+ms/1000);
+            if (t===end) {
+                options.headphones=manual;
+                manual=null;
+                if (mode==='library') play(false);
+                else change('Standing.Idle',320);
+            }
+        } else if (holdWall) {
             t=Math.min(t+ms/1000,4.2);
             if(t===4.2) play(false);
         } else if (name===rest || (mode==='library' && handlesPhones(name))) {
@@ -325,19 +485,20 @@ function runStudio() {
             t=(t+ms/1000)%clips.get(name).duration;
         } else if (mode==='library') t=(t+ms/1000)%clips.get(name).duration;
         else {
-            const inputs=external || {hour:demoLean?12:options.hour,music:mode==='live' && $('#music').checked,cursorNear:near && !demoLean,
+            const inputs=external || {hour:demoLean?12:options.hour,music:music(),cursorNear:near && !demoLean,
                 emptyDesktop:mode==='room'?!$('#windows').checked:$('#empty').checked,
                 busy:!!drag,petting:now<strokeEnd,inactiveMs:demoLean?55000:now-away,
                 atEdge:mode==='room' && actor?.support==='window' && !actor.moving,forceState:mode==='live'?$('#state').value:''};
-            const masked=!!chat && !NaomiDialogue.allowed(chat);
             const reaction=masked?'Idle':expression?.speaking?'Responding':chat?.reaction||inputs.reaction;
             result=behavior.update({...inputs,reaction,headphones:options.headphones},now);
-            expression=face.update({state:result.state,gazeX:near?gazeX:0,gazeZ:near?gazeZ:0,
-                ...(chat?{chat}:{}),masked},now);
             if (demoLean && result.clip!=='Edge.Lean') {demoLean=false;away=now}
             if (name!==result.clip) change(result.clip,result.blendMs);
             t=result.elapsedMs%durationsMs[name]/1000;
         }
+        // Голос и маска диалога продолжают обновляться во время ручного жеста.
+        if (mode!=='library' && (result || chat || mode==='live' && handlesPhones(name)))
+            expression=face.update({state:result?.state??'idle',gazeX:near?gazeX:0,gazeZ:near?gazeZ:0,
+                ...(chat?{chat}:{}),masked},now);
         render(ms/1000);
         dirty=false;
     }
@@ -355,27 +516,30 @@ function runStudio() {
         requestAnimationFrame(frame);
     }
     function play(v) {
-        if (v && handlesPhones(name) && t===clips.get(name).duration) t=0;
+        if (v && manual===null && handlesPhones(name) && t===clips.get(name).duration) t=0;
         playing=v;
         $('#play').textContent=v?'Пауза':'Пуск';
         last=undefined;
     }
     function camera(angle,close) {
+        if (!drag) pickupSide=0;
         yaw=angle; portrait=close && mode!=='room';
         for (const b of $('#angles').children) pressed(b,(angle-Number(b.value))%360===0);
         pressed($('#portrait'),portrait);
         dirty=true;
     }
-    function switchMode(next) {
+    function switchMode(next,keepSupport=false) {
         if (mode!==next) {
+            cancelRequest();
             face.cancel();
             chat=external=geometry=null;
             $('#caption').textContent='';
             result=expression=actor=null;
-            demoLean=holdWall=false;
+            demoLean=false;
+            if (!keepSupport) holdWall=false;
             headset?.reset();
             // Сначала фиксируем последний кадр библиотеки, до перемотки в play().
-            change('Standing.Idle',360);
+            if (!keepSupport) change('Standing.Idle',atDock(name)?0:360);
             resetTime(next==='live'?Number($('#idleTime').value):0,next);
         }
         mode=next;
@@ -385,7 +549,7 @@ function runStudio() {
         }
         $('#seek').disabled=mode!=='library';
         $('#pitch').disabled=$('#height').disabled=mode==='room';
-        $('#portrait').disabled=mode==='room';
+        $('#portrait').disabled=mode==='room' || atDock(name);
         if (mode==='room' || atDock(name)) camera(0,false);
         for (const b of $('#angles').children) b.disabled=mode==='room';
         wardrobe(); play(true);
@@ -398,28 +562,32 @@ function runStudio() {
     }
     for (const [key,label] of Object.entries(names)) {
         if (!clips.has(key)) continue;
-        const b=button('#actions',key,label,()=>{if(atDock(key))camera(0,false);change(key,playing?380:0);play(true)});
+        const b=button('#actions',key,label,()=>{
+            if (handlesPhones(key)) return requestPhones(key==='Headset.On');
+            cancelRequest();
+            if (atDock(key)) camera(0,false);
+            change(key,playing && !atDock(name) && key!==breathe?380:0);
+            play(true);
+        });
         b.dataset.no=String($('#actions').children.length).padStart(2,'0');
     }
     for (const [key,label] of Object.entries(labels)) $('#state').add(new Option(label,key));
     for (const [key,label] of Object.entries({ears:'Ушки',clips:'Заколки',headphones:'Наушники',ornaments:'Украшения костюма'}))
         button('#extras',key,label,()=>{
-            if (key==='headphones' && mode==='live') {
-                headset?.reset(external?.music ?? $('#music').checked);
-                options.headphones=!look.headphones;
-                wardrobe();tick(0);
-                return;
-            }
-            const enable=!options[key];
-            if (key==='headphones' && handlesPhones(name)) change('Standing.Idle',0);
-            options[key]=enable;
+            if (key==='headphones')
+                return requestPhones(!(manual ?? (handlesPhones(name)?name==='Headset.On':look.headphones)));
+            options[key]=!options[key];
             wardrobe();
         });
     for (const [v,label] of Object.entries({'#d592e2':'Сирень','#ffa6b9':'Роза','#97ded1':'Мята','#92bfff':'Небо','#ffd68d':'Мёд'})) {
         const b=button('#colors',v,'',()=>{options.accent=v;wardrobe()});
         b.setAttribute('aria-label',label); b.title=label; b.style.setProperty('--swatch',v);
     }
-    for (const b of $('#modes').children) b.onclick=()=>switchMode(b.value);
+    for (const b of $('#modes').children) b.onclick=()=>{
+        const rise=mode!==b.value && b.value==='live' && (atDock(name) || name===back || name==='Edge.Lean');
+        switchMode(b.value,rise);
+        if (rise) leaveSupport();
+    };
     for (const b of $('#angles').children) b.onclick=()=>camera(Number(b.value),portrait);
     $('#portrait').onclick=()=>{zoom=1;camera(yaw,!portrait)};
     $('#reset').onclick=()=>{zoom=1;framing(0,0);camera(0,false)};
@@ -427,20 +595,21 @@ function runStudio() {
     $('#height').oninput=()=>framing(pitch,Number($('#height').value));
     $('#outfit').onchange=$('#time').oninput=wardrobe;
     $('#play').onclick=()=>play(!playing);
-    $('#seek').oninput=()=>{play(false);change(name,0,(Number($('#seek').value)-1)/30)};
+    $('#seek').oninput=()=>{cancelRequest();play(false);change(name,0,(Number($('#seek').value)-1)/30)};
     $('#back').onclick=()=>{
-        holdWall=!holdWall;
-        if (holdWall) {
-            $('#windows').checked=false;
-            $('#full').checked=false;
-            expression=result=null;
-            change(back,320);
-        } else {resetTime(0);change('Standing.Idle',420)}
+        cancelRequest();
+        if (holdWall) return leaveSupport();
+        holdWall=true;
+        $('#windows').checked=false;
+        $('#full').checked=false;
+        expression=result=null;
+        change(back,atDock(name)?0:320);
         play(true);
     };
     $('#rest').onclick=()=>{
+        cancelRequest();
         holdWall=false;
-        if (atDock(name)) {resetTime(0);change('Standing.Idle',0);return}
+        if (atDock(name)) return leaveSupport();
         if (!geometry) {
             $('#windows').checked=false;
             $('#dock').checked=true;
@@ -449,7 +618,7 @@ function runStudio() {
         expression=result=null;
         camera(0,false);change(rest,320);play(true);
     };
-    $('#lean').onclick=()=>{holdWall=false;resetTime(55);demoLean=true};
+    $('#lean').onclick=()=>{cancelRequest();holdWall=false;resetTime(55);demoLean=true};
     $('#idleTime').onchange=()=>{resetTime(Number($('#idleTime').value))};
     $('#stroke').onclick=()=>{strokeEnd=now+durationsMs.Petting;$('#state').value='';play(true)};
     $('#speak').onclick=()=>{
@@ -488,6 +657,7 @@ function runStudio() {
     window.studio={
         seek(key,seconds,angle=0,close=false) {
             if (mode!=='library') switchMode('library');
+            cancelRequest();
             play(false);zoom=1;framing(0,0);camera(angle,close);
             change(key,0,clamp(seconds,0,clips.get(key).duration));render();
         },
@@ -495,13 +665,19 @@ function runStudio() {
             durationsMs,playing,pitch,shift,tracking:{...tracking},mapsReady,error:gl.getError()}),
         shell(signals,snapshot=null) {
             const next=snapshot?'room':'live';
-            if (mode!==next) switchMode(next);
+            if (mode!==next) switchMode(next,atDock(name) || name===back || name==='Edge.Lean');
             const profile=signals?.link?.preferences?.naomi_3d;
+            const previous=external?.headphones;
             if (profile) {
                 $('#outfit').value=profile.outfit;
-                for (const k of ['accent','ears','clips','headphones','ornaments']) options[k]=profile[k];
+                for (const k of ['accent','ears','clips','ornaments']) options[k]=profile[k];
             }
             geometry=snapshot;external=NaomiBehavior.fromShell(signals);
+            external.headphones=profile?.headphones;
+            if (typeof external.headphones==='boolean' && previous!==external.headphones
+                    && (manual ?? !!options.headphones)!==external.headphones)
+                requestPhones(external.headphones);
+            if (headset?.needsMotion(music(),options.headphones) && !playing) play(true);
             chat=signals.link?.naomiChat;
             wardrobe();tick(0);
         },
