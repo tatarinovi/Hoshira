@@ -3,6 +3,7 @@
 //! Only the first seat's regular selection is recorded.
 mod paste;
 use super::*;
+use crate::i18n as tr;
 use crate::wayland::{self as socket, Poll, packet, string, word};
 use std::{
     collections::{HashMap, VecDeque},
@@ -25,7 +26,7 @@ const OWNER_ACK: u32 = 9; // 8 is the sole source in image mode.
 const TIMEOUT: Duration = Duration::from_secs(3);
 
 fn invalid() -> Error {
-    Error::new("clipboard_protocol", "Некорректное сообщение Wayland")
+    Error::new("clipboard_protocol", tr::WAYLAND_INVALID_MESSAGE)
 }
 struct Input {
     socket: UnixStream,
@@ -90,10 +91,7 @@ impl State {
                 .iter()
                 .find(|n| self.globals.contains_key(**n))
                 .ok_or_else(|| {
-                    Error::new(
-                        "clipboard_unsupported",
-                        "Композитор не предоставляет data-control или устройство ввода",
-                    )
+                    Error::new("clipboard_unsupported", tr::CLIPBOARD_CONTROL_UNAVAILABLE)
                 })?;
             conn.write_all(&packet(
                 REGISTRY,
@@ -199,7 +197,7 @@ impl State {
             (DEVICE, 2) => {
                 return Err(Error::new(
                     "clipboard_unavailable",
-                    "Устройство ввода отключено",
+                    tr::CLIPBOARD_SEAT_DISCONNECTED,
                 ));
             }
             (_, 0) if self.offers.contains_key(&id) => {
@@ -283,7 +281,7 @@ impl State {
                     )?;
                     copied = true;
                 } else {
-                    message = "Запись больше недоступна";
+                    message = tr::CLIPBOARD_ENTRY_UNAVAILABLE;
                 }
             }
             Command::Preview { id } => {
@@ -314,7 +312,7 @@ impl State {
                     self.history.items.insert(0, row);
                     copied = true;
                 } else {
-                    message = "Запись уже удалена";
+                    message = tr::CLIPBOARD_ENTRY_DELETED;
                 }
             }
         }
@@ -360,11 +358,8 @@ impl State {
                     if self.history.add(input.kind, input.bytes) {
                         self.history.publish("", false, None)?;
                     } else {
-                        self.history.publish(
-                            "Неподдерживаемые данные или журнал заполнен",
-                            false,
-                            None,
-                        )?;
+                        self.history
+                            .publish(tr::CLIPBOARD_HISTORY_FULL, false, None)?;
                     }
                 }
                 Ok(n) if input.bytes.len() + n <= limit(input.kind) => {
@@ -373,7 +368,7 @@ impl State {
                 }
                 Ok(_) => self
                     .history
-                    .publish("Слишком большой объект пропущен", false, None)?,
+                    .publish(tr::CLIPBOARD_OVERSIZED_ENTRY, false, None)?,
                 Err(err) if err.kind() == io::ErrorKind::WouldBlock => self.input = Some(input),
                 Err(_) => {}
             }
@@ -436,7 +431,10 @@ fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, V
             });
         socket::wait(&mut events, timeout)?;
         if paste_deadline.is_some_and(|deadline| Instant::now() >= deadline) {
-            return Err(Error::new("clipboard_timeout", "Нет ответа от Wayland"));
+            return Err(Error::new(
+                "clipboard_timeout",
+                tr::CLIPBOARD_WAYLAND_TIMEOUT,
+            ));
         }
         if state
             .pending_paste
@@ -459,7 +457,7 @@ fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, V
             control.extend_from_slice(&bytes[..n]);
             while let Some(end) = control.iter().position(|&b| b == b'\n') {
                 let cmd = serde_json::from_slice(&control[..end])
-                    .map_err(|_| Error::new("invalid_command", "Неизвестная команда буфера"))?;
+                    .map_err(|_| Error::new("invalid_command", tr::CLIPBOARD_UNKNOWN_COMMAND))?;
                 control.drain(..=end);
                 if !state.command(&mut conn, cmd)? {
                     return Ok(None);
@@ -472,7 +470,7 @@ fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, V
         if events[0].ready() {
             let n = socket::receive(&conn, &mut bytes, &mut state.descriptors)?;
             if n == 0 {
-                return Err(Error::new("no_wayland", "Связь с Wayland потеряна"));
+                return Err(Error::new("no_wayland", tr::CLIPBOARD_WAYLAND_DISCONNECTED));
             }
             pending.extend_from_slice(&bytes[..n]);
             while pending.len() >= 8 {
@@ -499,7 +497,7 @@ fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, V
                         if time.is_zero() {
                             return Err(Error::new(
                                 "clipboard_timeout",
-                                "Нет ответа от владельца буфера",
+                                tr::CLIPBOARD_OWNER_TIMEOUT,
                             ));
                         }
                         input.socket.set_read_timeout(Some(time))?;
@@ -508,17 +506,14 @@ fn run(image: Option<Data>, paste_image: bool) -> Result<Option<(&'static str, V
                             return Ok(Some((input.kind, input.bytes)));
                         }
                         if input.bytes.len() + n > limit(input.kind) {
-                            return Err(Error::new("invalid_value", "Изображение больше 8 МиБ"));
+                            return Err(Error::new("invalid_value", tr::CLIPBOARD_IMAGE_TOO_LARGE));
                         }
                         input.bytes.extend_from_slice(&buf[..n]);
                     }
                 }
                 if state.image.is_some() && state.source > INITIAL && state.sources.is_empty() {
                     if !state.ready {
-                        return Err(Error::new(
-                            "clipboard_unavailable",
-                            "Буфер уже занят другим приложением",
-                        ));
+                        return Err(Error::new("clipboard_unavailable", tr::CLIPBOARD_BUSY));
                     }
                     return Ok(None);
                 }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -18,9 +19,9 @@ Scope {
     readonly property bool known: !running || active || !!connectItem?.enabled
     readonly property bool busy: wait.running || startup.running
     property string error: ""
-    readonly property string detail: !available ? "Клиент не установлен"
-        : busy ? "Ожидание NGate…" : active ? "Подключён"
-        : !known ? "Проверьте подключение в NGate" : "Отключён"
+    readonly property string detail: !available ? Tr.t("nGate.client")
+        : busy ? Tr.t("nGate.waitingNgate") : active ? Tr.t("common.connected")
+        : !known ? Tr.t("nGate.checkConnectionNgate") : Tr.t("common.disabledMasculine")
     TrayMenuSource {
         id: source
         menu: root.tray?.menu ?? null
@@ -29,10 +30,10 @@ Scope {
         return source.entries.find(e => !e.isSeparator && !e.hasChildren &&
             names.includes(e.text.replace(/[_&]/g, "").trim().toLowerCase())) ?? null;
     }
-    readonly property var disconnectItem: action(["disconnect", "отключить", "отключиться", "разъединить"])
-    readonly property var connectItem: action(["connect", "подключить", "подключиться", "соединить"])
-    readonly property var restoreItem: action(["restore", "восстановить", "показать"])
-    readonly property var minimizeItem: action(["minimize", "свернуть", "скрыть"])
+    readonly property var disconnectItem: action(["disconnect", Tr.t("nGate.disconnect"), Tr.t("nGate.disconnectSelf"), Tr.t("nGate.unlink")])
+    readonly property var connectItem: action(["connect", Tr.t("nGate.connect"), Tr.t("nGate.connectSelf"), Tr.t("nGate.link")])
+    readonly property var restoreItem: action(["restore", Tr.t("nGate.restore"), Tr.t("nGate.show")])
+    readonly property var minimizeItem: action(["minimize", Tr.t("nGate.minimize"), Tr.t("nGate.hide")])
     // Only minimize after an explicit Hoshira request. Never hide sign-in or an error.
     // One request on cold launch. Never retry a cancelled login.
     Timer { id: startup; interval: 5000 }
@@ -54,7 +55,7 @@ Scope {
     Timer {
         id: wait
         interval: 5000
-        onTriggered: root.error = "Проверьте запрос в окне NGate."
+        onTriggered: root.error = Tr.t("nGate.checkNgate")
     }
     onActiveChanged: { startup.stop(); wait.stop(); error = ""; }
     onRunningChanged: { wait.stop(); error = ""; }
@@ -86,11 +87,11 @@ Scope {
                 if (!running) startup.restart();
                 return showClient();
             }
-            error = "Отключите VPN в окне NGate.";
+            error = Tr.t("nGate.vpnNgate");
             return false;
         }
         if (!item.enabled) {
-            error = "Действие пока недоступно в NGate.";
+            error = Tr.t("nGate.actionUnavailableNgate");
             return false;
         }
         error = "";

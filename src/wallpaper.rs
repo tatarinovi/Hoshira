@@ -1,4 +1,5 @@
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use std::{collections::BTreeMap, path::PathBuf};
 
 pub type Wallpapers = BTreeMap<String, PathBuf>;
@@ -57,7 +58,7 @@ pub fn gallery(folder: &str) -> Result<serde_json::Value> {
     if !root.is_absolute() {
         return Err(Error::new(
             "invalid_value",
-            "Укажите абсолютный путь к папке",
+            tr::WALLPAPER_ABSOLUTE_PATH_REQUIRED,
         ));
     }
     let mut queue = std::collections::VecDeque::from([root.clone()]);

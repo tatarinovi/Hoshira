@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -48,9 +49,9 @@ SettingsGroup {
         const words = query.text.toLowerCase().trim().split(/\s+/);
         const items = mode === 0 ? actions : DesktopEntries.applications.values.filter(a => a.name && !a.noDisplay);
         return items.filter(a => words.every(w => (a.name+" "+(a.group ?? a.id)).toLowerCase().includes(w)))
-            .sort((a,b) => a.name.localeCompare(b.name,"ru",{numeric:true}));
+            .sort((a,b) => a.name.localeCompare(b.name,Tr.language,{numeric:true}));
     }
-    heading: original ? "Изменить сочетание" : "Новое сочетание"
+    heading: original ? Tr.t("common.editShortcut") : Tr.t("common.newShortcut")
     icon: "keyboard"
     enabled: !file.busy
     function choose(item: var): void {
@@ -66,7 +67,7 @@ SettingsGroup {
     RowLayout {
         Layout.fillWidth: true
         Repeater {
-            model: ["Действие","Программа","Команда"]
+            model: [Tr.t("common.action"),Tr.t("common.program"),Tr.t("common.command")]
             ActionButton {
                 required property int index
                 required property string modelData
@@ -90,13 +91,13 @@ SettingsGroup {
         Layout.fillWidth: true
         text: form.action
         maximumLength: 8192
-        Accessible.name: "Действие Niri"
+        Accessible.name: Tr.t("shortcutEditor.actionNiri")
         placeholderText: 'spawn "firefox"'
     }
     PageText {
         Layout.fillWidth: true
         visible: form.mode === 2
-        text: "Одно действие Niri без внешних скобок"
+        text: Tr.t("shortcutEditor.actionNiriWithout")
         wrapMode: Text.Wrap
     }
     ActionButton {
@@ -120,10 +121,10 @@ SettingsGroup {
         Field {
             id: query
             Layout.fillWidth: true
-            placeholderText: form.mode === 1 ? "Найти приложение" : "Найти действие"
+            placeholderText: form.mode === 1 ? Tr.t("common.findApp") : Tr.t("common.findAction")
             Keys.onReturnPressed: if (form.results.length) form.choose(form.results[0])
         }
-        PageText { visible: !form.results.length; text: "Совпадений нет" }
+        PageText { visible: !form.results.length; text: Tr.t("common.matchesNo") }
         ListView {
             Layout.fillWidth: true
             Layout.preferredHeight: Math.min(174,contentHeight)
@@ -152,7 +153,7 @@ SettingsGroup {
     }
     SettingToggle {
         visible: form.mode === 1 && !!form.appId && !form.choosing
-        text: "Перейти к открытому окну"
+        text: Tr.t("shortcutEditor.focusExistingWindow")
         current: form.reuse
         resetValue: form.program?.focus ?? true
         onEdited: state => form.reuse = state
@@ -168,7 +169,7 @@ SettingsGroup {
     }
     PageText {
         Layout.fillWidth: true
-        text: form.recording ? (form.unrecognized ? "Не распознано. Выберите латиницу или введите вручную." : "Нажмите сочетание · Esc для отмены") : "Сочетание клавиш"
+        text: form.recording ? (form.unrecognized ? Tr.t("shortcutEditor.selectEnterManual") : Tr.t("common.shortcutEsc")) : Tr.t("common.shortcutKeys")
         color: form.recording ? Tokens.accent : Tokens.muted
     }
     RowLayout {
@@ -178,8 +179,8 @@ SettingsGroup {
             objectName: "shortcutChord"
             text: Info.chord(form.original,form.file.modifier)
             Layout.fillWidth: true
-            Accessible.name: "Сочетание клавиш"
-            placeholderText: "Super+Shift+T"
+            Accessible.name: Tr.t("common.shortcutKeys")
+            placeholderText: Tr.t("display.superTerminal")
             maximumLength: 128
             readOnly: form.recording
             onActiveFocusChanged: if (!activeFocus) form.recording = false
@@ -210,14 +211,14 @@ SettingsGroup {
         }
         ResetButton {
             field: chord.Accessible.name
-            hint: "Как в файле"
+            hint: Tr.t("common.asInFile")
             enabled: chord.text !== Info.chord(form.original,form.file.modifier)
             onClicked: chord.text = Info.chord(form.original,form.file.modifier)
         }
         ActionButton {
             id: record
             focusPolicy: Qt.TabFocus
-            text: form.recording ? "Остановить" : "Записать"
+            text: form.recording ? Tr.t("common.stop") : Tr.t("common.record")
             selected: form.recording
             onClicked: {
                 form.recording = !form.recording;
@@ -250,12 +251,12 @@ SettingsGroup {
     }
     RowLayout {
         Layout.fillWidth: true
-        PageText { Layout.fillWidth: true; text: "Колесо мыши" }
+        PageText { Layout.fillWidth: true; text: Tr.t("shortcutEditor.wheel") }
         Repeater {
             model: ["WheelScrollUp","WheelScrollDown"]
             ActionButton {
                 required property string modelData
-                text: modelData === "WheelScrollUp" ? "Вверх" : "Вниз"
+                text: modelData === "WheelScrollUp" ? Tr.t("common.up") : Tr.t("common.down")
                 onClicked: chord.text = chord.text.split("+").slice(0,-1).concat(modelData).join("+")
             }
         }
@@ -270,9 +271,9 @@ SettingsGroup {
         Layout.fillWidth: true
         visible: !!text
         wrapMode: Text.Wrap
-        text: form.duplicate ? "Занято · " + Info.title(form.duplicate.action)
-            : form.unsafeChange ? "Эта клавиша работает при блокировке. Создайте отдельное сочетание для запуска."
-            : form.file.issue || (form.savedKey && !form.savedKey.endsWith("+") && form.savedKey !== form.original ? "Сочетание свободно в профиле" : "")
+        text: form.duplicate ? Tr.t("shortcutEditor.usedPrefix") + Info.title(form.duplicate.action)
+            : form.unsafeChange ? Tr.t("shortcutEditor.keySeparateShortcutLaunch")
+            : form.file.issue || (form.savedKey && !form.savedKey.endsWith("+") && form.savedKey !== form.original ? Tr.t("shortcutEditor.shortcut") : "")
         color: form.duplicate || form.unsafeChange || form.file.issue ? Tokens.warning : Tokens.accent
     }
     RowLayout {
@@ -280,17 +281,17 @@ SettingsGroup {
         ActionButton {
             visible: !!form.original
             leadingGlyph: "trash"
-            text: form.removing ? "Удалить?" : ""
-            Accessible.name: "Удалить"
+            text: form.removing ? Tr.t("common.deleteQuestion") : ""
+            Accessible.name: Tr.t("common.delete")
             onClicked: {
                 if (form.removing) form.file.save({old:form.original,delete:true});
                 else form.removing = true;
             }
         }
         Item { Layout.fillWidth: true }
-        ActionButton { text: "Отмена"; onClicked: form.cancel() }
+        ActionButton { text: Tr.t("common.cancel"); onClicked: form.cancel() }
         ActionButton {
-            text: "Сохранить"
+            text: Tr.t("common.save")
             selected: true
             enabled: !form.recording && !form.duplicate && !!chord.text.trim() && !chord.text.endsWith("+") && !!form.command && !form.unsafeChange
             onClicked: form.file.save({old:form.original,key:form.savedKey,action:form.command})

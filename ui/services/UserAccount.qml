@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -28,7 +29,7 @@ Scope {
         id: manager
         command: ["sh", "-c", "exec kcmshell6 kcm_users"]
         onExited: code => {
-            if (code !== 0) account.issue = "Не удалось открыть системный модуль пользователей KDE";
+            if (code !== 0) account.issue = Tr.t("userAccount.failedOpenSystemKde");
             account.refresh();
         }
     }
@@ -36,7 +37,7 @@ Scope {
         id: writer
         stderr: StdioCollector {}
         onExited: code => {
-            if (code !== 0) account.issue = "Не удалось изменить фото. Проверьте доступ к AccountsService.";
+            if (code !== 0) account.issue = Tr.t("userAccount.failedEditCheckAccessAccountsservice");
             else reader.running = true;
         }
     }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -8,7 +9,7 @@ RowLayout {
     required property string title
     required property real current
     required property real resetValue
-    property string resetHint: "По умолчанию · " + resetValue + suffix
+    property string resetHint: Tr.t("common.default") + resetValue + suffix
     required property real minimum
     required property real maximum
     property real step: 1
@@ -43,7 +44,7 @@ RowLayout {
         font.family: Tokens.numberFont
         font.pixelSize: Tokens.body
         color: Tokens.text
-        text: Number(slider.value.toFixed(2)).toLocaleString(Qt.locale("ru_RU"), "f", row.step < 0.1 ? 2 : row.step < 1 ? 1 : 0) + row.suffix
+        text: Number(slider.value.toFixed(2)).toLocaleString(Qt.locale(Tr.localeName), "f", row.step < 0.1 ? 2 : row.step < 1 ? 1 : 0) + row.suffix
     }
     ResetButton {
         field: row.title

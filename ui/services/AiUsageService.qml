@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQml
 import Quickshell
 import Quickshell.Io
@@ -90,7 +91,7 @@ Scope {
                 if (usage.discarded) return;
                 let result;
                 try { result = JSON.parse(text); } catch (_) {}
-                const failure = {error: "Не удалось получить лимиты. Повторите запрос."};
+                const failure = {error: Tr.t("aiUsageService.failedGetLimits")};
                 if (usage.chatgptEnabled) {
                     usage.codex = result?.codex ?? failure;
                     usage.badgeRefresh = Date.now();

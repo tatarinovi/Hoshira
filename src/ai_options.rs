@@ -1,4 +1,5 @@
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -81,10 +82,7 @@ fn valid_url(url: &str) -> bool {
 impl Integration {
     pub fn validate(&self) -> Result<()> {
         if self.provider != "openai" || !valid_url(&self.base_url) {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверьте адрес API. Укажите HTTP или HTTPS без пароля и параметров",
-            ));
+            return Err(Error::new("invalid_value", tr::AI_INVALID_ENDPOINT));
         }
         if !matches!(
             self.thinking.as_str(),
@@ -99,10 +97,7 @@ impl Integration {
             || !(0.0..=2.0).contains(&self.temperature)
             || !(0.01..=1.0).contains(&self.top_p)
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверьте модель, таймаут и параметры генерации. Ответ должен быть короче контекста",
-            ));
+            return Err(Error::new("invalid_value", tr::AI_INVALID_PARAMETERS));
         }
         Ok(())
     }
@@ -127,8 +122,8 @@ impl Default for Conversation {
         Self {
             enabled: false,
             integration: "system".into(),
-            name: "Наоми".into(),
-            user: "Вы".into(),
+            name: tr::NAOMI.into(),
+            user: tr::NAOMI_DEFAULT_USER.into(),
             prompt: String::new(),
             count: 5,
             save: true,
@@ -148,10 +143,7 @@ impl Conversation {
             || self.prompt.len() > 16384
             || self.prompt.contains('\0')
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверьте настройки общения с Наоми",
-            ));
+            return Err(Error::new("invalid_value", tr::NAOMI_INVALID_SETTINGS));
         }
         Ok(())
     }

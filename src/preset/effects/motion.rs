@@ -1,4 +1,5 @@
 use super::{Error, Result, Value, json, lookup, parse, unsupported};
+use crate::i18n as tr;
 const NAMES: &[&str] = &[
     "workspace-switch",
     "window-open",
@@ -56,10 +57,7 @@ pub(super) fn update(text: &str, key: &str, raw: &str) -> Result<String> {
         }
         let n = raw.parse::<u32>().map_err(|_| unsupported())?;
         if !(if kind == "spring" { 1..=5000 } else { 0..=3000 }).contains(&n) {
-            return Err(Error::new(
-                "invalid_value",
-                "Значение вне диапазона анимации",
-            ));
+            return Err(Error::new("invalid_value", tr::EFFECTS_MOTION_RANGE));
         }
         let mut next = text.to_owned();
         next.replace_range(span, &n.to_string());
@@ -128,10 +126,7 @@ pub(super) fn controls(text: &str, biri: bool) -> Result<Value> {
 }
 
 fn invalid() -> Error {
-    Error::new(
-        "invalid_value",
-        "Неизвестная анимация или недопустимое значение",
-    )
+    Error::new("invalid_value", tr::EFFECTS_INVALID_MOTION)
 }
 
 // Remove only the off token and its optional terminator. Keep KDL comments,

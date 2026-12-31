@@ -4,6 +4,7 @@ use super::{
     Error, Node, Result, Value, conflict, invalid, json, nodes::parse_root, options, parse,
     unsupported,
 };
+use crate::i18n as tr;
 
 fn target(section: &str, n: &Node) -> bool {
     match section {
@@ -307,10 +308,7 @@ fn rule(original: &str, value: &Value, patch: &Value) -> Result<String> {
         .iter()
         .all(|n| matches!(n.name, "match" | "exclude"))
     {
-        return Err(Error::new(
-            "invalid_value",
-            "Выберите хотя бы одно действие правила.",
-        ));
+        return Err(Error::new("invalid_value", tr::PRESET_MISSING_ACTION));
     }
     super::conditions::update(next, value, patch)
 }
@@ -435,7 +433,7 @@ pub(super) fn update_entry(s: &str, section: &str, patch: &Value) -> Result<Stri
                 if i as i64 != index
                     && string(arg(s, n)?)?.to_lowercase() == text(&value["name"])?.to_lowercase()
                 {
-                    return Err(Error::new("duplicate", "Имя рабочего стола уже занято."));
+                    return Err(Error::new("duplicate", tr::PRESET_DUPLICATE_WORKSPACE));
                 }
             }
             workspace(original, &value)?

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -54,7 +55,7 @@ Scope {
         onExited: code => {
             let reply = {};
             try { reply = JSON.parse(result.text); } catch (_) {}
-            const error = reply.error?.message ?? "Не удалось обновить интеграции";
+            const error = reply.error?.message ?? Tr.t("integrationSync.failedRefreshIntegrations");
             if (action === "list") {
                 if (reply.ok) sync.info = reply;
                 else sync.issues = {system: error};

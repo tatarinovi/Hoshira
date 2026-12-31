@@ -4,9 +4,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 umask 022
 stage() {
-    install -d -m755 "$1"
+    install -d -m755 "$1" "$1/auth" "$1/i18n" "$1/i18n/ru"
     install -m644 -t "$1" integrations/sddm/{metadata.desktop,Main.qml,theme.conf} \
-        ui/auth/AuthView.qml ui/assets/fonts/{Onest,Inter}{.ttf,-OFL.txt}
+        ui/assets/fonts/{Onest,Inter}{.ttf,-OFL.txt}
+    install -m644 ui/auth/AuthView.qml "$1/auth/"
+    install -m644 ui/i18n/Tr.js "$1/i18n/"
+    install -m644 ui/i18n/ru/ui.js "$1/i18n/ru/"
 }
 if [[ $# == 2 && $1 == --stage && $2 == /* && ! -e $2 && ! -L $2 ]]; then
     stage "$2"

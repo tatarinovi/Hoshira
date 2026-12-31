@@ -16,7 +16,12 @@ ROOT = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "
 OCR = ROOT / "tessdata"
 BASE = ROOT / "translation"
 ENGINE = BASE / "ct2-4.9.5-cp314"
-NAMES = {"rus": "Русский", "eng": "English", "en_ru": "English → Русский", "ru_en": "Русский → English"}
+# The binary runs this script with -c and passes the bundled catalogue as data.
+# Direct -I invocation reads the same catalogue relative to this file.
+TEXT = json.loads((Path(__file__).resolve().parents[1] / "ui/i18n/ru/services.json").read_text(encoding="utf-8")
+                  if "__file__" in globals() else sys.argv.pop(1))
+NAMES = {"rus": TEXT["languages.russian"], "eng": TEXT["languages.english"],
+         "en_ru": TEXT["languages.english_russian"], "ru_en": TEXT["languages.russian_english"]}
 FILES = {
     "rus": ("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/rus.traineddata",
         3861738, "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225"),
@@ -41,9 +46,9 @@ def check(value, reason):
 
 def runtime_error():
     if sys.implementation.cache_tag != "cpython-314" or os.uname().machine != "x86_64":
-        return "Перевод требует CPython 3.14 и Linux x86_64."
+        return TEXT["languages.unsupported_runtime"]
     if not all(importlib.util.find_spec(m) for m in ("numpy", "yaml")):
-        return "Для перевода нужны NumPy и PyYAML."
+        return TEXT["languages.missing_dependencies"]
     return ""
 
 
@@ -83,7 +88,7 @@ def fetch(key, path):
                     "--max-time", "900", "--connect-timeout", "20", "-o", path, url], check=True)
     with path.open("rb") as src:
         check(path.stat().st_size == size and hashlib.file_digest(src, "sha256").hexdigest() == digest,
-              "Файл не прошёл проверку SHA-256.")
+              TEXT["languages.checksum_failed"])
 
 
 def populate(folder, key):
@@ -130,17 +135,17 @@ def install(key, tmp):
 
 
 def change(action, key):
-    check(key in NAMES, "Неподдерживаемая модель.")
+    check(key in NAMES, TEXT["languages.unsupported_model"])
     dest = target(key)
     dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (ROOT / ".language.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if action == "install":
-            check(not os.path.lexists(dest) or ("_" in key and managed(key)), "Этот путь уже занят.")
+            check(not os.path.lexists(dest) or ("_" in key and managed(key)), TEXT["languages.path_taken"])
             with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
                 install(key, Path(tmp))
         else:
-            check(managed(key), "Можно удалить только модель Hoshira.")
+            check(managed(key), TEXT["languages.unmanaged"])
             if "_" in key:
                 shutil.rmtree(dest)
                 if not any(managed(k) for k in ("en_ru", "ru_en")) and (ENGINE / ".hoshira").is_file():
@@ -151,9 +156,9 @@ def change(action, key):
 
 
 def translate(key):
-    check(key in ("en_ru", "ru_en") and managed(key), "Установите направление в разделе «Рабочий стол → Текст и перевод».")
+    check(key in ("en_ru", "ru_en") and managed(key), TEXT["languages.pair_required"])
     text = sys.stdin.read(8001)
-    check(text.strip() and len(text) <= 8000, "Введите от 1 до 8000 символов.")
+    check(text.strip() and len(text) <= 8000, TEXT["languages.text_length"])
     sys.path.insert(0, str(ENGINE))
     import ctranslate2
     import sentencepiece
@@ -169,12 +174,12 @@ def translate(key):
         translations = engine.translate_batch(pieces, beam_size=2, max_batch_size=8, max_decoding_length=320) if pieces else []
         lines.append(" ".join(tok.decode(r.hypotheses[0]) for r in translations))
     result = "\n".join(lines).strip()
-    check(result, "Переводчик вернул пустой ответ.")
+    check(result, TEXT["languages.empty_result"])
     return dict(text=result)
 
 
 def main(args):
-    check(ROOT.is_absolute(), "Нужен абсолютный XDG_DATA_HOME.")
+    check(ROOT.is_absolute(), TEXT["languages.data_home_absolute"])
     if args == ["models", "list"]:
         return listing()
     if len(args) == 3 and args[0] == "models" and args[1] in ("install", "remove"):
@@ -189,8 +194,8 @@ if __name__ == "__main__":
     try:
         print(json.dumps(dict(v=1, ok=True, **main(sys.argv[1:]))))
     except Exception as exc:
-        message = str(exc) if isinstance(exc, ValueError) else "Не удалось выполнить операцию. Проверьте модели, доступ к диску и движок."
+        message = str(exc) if isinstance(exc, ValueError) else TEXT["languages.operation_failed"]
         if isinstance(exc, subprocess.CalledProcessError) and exc.cmd[0] == "curl":
-            message = "Не удалось скачать модель. Проверьте соединение и свободное место."
+            message = TEXT["languages.download_failed"]
         print(json.dumps(dict(v=1, ok=False, error=dict(code="language", message=message))))
         sys.exit(1)

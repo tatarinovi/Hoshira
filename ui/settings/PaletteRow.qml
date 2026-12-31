@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
@@ -53,7 +54,7 @@ RowLayout {
         Layout.minimumWidth: Math.ceil(Math.max(metrics.advanceWidth("#000000"), contentWidth)) + leftPadding + rightPadding + 2
         Layout.preferredWidth: Math.max(104, Layout.minimumWidth)
         font.family: Tokens.monoFont
-        Accessible.name: paletteRow.title + " в формате HEX"
+        Accessible.name: paletteRow.title + Tr.t("paletteRow.hex")
         text: paletteRow.current
         maximumLength: 7
         validator: RegularExpressionValidator { regularExpression: /#[a-fA-F0-9]{6}/ }
@@ -66,7 +67,7 @@ RowLayout {
     }
     ResetButton {
         field: paletteRow.title
-        hint: paletteRow.resetColor ? "По умолчанию · " + paletteRow.resetColor : "Системный акцент"
+        hint: paletteRow.resetColor ? Tr.t("common.default") + paletteRow.resetColor : Tr.t("paletteRow.systemAccent")
         enabled: !paletteRow.isDefault || custom.text !== paletteRow.current
         onClicked: {
             custom.text = Qt.binding(() => paletteRow.current);

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -55,7 +56,7 @@ ColumnLayout {
         else {
             editing = null;
             search.text = key;
-            notice = "Сочетание «" + key + "» больше не назначено.";
+            notice = Tr.t("umbrielShortcuts.shortcut") + key + Tr.t("umbrielShortcuts.more");
         }
     }
     onShortcutTargetChanged: if (shortcutTarget) {
@@ -70,23 +71,23 @@ ColumnLayout {
 
     SettingsGroup {
         visible: !page.editing
-        heading: "Сочетания"
+        heading: Tr.t("umbrielShortcuts.shortcuts")
         icon: "keyboard"
         description: page.configuredMod ? "Mod — " + page.modifier
-            : "Mod — Super, во вложенном сеансе — Alt"
+            : Tr.t("umbrielShortcuts.modSuperAlt")
         RowLayout {
             Layout.fillWidth: true
             Field {
                 id: search
                 objectName: "umbrielShortcutSearch"
                 Layout.fillWidth: true
-                placeholderText: "Сочетание, действие или команда"
-                Accessible.name: "Поиск сочетаний"
+                placeholderText: Tr.t("umbrielShortcuts.shortcutActionCommand")
+                Accessible.name: Tr.t("common.searchShortcuts")
                 onTextEdited: page.notice = ""
                 Keys.onReturnPressed: if (page.matches.length) page.edit(page.matches[0])
             }
             ActionButton {
-                text: "Добавить"
+                text: Tr.t("common.add")
                 leadingGlyph: "plus"
                 selected: true
                 onClicked: page.edit({key: "", value: null, inherited: null, local: false, global: false})
@@ -96,8 +97,8 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 8
             Repeater {
-                model: [["","Все"],["local","Локальные"],["include","Из подключённых файлов"],["spawn","Запуск"],
-                    ["locked","При блокировке"],["global","Приложения"],["conflict","Конфликты"]]
+                model: [["",Tr.t("common.all")],["local",Tr.t("umbrielShortcuts.local")],["include",Tr.t("common.include")],["spawn",Tr.t("common.launch")],
+                    ["locked",Tr.t("umbrielShortcuts.locked")],["global",Tr.t("common.apps")],["conflict",Tr.t("umbrielShortcuts.conflict")]]
                 ActionButton {
                     required property var modelData
                     text: modelData[1]
@@ -112,13 +113,13 @@ ColumnLayout {
             color: Tokens.warning
             wrapMode: Text.Wrap
             text: page.notice || (page.source.ready && !page.source.get("keybinds", null)
-                ? "Первая запись в [keybinds] заменит встроенные сочетания Umbriel. Чтобы сохранить штатный набор, подключите его через подключённый файл." : "")
+                ? Tr.t("umbrielShortcuts.recordingKeybindsBuiltinShortcutsUmbriel") : "")
         }
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: page.matches.length ? page.matches.length + " из " + page.entries.length
-                : page.entries.length ? "Нет совпадений" : "В файлах нет сочетаний"
+            text: page.matches.length ? page.matches.length + Tr.t("common.of") + page.entries.length
+                : page.entries.length ? Tr.t("common.noMatches") : Tr.t("umbrielShortcuts.noShortcuts")
         }
         Repeater {
             model: page.matches
@@ -130,8 +131,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 implicitHeight: Math.max(56, contentItem.implicitHeight + 12)
                 text: modelData.name
-                Accessible.name: [text, modelData.key || "Отключено", modelData.origin,
-                    modelData.conflict ? "Конфликт" : ""].join(" · ")
+                Accessible.name: [text, modelData.key || Tr.t("common.disabled"), modelData.origin,
+                    modelData.conflict ? Tr.t("common.conflict") : ""].join(" · ")
                 onClicked: page.edit(page.matches[index])
                 contentItem: RowLayout {
                     spacing: 8
@@ -153,10 +154,10 @@ ColumnLayout {
                             Layout.fillWidth: true
                             font.pixelSize: Tokens.caption
                             color: summary.modelData.conflict ? Tokens.warning : Tokens.muted
-                            text: [summary.modelData.conflict ? "Конфликт" : "", summary.modelData.origin,
-                                summary.bind.allow_when_locked ? "При блокировке" : "",
-                                summary.bind.cooldown_ms ? summary.bind.cooldown_ms + " мс" : "",
-                                summary.bind.release && summary.bind.action ? "Есть отпускание" : ""].filter(Boolean).join(" · ")
+                            text: [summary.modelData.conflict ? Tr.t("common.conflict") : "", summary.modelData.origin,
+                                summary.bind.allow_when_locked ? Tr.t("umbrielShortcuts.locked") : "",
+                                summary.bind.cooldown_ms ? summary.bind.cooldown_ms + Tr.t("common.millisecondsSuffix") : "",
+                                summary.bind.release && summary.bind.action ? Tr.t("umbrielShortcuts.exists") : ""].filter(Boolean).join(" · ")
                         }
                     }
                     Rectangle {
@@ -171,7 +172,7 @@ ColumnLayout {
                             anchors.margins: 4
                             horizontalAlignment: Text.AlignHCenter
                             font.pixelSize: Tokens.caption
-                            text: summary.modelData.key || "Отключено"
+                            text: summary.modelData.key || Tr.t("common.disabled")
                             color: Tokens.text
                         }
                     }

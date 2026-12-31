@@ -66,11 +66,11 @@ ShellRoot {
                 compare(pane.meeting.event.title, "Встреча");
                 Tokens.prefs = {island:{meeting_minutes:60}};
                 pane.now = time(-11);
-                compare(meeting.unit, "минуту");
+                compare(meeting.countdownText, "Через 21 минуту");
                 pane.now = time(-12);
-                compare(meeting.unit, "минуты");
+                compare(meeting.countdownText, "Через 22 минуты");
                 pane.now = time(-2);
-                compare(meeting.unit, "минут");
+                compare(meeting.countdownText, "Через 12 минут");
                 pane.now = day;
                 Tokens.prefs = {island:{meeting_minutes:0}};
                 compare(pane.meeting, null);

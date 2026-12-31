@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls as Controls
 import Quickshell
@@ -269,7 +270,7 @@ PanelWindow { // qmllint disable uncreatable-type
                     radius: height / 2
                     targetColor: keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
                 }
-                Accessible.name: "Раскладка " + panel.indicators.keyboard
+                Accessible.name: Tr.t("edgePanel.layout") + panel.indicators.keyboard
                 onClicked: languages.present(language)
             }
         }
@@ -303,9 +304,9 @@ PanelWindow { // qmllint disable uncreatable-type
             name: "ai_usage"
             sourceComponent: ActionButton {
                 id: badge
-                text: "Лимиты ИИ"
+                text: Tr.t("common.limits")
                 readonly property string percent: panel.link.aiUsagePercent ? panel.usage.percent : ""
-                Accessible.name: text + (percent ? ". ChatGPT, осталось " + percent : "")
+                Accessible.name: text + (percent ? Tr.t("edgePanel.chatgptRemaining") + percent : "")
                 implicitWidth: Math.max(Tokens.itemHeight, contentItem.implicitWidth + 14)
                 topInset: Math.max(0, (height - Tokens.itemHeight) / 2)
                 bottomInset: topInset
@@ -347,7 +348,7 @@ PanelWindow { // qmllint disable uncreatable-type
             name: "game"
             sourceComponent: Item {
                 Accessible.role: Accessible.StaticText
-                Accessible.name: "Игровой режим · " + panel.link.gameStatus
+                Accessible.name: Tr.t("common.gameModePrefix") + panel.link.gameStatus
                 Glyph { anchors.centerIn: parent; kind: "game"; ink: Tokens.accent }
                 HoverHandler { id: gameHover }
                 Hint { showing: gameHover.hovered; text: parent.Accessible.name }
@@ -363,7 +364,7 @@ PanelWindow { // qmllint disable uncreatable-type
                     width: Tokens.itemHeight
                     height: width
                     glyph: "rules"
-                    text: "Центр управления"
+                    text: Tr.t("common.centerControls")
                     onClicked: {
                         if (center.visible && !center.closing && center.controls?.page === 0) {
                             center.close();
@@ -480,7 +481,7 @@ PanelWindow { // qmllint disable uncreatable-type
         Component {
             id: privateNotices
             Text {
-                text: "Уведомления скрыты на время демонстрации"
+                text: Tr.t("edgePanel.notificationsTime")
                 color: Tokens.muted
                 font.family: Tokens.uiFont
                 font.pixelSize: Tokens.body

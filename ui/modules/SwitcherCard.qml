@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -17,7 +18,7 @@ Item {
     signal choose()
     readonly property string appId: entry.app_id || ""
     readonly property var app: appId ? DesktopEntries.heuristicLookup(appId) : null
-    readonly property string label: privateMode ? (app?.name || appId || "Окно")
+    readonly property string label: privateMode ? (app?.name || appId || Tr.t("common.window"))
         : TaskNames.label(appId, entry.title, app?.name, entry.id)
     readonly property int artHeight: height - 58
     readonly property string icon: app?.icon ? Quickshell.iconPath(app.icon, true) : ""

@@ -1,4 +1,5 @@
 //! One foreground JSONL client, one OpenCode ACP subprocess. No Core state or network listener.
+use crate::i18n as tr;
 use serde_json::{Value as V, json};
 use std::collections::HashMap;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -43,7 +44,7 @@ fn reader(source: Input, pipe: impl Read + Send + 'static, tx: SyncSender<Frame>
                 Ok(_) if line.last() == Some(&b'\n') => {
                     Ok(Some(serde_json::from_slice(&line).unwrap_or_default()))
                 }
-                Ok(_) => Err(io::Error::other("Превышен размер кадра или пропущен LF")),
+                Ok(_) => Err(io::Error::other(tr::ASSISTANT_INVALID_FRAME)),
                 Err(e) => Err(e),
             };
             let finished = !matches!(frame, Ok(Some(_)));
@@ -70,9 +71,7 @@ fn initial_request(resume: bool) -> io::Result<V> {
         || string(&data["id"]).is_empty()
         || !data["directory"].is_string()
     {
-        return Err(io::Error::other(
-            "Некорректные данные восстановления диалога",
-        ));
+        return Err(io::Error::other(tr::ASSISTANT_INVALID_RESUME));
     }
     Ok(data)
 }
@@ -93,19 +92,19 @@ fn provider_error(err: &V) -> &'static str {
             "401 ",
         ])
     {
-        "Проверьте авторизацию провайдера через opencode auth login"
+        tr::ASSISTANT_LOGIN_REQUIRED
     } else if status == Some(403) || mentions(&["forbidden", "access denied"]) {
-        "Доступ запрещён. Проверьте права на проект и выбранную модель"
+        tr::ASSISTANT_ACCESS_DENIED
     } else if status == Some(429) || mentions(&["rate limit", "too many requests", "quota", "429 "])
     {
-        "Лимит провайдера исчерпан. Повторите позже или выберите другую модель"
+        tr::ASSISTANT_RATE_LIMIT
     } else if mentions(&[
         "model not found",
         "unknown model",
         "model_not_found",
         "model is not available",
     ]) {
-        "Модель недоступна. Выберите другую через /models"
+        tr::ASSISTANT_MODEL_UNAVAILABLE
     } else if matches!(status, Some(500..=599))
         || mentions(&[
             "timeout",
@@ -117,9 +116,9 @@ fn provider_error(err: &V) -> &'static str {
             "enotfound",
         ])
     {
-        "Нет ответа от провайдера. Проверьте соединение и повторите запрос"
+        tr::ASSISTANT_PROVIDER_TIMEOUT
     } else {
-        "OpenCode не выполнил запрос. Проверьте проект и выбранную модель"
+        tr::ASSISTANT_REQUEST_FAILED
     }
 }
 
@@ -134,7 +133,7 @@ fn bridge(resume: bool) -> io::Result<()> {
                 .filter(|p| p.is_absolute())
                 .map(|p| p.join(".local/share"))
         })
-        .ok_or_else(|| io::Error::other("Не задан HOME или XDG_DATA_HOME"))?;
+        .ok_or_else(|| io::Error::other(tr::MISSING_DATA_HOME))?;
     let dir = base.join("hoshira/assistant");
     fs::DirBuilder::new()
         .recursive(true)
@@ -151,7 +150,9 @@ fn bridge(resume: bool) -> io::Result<()> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| io::Error::other(format!("Не удалось запустить opencode acp: {e}")))?;
+        .map_err(|e| {
+            io::Error::other(format!(tr::template!(assistant_acp_launch_failed), e = e))
+        })?;
     let (tx, rx) = mpsc::sync_channel(64);
     reader(Input::Client, io::stdin(), tx.clone());
     reader(Input::Agent, child.stdout.take().unwrap(), tx);
@@ -213,15 +214,15 @@ fn tool_action(update: &V, cwd: &Path) -> V {
     // Project only known categories, paths and counts into the UI.
     let kind = string(&update["kind"]);
     let title = match kind {
-        "read" => "Чтение файла",
-        "edit" => "Изменение файла",
-        "delete" => "Удаление",
-        "move" => "Перемещение",
-        "search" => "Поиск",
-        "execute" => "Выполнение команды",
-        "fetch" => "Загрузка данных",
-        "switch_mode" => "Смена режима",
-        "think" | "other" => "Действие",
+        "read" => tr::ASSISTANT_READ_FILE,
+        "edit" => tr::ASSISTANT_EDIT_FILE,
+        "delete" => tr::ASSISTANT_DELETE_FILE,
+        "move" => tr::ASSISTANT_MOVE_FILE,
+        "search" => tr::ASSISTANT_SEARCH,
+        "execute" => tr::ASSISTANT_EXECUTE,
+        "fetch" => tr::ASSISTANT_FETCH,
+        "switch_mode" => tr::ASSISTANT_SWITCH_MODE,
+        "think" | "other" => tr::ASSISTANT_TOOL_ACTION,
         _ => "",
     };
     let mut event = json!({"event":"action","id":string(&update["toolCallId"])});
@@ -230,7 +231,7 @@ fn tool_action(update: &V, cwd: &Path) -> V {
     }
     event["title"] = json!(match (title, string(&update["title"])) {
         ("", name @ ("Read" | "Write" | "Edit" | "Search" | "Bash" | "Glob" | "Grep")) => name,
-        ("", _) if update["sessionUpdate"] == "tool_call" => "Действие",
+        ("", _) if update["sessionUpdate"] == "tool_call" => tr::ASSISTANT_TOOL_ACTION,
         _ => title,
     });
     event["status"] = json!(match string(&update["status"]) {
@@ -252,14 +253,17 @@ fn tool_action(update: &V, cwd: &Path) -> V {
         }
     }
     if count > 0 {
-        details.push(format!("Изменений: {count}"));
+        details.push(format!(
+            tr::template!(assistant_change_count),
+            count = count
+        ));
     }
     let result = &update["rawOutput"];
     if let Some(code) = [&result["exitCode"], &result["metadata"]["exit"]]
         .into_iter()
         .find_map(|v| v.as_i64())
     {
-        details.push(format!("Код выхода: {code}"));
+        details.push(format!(tr::template!(assistant_exit_code), code = code));
     }
     if !details.is_empty() {
         event["detail"] = json!(details.join(" · "));
@@ -366,7 +370,7 @@ impl<W: Write> Bridge<W> {
             match (agent, frame?) {
                 (Input::Client, None) => break,
                 (Input::Agent, None) => {
-                    return Err(io::Error::other("Процесс OpenCode завершился"));
+                    return Err(io::Error::other(tr::ASSISTANT_PROCESS_EXITED));
                 }
                 (Input::Client, Some(v)) => self.input(&v)?,
                 (Input::Agent, Some(v)) => self.receive(&v)?,
@@ -413,11 +417,11 @@ impl<W: Write> Bridge<W> {
             return Ok(());
         }
         if self.pending.is_some() {
-            return error(cmd, "Дождитесь ответа OpenCode");
+            return error(cmd, tr::ASSISTANT_BUSY);
         }
         if matches!(cmd, "new" | "load") {
             if cmd == "load" && (!self.history || id.is_empty()) {
-                return error(cmd, "Загрузка сессии недоступна");
+                return error(cmd, tr::ASSISTANT_LOAD_UNAVAILABLE);
             }
             let directory = string(&v["directory"]);
             let cwd = if directory.is_empty() {
@@ -426,7 +430,7 @@ impl<W: Write> Bridge<W> {
                 Path::new(directory)
             };
             if !cwd.is_absolute() || !cwd.is_dir() {
-                return error(cmd, "Нужен абсолютный путь к существующему каталогу");
+                return error(cmd, tr::ASSISTANT_ABSOLUTE_PATH_REQUIRED);
             }
             self.early_commands = None;
             let mut params = json!({"cwd":cwd,"mcpServers":[]});
@@ -436,7 +440,7 @@ impl<W: Write> Bridge<W> {
             return self.request(cmd, &format!("session/{cmd}"), params, id, directory);
         }
         if self.session.is_empty() {
-            return error(cmd, "Сначала откройте сессию");
+            return error(cmd, tr::ASSISTANT_SESSION_REQUIRED);
         }
         let mut params = json!({"sessionId":self.session});
         match cmd {
@@ -459,7 +463,7 @@ impl<W: Write> Bridge<W> {
                     &self.model
                 };
                 if !choice.items.iter().any(|o| o["id"] == id) {
-                    return error(cmd, "Нет такого варианта");
+                    return error(cmd, tr::ASSISTANT_UNKNOWN_OPTION);
                 }
                 let method = if let Some(option) = &choice.config {
                     params["configId"] = json!(option);
@@ -485,7 +489,7 @@ impl<W: Write> Bridge<W> {
             {
                 self.request(cmd, "session/delete", json!({"sessionId":id}), id, "")
             }
-            _ => error(cmd, "Команда недоступна"),
+            _ => error(cmd, tr::ASSISTANT_COMMAND_UNAVAILABLE),
         }
     }
 
@@ -498,7 +502,7 @@ impl<W: Write> Bridge<W> {
 
     fn receive(&mut self, msg: &V) -> io::Result<()> {
         if msg["jsonrpc"] != "2.0" {
-            return Err(io::Error::other("Некорректный ответ ACP"));
+            return Err(io::Error::other(tr::ASSISTANT_INVALID_ACP_RESPONSE));
         }
         if let Some(method) = msg["method"].as_str() {
             if msg.get("id").is_some() {
@@ -523,7 +527,7 @@ impl<W: Write> Bridge<W> {
         match cmd {
             "initialize" => {
                 if data["protocolVersion"] != 1 {
-                    return Err(io::Error::other("Несовместимая версия ACP"));
+                    return Err(io::Error::other(tr::ASSISTANT_INCOMPATIBLE_ACP));
                 }
                 let caps = &data["agentCapabilities"];
                 self.can_delete = caps["sessionCapabilities"]["delete"].is_object();
@@ -539,7 +543,7 @@ impl<W: Write> Bridge<W> {
                     string(&data["sessionId"]).to_owned()
                 };
                 if id.is_empty() {
-                    return error(cmd, "Не получен идентификатор сессии");
+                    return error(cmd, tr::ASSISTANT_MISSING_SESSION_ID);
                 }
                 self.session = id;
                 self.directory = req.directory;
@@ -570,7 +574,7 @@ impl<W: Write> Bridge<W> {
                         } else {
                             path
                         };
-                        let title = s["title"].as_str().unwrap_or("Диалог");
+                        let title = s["title"].as_str().unwrap_or(tr::ASSISTANT_CONVERSATION);
                         Some(json!({"id": id, "directory": directory, "title": title,"updatedAt":string(&s["updatedAt"])}))
                     })
                     .collect();
@@ -702,7 +706,7 @@ impl<W: Write> Bridge<W> {
             .collect();
         self.permissions.insert(id.clone(), (rpc_id.clone(), valid));
         let tool = &params["toolCall"];
-        let title = tool["title"].as_str().unwrap_or("Разрешить действие?");
+        let title = tool["title"].as_str().unwrap_or(tr::ASSISTANT_ALLOW_ACTION);
         emit(json!({"event":"permission","id":id,"title":title,"options":options}))
     }
 
@@ -712,7 +716,7 @@ impl<W: Write> Bridge<W> {
             .get(id)
             .is_some_and(|(_, options)| options.iter().any(|o| o == option))
         {
-            return error("permission", "Запрос устарел или ответ недоступен");
+            return error("permission", tr::ASSISTANT_STALE_REQUEST);
         }
         let (rpc_id, _) = self.permissions.remove(id).unwrap();
         self.send(json!({"jsonrpc":"2.0","id":rpc_id,

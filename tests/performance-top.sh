@@ -9,7 +9,7 @@ export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$tmp/stub DBUS_SESSION_BUS_ADDRESS=unix
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
 mkdir -m700 "$tmp/run" "$tmp/modules" "$tmp/services"
-cp -r ui/{design,assets} "$tmp/"
+cp -r ui/{design,assets,i18n} "$tmp/"
 cp ui/modules/Performance{Page,Plot}.qml "$tmp/modules/"
 cp ui/services/TopProcesses.qml "$tmp/services/"
 cp tests/performance-top.qml "$tmp/shell.qml"

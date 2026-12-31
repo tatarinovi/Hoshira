@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -11,7 +12,7 @@ ColumnLayout {
     PageText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: page.link.idleIssue || "Укажите время бездействия в минутах. Ноль отключает таймер."
+        text: page.link.idleIssue || Tr.t("powerIdle.specifyTimeTimer")
         color: page.link.idleIssue ? Tokens.warning : Tokens.muted
     }
     component Timeout: SettingsGroup {
@@ -33,7 +34,7 @@ ColumnLayout {
                     leftPadding: 4
                     rightPadding: 4
                     Accessible.name: group.heading + " · " + text
-                    text: modelData ? modelData + " мин" : "Выкл."
+                    text: modelData ? modelData + Tr.t("common.minutes") : Tr.t("common.offShort")
                     selected: group.current === modelData
                     onClicked: {
                         if (!selected) page.link.setOption(group.key, modelData);
@@ -46,13 +47,13 @@ ColumnLayout {
             spacing: 8
             PageText {
                 Layout.fillWidth: true
-                text: "Другой интервал, мин"
+                text: Tr.t("powerIdle.intervalMin")
                 wrapMode: Text.Wrap
             }
             Field {
                 id: minutes
                 objectName: group.key + "-input"
-                Accessible.name: group.heading + ", минут"
+                Accessible.name: group.heading + Tr.t("powerIdle.minutes")
                 Layout.preferredWidth: 84
                 maximumLength: 4
                 validator: IntValidator { bottom: 0; top: 1440 }
@@ -61,41 +62,41 @@ ColumnLayout {
             }
             ActionButton {
                 id: apply
-                text: "Применить"
+                text: Tr.t("common.apply")
                 enabled: minutes.acceptableInput && /^\d+$/.test(minutes.text) && Number(minutes.text) !== group.current
                 onClicked: page.link.setOption(group.key, Number(minutes.text))
             }
             ResetButton {
                 field: group.heading
                 enabled: group.current > 0
-                hint: "Выключить"
+                hint: Tr.t("common.poweroff")
                 onClicked: page.link.setOption(group.key, 0)
             }
         }
         PageText {
             visible: !minutes.acceptableInput
-            text: "Допустимо от 0 до 1440 минут"
+            text: Tr.t("powerIdle.value0Until1440Minutes")
             color: Tokens.warning
         }
     }
     Timeout {
         key: "idle_lock_minutes"
-        heading: "Автоблокировка"
+        heading: Tr.t("common.autoLock")
         icon: "lock"
-        description: "Для входа нужен пароль. Видео и «Не засыпать» не отложат блокировку."
+        description: Tr.t("powerIdle.loginNeedPasswordVideo")
     }
     Timeout {
         key: "idle_screen_minutes"
-        heading: "Гашение экранов"
+        heading: Tr.t("common.blankScreens")
         icon: "monitor"
-        description: "Оставить экран включённым можно в центре управления"
+        description: Tr.t("powerIdle.keepScreenControls")
     }
     Timeout {
         key: "idle_sleep_minutes"
-        heading: "Сон"
+        heading: Tr.t("common.sleep")
         icon: "quiet"
         description: page.link.preferences.idle_lock_minutes
-            ? "Перед сном экран заблокируется, даже если таймер ещё не истёк"
-            : "Автоблокировка выключена. Компьютер уснёт без блокировки экрана."
+            ? Tr.t("powerIdle.screenTimer")
+            : Tr.t("powerIdle.offWithoutLockScreen")
     }
 }

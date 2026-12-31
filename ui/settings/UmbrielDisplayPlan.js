@@ -1,4 +1,5 @@
 .pragma library
+.import "../i18n/Tr.js" as Tr
 
 function resolution(mode) {
     return mode ? mode.width + " × " + mode.height : "";
@@ -9,7 +10,7 @@ function spec(mode) {
 }
 
 function hz(mode) {
-    return (mode.refresh_mhz / 1000).toString().replace(".", ",") + " Гц";
+    return (mode.refresh_mhz / 1000).toString().replace(".", ",") + Tr.t("common.hertz");
 }
 
 function chooseMode(modes, requested) {

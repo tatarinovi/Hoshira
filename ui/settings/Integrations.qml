@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -12,12 +13,12 @@ ColumnLayout {
     readonly property var info: sync.info ?? ({})
     readonly property bool writable: link.ready && !link.needsUpdate && !sync.busy
     readonly property var apps: [
-        ["kitty", "Kitty", "Тема, шрифт и прозрачность терминала"],
-        ["fastfetch", "Fastfetch", "Цвета и логотип"],
-        ["btop", "btop", "Палитра графиков и панелей"],
-        ["fish", "Fish", "Подсветка команд. В острове — результат команд Kitty дольше 10 с"],
-        ["bat", "bat", "Подсветка кода цветами терминала"],
-        ["starship", "Starship", "Цвета приглашения командной строки"]
+        ["kitty", "Kitty", Tr.t("integrations.themeFontTransparency")],
+        ["fastfetch", "Fastfetch", Tr.t("integrations.colorsLogo")],
+        ["btop", "btop", Tr.t("integrations.palettePanels")],
+        ["fish", "Fish", Tr.t("integrations.kittyHighlightDescription")],
+        ["bat", "bat", Tr.t("integrations.terminalHighlight")],
+        ["starship", "Starship", Tr.t("integrations.colors")]
     ]
     FontInfo { id: terminalFont; font.family: Tokens.monoFont }
     spacing: 16
@@ -49,7 +50,7 @@ ColumnLayout {
                 spacing: 2
                 Note { text: app.title; color: Tokens.text; font.weight: Font.Medium; font.pixelSize: Tokens.body }
                 Note {
-                    text: app.installed ? app.summary : page.sync.busy ? "Проверка…" : "Не обнаружено"
+                    text: app.installed ? app.summary : page.sync.busy ? Tr.t("common.check") : Tr.t("integrations.missing")
                     font.pixelSize: Tokens.caption
                 }
             }
@@ -81,14 +82,14 @@ ColumnLayout {
             Note { text: choice.title; color: Tokens.text; font.pixelSize: Tokens.body }
             ActionButton {
                 Layout.maximumWidth: 260
-                text: choice.current || choice.detected || "Не менять"
+                text: choice.current || choice.detected || Tr.t("common.unchanged")
                 trailingGlyph: choices.visible ? "up" : "down"
                 enabled: page.writable && !!choice.available.length
                 onClicked: choices.visible = !choices.visible
             }
             ResetButton {
                 field: choice.title
-                hint: "Не менять"
+                hint: Tr.t("common.unchanged")
                 enabled: page.writable && !!choice.current
                 onClicked: page.choose(choice.key, "")
             }
@@ -120,17 +121,17 @@ ColumnLayout {
         spacing: 8
         Note {
             visible: page.link.umbriel
-            text: "В Umbriel доступны темы отдельных приложений"
+            text: Tr.t("integrations.umbrielApps")
         }
         Item { visible: !page.link.umbriel; Layout.fillWidth: true }
         ActionButton {
-            text: page.sync.busy ? "Проверка…" : "Обновить список"
+            text: page.sync.busy ? Tr.t("common.check") : Tr.t("common.refreshList")
             enabled: !page.sync.busy
             onClicked: page.sync.refresh()
         }
         ActionButton {
             visible: Object.keys(page.sync.issues ?? {}).length > 0
-            text: "Повторить"
+            text: Tr.t("common.retry")
             enabled: page.writable
             onClicked: page.sync.retry()
         }
@@ -143,34 +144,34 @@ ColumnLayout {
     SettingsGroup {
         visible: !page.link.umbriel
         icon: "monitor"
-        heading: "Система"
+        heading: Tr.t("common.system")
         AppRow {
             key: "frame"
-            title: "Рамки окон"
-            summary: "Палитра Hoshira и плавная смена фокуса в Biri"
+            title: Tr.t("common.bordersWindows")
+            summary: Tr.t("integrations.paletteHoshiraSwitchBiri")
         }
         AppRow {
             key: "system"
-            title: "Системная тема"
-            summary: "Тема Hoshira для GTK, Qt и XDG Desktop Portal"
+            title: Tr.t("common.systemTheme")
+            summary: Tr.t("integrations.themeHoshiraGtkQtXdg")
         }
         Note {
             visible: !page.options.system
-            text: "Включите системную тему, чтобы применить курсор и значки"
+            text: Tr.t("integrations.applyCursorIcons")
             font.pixelSize: Tokens.caption
         }
         ThemeChoice {
-            title: "Тема курсора"
+            title: Tr.t("common.themeCursor")
             key: "cursor"
             detected: page.info.cursor ?? ""
             available: page.info.cursors ?? []
         }
         SettingRange {
-            title: "Размер курсора"
+            title: Tr.t("common.sizeCursor")
             current: page.options.cursor_size || page.info.cursor_size || 24
             // The detected size may already be the one applied by Hoshira.
             resetValue: page.options.cursor_size ? 0 : (page.info.cursor_size || 24)
-            resetHint: "Не менять"
+            resetHint: Tr.t("common.unchanged")
             minimum: 16
             maximum: 96
             suffix: " px"
@@ -178,14 +179,14 @@ ColumnLayout {
             onEdited: value => page.choose("cursor_size", value)
         }
         ThemeChoice {
-            title: "Тема значков"
+            title: Tr.t("common.iconTheme")
             key: "icons"
             detected: page.info.icons_current ?? ""
             available: page.info.icons ?? []
         }
     }
     SettingsGroup {
-        heading: "Терминал"
+        heading: Tr.t("common.terminal")
         icon: "code"
         Rectangle {
             Layout.fillWidth: true
@@ -204,7 +205,7 @@ ColumnLayout {
                 width: parent.width - 32
                 spacing: 8
                 RowLayout {
-                    Note { text: Tokens.light ? "Светлая тема" : "Тёмная тема"; color: Tokens.text }
+                    Note { text: Tokens.light ? Tr.t("integrations.lightTheme") : Tr.t("integrations.darkTheme"); color: Tokens.text }
                     PageText {
                         Layout.maximumWidth: terminal.width / 2
                         text: terminalFont.family || Tokens.monoFont
@@ -214,7 +215,7 @@ ColumnLayout {
                 RowLayout {
                     PageText { text: "~/Hoshira"; font.family: Tokens.monoFont; color: Tokens.secondaryAccent }
                     PageText { text: "❯"; font.family: Tokens.monoFont; color: Tokens.accent }
-                    Note { text: "fastfetch"; font.family: Tokens.monoFont; color: Tokens.text }
+                    Note { text: Tr.t("display.fastfetch"); font.family: Tokens.monoFont; color: Tokens.text }
                 }
                 RowLayout {
                     spacing: 4
@@ -250,7 +251,7 @@ ColumnLayout {
                 }
                 SettingRange {
                     visible: row.key === "kitty" && (row.installed || row.active)
-                    title: "Непрозрачность Kitty"
+                    title: Tr.t("integrations.opacityKitty")
                     current: page.options.opacity ?? 90
                     resetValue: 90
                     minimum: 40
@@ -261,9 +262,9 @@ ColumnLayout {
                 }
                 SettingChoices {
                     visible: row.key === "fastfetch" && (row.installed || row.active)
-                    title: "Логотип Fastfetch"
+                    title: Tr.t("integrations.logoFastfetch")
                     current: page.options.logo ?? "hoshira"
-                    options: [["hoshira","Hoshira"], ["system","Системный"], ["none","Без логотипа"]]
+                    options: [["hoshira","Hoshira"], ["system",Tr.t("common.systemMasculine")], ["none",Tr.t("integrations.none")]]
                     enabled: page.writable
                     onChosen: value => page.choose("logo", value)
                 }
@@ -271,18 +272,18 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: "Приложения"
+        heading: Tr.t("common.apps")
         icon: "window"
         AppRow {
             key: "zed"
-            title: "Zed"
-            summary: "Тема редактора, подсветка кода и шрифты"
+            title: Tr.t("display.zed")
+            summary: Tr.t("integrations.themeFonts")
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Tokens.divider }
         AppRow {
             key: "strata"
-            title: "Strata"
-            summary: "Цвета файлового менеджера. При первом включении перезапустите Strata"
+            title: Tr.t("display.strata")
+            summary: Tr.t("integrations.colorsEnabledStrata")
         }
     }
 }

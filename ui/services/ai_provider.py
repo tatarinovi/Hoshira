@@ -1,11 +1,17 @@
 """One OpenAI-compatible request. Only JSON lines on private pipes, never argv."""
 import http.client
 import json
+from pathlib import Path
 import resource
 import signal
 import subprocess
 import sys
 from urllib.parse import urlsplit
+
+# Under -I only import siblings from this installation, never the working directory.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from service_text import TEXT
 
 LIMIT = 4 * 1024 * 1024
 
@@ -31,13 +37,13 @@ def secret(url, op, key=None):
         result = subprocess.run(args, input=(key or "").encode(), capture_output=True,
                                 timeout=20, check=True)
     except (OSError, subprocess.SubprocessError):
-        raise Problem("Проверьте ключ API, Secret Service и secret-tool") from None
+        raise Problem(TEXT["ai.credential_store"]) from None
     return result.stdout.decode().strip()
 
 
 def valid_key(value):
     if not value or not value.isascii() or not value.isprintable() or " " in value:
-        raise Problem("Проверьте ключ API")
+        raise Problem(TEXT["ai.invalid_key"])
     return value
 
 
@@ -47,10 +53,10 @@ def events(response):
     while True:
         line = response.readline(LIMIT + 1)
         if not line:
-            raise Problem("Поток прерван до завершения ответа")
+            raise Problem(TEXT["ai.stream_ended"])
         total += len(line)
         if total > LIMIT * 4:
-            raise Problem("Слишком большой ответ API")
+            raise Problem(TEXT["ai.response_too_large"])
         line = line.decode().rstrip("\r\n")
         if line.startswith("data:"):
             data.append(line[5:].lstrip(" "))
@@ -64,21 +70,21 @@ def events(response):
 
 def content(item, stream):
     if "error" in item:
-        raise Problem("Сервер сообщил об ошибке генерации")
+        raise Problem(TEXT["ai.generation_error"])
     choices = item["choices"]
     if not choices and stream:
         return ""
     choice = choices[0]
     text = choice["delta" if stream else "message"].get("content") or ""
     if not isinstance(text, str):
-        raise Problem("Сервер вернул ответ без текста")
+        raise Problem(TEXT["ai.missing_text"])
     return text
 
 
 def read_json(response):
     raw = response.read(LIMIT + 1)
     if len(raw) > LIMIT:
-        raise Problem("Слишком большой ответ API")
+        raise Problem(TEXT["ai.response_too_large"])
     return json.loads(raw)
 
 
@@ -86,7 +92,7 @@ def request(job):
     ai = job["ai"]
     action = job["op"]
     if ai["provider"] != "openai":
-        raise Problem("Неизвестный провайдер")
+        raise Problem(TEXT["ai.unknown_provider"])
     url = ai["base_url"].rstrip("/")
     try:
         parsed = urlsplit(url)
@@ -95,13 +101,13 @@ def request(job):
                 or not url.isascii() or any(c in "@?#\\" or c.isspace() or not c.isprintable() for c in url)):
             raise ValueError()
     except ValueError:
-        raise Problem("Проверьте адрес API") from None
+        raise Problem(TEXT["ai.invalid_url"]) from None
     if action in ("store", "clear"):
         secret(url, action, valid_key(job["key"]) if action == "store" else None)
         emit(stored=action == "store")
         return
     if not ai["enabled"]:
-        raise Problem("Подключите ИИ в разделе «ИИ и OpenCode»")
+        raise Problem(TEXT["ai.disabled"])
     timeout = ai["timeout"]
     signal.signal(signal.SIGALRM, deadline)
     signal.alarm(timeout)
@@ -113,7 +119,7 @@ def request(job):
     body = None
     if chat:
         if not ai["model"]:
-            raise Problem("Выберите модель")
+            raise Problem(TEXT["ai.select_model"])
         params = {k: ai[k] for k in ("model", "stream", "temperature", "top_p", "max_tokens")}
         params["messages"] = job["messages"]
         mode = ai.get("thinking", "auto")
@@ -129,9 +135,9 @@ def request(job):
         client.request("POST" if chat else "GET", path, body, headers)
         with client.getresponse() as response:
             if response.status in (401, 403):
-                raise Problem("Нет доступа. Проверьте ключ API")
+                raise Problem(TEXT["ai.access_denied"])
             if not 200 <= response.status < 300:
-                raise Problem(f"Ошибка API (HTTP {response.status})")
+                raise Problem(TEXT["ai.http_error"].format(status=response.status))
             if not chat:
                 rows = read_json(response)["data"]
                 ids = list(dict.fromkeys(row["id"] for row in rows
@@ -152,11 +158,11 @@ def request(job):
                 text = content(item, ai["stream"])
                 length += len(text.encode())
                 if length > LIMIT:
-                    raise Problem("Слишком длинное сообщение")
+                    raise Problem(TEXT["ai.message_too_long"])
                 if text:
                     emit(delta=text)
             if not length:
-                raise Problem("Модель не вернула текст")
+                raise Problem(TEXT["ai.empty_response"])
             emit(done=True)
     finally:
         client.close()
@@ -169,10 +175,10 @@ if __name__ == "__main__":
     except Problem as exc:
         emit(error=str(exc))
     except TimeoutError:
-        emit(error="Истекло время ожидания ответа")
+        emit(error=TEXT["ai.timeout"])
     except http.client.IncompleteRead:
-        emit(error="Поток прерван до завершения ответа")
+        emit(error=TEXT["ai.stream_ended"])
     except (OSError, http.client.HTTPException):
-        emit(error="Сервер недоступен. Проверьте адрес и подключение")
+        emit(error=TEXT["ai.unavailable"])
     except Exception:
-        emit(error="Некорректный ответ API")
+        emit(error=TEXT["ai.invalid_response"])

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -32,7 +33,7 @@ ColumnLayout {
                 id: radio
                 Layout.fillWidth: true
                 enabled: !!page.service.adapter
-                text: "Bluetooth"
+                text: Tr.t("display.bluetooth")
                 leftPadding: 0
                 rightPadding: 0
                 background: Rectangle { radius: Tokens.radius; color: radio.visualFocus ? Tokens.hover : "transparent" }
@@ -45,7 +46,7 @@ ColumnLayout {
                         horizontalAlignment: Text.AlignRight
                         font.pixelSize: Tokens.caption
                         color: Tokens.muted
-                        text: !radio.enabled ? "Нет адаптера" : page.powered ? "Включён" : "Выключен"
+                        text: !radio.enabled ? Tr.t("common.noAdapter") : page.powered ? Tr.t("common.enabledMasculine") : Tr.t("common.offMasculine")
                     }
                 }
             }
@@ -74,7 +75,7 @@ ColumnLayout {
                 spacing: 0
                 Label {
                     Layout.margins: 8
-                    text: section.index === 0 ? "Подключённые устройства" : "Доступные устройства"
+                    text: section.index === 0 ? Tr.t("bluetoothQuickPage.connectedDevices") : Tr.t("bluetoothQuickPage.availableDevices")
                     color: Tokens.muted
                     font.pixelSize: Tokens.caption
                 }
@@ -83,7 +84,7 @@ ColumnLayout {
                     ActionButton {
                         id: device
                         required property var modelData
-                        readonly property string actionName: modelData.pairing ? "Отменить" : !modelData.paired ? "Сопряжение" : modelData.connected ? "Отключить" : "Подключить"
+                        readonly property string actionName: modelData.pairing ? Tr.t("common.cancelAction") : !modelData.paired ? Tr.t("bluetoothQuickPage.pairing") : modelData.connected ? Tr.t("common.disable") : Tr.t("common.connect")
                         text: modelData.name + " · " + actionName
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
@@ -118,7 +119,7 @@ ColumnLayout {
             objectName: "bluetoothScan"
             anchors.fill: parent
             leadingGlyph: "search"
-            text: page.scanning ? "Остановить поиск" : "Найти устройства"
+            text: page.scanning ? Tr.t("bluetoothQuickPage.stopSearch") : Tr.t("bluetoothQuickPage.findDevices")
             background: Rectangle { radius: Tokens.radius; color: scan.visualFocus || page.scanning ? Tokens.panelSelection : "transparent" }
             onClicked: page.scanRequested()
         }

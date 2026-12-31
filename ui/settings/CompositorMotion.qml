@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
@@ -16,16 +17,16 @@ SettingsGroup {
     property string issue: ""
     property string feedback: ""
     readonly property var names: ({
-        "workspace-switch": "Смена рабочего стола", "window-open": "Открытие окна",
-        "window-close": "Закрытие окна", "horizontal-view-movement": "Горизонтальная прокрутка",
-        "window-movement": "Перемещение окна", "window-resize": "Размер окна",
-        "config-notification-open-close": "Сообщение конфигурации", "screenshot-ui-open": "Снимок экрана",
-        "overview-open-close": "Обзор", "recent-windows-close": "Закрытие списка окон",
-        "focus-ring": "Контур фокуса"
+        "workspace-switch": Tr.t("common.switchDesktop"), "window-open": Tr.t("compositorMotion.openingWindows"),
+        "window-close": Tr.t("compositorMotion.closeWindow"), "horizontal-view-movement": Tr.t("common.horizontalScroll"),
+        "window-movement": Tr.t("compositorMotion.windows"), "window-resize": Tr.t("compositorMotion.sizeWindows"),
+        "config-notification-open-close": Tr.t("compositorMotion.config"), "screenshot-ui-open": Tr.t("compositorMotion.screenshotScreen"),
+        "overview-open-close": Tr.t("common.overview"), "recent-windows-close": Tr.t("compositorMotion.closeWindowList"),
+        "focus-ring": Tr.t("common.focusOutline")
     })
-    heading: "Движение окон"
+    heading: Tr.t("common.windowMotion")
     icon: "window"
-    description: "Параметры " + (saved.biri ? "Biri" : "Niri") + " сохраняются отдельно. Сброс возвращает значение из cfg/animation.kdl."
+    description: Tr.t("compositorMotion.parameters") + (saved.biri ? "Biri" : "Niri") + Tr.t("compositorMotion.resetValueCfgAnimationKdl")
 
     function run(apply: bool): void {
         if (busy || !executable) return;
@@ -59,13 +60,13 @@ SettingsGroup {
                         return;
                     }
                     if (!reply.motion_controls) {
-                        editor.issue = "Обновите CLI Hoshira.";
+                        editor.issue = Tr.t("compositorMotion.cliHoshira");
                         return;
                     }
                     editor.saved = reply;
                     editor.changes = {};
-                    if (job.command[2] === "set") editor.feedback = "Изменения сохранены";
-                } catch (e) { editor.issue = "Не удалось прочитать параметры анимаций."; }
+                    if (job.command[2] === "set") editor.feedback = Tr.t("common.changesSaved");
+                } catch (e) { editor.issue = Tr.t("compositorMotion.failedReadParameters"); }
             }
         }
     }
@@ -82,18 +83,18 @@ SettingsGroup {
             }
         }
         SettingToggle {
-            text: "Анимации композитора"
+            text: Tr.t("common.animations")
             current: editor.animationsOn
             resetValue: editor.saved.motion_enabled ?? true
-            resetHint: "Вернуть прочитанное значение"
+            resetHint: Tr.t("compositorMotion.value")
             onEdited: state => editor.edit("", "enabled", resetValue, state)
         }
         MotionValue {
             objectName: "slowdown"
-            title: "Множитель длительности"
+            title: Tr.t("compositorMotion.durationMultiplier")
             current: editor.speed
             resetValue: editor.saved.speed ?? 1
-            resetHint: "При открытии · " + resetValue
+            resetHint: Tr.t("common.onOpenPrefix") + resetValue
             minimum: 0.2
             maximum: 3
             step: 0.05
@@ -104,10 +105,10 @@ SettingsGroup {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Дополнительные поля зависят от файла. Пружины и шейдеры сохраняются."
+            text: Tr.t("compositorMotion.fields")
         }
         Repeater {
-            model: ["Окна", "Рабочие столы и обзор"]
+            model: [Tr.t("common.windows"), Tr.t("compositorMotion.workspacesOverview")]
             ColumnLayout {
                 id: block
                 required property int index
@@ -126,11 +127,11 @@ SettingsGroup {
                         onClicked: block.expanded = !block.expanded
                     }
                     ActionButton {
-                        text: "Включить все"
+                        text: Tr.t("compositorMotion.enable")
                         onClicked: block.rows.forEach(row => editor.edit(row.name, "enabled", row.enabled, true))
                     }
                     ActionButton {
-                        text: "Выключить все"
+                        text: Tr.t("compositorMotion.poweroff")
                         onClicked: block.rows.forEach(row => editor.edit(row.name, "enabled", row.enabled, false))
                     }
                 }
@@ -147,14 +148,14 @@ SettingsGroup {
                             text: editor.names[entry.name]
                             current: entry.patch.enabled ?? resetValue
                             resetValue: entry.modelData.enabled
-                            resetHint: "Вернуть прочитанное значение"
+                            resetHint: Tr.t("compositorMotion.value")
                             onEdited: state => editor.edit(entry.name, "enabled", resetValue, state)
                         }
                         Repeater {
                             model: [
-                                entry.modelData.kind === "spring" ? ["value","Жёсткость",1,5000,1,0,""] : ["value","Длительность",0,3000,1,0," мс"],
-                                ["damping","Затухание",0.1,3,0.01,3,""],
-                                ["epsilon","Порог остановки",0.000001,0.1,0.000001,6,""]
+                                entry.modelData.kind === "spring" ? ["value",Tr.t("common.stiffness"),1,5000,1,0,""] : ["value",Tr.t("common.duration"),0,3000,1,0,Tr.t("common.millisecondsSuffix")],
+                                ["damping",Tr.t("common.damping"),0.1,3,0.01,3,""],
+                                ["epsilon",Tr.t("compositorMotion.epsilon"),0.000001,0.1,0.000001,6,""]
                             ].filter(item => entry.modelData[item[0]] !== undefined)
                             MotionValue {
                                 required property var modelData
@@ -167,7 +168,7 @@ SettingsGroup {
                                 suffix: modelData[6]
                                 current: entry.patch[modelData[0]] ?? resetValue
                                 resetValue: entry.modelData[modelData[0]]
-                                resetHint: "При открытии · " + resetValue + suffix
+                                resetHint: Tr.t("common.onOpenPrefix") + resetValue + suffix
                                 onEdited: value => editor.edit(entry.name, modelData[0], resetValue, value)
                             }
                         }
@@ -176,8 +177,8 @@ SettingsGroup {
                             active: !!entry.modelData.curve
                             visible: active
                             sourceComponent: SettingChoices {
-                                title: "Кривая"
-                                options: [["linear","Линейная"],["ease-out-quad","Квадратичная"],["ease-out-cubic","Кубическая"],["ease-out-expo","Экспонента"]]
+                                title: Tr.t("compositorMotion.curve")
+                                options: [["linear",Tr.t("common.linear")],["ease-out-quad",Tr.t("compositorMotion.easeOutQuad")],["ease-out-cubic",Tr.t("compositorMotion.easeOutCubic")],["ease-out-expo",Tr.t("compositorMotion.easeOutExpo")]]
                                 initial: entry.modelData.curve
                                 current: entry.patch.curve ?? initial
                                 onChosen: value => editor.edit(entry.name, "curve", initial, value)
@@ -192,16 +193,16 @@ SettingsGroup {
         Layout.fillWidth: true
         visible: !!text
         wrapMode: Text.Wrap
-        text: editor.issue || (editor.dirty ? "Есть несохранённые изменения" : editor.feedback)
+        text: editor.issue || (editor.dirty ? Tr.t("common.exists") : editor.feedback)
         color: editor.issue ? Tokens.warning : Tokens.muted
     }
     RowLayout {
         Layout.alignment: Qt.AlignRight
-        ActionButton { text: "Обновить"; enabled: !editor.busy && !editor.dirty; onClicked: editor.run(false) }
-        ActionButton { text: "Отменить"; enabled: !editor.busy && editor.dirty; onClicked: editor.changes = {} }
+        ActionButton { text: Tr.t("common.refresh"); enabled: !editor.busy && !editor.dirty; onClicked: editor.run(false) }
+        ActionButton { text: Tr.t("common.cancelAction"); enabled: !editor.busy && editor.dirty; onClicked: editor.changes = {} }
         ActionButton {
             objectName: "apply-motion"
-            text: "Применить"
+            text: Tr.t("common.apply")
             selected: true
             enabled: !editor.busy && editor.dirty
             onClicked: editor.run(true)

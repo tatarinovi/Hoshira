@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Shapes
@@ -20,17 +21,17 @@ ColumnLayout {
         return Number.isFinite(amount) ? amount.toLocaleString(Qt.locale(), "f", 2) + " $" : "—";
     }
     function resetTime(seconds: var): string {
-        if (!seconds) return "Время сброса неизвестно";
+        if (!seconds) return Tr.t("aiUsageView.time");
         const date = new Date(seconds * 1000);
-        if (date.getTime() <= Date.now()) return "Ожидается обновление";
-        const day = date.toDateString() === new Date().toDateString() ? "в" : Qt.formatDate(date, "dd.MM");
-        return "Сброс " + day + " " + Qt.formatTime(date, "HH:mm");
+        if (date.getTime() <= Date.now()) return Tr.t("aiUsageView.update");
+        const day = date.toDateString() === new Date().toDateString() ? Tr.t("aiUsageView.at") : Qt.formatDate(date, "dd.MM");
+        return Tr.t("aiUsageView.reset") + day + " " + Qt.formatTime(date, "HH:mm");
     }
     function period(minutes: var): string {
-        if (!minutes) return "Лимит";
-        if (minutes === 10080) return "Неделя";
-        if (minutes === 300) return "5 часов";
-        return minutes % 60 === 0 ? minutes / 60 + " ч" : minutes + " мин";
+        if (!minutes) return Tr.t("aiUsageView.limit");
+        if (minutes === 10080) return Tr.t("common.week");
+        if (minutes === 300) return Tr.t("aiUsageView.fiveHours");
+        return minutes % 60 === 0 ? minutes / 60 + Tr.t("common.hours") : minutes + Tr.t("common.minutes");
     }
     component Label: Text {
         textFormat: Text.PlainText
@@ -69,7 +70,7 @@ ColumnLayout {
         Label {
             Layout.leftMargin: Tokens.gap
             Layout.fillWidth: true
-            text: "Лимиты ИИ"
+            text: Tr.t("common.limits")
             font.family: Tokens.headingFont
             font.pixelSize: Tokens.subtitle + 1
             font.weight: Font.DemiBold
@@ -77,13 +78,13 @@ ColumnLayout {
         }
         PanelIcon {
             glyph: "reset"
-            text: view.service.busy ? "Обновление…" : "Обновить"
+            text: view.service.busy ? Tr.t("common.updating") : Tr.t("common.refresh")
             enabled: !view.service.busy
             onClicked: view.service.refresh(true)
         }
         PanelIcon {
             glyph: "settings"
-            text: "Настроить лимиты ИИ"
+            text: Tr.t("aiUsageView.configureLimits")
             onClicked: view.settings()
         }
     }
@@ -95,10 +96,10 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 14
             spacing: 12
-            Heading { glyph: "code"; title: "ChatGPT"; note: view.windows.length ? "Осталось" : "" }
+            Heading { glyph: "code"; title: Tr.t("display.chatGpt"); note: view.windows.length ? Tr.t("aiUsageView.remaining") : "" }
             Notice {
                 visible: !view.windows.length
-                text: view.service.codex?.error || (view.service.busy ? "Получаем лимиты…" : view.service.minutes ? "Лимиты недоступны" : "Нажмите «Обновить»")
+                text: view.service.codex?.error || (view.service.busy ? Tr.t("aiUsageView.limits") : view.service.minutes ? Tr.t("aiUsageView.limitsUnavailable") : Tr.t("aiUsageView.refresh"))
             }
             RowLayout {
                 visible: view.windows.length > 0
@@ -181,12 +182,12 @@ ColumnLayout {
             spacing: 10
             Heading {
                 glyph: "openrouter"
-                title: "OpenRouter"
-                note: view.router?.balance_error ?? (view.hasBalance && view.limited ? "Баланс · " + view.cost(view.router.balance) : view.limited ? "Лимит ключа" : "")
+                title: Tr.t("display.openRouter")
+                note: view.router?.balance_error ?? (view.hasBalance && view.limited ? Tr.t("aiUsageView.balancePrefix") + view.cost(view.router.balance) : view.limited ? Tr.t("aiUsageView.limitKey") : "")
             }
             Notice {
                 visible: !view.router || !!view.router.error
-                text: view.router?.error || (view.service.busy ? "Получаем расходы…" : view.service.minutes ? "Нет данных" : "Нажмите «Обновить»")
+                text: view.router?.error || (view.service.busy ? Tr.t("aiUsageView.fetchingSpend") : view.service.minutes ? Tr.t("common.noData") : Tr.t("aiUsageView.refresh"))
             }
             RowLayout {
                 visible: !!view.router && !view.router.error
@@ -201,14 +202,14 @@ ColumnLayout {
                 }
                 Label {
                     Layout.fillWidth: true
-                    text: view.limited ? "из " + view.cost(view.router?.limit) : ""
+                    text: view.limited ? Tr.t("aiUsageView.ofPrefix") + view.cost(view.router?.limit) : ""
                 }
                 Label {
                     objectName: "routerAmountLabel"
                     Layout.maximumWidth: view.width * 0.42
                     horizontalAlignment: Text.AlignRight
                     wrapMode: Text.Wrap
-                    text: view.limited ? "Осталось по ключу" : view.hasBalance ? "Баланс аккаунта" : "Потрачено за месяц"
+                    text: view.limited ? Tr.t("aiUsageView.keyRemaining") : view.hasBalance ? Tr.t("aiUsageView.accountBalance") : Tr.t("aiUsageView.spent")
                 }
             }
             Rectangle {
@@ -228,11 +229,11 @@ ColumnLayout {
                 visible: !!view.router && !view.router.error
                 Label {
                     Layout.fillWidth: true
-                    text: "Сегодня · " + view.cost(view.router?.daily)
+                    text: Tr.t("aiUsageView.todayPrefix") + view.cost(view.router?.daily)
                 }
                 Label {
-                    text: view.limited || view.hasBalance ? "За месяц · " + view.cost(view.router?.monthly)
-                        : "За неделю · " + view.cost(view.router?.weekly)
+                    text: view.limited || view.hasBalance ? Tr.t("aiUsageView.monthlyPrefix") + view.cost(view.router?.monthly)
+                        : Tr.t("aiUsageView.weeklyPrefix") + view.cost(view.router?.weekly)
                 }
             }
         }

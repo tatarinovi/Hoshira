@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../services"
@@ -22,22 +23,22 @@ ColumnLayout {
         link.setOption("notice_rules",updated);
     }
     SettingsGroup {
-        heading: "Режим тишины"
+        heading: Tr.t("alerts.quietMode")
         icon: "quiet"
         SettingToggle {
-            text: "Не беспокоить вручную"
+            text: Tr.t("common.manualDnd")
             current: page.link.quiet
             onEdited: state => page.link.send({v:1,op:"set",key:"do_not_disturb",value:state})
         }
         SettingToggle {
-            text: "Включать по расписанию"
+            text: Tr.t("common.enableSchedule")
             current: !!page.prefs.quiet_schedule
             onEdited: state => page.link.setOption("quiet_schedule",state)
         }
         RowLayout {
             visible: !!page.prefs.quiet_schedule
             Repeater {
-                model: [["С","quiet_start",1320],["До","quiet_end",480]]
+                model: [[Tr.t("common.from"),"quiet_start",1320],[Tr.t("common.until"),"quiet_end",480]]
                 RowLayout {
                     id: timeRow
                     required property var modelData
@@ -49,7 +50,7 @@ ColumnLayout {
                         Layout.preferredWidth: 96
                         font.family: Tokens.numberFont
                         text: timeRow.formatted
-                        Accessible.name: timeRow.modelData[0] + " · часы и минуты"
+                        Accessible.name: timeRow.modelData[0] + Tr.t("common.clockMinutes")
                         maximumLength:5
                         validator: RegularExpressionValidator {regularExpression: /([01][0-9]|2[0-3]):[0-5][0-9]/}
                         color:acceptableInput ? Tokens.text : Tokens.warning
@@ -71,36 +72,36 @@ ColumnLayout {
             Layout.fillWidth:true
             wrapMode:Text.Wrap
             text: page.prefs.quiet_schedule
-                ? "Без звука и баннеров. Время местное, можно задать интервал через полночь."
-                : "Отключает звук и баннеры уведомлений"
+                ? Tr.t("alerts.withoutTimeInterval")
+                : Tr.t("alerts.soundBannersNotifications")
         }
     }
     SettingsGroup {
-        heading: "Баннеры и история"
+        heading: Tr.t("alerts.bannersHistory")
         icon: "bell"
         SettingRange {
-            title:"Показывать баннер"
-            minimum:2; maximum:20; suffix:" с"
+            title:Tr.t("common.showBanner")
+            minimum:2; maximum:20; suffix:Tr.t("common.seconds")
             current:page.prefs.banner_seconds ?? 5
             resetValue:5
             onEdited:number=>page.link.setOption("banner_seconds",Math.round(number))
         }
         SettingToggle {
-            text:"Звук новых уведомлений"
+            text:Tr.t("common.soundNotifications")
             current:!!page.prefs.notice_sound
             onEdited:state=>page.link.setOption("notice_sound",state)
         }
         SettingChoices {
-            title:"Хранение в памяти · до 50 уведомлений"
+            title:Tr.t("alerts.storageUntil50Notifications")
             current:page.prefs.retention_minutes ?? 0
-            options:[[0,"До перезапуска"],[15,"15 мин"],[60,"Час"],[1440,"Сутки"],[10080,"Неделя"]]
+            options:[[0,Tr.t("alerts.until")],[15,Tr.t("common.value15Min")],[60,Tr.t("alerts.hour")],[1440,Tr.t("alerts.day")],[10080,Tr.t("common.week")]]
             onChosen:value=>page.link.setOption("retention_minutes",value)
         }
     }
     SettingsGroup {
-        heading: "Правила приложений"
+        heading: Tr.t("common.rulesApps")
         icon: "rules"
-        PageText { Layout.fillWidth:true; wrapMode:Text.Wrap; text:"Выберите отправителя или введите его имя из уведомления. Правила действуют для новых сообщений." }
+        PageText { Layout.fillWidth:true; wrapMode:Text.Wrap; text:Tr.t("alerts.selectEnterNameNotificationsRules") }
         Flow {
             Layout.fillWidth:true
             visible: page.apps.length > 0
@@ -120,21 +121,21 @@ ColumnLayout {
             Field {
                 id: sender
                 Layout.fillWidth:true
-                placeholderText:"Имя отправителя"
+                placeholderText:Tr.t("alerts.name")
                 Accessible.name: placeholderText
                 maximumLength:80
                 onAccepted: if (choose.enabled) choose.click()
             }
             ActionButton {
                 id:choose
-                text:"Выбрать"
+                text:Tr.t("common.choose")
                 enabled:!!sender.text.trim() && !["__proto__","constructor","prototype"].includes(sender.text.trim())
                 onClicked:{page.selected=sender.text.trim();sender.clear();}
             }
         }
         PageText {visible:!!page.selected; text:page.selected; color:Tokens.accent; Layout.fillWidth:true}
         Repeater {
-            model: [["banner","Показывать баннеры"],["progress","Показывать ход операций в острове"],["sound","Разрешить звук"],["history","Сохранять в истории"]]
+            model: [["banner",Tr.t("alerts.banner")],["progress",Tr.t("alerts.progress")],["sound",Tr.t("alerts.sound")],["history",Tr.t("alerts.history")]]
             SettingToggle {
                 required property var modelData
                 visible:!!page.selected

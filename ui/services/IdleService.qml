@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -91,7 +92,7 @@ Scope {
             idle.powerUnknown = requestedOn !== !idle.pendingOff;
             if (idle.powerUnknown) {
                 idle.failedOff = idle.pendingOff;
-                idle.link.idleIssue = "Не удалось изменить питание экранов через Umbriel.";
+                idle.link.idleIssue = Tr.t("idleService.failedEditPowerScreensUmbriel");
             } else {
                 idle.screenOff = idle.pendingOff;
                 idle.failedOff = null;
@@ -127,7 +128,7 @@ Scope {
     Process {
         id: display
         onExited: code => {
-            if (code) idle.link.idleIssue = "Не удалось изменить питание экранов через Niri.";
+            if (code) idle.link.idleIssue = Tr.t("idleService.failedEditPowerScreensNiri");
             else idle.link.idleIssue = "";
             if (idle.screenOff !== idle.screenDue) Qt.callLater(idle.reconcile);
         }
@@ -136,7 +137,7 @@ Scope {
         id: suspend
         command: ["systemctl", "--no-ask-password", "suspend"]
         onExited: code => {
-            idle.link.idleIssue = code ? "Не удалось перейти в сон. Проверьте разрешения и запреты сна." : "";
+            idle.link.idleIssue = code ? Tr.t("idleService.failedGoSleepCheckPermissions") : "";
         }
     }
 }

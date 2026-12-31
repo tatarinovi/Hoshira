@@ -1,4 +1,5 @@
 .pragma library
+.import "../i18n/Tr.js" as Tr
 
 function chord(key, modifier) {
     return key.replace(/\bMod\b/gi, modifier || "Super");
@@ -16,55 +17,55 @@ function matches(entries, query, modifier) {
 function title(action) {
     const name = action.split(/\s+/)[0];
     const arg = action.slice(name.length).trim().replace(/^"|"$/g,"");
-    if (name === "release" && action.includes("hoshira-magnifier")) return "Лупа · двойной Alt";
-    if (action.includes('/alt-tab"')) return action.includes('"previous"') ? "Предыдущее окно" : "Следующее окно";
+    if (name === "release" && action.includes("hoshira-magnifier")) return Tr.t("shortcutInfo.magnifierAlt");
+    if (action.includes('/alt-tab"')) return action.includes('"previous"') ? Tr.t("common.previousWindow") : Tr.t("common.nextWindow");
     const program = app(action);
-    if (program) return "Открыть " + program.id;
+    if (program) return Tr.t("common.openPrefix") + program.id;
     const names = {
-        "close-window": "Закрыть окно", "toggle-overview": "Обзор рабочих столов",
-        "focus-column-left": "Перейти к колонке слева", "focus-column-right": "Перейти к колонке справа",
-        "focus-window-up": "Перейти к окну выше", "focus-window-down": "Перейти к окну ниже",
-        "move-column-left": "Сдвинуть колонку влево", "move-column-right": "Сдвинуть колонку вправо",
-        "move-window-up": "Переместить окно вверх", "move-window-down": "Переместить окно вниз",
-        "focus-monitor-left": "Перейти на левый монитор", "focus-monitor-right": "Перейти на правый монитор",
-        "focus-workspace": "Рабочий стол " + arg, "move-column-to-workspace": "Перенести колонку на стол " + arg,
-        "focus-workspace-down": "Следующий рабочий стол", "focus-workspace-up": "Предыдущий рабочий стол",
-        "focus-workspace-previous": "Вернуться на прошлый стол",
-        "expand-column-to-available-width": "Расширить колонку", "center-column": "Центрировать колонку",
-        "toggle-window-floating": "Плавающее окно", "fullscreen-window": "На весь экран",
-        "set-column-width": "Изменить ширину колонки " + (arg ?? "").replace(/"/g, ""),
-        "toggle-keyboard-shortcuts-inhibit": "Перехват сочетаний клавиш",
-        "quit": "Завершить сеанс", "power-off-monitors": "Погасить мониторы"
+        "close-window": Tr.t("common.closeWindow"), "toggle-overview": Tr.t("common.overviewWorkspaces"),
+        "focus-column-left": Tr.t("shortcutInfo.focusColumnLeft"), "focus-column-right": Tr.t("shortcutInfo.focusColumnRight"),
+        "focus-window-up": Tr.t("shortcutInfo.focusWindowUp"), "focus-window-down": Tr.t("shortcutInfo.focusWindowDown"),
+        "move-column-left": Tr.t("common.moveColumnLeft"), "move-column-right": Tr.t("common.moveColumnRight"),
+        "move-window-up": Tr.t("shortcutInfo.moveWindowUp"), "move-window-down": Tr.t("shortcutInfo.moveWindowDown"),
+        "focus-monitor-left": Tr.t("shortcutInfo.focusMonitorLeft"), "focus-monitor-right": Tr.t("shortcutInfo.focusMonitorRight"),
+        "focus-workspace": Tr.t("shortcutInfo.focusWorkspace") + arg, "move-column-to-workspace": Tr.t("shortcutInfo.moveColumnToWorkspace") + arg,
+        "focus-workspace-down": Tr.t("common.focusWorkspaceDown"), "focus-workspace-up": Tr.t("common.focusWorkspaceUp"),
+        "focus-workspace-previous": Tr.t("shortcutInfo.focusWorkspacePrevious"),
+        "expand-column-to-available-width": Tr.t("shortcutInfo.expandColumnToAvailableWidth"), "center-column": Tr.t("common.centerColumn"),
+        "toggle-window-floating": Tr.t("common.toggleWindowFloating"), "fullscreen-window": Tr.t("common.fullScreen"),
+        "set-column-width": Tr.t("shortcutInfo.setColumnWidth") + (arg ?? "").replace(/"/g, ""),
+        "toggle-keyboard-shortcuts-inhibit": Tr.t("shortcutInfo.toggleKeyboardShortcutsInhibit"),
+        "quit": Tr.t("common.quit"), "power-off-monitors": Tr.t("common.powerOffMonitors")
     };
     if (name === "spawn" || name === "spawn-sh") {
         const command = action.replace(/["']/g, "").replace(/\s+/g, " ").trim();
-        if (/(^|[ /])hoshira desktop record$/.test(command)) return "Запись области экрана";
-        if (/(^|[ /])hoshira desktop (capture|screenshot)$/.test(command)) return "Снимок области экрана";
-        if (/(^|[ /])hoshira desktop clipboard$/.test(command)) return "Буфер обмена";
-        if (/(^|[ /])hoshira assistant toggle$/.test(command)) return "Показать или скрыть консоль OpenCode";
+        if (/(^|[ /])hoshira desktop record$/.test(command)) return Tr.t("shortcutInfo.recordingAreaScreen");
+        if (/(^|[ /])hoshira desktop (capture|screenshot)$/.test(command)) return Tr.t("common.screenshotAreaScreen");
+        if (/(^|[ /])hoshira desktop clipboard$/.test(command)) return Tr.t("common.clipboard");
+        if (/(^|[ /])hoshira assistant toggle$/.test(command)) return Tr.t("common.toggleOpenCode");
         if (action.includes('"launcher" "toggle"'))
-            return "Открыть лаунчер";
+            return Tr.t("common.openLauncher");
         if (action.includes('"media"'))
-            return action.includes('"next"') ? "Следующий трек" : action.includes('"previous"') ? "Предыдущий трек" : "Пуск или пауза";
+            return action.includes('"next"') ? Tr.t("common.nextTrack") : action.includes('"previous"') ? Tr.t("common.previousTrack") : Tr.t("common.playPause");
         if (action.includes('"brightness"'))
-            return action.includes('"up"') ? "Увеличить яркость" : "Уменьшить яркость";
+            return action.includes('"up"') ? Tr.t("common.increaseBrightness") : Tr.t("common.decreaseBrightness");
         if (action.includes('"wpctl"')) {
             if (action.includes('"set-mute"'))
-                return action.includes("_SOURCE@") ? "Переключить микрофон" : "Переключить звук";
+                return action.includes("_SOURCE@") ? Tr.t("shortcutInfo.toggleMicrophone") : Tr.t("shortcutInfo.toggleSound");
             if (action.includes('"set-volume"'))
-                return action.includes("%+") ? "Громче" : "Тише";
+                return action.includes("%+") ? Tr.t("common.louder") : Tr.t("common.quieter");
         }
-        return "Запустить " + (arg.split(/\s+/)[0] ?? "").replace(/"/g, "").split("/").pop();
+        return Tr.t("common.launchPrefix") + (arg.split(/\s+/)[0] ?? "").replace(/"/g, "").split("/").pop();
     }
     return names[name] ?? action;
 }
 
 function keyLabels(key, modifier) {
     const labels = {return:"Enter",left:"←",right:"→",up:"↑",down:"↓",minus:"−",equal:"=",grave:"\x60",
-        wheelscrolldown:"Колесо ↓",wheelscrollup:"Колесо ↑",xf86audioraisevolume:"Громкость +",
-        xf86audiolowervolume:"Громкость −",xf86audiomute:"Звук",xf86audiomicmute:"Микрофон",
-        xf86audioplay:"Пуск / пауза",xf86audionext:"Следующий трек",xf86audioprev:"Прошлый трек",
-        xf86monbrightnessup:"Яркость +",xf86monbrightnessdown:"Яркость −"};
+        wheelscrolldown:Tr.t("shortcutInfo.wheelscrolldown"),wheelscrollup:Tr.t("shortcutInfo.wheelscrollup"),xf86audioraisevolume:Tr.t("shortcutInfo.xf86audioraisevolume"),
+        xf86audiolowervolume:Tr.t("shortcutInfo.xf86audiolowervolume"),xf86audiomute:Tr.t("common.sound"),xf86audiomicmute:Tr.t("common.microphone"),
+        xf86audioplay:Tr.t("shortcutInfo.xf86audioplay"),xf86audionext:Tr.t("common.nextTrack"),xf86audioprev:Tr.t("shortcutInfo.xf86audioprev"),
+        xf86monbrightnessup:Tr.t("shortcutInfo.xf86monbrightnessup"),xf86monbrightnessdown:Tr.t("shortcutInfo.xf86monbrightnessdown")};
     return chord(key, modifier).split("+").map(k => labels[k.toLowerCase()] ?? k);
 }
 
@@ -100,19 +101,19 @@ function applicationCommand(executable, id, focus, workspace) {
 }
 
 function group(action) {
-    if (app(action)) return "Программы";
-    if (/workspace/.test(action.split(" ")[0])) return "Рабочие столы";
-    if (/^focus-monitor|\"brightness\"/.test(action)) return "Мониторы";
-    if (/"(media|wpctl)"/.test(action)) return "Звук и музыка";
-    if (/^spawn/.test(action)) return /Запустить /.test(title(action)) ? "Команды" : "Hoshira";
-    if (/^(release|quit|power-|toggle-keyboard)/.test(action)) return "Система";
-    return title(action) === action ? "Команды" : "Окна";
+    if (app(action)) return Tr.t("common.programs");
+    if (/workspace/.test(action.split(" ")[0])) return Tr.t("common.workspaces");
+    if (/^focus-monitor|\"brightness\"/.test(action)) return Tr.t("common.monitors");
+    if (/"(media|wpctl)"/.test(action)) return Tr.t("common.soundMusic");
+    if (/^spawn/.test(action)) return title(action).startsWith(Tr.t("common.launchPrefix")) ? Tr.t("common.commands") : "Hoshira";
+    if (/^(release|quit|power-|toggle-keyboard)/.test(action)) return Tr.t("common.system");
+    return title(action) === action ? Tr.t("common.commands") : Tr.t("common.windows");
 }
 
 function options(value) {
-    return (value || "").replace("repeat=false","Без повтора").replace("allow-when-locked=true","Работает при блокировке")
-        .replace("allow-inhibiting=false","Всегда активно").replace(/cooldown-ms=(\d+)/,"Интервал $1 мс")
-        .replace("hotkey-overlay-title=null","Скрыто в подсказках");
+    return (value || "").replace("repeat=false",Tr.t("shortcutInfo.without")).replace("allow-when-locked=true",Tr.t("shortcutInfo.worksWhileLocked"))
+        .replace("allow-inhibiting=false",Tr.t("shortcutInfo.always")).replace(/cooldown-ms=(\d+)/,Tr.t("shortcutInfo.interval1Ms"))
+        .replace("hotkey-overlay-title=null",Tr.t("shortcutInfo.hiddenInHints"));
 }
 
 function catalog(entries, cli, shell, spaces) {

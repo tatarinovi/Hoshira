@@ -1,5 +1,6 @@
 //! Typed scalar fields stored in existing Niri nodes. Preserve unrelated paths.
 use super::{Result, Value, invalid, json, parse, unsupported};
+use crate::i18n as tr;
 use std::path::Path;
 
 #[derive(Clone, Copy)]
@@ -255,10 +256,7 @@ fn encode(name: &str, kind: Kind, v: &Value) -> Result<Option<String>> {
                     .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
                 || (dir.is_dir() && !dir.join(layout).is_file())
             {
-                return Err(super::Error::new(
-                    "invalid_value",
-                    "Не найдена раскладка XKB. Укажите коды без пробелов, например us,ru.",
-                ));
+                return Err(super::Error::new("invalid_value", tr::PRESET_INVALID_XKB));
             }
         }
     }

@@ -1,3 +1,4 @@
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -15,7 +16,7 @@ LevelSlider {
     stepSize: 1
     enabled: !!backlight.executable && backlight.outputs.includes(output)
     value: reading ?? 1
-    Accessible.name: "Яркость " + output
+    Accessible.name: Tr.t("brightnessSlider.brightness") + output
     onMoved: backlight.adjust(output, Math.round(value))
     function scroll(angle: real, pixels: real): bool {
         const delta = angle ? angle / 120 : pixels / 36;

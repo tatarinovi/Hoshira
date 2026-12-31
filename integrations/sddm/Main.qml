@@ -1,3 +1,5 @@
+import "auth" as Auth
+import "i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic as Basic
@@ -34,7 +36,7 @@ Rectangle {
         target: sddm
         function onLoginFailed() {
             greeter.waiting = false;
-            greeter.failure = "Проверьте имя и пароль";
+            greeter.failure = Tr.t("main.checkNamePassword");
             form.reset();
         }
     }
@@ -45,7 +47,7 @@ Rectangle {
         model: userModel
         textRole: "name"
     }
-    AuthView {
+    Auth.AuthView {
         id: form
         anchors.fill: parent
         wallpaper: greeter.shared + "background"
@@ -87,7 +89,7 @@ Rectangle {
         contentItem: TextField {
             id: userField
             implicitWidth: 280
-            placeholderText: "Имя пользователя"
+            placeholderText: Tr.t("main.nameUser")
             onAccepted: {
                 if (!text.trim()) return;
                 form.username = text.trim();
@@ -121,7 +123,7 @@ Rectangle {
             border.color: form.accent
         }
         contentItem: Text {
-            text: sessions.count ? sessions.displayText : "Нет сессий"
+            text: sessions.count ? sessions.displayText : Tr.t("main.noSessions")
             color: "white"
             font: sessions.font
             verticalAlignment: Text.AlignVCenter
@@ -204,8 +206,8 @@ Rectangle {
         Menu {
             id: power
             y: -height
-            MenuItem { text:"Перезагрузка"; enabled:sddm.canReboot; onTriggered:sddm.reboot() }
-            MenuItem { text:"Выключить"; enabled:sddm.canPowerOff; onTriggered:sddm.powerOff() }
+            MenuItem { text:Tr.t("common.restart"); enabled:sddm.canReboot; onTriggered:sddm.reboot() }
+            MenuItem { text:Tr.t("common.poweroff"); enabled:sddm.canPowerOff; onTriggered:sddm.powerOff() }
         }
     }
 }

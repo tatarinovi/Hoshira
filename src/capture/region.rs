@@ -1,5 +1,6 @@
 //! Constrain the raw source before any scaling, chroma conversion or encoding.
 use super::{Error, Result, Value, failure};
+use crate::i18n as tr;
 use std::process::Command;
 
 #[derive(Debug, PartialEq)]
@@ -11,10 +12,7 @@ pub(super) struct Region {
 }
 
 fn invalid() -> Error {
-    Error::new(
-        "invalid_value",
-        "Проверьте границы области и размеры выбранного монитора",
-    )
+    Error::new("invalid_value", tr::CAPTURE_INVALID_REGION)
 }
 
 fn axis(
@@ -55,7 +53,7 @@ fn axis(
 fn read(command: &str, args: &[&str]) -> Result<Value> {
     let out = Command::new(command).args(args).output()?;
     if !out.status.success() {
-        return Err(failure("Не удалось проверить источник захвата"));
+        return Err(failure(tr::CAPTURE_SOURCE_UNVERIFIED));
     }
     serde_json::from_slice(&out.stdout).map_err(failure)
 }
@@ -115,9 +113,7 @@ impl Region {
     fn geometry(output: &Value, [x, y, w, h, cw, ch]: [u64; 6], video: bool) -> Result<Self> {
         let logical = &output["logical"];
         if logical["width"] != cw || logical["height"] != ch {
-            return Err(failure(
-                "Экран отключён или изменился. Выберите область заново.",
-            ));
+            return Err(failure(tr::CAPTURE_OUTPUT_CHANGED));
         }
         let scale = logical["scale"].as_f64().ok_or_else(invalid)?;
         let index = output["current_mode"].as_u64().ok_or_else(invalid)?;
@@ -151,7 +147,7 @@ impl Region {
         let source = &info
             .as_array()
             .and_then(|list| list.iter().find(|row| row["id"] == node))
-            .ok_or_else(|| failure("Нет узла PipeWire"))?["info"];
+            .ok_or_else(|| failure(tr::CAPTURE_PIPEWIRE_NODE_MISSING))?["info"];
         let props = &source["props"];
         let format = source
             .pointer("/params/EnumFormat/0/size")
@@ -161,7 +157,7 @@ impl Region {
             || format["width"] != self.size[0]
             || format["height"] != self.size[1]
         {
-            return Err(failure("Размер потока не совпадает с разрешением монитора"));
+            return Err(failure(tr::CAPTURE_RESOLUTION_MISMATCH));
         }
         let casts = crate::niri::query("Casts")?;
         if !casts.as_array().is_some_and(|list| {
@@ -174,7 +170,7 @@ impl Region {
                     && c["is_dynamic_target"] == false
             })
         }) {
-            return Err(failure("Источник захвата изменился"));
+            return Err(failure(tr::CAPTURE_SOURCE_CHANGED));
         }
         props["object.serial"].as_u64().ok_or_else(invalid)
     }

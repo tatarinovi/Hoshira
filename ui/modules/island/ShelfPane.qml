@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
@@ -58,7 +59,7 @@ ColumnLayout {
         if ((key === Qt.Key_Return || key === Qt.Key_Enter) && selected) {
             const entry = shelf.localEntry(selected.uri);
             if (entry && !Qt.openUrlExternally(entry.uri))
-                shelf.issue = "Не удалось открыть файл";
+                shelf.issue = Tr.t("shelfPane.failedOpenFile");
             return true;
         }
         return false;
@@ -70,7 +71,7 @@ ColumnLayout {
         Layout.fillWidth: true
         ActionButton {
             leadingGlyph: "back"
-            text: "Назад"
+            text: Tr.t("common.back")
             focusPolicy: Qt.NoFocus
             onClicked: {
                 if (pane.previewing) pane.previewing = false;
@@ -79,7 +80,7 @@ ColumnLayout {
         }
         IslandLabel {
             Layout.fillWidth: true
-            text: pane.previewing ? (pane.selected?.name ?? "") : "Полка · " + pane.shelf.entries.length
+            text: pane.previewing ? (pane.selected?.name ?? "") : Tr.t("shelfPane.shelf") + pane.shelf.entries.length
             wrapMode: Text.NoWrap
             elide: Text.ElideMiddle
             horizontalAlignment: Text.AlignHCenter
@@ -88,14 +89,14 @@ ColumnLayout {
         ActionButton {
             visible: !pane.previewing && !!pane.shelf.entries.length
             focusPolicy: Qt.NoFocus
-            text: "Очистить"
+            text: Tr.t("common.clear")
             onClicked: pane.shelf.clear()
         }
         ActionButton {
             visible: pane.previewing
             enabled: pane.selectedIndex > 0
             focusPolicy: Qt.NoFocus
-            Accessible.name: "Предыдущий файл"
+            Accessible.name: Tr.t("shelfPane.previousFile")
             Glyph { anchors.centerIn: parent; kind: "back"; size: 16 }
             onClicked: pane.handleKey(Qt.Key_Left)
         }
@@ -103,7 +104,7 @@ ColumnLayout {
             visible: pane.previewing
             enabled: pane.selectedIndex + 1 < pane.shelf.entries.length
             focusPolicy: Qt.NoFocus
-            Accessible.name: "Следующий файл"
+            Accessible.name: Tr.t("shelfPane.nextFile")
             Glyph { anchors.centerIn: parent; kind: "next"; size: 16 }
             onClicked: pane.handleKey(Qt.Key_Right)
         }
@@ -128,7 +129,7 @@ ColumnLayout {
             }
             IslandLabel {
                 width: parent.width
-                text: pane.receiving ? "Отпустите, чтобы добавить на полку" : "Перетащите файлы или папки на остров"
+                text: pane.receiving ? Tr.t("shelfPane.add") : Tr.t("shelfPane.dragFilesFoldersIsland")
                 horizontalAlignment: Text.AlignHCenter
             }
         }
@@ -223,7 +224,7 @@ ColumnLayout {
                     anchors.rightMargin: 8
                     width: 36
                     focusPolicy: Qt.NoFocus
-                    Accessible.name: "Убрать с полки " + row.modelData.name
+                    Accessible.name: Tr.t("shelfPane.remove") + row.modelData.name
                     Glyph { anchors.centerIn: parent; kind: "close"; size: 16 }
                     onClicked: pane.shelf.remove(row.modelData.uri)
                 }
@@ -233,8 +234,8 @@ ColumnLayout {
     IslandLabel {
         Layout.fillWidth: true
         color: pane.shelf.issue ? Tokens.warning : Tokens.muted
-        text: pane.shelf.issue || (pane.previewing ? "← →   Переключить     ·     Enter   Открыть     ·     Esc   Назад"
-            : pane.shelf.entries.length ? "Перетащите файл в приложение или выберите его и нажмите пробел для просмотра."
-            : "Полка хранит ссылки до перезапуска интерфейса.")
+        text: pane.shelf.issue || (pane.previewing ? Tr.t("shelfPane.toggleEnterOpenEscBack")
+            : pane.shelf.entries.length ? Tr.t("shelfPane.dragFileAppSelectSpace")
+            : Tr.t("shelfPane.shelfUntil"))
     }
 }

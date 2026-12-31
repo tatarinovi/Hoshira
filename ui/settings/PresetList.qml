@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -43,21 +44,21 @@ ColumnLayout {
         onAccepted: page.edit(-2)
     }
     SettingsGroup {
-        heading: page.dirty ? (page.indexEditing < 0 ? "Новая запись" : "Редактирование") : ({"rules":"Правила окон","autostart":"Запуск программ","workspaces":"Именованные столы"})[page.section]
+        heading: page.dirty ? (page.indexEditing < 0 ? Tr.t("common.newRecording") : Tr.t("common.editing")) : ({"rules":Tr.t("common.windowRules"),"autostart":Tr.t("presetList.launch"),"workspaces":Tr.t("presetList.namedDesktops")})[page.section]
         icon: page.section === "workspaces" ? "workspace" : page.section
         RowLayout {
             Layout.fillWidth: true
             PageText {
                 Layout.fillWidth: true
-                text: presetSource.feedback || (page.dirty ? (page.indexEditing === -1 ? "Новая запись" : "Редактирование") : presetSource.fileName)
+                text: presetSource.feedback || (page.dirty ? (page.indexEditing === -1 ? Tr.t("common.newRecording") : Tr.t("common.editing")) : presetSource.fileName)
                 color: presetSource.feedback ? Tokens.accent : Tokens.muted
             }
-            ActionButton { visible: !page.dirty; text: "Обновить"; enabled: !presetSource.busy; onClicked: presetSource.refresh() }
-            ActionButton { visible: !page.dirty; text: "Добавить"; leadingGlyph: "plus"; selected: true; enabled: !presetSource.busy && !!presetSource.value; onClicked: page.edit(-1) }
-            ActionButton { visible: page.dirty; text: "Отмена"; enabled: !presetSource.busy; onClicked: page.edit(-2) }
+            ActionButton { visible: !page.dirty; text: Tr.t("common.refresh"); enabled: !presetSource.busy; onClicked: presetSource.refresh() }
+            ActionButton { visible: !page.dirty; text: Tr.t("common.add"); leadingGlyph: "plus"; selected: true; enabled: !presetSource.busy && !!presetSource.value; onClicked: page.edit(-1) }
+            ActionButton { visible: page.dirty; text: Tr.t("common.cancel"); enabled: !presetSource.busy; onClicked: page.edit(-2) }
             ActionButton {
                 visible: page.dirty
-                text: "Сохранить"
+                text: Tr.t("common.save")
                 selected: true
                 enabled: !presetSource.busy && page.valid && Object.keys(page.draft).length > 0
                 onClicked: presetSource.save(Object.assign({index:page.indexEditing},page.draft))
@@ -79,7 +80,7 @@ ColumnLayout {
         ActionButton {
             visible: page.indexEditing >= 0
             leadingGlyph: "trash"
-            text: page.removing ? "Подтвердить удаление" : "Удалить запись"
+            text: page.removing ? Tr.t("common.confirmDelete") : Tr.t("common.deleteRecording")
             enabled: !presetSource.busy
             onClicked: {
                 if (page.removing) presetSource.save({index:page.indexEditing,delete:true});
@@ -111,7 +112,7 @@ ColumnLayout {
                         spacing: 3
                         PageText {
                             id: main
-                            text: row.modelData.readonly ? "Только чтение" : page.labelFor(row.modelData)
+                            text: row.modelData.readonly ? Tr.t("common.only") : page.labelFor(row.modelData)
                             Layout.fillWidth: true
                             color: Tokens.text
                             font.pixelSize: Tokens.body

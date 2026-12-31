@@ -1,4 +1,5 @@
 .pragma library
+.import "../i18n/Tr.js" as Tr
 
 // Имена, содержащие точки, остаются одним сегментом. Индекс записи не попадает в IPC.
 function resolve(field, names) {
@@ -38,7 +39,7 @@ function changed(table, path, value) {
 function describeRow(row, index) {
     const match = row.match || {}
     const label = row.name ?? row.index ?? match.app_id ?? match.title ?? match.namespace ?? match.sandbox_engine
-    return "№ " + (index + 1) + "  ·  " + (label ?? (Object.keys(row).join(", ") || "Новая запись"))
+    return "№ " + (index + 1) + "  ·  " + (label ?? (Object.keys(row).join(", ") || Tr.t("common.newRecording")))
 }
 
 function saveRows(source, path, rows) {

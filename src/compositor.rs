@@ -1,5 +1,6 @@
 //! Выбор протокола принадлежит процессу, а не файлу настроек.
 //! При обрыве IPC Umbriel не переключаемся на унаследованный NIRI_SOCKET.
+use crate::i18n as tr;
 use crate::{
     config::{Error, Result, absolute},
     niri, umbriel,
@@ -23,14 +24,14 @@ pub fn name() -> &'static str {
 pub fn umbriel_socket() -> Result<PathBuf> {
     if env::var_os("UMBRIEL_SOCKET").is_some_and(|s| !s.is_empty()) {
         return absolute("UMBRIEL_SOCKET")
-            .ok_or_else(|| Error::new("umbriel", "Нужен абсолютный путь UMBRIEL_SOCKET"));
+            .ok_or_else(|| Error::new("umbriel", tr::COMPOSITOR_INVALID_UMBRIEL_SOCKET));
     }
     let display = env::var("WAYLAND_DISPLAY")
         .ok()
         .filter(|s| !s.is_empty() && !s.contains('/'))
-        .ok_or_else(|| Error::new("umbriel", "Нет имени WAYLAND_DISPLAY"))?;
-    let dir =
-        absolute("XDG_RUNTIME_DIR").ok_or_else(|| Error::new("umbriel", "Нет XDG_RUNTIME_DIR"))?;
+        .ok_or_else(|| Error::new("umbriel", tr::COMPOSITOR_WAYLAND_DISPLAY_REQUIRED))?;
+    let dir = absolute("XDG_RUNTIME_DIR")
+        .ok_or_else(|| Error::new("umbriel", tr::MISSING_RUNTIME_DIR))?;
     Ok(dir.join(format!("umbriel-{display}.sock")))
 }
 
@@ -60,7 +61,7 @@ pub fn switch_layout(index: u8) -> Result<()> {
 
 pub fn power(on: bool) -> Result<()> {
     if !umbriel() {
-        return Err(Error::new("unsupported", "Для этой команды нужен Umbriel"));
+        return Err(Error::new("unsupported", tr::COMPOSITOR_UMBRIEL_REQUIRED));
     }
     umbriel::power(on)
 }
@@ -73,7 +74,7 @@ pub fn probe() -> Result<()> {
         niri::query("Workspaces")?
     };
     if !workspaces.is_array() {
-        return Err(Error::new("session", "Неожиданный ответ IPC композитора"));
+        return Err(Error::new("session", tr::COMPOSITOR_UNEXPECTED_RESPONSE));
     }
     Ok(())
 }

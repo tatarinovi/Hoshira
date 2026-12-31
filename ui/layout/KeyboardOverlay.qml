@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -130,8 +131,8 @@ PanelWindow { // qmllint disable uncreatable-type
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignHCenter
             text: overlay.language
-                ? (({"Russian":"Русский", "English (US)":"English (US)", "German":"Deutsch", "French":"Français", "Ukrainian":"Українська"})[overlay.service.keyboard] ?? (overlay.service.keyboard || "English (US)"))
-                : overlay.muted ? "Выкл." : overlay.level + "%"
+                ? (({"Russian":Tr.t("common.russian"), "English (US)":"English (US)", "German":"Deutsch", "French":"Français", "Ukrainian":Tr.t("common.ukrainian")})[overlay.service.keyboard] ?? (overlay.service.keyboard || "English (US)"))
+                : overlay.muted ? Tr.t("common.offShort") : overlay.level + "%"
             textFormat: Text.PlainText
             color: overlay.language ? Tokens.muted : Tokens.text
             font.family: overlay.language ? Tokens.uiFont : Tokens.numberFont

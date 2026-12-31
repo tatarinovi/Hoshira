@@ -1,4 +1,5 @@
 use crate::config::{Error, Result, Store, absolute, config_path};
+use crate::i18n as tr;
 use crate::{
     compositor, game,
     launcher::{self, App, History},
@@ -574,7 +575,7 @@ fn serve(core: Arc<Mutex<Core>>, id: usize, stream: UnixStream, lens: &Mutex<mag
                     )
                 };
                 let result = if shutdown::stopping() {
-                    Err(Error::new("unavailable", "Ядро завершается"))
+                    Err(Error::new("unavailable", tr::CORE_STOPPING))
                 } else {
                     session.run(action, options, &exe)
                 };
@@ -591,7 +592,7 @@ fn serve(core: Arc<Mutex<Core>>, id: usize, stream: UnixStream, lens: &Mutex<mag
             }
             Ok(Command::Magnifier { .. }) => {
                 state = core.lock().unwrap();
-                Err(Error::new("unsupported", "Для этой команды нужен Umbriel"))
+                Err(Error::new("unsupported", tr::COMPOSITOR_UMBRIEL_REQUIRED))
             }
             Ok(Command::PowerMonitors { on }) => {
                 let result = compositor::power(on);
@@ -758,7 +759,7 @@ pub fn run() -> Result<()> {
     if compositor::umbriel()
         && let Err(e) = lens.lock().unwrap().clear()
     {
-        eprintln!("Hoshira: не удалось закрыть лупу — {}", e.message);
+        eprintln!(tr::template!(core_close_magnifier_failed), e.message);
     }
     let _ = night_thread.join();
     Ok(())
@@ -801,7 +802,7 @@ fn night_worker(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
         }
     }
     if let Err(e) = driver.apply(night_light::Target::Native) {
-        eprintln!("Hoshira: не удалось снять ночной свет — {}", e.message);
+        eprintln!(tr::template!(core_reset_night_light_failed), e.message);
     }
 }
 

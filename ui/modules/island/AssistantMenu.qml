@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -38,9 +39,9 @@ Popup {
             const ordered = service.sessions.slice().sort((a,b) =>
                 (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0));
             const pinned = ordered.filter(row => pins.has(row.id));
-            return pinned.map(row => Object.assign({},row,{group:"Закреплённые"}))
+            return pinned.map(row => Object.assign({},row,{group:Tr.t("common.pinned")}))
                 .concat(ordered.filter(row => !pins.has(row.id)).map(row =>
-                    Object.assign({},row,{group:pinned.length ? "Другие диалоги" : ""})));
+                    Object.assign({},row,{group:pinned.length ? Tr.t("assistantMenu.chats") : ""})));
         }
         if (!models) return service.modes;
         // An id is consumed at most once. Stale preferences never create a choice.
@@ -55,9 +56,9 @@ Popup {
                 available.delete(id);
             }
         }
-        take(service.pinnedModels,"Закреплённые");
-        take(service.recentModels,"Недавние");
-        take(Array.from(available.keys()),"Остальные модели");
+        take(service.pinnedModels,Tr.t("common.pinned"));
+        take(service.recentModels,Tr.t("common.recent"));
+        take(Array.from(available.keys()),Tr.t("assistantMenu.models"));
         return result;
     }
     readonly property string current: history ? service.sessionId : category === "mode" ? service.modeId : service.modelId
@@ -70,7 +71,7 @@ Popup {
         const result = [];
         const groups = new Map();
         for (const row of matches) {
-            if (row.group !== "Остальные модели" || !row.id.includes("/")) {
+            if (row.group !== Tr.t("assistantMenu.models") || !row.id.includes("/")) {
                 result.push(row);
                 continue;
             }
@@ -85,7 +86,7 @@ Popup {
                 continue;
             }
             const opened = expanded.includes(key);
-            result.push({section:key,name:provider(key),count:rows.length,opened:opened,group:"Остальные модели"});
+            result.push({section:key,name:provider(key),count:rows.length,opened:opened,group:Tr.t("assistantMenu.models")});
             if (opened) for (const row of rows) result.push(Object.assign({},row,{nested:true,name:groupedName(row)}));
         }
         return result;
@@ -142,7 +143,7 @@ Popup {
             objectName: "assistantChoiceQuery"
             visible: !menu.removing && (menu.history || menu.models || menu.entries.length > 7)
             Layout.fillWidth: true
-            placeholderText: menu.history ? "Найти диалог" : menu.models ? "Модель или провайдер" : "Найти агента"
+            placeholderText: menu.history ? Tr.t("assistantMenu.chat") : menu.models ? Tr.t("common.modelOrProvider") : Tr.t("assistantMenu.findAgent")
             onTextChanged: list.currentIndex = 0
             Keys.onDownPressed: list.incrementCurrentIndex()
             Keys.onUpPressed: list.decrementCurrentIndex()
@@ -151,7 +152,7 @@ Popup {
         IslandLabel {
             visible: !!menu.removing
             Layout.fillWidth: true
-            text: "Удалить «" + (menu.removing?.title || "Диалог") + "» и дочерние диалоги? Отменить удаление нельзя."
+            text: Tr.t("common.deleteNamedPrefix") + (menu.removing?.title || Tr.t("common.chat")) + Tr.t("assistantMenu.chatsCancelDelete")
             maximumLineCount: 3
             elide: Text.ElideRight
         }
@@ -160,12 +161,12 @@ Popup {
             Layout.alignment: Qt.AlignRight
             ActionButton {
                 objectName: "assistantDeleteCancel"
-                text: "Отмена"
+                text: Tr.t("common.cancel")
                 onClicked: { menu.removing = null; query.forceActiveFocus(); }
             }
             ActionButton {
                 objectName: "assistantDeleteConfirm"
-                text: "Удалить"
+                text: Tr.t("common.delete")
                 enabled: menu.service.idle
                 onClicked: {
                     if (!menu.removing) return;
@@ -188,7 +189,7 @@ Popup {
             IslandLabel {
                 anchors.centerIn: parent
                 visible: !list.count
-                text: menu.service.pending ? "Загрузка…" : query.text ? "Ничего не найдено" : menu.history ? "История пуста" : "Нет доступных вариантов"
+                text: menu.service.pending ? Tr.t("common.loading") : query.text ? Tr.t("common.nothingFound") : menu.history ? Tr.t("common.emptyHistory") : Tr.t("assistantMenu.noAvailable")
                 color: Tokens.muted
             }
             delegate: Item {
@@ -252,7 +253,7 @@ Popup {
                             IslandLabel {
                                 Layout.fillWidth: true
                                 visible: menu.history
-                                text: choice.modelData.directory || "Без проекта"
+                                text: choice.modelData.directory || Tr.t("common.withoutProject")
                                 color: Tokens.muted
                                 lineHeight: 1
                                 wrapMode: Text.NoWrap
@@ -273,14 +274,14 @@ Popup {
                             HoverHandler { enabled: pin.enabled; cursorShape: Qt.PointingHandCursor }
                             objectName: menu.models ? "assistantPin-" + choice.modelData.id : ""
                             visible: menu.models && !choice.section
-                            readonly property bool pinned: choice.modelData.group === "Закреплённые"
+                            readonly property bool pinned: choice.modelData.group === Tr.t("common.pinned")
                             enabled: menu.service.idle && menu.service.supportsPins
                             implicitWidth: 32
                             implicitHeight: 32
                             hoverEnabled: true
-                            Accessible.name: pin.pinned ? "Открепить модель" : "Закрепить модель"
+                            Accessible.name: pin.pinned ? Tr.t("assistantMenu.unpinModel") : Tr.t("assistantMenu.pinModel")
                             onClicked: menu.service.togglePin(choice.modelData.id)
-                            Hint { showing: pin.hovered; text: pin.enabled ? pin.Accessible.name : "Обновите ядро Hoshira" }
+                            Hint { showing: pin.hovered; text: pin.enabled ? pin.Accessible.name : Tr.t("common.coreHoshira") }
                             background: Rectangle { radius: Tokens.radius; color: pin.hovered ? Tokens.hover : "transparent" }
                             contentItem: Item {
                                 Glyph {
@@ -301,7 +302,7 @@ Popup {
                             implicitWidth: 32
                             implicitHeight: 32
                             hoverEnabled: true
-                            Accessible.name: "Действия · " + choice.label
+                            Accessible.name: Tr.t("assistantMenu.actions") + choice.label
                             onClicked: {
                                 actions.entry = choice.modelData;
                                 const pt = mapToItem(menu.contentItem,width,height);
@@ -326,7 +327,7 @@ Popup {
     Popup {
         id: actions
         property var entry: null
-        readonly property bool pinned: entry?.group === "Закреплённые"
+        readonly property bool pinned: entry?.group === Tr.t("common.pinned")
         parent: menu.contentItem
         modal: true
         dim: false
@@ -341,14 +342,14 @@ Popup {
             IslandLabel {
                 visible: !menu.service.supportsPins
                 Layout.fillWidth: true
-                text: "Для закрепления обновите ядро Hoshira"
+                text: Tr.t("assistantMenu.coreHoshira")
                 font.pixelSize: Tokens.label
             }
             ActionButton {
                 objectName: "assistantPin-" + (actions.entry?.id ?? "")
                 Layout.fillWidth: true
                 enabled: menu.service.supportsPins
-                text: !enabled ? "hoshira rebuild" : actions.pinned ? "Открепить" : "Закрепить"
+                text: !enabled ? "hoshira rebuild" : actions.pinned ? Tr.t("common.unpin") : Tr.t("common.pin")
                 leadingGlyph: "pin"
                 onClicked: {
                     const id = actions.entry.id;
@@ -360,7 +361,7 @@ Popup {
                 objectName: "assistantDelete-" + (actions.entry?.id ?? "")
                 Layout.fillWidth: true
                 visible: menu.history && menu.service.canDelete
-                text: "Удалить"
+                text: Tr.t("common.delete")
                 leadingGlyph: "trash"
                 onClicked: {
                     menu.removing = actions.entry;

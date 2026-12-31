@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
@@ -11,8 +12,8 @@ ColumnLayout {
     signal back()
     spacing: Tokens.gap
     RowLayout {
-        ActionButton { text: "Назад"; onClicked: pane.back() }
-        IslandLabel { text: "Операции"; font.pixelSize: Tokens.subtitle }
+        ActionButton { text: Tr.t("common.back"); onClicked: pane.back() }
+        IslandLabel { text: Tr.t("taskPane.operations"); font.pixelSize: Tokens.subtitle }
     }
     ListView {
         id: tasks
@@ -26,7 +27,7 @@ ColumnLayout {
             anchors.centerIn: parent
             visible: tasks.count === 0
             color: Tokens.muted
-            text: "Нет активных операций"
+            text: Tr.t("taskPane.noOperations")
         }
         delegate: IslandCard {
             id: row
@@ -83,7 +84,7 @@ ColumnLayout {
                         model: row.notice?.actions ?? []
                         ActionButton {
                             required property var modelData
-                            text: modelData?.text || "Открыть"
+                            text: modelData?.text || Tr.t("common.open")
                             width: Math.min(implicitWidth, actions.width)
                             onClicked: {
                                 const key = row.modelData?.key;

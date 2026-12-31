@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -30,7 +31,7 @@ Popup {
             Glyph { kind:"command"; ink:Tokens.warning }
             IslandLabel {
                 lineHeight: 1
-                text: "Выполнить в терминале?"
+                text: Tr.t("assistantConfirm.runQuestion")
                 font.weight: Font.DemiBold
                 font.pixelSize: Tokens.subtitle
             }
@@ -42,7 +43,7 @@ Popup {
             TextArea {
                 id: command
                 objectName: "assistantShellPreview"
-                text: "Папка\n" + dialog.service.terminal.directory + "\n\nКоманда\n" + dialog.service.terminal.command
+                text: Tr.t("assistantConfirm.folder") + dialog.service.terminal.directory + Tr.t("assistantConfirm.command") + dialog.service.terminal.command
                 readOnly: true
                 selectByMouse: true
                 selectionColor: Tokens.accent
@@ -60,13 +61,13 @@ Popup {
             ActionButton {
                 id: cancel
                 objectName: "assistantShellCancel"
-                text: "Отмена"
+                text: Tr.t("common.cancel")
                 onClicked: dialog.service.terminal.cancel()
             }
             ActionButton {
                 objectName: "assistantShellConfirm"
                 selected: true
-                text: "Выполнить"
+                text: Tr.t("assistantConfirm.run")
                 onClicked: dialog.service.terminal.confirm()
             }
         }

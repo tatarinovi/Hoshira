@@ -1,6 +1,7 @@
 //! Fish reads its fragment on startup. bat delegates colors to the terminal.
 use super::Palette;
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use std::path::{Path, PathBuf};
 
 pub fn plan(
@@ -17,7 +18,7 @@ pub fn plan(
         _ => {
             return Err(Error::new(
                 "invalid_value",
-                "Неизвестная интеграция терминала",
+                tr::INTEGRATION_UNKNOWN_TERMINAL,
             ));
         }
     };

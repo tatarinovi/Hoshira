@@ -1,4 +1,5 @@
 //! One explicitly selected local file. Never pass its name to a media demuxer.
+use crate::i18n as tr;
 use crate::{
     config::{Error, Result},
     encoding::base64,
@@ -16,13 +17,8 @@ const TEXT_LIMIT: u64 = 65536;
 
 fn file_error(error: std::io::Error) -> Error {
     match error.kind() {
-        std::io::ErrorKind::NotFound => Error::new(
-            "invalid_file",
-            "Файл не найден. Возможно, его переместили или удалили.",
-        ),
-        std::io::ErrorKind::PermissionDenied => {
-            Error::new("io", "Нет доступа к файлу. Проверьте права на чтение.")
-        }
+        std::io::ErrorKind::NotFound => Error::new("invalid_file", tr::SHELF_FILE_MISSING),
+        std::io::ErrorKind::PermissionDenied => Error::new("io", tr::SHELF_ACCESS_DENIED),
         _ => error.into(),
     }
 }
@@ -30,10 +26,7 @@ fn file_error(error: std::io::Error) -> Error {
 pub fn preview(path: &str) -> Result<Value> {
     let path = Path::new(path);
     if !path.is_absolute() || !path.metadata().map_err(file_error)?.is_file() {
-        return Err(Error::new(
-            "invalid_file",
-            "Выберите обычный локальный файл",
-        ));
+        return Err(Error::new("invalid_file", tr::SHELF_REGULAR_FILE_REQUIRED));
     }
     let file = File::options()
         .read(true)
@@ -42,7 +35,7 @@ pub fn preview(path: &str) -> Result<Value> {
         .map_err(file_error)?; // O_NONBLOCK for FIFOs
     let meta = file.metadata()?;
     if !meta.is_file() {
-        return Err(Error::new("invalid_file", "Файл недоступен"));
+        return Err(Error::new("invalid_file", tr::SHELF_UNAVAILABLE));
     }
     let ext = path
         .extension()
@@ -65,7 +58,7 @@ pub fn preview(path: &str) -> Result<Value> {
     if meta.len() > limit * 1024 * 1024 {
         return Err(Error::new(
             "too_large",
-            format!("Лимит предпросмотра — {limit} МиБ"),
+            format!(tr::template!(shelf_preview_limit), limit = limit),
         ));
     }
     let mut cmd = Command::new("timeout");
@@ -115,10 +108,7 @@ pub fn preview(path: &str) -> Result<Value> {
         .stderr(Stdio::null())
         .output()?;
     if !output.status.success() || !output.stdout.starts_with(&[255, 216]) {
-        return Err(Error::new(
-            "preview_failed",
-            "Не удалось получить кадр через FFmpeg",
-        ));
+        return Err(Error::new("preview_failed", tr::SHELF_FRAME_FAILED));
     }
     Ok(
         json!({"v":1,"ok":true,"kind":kind,"source":format!("data:image/jpeg;base64,{}",base64(&output.stdout))}),
@@ -129,14 +119,11 @@ fn text(file: File) -> Result<Value> {
     let mut bytes = Vec::new();
     file.take(TEXT_LIMIT + 1).read_to_end(&mut bytes)?;
     if bytes.len() as u64 > TEXT_LIMIT {
-        return Err(Error::new(
-            "too_large",
-            "Для текста лимит предпросмотра — 64 КиБ",
-        ));
+        return Err(Error::new("too_large", tr::SHELF_TEXT_LIMIT));
     }
     let content = std::str::from_utf8(&bytes)
         .ok()
         .filter(|s| !s.chars().any(|c| c.is_control() && !c.is_whitespace()))
-        .ok_or_else(|| Error::new("unsupported", "Формат не поддерживается"))?;
+        .ok_or_else(|| Error::new("unsupported", tr::SHELF_UNSUPPORTED))?;
     Ok(json!({"v":1,"ok":true,"kind":"text","text":content}))
 }

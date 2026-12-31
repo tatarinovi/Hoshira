@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell.Io
 
@@ -45,7 +46,7 @@ Process {
         onRead: data => {
             if (job.cancelled) return;
             let response;
-            try { response = JSON.parse(data); } catch (_) { job.failed("Некорректный ответ захвата"); return; }
+            try { response = JSON.parse(data); } catch (_) { job.failed(Tr.t("frozenShot.reply")); return; }
             if (!response.ok) job.failed(response.error.message);
             else if (response.event === "frozen") {
                 job.result = response.result;
@@ -57,6 +58,6 @@ Process {
         if (restart) {
             restart = false;
             Qt.callLater(start);
-        } else if (!cancelled && code !== 0) failed("Захват прерван");
+        } else if (!cancelled && code !== 0) failed(Tr.t("frozenShot.capture"));
     }
 }

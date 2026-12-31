@@ -2,6 +2,7 @@
 //! Публичная модель v1 использует десятичные строки, как и в Niri.
 pub(crate) mod magnifier;
 pub(crate) mod settings;
+use crate::i18n as tr;
 use crate::{
     compositor::umbriel_socket,
     config::{Error, Result},
@@ -29,7 +30,7 @@ fn problem(message: impl ToString) -> Error {
 }
 
 fn stale() -> Error {
-    Error::new("invalid_value", "Цель отсутствует или изменилась")
+    Error::new("invalid_value", tr::UMBRIEL_TARGET_MISSING)
 }
 
 fn connect(request: Value) -> Result<BufReader<UnixStream>> {
@@ -44,7 +45,7 @@ fn read_frame<T: DeserializeOwned>(reader: &mut impl BufRead) -> Result<T> {
     let mut bytes = Vec::new();
     reader.take(MAX_FRAME).read_until(b'\n', &mut bytes)?;
     if bytes.last() != Some(&b'\n') {
-        return Err(problem("Неполный или слишком большой ответ Umbriel"));
+        return Err(problem(tr::UMBRIEL_INCOMPLETE_RESPONSE));
     }
     serde_json::from_slice(&bytes).map_err(problem)
 }
@@ -57,7 +58,7 @@ pub(crate) fn request(command: Value) -> Result<Value> {
     reply
         .get_mut("ok")
         .map(Value::take)
-        .ok_or_else(|| problem("Нет подтверждения Umbriel"))
+        .ok_or_else(|| problem(tr::UMBRIEL_UNCONFIRMED))
 }
 
 pub fn query(cmd: &str) -> Result<Value> {
@@ -163,7 +164,7 @@ pub fn focus(kind: Target, id: &str) -> Result<()> {
 fn layout_request(layout: &Keyboard, index: usize, can_set: bool) -> Result<Option<Value>> {
     let count = layout.names.len();
     if index >= count || layout.current_index >= count {
-        return Err(Error::new("invalid_value", "Неизвестная раскладка"));
+        return Err(Error::new("invalid_value", tr::UMBRIEL_UNKNOWN_LAYOUT));
     }
     if index == layout.current_index {
         return Ok(None);
@@ -177,10 +178,7 @@ fn layout_request(layout: &Keyboard, index: usize, can_set: bool) -> Result<Opti
             json!({"cmd":"action","action":"keyboard-layout-next"}),
         ))
     } else {
-        Err(Error::new(
-            "unsupported",
-            "Доступен только переход к следующей раскладке",
-        ))
+        Err(Error::new("unsupported", tr::UMBRIEL_NEXT_LAYOUT_ONLY))
     }
 }
 

@@ -57,13 +57,13 @@ fi
 "$HOSHIRA_TEST_BIN" displays preview "$new" </dev/null |jq -se '.[0].event=="preview" and .[1].saved==false'
 [[ $("$HOSHIRA_TEST_BIN" displays list) == "$start" ]]
 [[ $(wc -l <"$HOME/cfg/layout.kdl") == 1 ]]
-cp -r ui/design ui/assets ui/services ui/auth "$HOME/"
+cp -r ui/design ui/i18n ui/assets ui/services ui/auth "$HOME/"
 mkdir -p "$HOME/modules"
 cp ui/modules/PolkitDialog.qml "$HOME/modules/"
 cp ui/settings/{Displays,DisplayNumbers,DisplayProfiles,SettingsGroup,PageText,ResetButton,SettingToggle}.qml "$HOME/settings/"
 sed -i '/id: page$/a function choose(keep: bool): void { if (keep) saveButton.click(); else cancelButton.click(); }
-/text: "Вернуть"/i id: cancelButton
-/text: "Сохранить"/i id: saveButton' "$HOME/settings/Displays.qml"
+/onClicked: page\.respond(false)/i id: cancelButton
+/onClicked: page\.respond(true)/i id: saveButton' "$HOME/settings/Displays.qml"
 cat >"$HOME/shell.qml" <<'QML'
 import QtQuick
 import Quickshell

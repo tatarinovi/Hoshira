@@ -1,5 +1,6 @@
 //! One-shot launches for startup entries and application shortcuts.
 use super::{Error, Result, Value, absolute, invalid, json};
+use crate::i18n as tr;
 use crate::niri;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -50,9 +51,8 @@ impl Launch {
         if self.shell {
             return Ok(vec!["sh".into(), "-c".into(), self.command.clone()]);
         }
-        let args: Vec<String> = serde_json::from_str(&self.command).map_err(|_| {
-            Error::new("invalid_value", r#"Для прямого запуска нужен список аргументов JSON, например ["kitty", "-e", "fish"]."#)
-        })?;
+        let args: Vec<String> = serde_json::from_str(&self.command)
+            .map_err(|_| Error::new("invalid_value", tr::STARTUP_INVALID_ARGUMENTS))?;
         if args.first().is_none_or(|s| s.trim().is_empty())
             || args.iter().any(|arg| arg.chars().any(char::is_control))
             || is_startup(&args)
@@ -129,10 +129,7 @@ fn wait_for_window(mut events: BufReader<UnixStream>, leader: u32) -> Result<u64
             return Ok(id);
         }
     }
-    Err(Error::new(
-        "startup_window",
-        "Окно запущенной программы не найдено. Другие окна не перемещены.",
-    ))
+    Err(Error::new("startup_window", tr::STARTUP_MISSING_WINDOW))
 }
 
 pub(crate) fn run(raw: &str) -> Result<Value> {
@@ -144,10 +141,7 @@ pub(crate) fn run(raw: &str) -> Result<Value> {
             .status()
             .is_ok_and(|s| s.success())
     {
-        return Err(Error::new(
-            "network",
-            "Нет подключения к сети или недоступен nm-online. Запуск пропущен.",
-        ));
+        return Err(Error::new("network", tr::STARTUP_OFFLINE));
     }
     thread::sleep(Duration::from_secs(launch.delay.into()));
     // Match Niri's expansion of ~/ for the executable only. No shell is
@@ -193,10 +187,7 @@ fn check_launch(status: std::process::ExitStatus) -> Result<()> {
     if status.success() {
         Ok(())
     } else {
-        Err(Error::new(
-            "launch",
-            "Проверьте, что приложение установлено и доступно в меню.",
-        ))
+        Err(Error::new("launch", tr::STARTUP_APP_UNAVAILABLE))
     }
 }
 
@@ -240,20 +231,14 @@ pub(crate) fn open_app(args: &[&str]) -> Result<Value> {
     }
     if crate::compositor::umbriel() {
         if workspace.is_some() {
-            return Err(Error::new(
-                "unsupported",
-                "Размещение нового окна недоступно в Umbriel",
-            ));
+            return Err(Error::new("unsupported", tr::STARTUP_UMBRIEL_UNSUPPORTED));
         }
         if focus {
             // ID Umbriel живут в таблице Core. Выбираем окно в порядке последнего фокуса.
             let reply = crate::ipc::call(json!({"v":1,"op":"desktop"}))?;
             let desktop = &reply["desktop"];
             if reply["compositor"] != "umbriel" || desktop.is_null() {
-                return Err(Error::new(
-                    "unavailable",
-                    "Нет данных рабочего стола Umbriel",
-                ));
+                return Err(Error::new("unavailable", tr::STARTUP_DESKTOP_MISSING));
             }
             let windows = desktop["windows"].as_array().map_or(&[][..], Vec::as_slice);
             if let Some(id) = desktop["recent_windows"]
@@ -297,7 +282,8 @@ pub(crate) fn open_app(args: &[&str]) -> Result<Value> {
 fn place(mut command: Command, workspace: &str, wait_launcher: bool) -> Result<u64> {
     // Subscribe before spawning, even if the core is still starting. Failure
     // to place an application must not suppress the launch or steal focus.
-    let socket = absolute("NIRI_SOCKET").ok_or_else(|| Error::new("niri", "Нет соединения с Niri"));
+    let socket =
+        absolute("NIRI_SOCKET").ok_or_else(|| Error::new("niri", tr::STARTUP_NIRI_UNAVAILABLE));
     let stream =
         socket.and_then(|path| niri::request(&path, json!("EventStream")).map(|s| (path, s)));
     let mut child = command.process_group(0).stdout(Stdio::null()).spawn()?;

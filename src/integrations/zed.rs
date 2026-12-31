@@ -5,6 +5,7 @@ use super::{
     terminal::{clean_jsonc, merge_object},
 };
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -13,7 +14,7 @@ fn appearance(p: &Palette) -> &'static str {
 }
 
 fn settings(original: &str, p: &Palette) -> Result<String> {
-    let invalid = || Error::new("invalid_value", "Проверьте JSONC в zed/settings.json");
+    let invalid = || Error::new("invalid_value", tr::INTEGRATION_INVALID_ZED_JSONC);
     let original = if original.trim().is_empty() {
         "{}"
     } else {

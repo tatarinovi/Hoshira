@@ -15,6 +15,7 @@ mod displays;
 mod encoding;
 mod game;
 mod help;
+mod i18n;
 mod integrations;
 mod ipc;
 mod island;
@@ -43,6 +44,7 @@ mod updates;
 mod upgrade;
 mod wallpaper;
 mod wayland;
+use crate::i18n as tr;
 use config::{Error, Result};
 use serde_json::{Value, json};
 use std::{
@@ -77,10 +79,7 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
             return Ok(json!({"v":1,"ok":true,"biri":false}));
         }
         ["preset" | "startup" | "effects", ..] if compositor::umbriel() => {
-            return Err(Error::new(
-                "unsupported",
-                "Настройки KDL доступны только в Niri/Biri",
-            ));
+            return Err(Error::new("unsupported", tr::CLI_KDL_UNSUPPORTED));
         }
         ["capture", rest @ ..] => return capture::run(rest),
         ["displays", rest @ ..] => return displays::run(rest),
@@ -112,6 +111,7 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
             let mut helper = std::process::Command::new("python3");
             helper
                 .args(["-IB", "-c", include_str!("languages.py")])
+                .arg(include_str!("../ui/i18n/ru/services.json"))
                 .args(words);
             if !human {
                 // Quickshell must be able to cancel the helper directly.
@@ -124,9 +124,8 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
                 .stdin(Stdio::inherit())
                 .stderr(Stdio::inherit())
                 .output()?;
-            return serde_json::from_slice(&result.stdout).map_err(|_| {
-                Error::new("language", "Не удалось получить ответ языкового модуля.")
-            });
+            return serde_json::from_slice(&result.stdout)
+                .map_err(|_| Error::new("language", tr::CLI_LANGUAGE_MODULE_FAILED));
         }
         ["updates", rest @ ..] => return updates::run(rest),
         ["diagnostics"] => return Ok(diagnostics::report()),
@@ -155,16 +154,13 @@ fn execute(words: &[&str], human: bool) -> Result<Value> {
             json!({"v":1,"op":"set","key":key,"value":value})
         }
         _ => {
-            return Err(Error::new(
-                "usage",
-                "Проверьте аргументы команды. Справка — hoshira help",
-            ));
+            return Err(Error::new("usage", tr::CLI_INVALID_ARGUMENTS));
         }
     };
     let reply = ipc::call(request)?;
     if words.first() == Some(&"game") && reply["ok"] == true {
         let Some(active) = reply["game_active"].as_bool() else {
-            return Err(Error::new("unsupported", "Обновите ядро Hoshira"));
+            return Err(Error::new("unsupported", tr::CLI_UPDATE_CORE_REQUIRED));
         };
         return Ok(
             json!({"v":1,"ok":true,"mode":reply["config"]["preferences"]["game_mode"],"active":active,"sources":reply["game_sources"],"returning":reply["game_returning"]}),
@@ -208,7 +204,7 @@ fn run() -> io::Result<ExitCode> {
     let reply = if args.is_some() {
         execute(words, human)
     } else {
-        Err(Error::new("usage", "Аргументы должны быть в UTF-8."))
+        Err(Error::new("usage", tr::CLI_ARGUMENTS_UTF8))
     }
     .unwrap_or_else(ipc::failure);
     let mut out = io::stdout().lock();
@@ -229,7 +225,7 @@ fn main() -> ExitCode {
         Ok(code) => code,
         Err(e) if e.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("Ошибка вывода Hoshira — {e}");
+            eprintln!(tr::template!(cli_output_failed), e = e);
             ExitCode::FAILURE
         }
     }

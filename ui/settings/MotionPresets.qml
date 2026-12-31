@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -12,7 +13,7 @@ GridLayout {
     columnSpacing: 8
     rowSpacing: 8
     Repeater {
-        model: [[0, "Без движения"], [65, "Быстро"], [100, "Обычно"], [145, "Плавно"]]
+        model: [[0, Tr.t("common.withoutMotion")], [65, Tr.t("common.fast")], [100, Tr.t("common.normal")], [145, Tr.t("common.smooth")]]
         ActionButton {
             id: button
             required property var modelData

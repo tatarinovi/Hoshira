@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -10,9 +11,9 @@ Scope {
     readonly property var ai: link.ai
     readonly property bool save: persona.save ?? true
     readonly property bool available: link.ready && !link.needsUpdate
-    readonly property string problem: !available ? "Обновите подключение к ядру"
-        : !persona.enabled ? "Диалоги с ИИ выключены"
-        : persona.integration !== "system" ? "Выберите интеграцию"
+    readonly property string problem: !available ? Tr.t("naomiChat.connection")
+        : !persona.enabled ? Tr.t("naomiChat.chats")
+        : persona.integration !== "system" ? Tr.t("naomiChat.select")
         : ai.problem
     property bool secured: false
     readonly property bool masked: secured || !available || (link.privacyActive && (persona.private ?? true))
@@ -86,8 +87,8 @@ Scope {
     }
     function settings(integration: bool, wardrobe = false): void {
         close();
-        link.openSettingField(integration ? 28 : 30, integration ? "Искусственный интеллект"
-            : wardrobe ? "Одежда" : "Общение с ИИ", -1);
+        link.openSettingField(integration ? 28 : 30, integration ? Tr.t("common.artificialIntelligence")
+            : wardrobe ? Tr.t("common.outfit") : Tr.t("common.aiChat"), -1);
     }
     function configure(): void {
         settings(!!persona.enabled && persona.integration === "system");
@@ -205,7 +206,7 @@ Scope {
                 react("Error");
             }
             else if (row.status === "ok") {
-                if (sameModel) ai.status = "Получен ответ модели";
+                if (sameModel) ai.status = Tr.t("naomiChat.replyModels");
                 react(/[😢😔]/u.test(row.text) ? "Sad" : /[😮🤯]/u.test(row.text) ? "Surprised"
                     : /[😊😄❤🌙]/u.test(row.text) ? "Happy" : "");
             }
@@ -242,13 +243,13 @@ Scope {
         stdout: SplitParser {
             onRead: line => {
                 try { chat.receive(JSON.parse(line)); }
-                catch (_) { chat.error = "Ошибка чтения диалога"; }
+                catch (_) { chat.error = Tr.t("naomiChat.errorChat"); }
             }
         }
         stderr: StdioCollector {}
         onExited: code => {
             chat.loaded = chat.busy = false;
-            if (chat.view && !chat.error) chat.error = "Не удалось запустить диалог";
+            if (chat.view && !chat.error) chat.error = Tr.t("naomiChat.failedStartChat");
             if (chat.save) {
                 chat.latest = [];
                 chat.draft = "";

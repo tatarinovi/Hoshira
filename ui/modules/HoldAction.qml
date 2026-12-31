@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -10,7 +11,7 @@ ActionButton {
     property real progress: 0
     Layout.fillWidth: true
     implicitHeight: 56
-    Accessible.description: "Удерживайте кнопку или пробел 0,5 с"
+    Accessible.description: Tr.t("holdAction.holdButtonOrSpace")
     // A real press arms the timer once. Dragging out and back cannot rearm it.
     onPressed: {
         delay.restart();
@@ -44,7 +45,7 @@ ActionButton {
         to: 1
         duration: delay.interval
     }
-    Hint { showing: button.visualFocus && !button.pressed; text: "Удерживайте пробел 0,5 с" }
+    Hint { showing: button.visualFocus && !button.pressed; text: Tr.t("holdAction.holdSpace") }
     contentItem: RowLayout {
         spacing: Tokens.gap
         Glyph { kind: button.glyph; muted: false }

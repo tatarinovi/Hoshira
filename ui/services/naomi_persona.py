@@ -1,10 +1,11 @@
 """Persona and bounded, chronological context. No tools or external memory."""
-DEFAULT = ("Ты настольная собеседница. Отвечай тепло, кратко и по делу на языке пользователя. "
-           "Ты можешь только общаться. Не утверждай, что видишь экран или выполняешь действия.")
+from service_text import TEXT
+
+DEFAULT = TEXT["naomi.default_prompt"]
 
 
 def conversation(ai, persona, history, user):
-    system = (f"Твоё имя — {persona['name']}. Имя собеседника — {persona['user']}.\n"
+    system = (TEXT["naomi.participants"].format(name=persona["name"], user=persona["user"])
               + (persona["prompt"].strip() or DEFAULT))
     # Conservative UTF-8 byte budget, with space for role markers and the template.
     def cost(text):
@@ -12,7 +13,7 @@ def conversation(ai, persona, history, user):
 
     left = ai["context"] - ai["max_tokens"] - 32 - cost(system) - cost(user["text"])
     if left < 0:
-        raise ValueError("Сократите сообщение или промпт либо увеличьте размер контекста")
+        raise ValueError(TEXT["naomi.context_exceeded"])
     past = []
     for question, answer in history.turns(user["id"]):
         left -= cost(question) + cost(answer)

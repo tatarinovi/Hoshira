@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -91,7 +92,7 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: "Поиск по config.toml"
+        heading: Tr.t("common.searchConfigToml")
         icon: "settings"
         RowLayout {
             Field {
@@ -99,7 +100,7 @@ ColumnLayout {
                 objectName: "umbrielAdvancedSearch"
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                placeholderText: "Название или путь параметра"
+                placeholderText: Tr.t("umbrielAdvanced.namePath")
                 Accessible.name: placeholderText
                 text: page.localSearch ?? page.query
                 onTextEdited: page.localSearch = text
@@ -109,23 +110,23 @@ ColumnLayout {
             }
             ActionButton {
                 visible: !!search.text
-                text: "Очистить"
+                text: Tr.t("common.clear")
                 onClicked: { page.localSearch = ""; search.forceActiveFocus(); }
             }
         }
         RowLayout {
             Choice {
                 objectName: "umbrielAdvancedSection"
-                Accessible.name: "Раздел"
-                model: ["Все разделы"].concat(page.catalog.sections.map(s => Labels.title(s) + "  ·  " + s))
+                Accessible.name: Tr.t("umbrielAdvanced.section")
+                model: [Tr.t("umbrielAdvanced.allSections")].concat(page.catalog.sections.map(s => Labels.title(s) + "  ·  " + s))
                 currentIndex: page.catalog.sections.indexOf(page.section) + 1
                 onActivated: index => page.section = page.catalog.sections[index - 1] ?? ""
             }
-            PageText { text: page.matches.length + " из " + page.catalog.fields.length }
+            PageText { text: page.matches.length + Tr.t("common.of") + page.catalog.fields.length }
         }
         PageText {
             visible: page.matches.length === 0
-            text: page.catalog.fields.length ? "Нет совпадений в этом разделе" : "В схеме нет параметров"
+            text: page.catalog.fields.length ? Tr.t("umbrielAdvanced.noMatches") : Tr.t("umbrielAdvanced.emptySchema")
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
@@ -200,13 +201,13 @@ ColumnLayout {
                 Accessible.name: selector.label
                 model: selector.options
                 currentIndex: selector.options.indexOf(selector.key)
-                displayText: currentIndex >= 0 ? currentText : selector.key ? selector.key + "  ·  новое имя" : "Введите имя ниже"
+                displayText: currentIndex >= 0 ? currentText : selector.key ? selector.key + Tr.t("umbrielAdvanced.newNameDetail") : Tr.t("umbrielAdvanced.enterName")
                 onActivated: index => selector.chosen = selector.options[index]
             }
             ActionButton {
                 visible: selector.exists
-                text: selector.confirm ? "Подтвердить" : "Удалить"
-                Accessible.name: text + " · " + selector.key + " целиком из текущего файла"
+                text: selector.confirm ? Tr.t("common.confirm") : Tr.t("common.delete")
+                Accessible.name: text + " · " + selector.key + Tr.t("umbrielAdvanced.fromCurrentFile")
                 onClicked: {
                     if (!selector.confirm) {
                         selector.confirm = true;
@@ -224,13 +225,13 @@ ColumnLayout {
                 id: input
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                placeholderText: "Новое имя или существующий ключ"
-                Accessible.name: selector.label + " · новое имя"
+                placeholderText: Tr.t("umbrielAdvanced.newNameExistingKey")
+                Accessible.name: selector.label + Tr.t("umbrielAdvanced.newNameSuffix")
                 onAccepted: selector.choose()
             }
             ActionButton {
                 enabled: !!input.text.trim()
-                text: "Выбрать"
+                text: Tr.t("common.choose")
                 onClicked: selector.choose()
             }
         }
@@ -238,15 +239,15 @@ ColumnLayout {
             visible: selector.confirm
             PageText {
                 Layout.fillWidth: true
-                text: "Удалить «" + selector.key + "» со всеми локальными полями?"
+                text: Tr.t("common.deleteNamedPrefix") + selector.key + Tr.t("umbrielAdvanced.removeLocalFields")
                 wrapMode: Text.Wrap
                 color: Tokens.warning
             }
-            ActionButton { text: "Отмена"; onClicked: selector.confirm = false }
+            ActionButton { text: Tr.t("common.cancel"); onClicked: selector.confirm = false }
         }
         PageText {
             visible: !!selector.key && !selector.options.includes(selector.key)
-            text: "Укажите значение, чтобы добавить запись в черновик"
+            text: Tr.t("umbrielAdvanced.specifyValueAddRecording")
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
@@ -262,14 +263,14 @@ ColumnLayout {
             id: primary
             requested: page.addressed?.names[0] ?? ""
             prefix: page.names.length ? page.field.parts.slice(0, page.names[0]) : []
-            label: ({"keybinds":"Клавиши", "output":"Монитор", "global_shortcuts":"Приложение",
-                     "environment":"Переменная"})[page.sectionName] || "Имя"
+            label: ({"keybinds":Tr.t("umbrielAdvanced.keys"), "output":Tr.t("common.monitor"), "global_shortcuts":Tr.t("common.app"),
+                     "environment":Tr.t("umbrielAdvanced.variable")})[page.sectionName] || Tr.t("common.name")
         }
         NameSelector {
             id: secondary
             requested: page.addressed?.names[1] ?? ""
             prefix: page.names.length > 1 && primary.key ? primary.address : []
-            label: "Действие"
+            label: Tr.t("common.action")
         }
         ColumnLayout {
             id: records
@@ -309,30 +310,30 @@ ColumnLayout {
                 visible: records.index >= 0
                 Choice {
                     objectName: "umbrielAdvancedRow"
-                    Accessible.name: "Запись таблицы"
-                    model: records.local.map((r, i) => "Локально  ·  " + Model.describeRow(r, i))
-                           .concat(records.inherited.map((r, i) => "Из подключённых файлов  ·  " + Model.describeRow(r, i)))
+                    Accessible.name: Tr.t("umbrielAdvanced.tableEntry")
+                    model: records.local.map((r, i) => Tr.t("umbrielAdvanced.local") + Model.describeRow(r, i))
+                           .concat(records.inherited.map((r, i) => Tr.t("common.files") + Model.describeRow(r, i)))
                     currentIndex: records.index
                     onActivated: index => records.chosen = index
                 }
                 ActionButton {
                     visible: !records.included && records.local.length > 1
                     text: "↑"
-                    Accessible.name: "Переместить запись вверх"
+                    Accessible.name: Tr.t("umbrielAdvanced.recordingUp")
                     enabled: records.index > 0
                     onClicked: records.move(-1)
                 }
                 ActionButton {
                     visible: !records.included && records.local.length > 1
                     text: "↓"
-                    Accessible.name: "Переместить запись вниз"
+                    Accessible.name: Tr.t("umbrielAdvanced.recordingDown")
                     enabled: records.index < records.local.length - 1
                     onClicked: records.move(1)
                 }
                 ActionButton {
                     visible: !records.included
-                    text: records.confirm ? "Подтвердить" : "Удалить"
-                    Accessible.name: text + " · запись целиком"
+                    text: records.confirm ? Tr.t("common.confirm") : Tr.t("common.delete")
+                    Accessible.name: text + Tr.t("umbrielAdvanced.entireEntry")
                     onClicked: {
                         if (!records.confirm) {
                             records.confirm = true;
@@ -348,19 +349,19 @@ ColumnLayout {
             }
             RowLayout {
                 visible: records.confirm
-                PageText { text: "Удалить всю локальную запись?"; color: Tokens.warning; Layout.fillWidth: true; wrapMode: Text.Wrap }
-                ActionButton { text: "Отмена"; onClicked: records.confirm = false }
+                PageText { text: Tr.t("umbrielAdvanced.deleteRecording"); color: Tokens.warning; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                ActionButton { text: Tr.t("common.cancel"); onClicked: records.confirm = false }
             }
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: records.included ? "Запись из подключённого файла доступна для просмотра. Копия добавится в конец локального списка."
-                    : "В текущем файле — " + records.local.length + ". Из подключённых файлов — " + records.inherited.length + "."
+                text: records.included ? Tr.t("umbrielAdvanced.recordingAvailable")
+                    : Tr.t("umbrielAdvanced.currentFilePrefix") + records.local.length + Tr.t("umbrielAdvanced.files") + records.inherited.length + "."
             }
             RowLayout {
                 ActionButton {
                     visible: page.group === "workspace"
-                    text: records.byNumber ? "По номеру" : "По имени"
+                    text: records.byNumber ? Tr.t("umbrielAdvanced.byIndex") : Tr.t("umbrielAdvanced.byName")
                     onClicked: { records.byNumber = !records.byNumber; newName.clear(); }
                 }
                 Field {
@@ -368,17 +369,17 @@ ColumnLayout {
                     visible: records.needsName
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    placeholderText: records.byNumber ? "Номер стола, 1–64" : "Имя новой записи"
+                    placeholderText: records.byNumber ? Tr.t("umbrielAdvanced.value164") : Tr.t("umbrielAdvanced.nameRecording")
                     Accessible.name: placeholderText
                 }
                 ActionButton {
-                    text: "Добавить запись"
+                    text: Tr.t("umbrielAdvanced.addRecording")
                     enabled: !records.needsName || (records.byNumber ? /^[1-9]\d?$/.test(newName.text) && Number(newName.text) <= 64 : !!newName.text.trim())
                     onClicked: records.add(!records.needsName ? {} : records.byNumber ? {index: Number(newName.text)} : {name: newName.text.trim()})
                 }
                 ActionButton {
                     visible: records.included
-                    text: "Копировать"
+                    text: Tr.t("common.copy")
                     onClicked: records.add(JSON.parse(JSON.stringify(records.all[records.index])))
                 }
             }

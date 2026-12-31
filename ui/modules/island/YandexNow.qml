@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
@@ -82,7 +83,7 @@ RowLayout {
             Row {
                 anchors.fill: parent
                 Repeater {
-                    model: ["Очередь", "Текст"]
+                    model: [Tr.t("common.queue"), Tr.t("common.text")]
                     ActionButton {
                         id: tab
                         required property string modelData
@@ -121,7 +122,7 @@ RowLayout {
             playing: !!view.stateData.playing
             objectName: "yandexQueue"
             model: view.stateData.queueTracks ?? []
-            emptyText: view.stateData.loading ? "Загрузка…" : "Выберите трек в медиатеке или поиске"
+            emptyText: view.stateData.loading ? Tr.t("common.loading") : Tr.t("yandexNow.selectTrack")
             playingIndex: Number(view.stateData.queueIndex || 0) - 1
             onChoose: (row, index) => view.service.send({command:"play_queue",index:row.index ?? index})
         }

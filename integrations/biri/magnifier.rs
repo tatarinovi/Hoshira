@@ -3,6 +3,8 @@
 mod environment;
 #[path = "../../src/magnifier_options.rs"]
 mod magnifier_options;
+#[path = "../../src/i18n/ru/magnifier.rs"]
+mod tr;
 use magnifier_options::{DOUBLE_TAP_MS, MagnifierOptions};
 use serde::{Deserialize, Serialize};
 use std::env;
@@ -19,7 +21,7 @@ fn directory(name: &str) -> io::Result<PathBuf> {
     env::var_os(name)
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
-        .ok_or_else(|| io::Error::other(format!("Нет абсолютного пути {name}")))
+        .ok_or_else(|| io::Error::other(tr::missing_path(name)))
 }
 
 fn config_home() -> io::Result<PathBuf> {
@@ -73,7 +75,7 @@ fn render(opts: MagnifierOptions, phase: Phase) -> String {
 // Refuse to overwrite other content, even if it has a valid options header.
 fn current(path: &Path) -> io::Result<Option<(MagnifierOptions, Phase)>> {
     if !path.symlink_metadata()?.is_file() {
-        return Err(io::Error::other("Ожидается обычный файл лупы"));
+        return Err(io::Error::other(tr::EXPECTED_FILE));
     }
     let raw = fs::read_to_string(path)?;
     if raw == INACTIVE {
@@ -92,7 +94,7 @@ fn current(path: &Path) -> io::Result<Option<(MagnifierOptions, Phase)>> {
             }
         }
     }
-    Err(io::Error::other("Файл лупы изменён вручную"))
+    Err(io::Error::other(tr::MANUAL_CHANGE))
 }
 
 fn check_conflicts(config: &Path) -> io::Result<()> {
@@ -112,9 +114,7 @@ fn check_conflicts(config: &Path) -> io::Result<()> {
                     | "shift+wheelscrollup"
                     | "shift+wheelscrolldown"
             ) {
-                return Err(io::Error::other(format!(
-                    "Конфликт лупы Biri с правилом {key}"
-                )));
+                return Err(io::Error::other(tr::rule_conflict(key)));
             }
         }
         Ok(())
@@ -151,7 +151,7 @@ fn toggle(config: &Path, file: &Path, off: bool) -> io::Result<()> {
             std::thread::sleep(Duration::from_millis(ms + 24));
         }
         if fs::read_to_string(file)? != animation {
-            return Err(io::Error::other("Файл лупы изменён во время перехода"));
+            return Err(io::Error::other(tr::CONCURRENT_CHANGE));
         }
     }
     if phase == Phase::In {
@@ -276,11 +276,11 @@ fn main() -> io::Result<()> {
         }
     }
     if environment::umbriel() {
-        return Err(io::Error::other("Лупа Biri недоступна в Umbriel"));
+        return Err(io::Error::other(tr::UNAVAILABLE));
     }
     let root = match directory("NIRI_CONFIG") {
         Ok(config) if config.ends_with("config.kdl") => config.parent().unwrap().to_owned(),
-        Ok(_) => return Err(io::Error::other("Проверьте путь NIRI_CONFIG")),
+        Ok(_) => return Err(io::Error::other(tr::CHECK_CONFIG)),
         Err(_) => config_home()?.join("niri"),
     };
     let file = root.join("cfg/hoshira-magnifier.kdl");

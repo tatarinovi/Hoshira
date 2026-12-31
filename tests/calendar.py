@@ -4,6 +4,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from urllib.error import HTTPError
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
@@ -54,6 +55,11 @@ class CalendarTests(unittest.TestCase):
                     self.assertEqual(command.call_args.args[0][-4:], [
                         'StartServiceByName', 'su', 'org.kde.secretservicecompat', '0',
                     ])
+
+    def test_http_error_message(self):
+        error = HTTPError("https://example.org", 503, "private", {}, None)
+        with error, patch.object(worker, "handle", side_effect=error):
+            self.assertEqual(worker.process("{}")["error"], worker.TEXT["calendar.http_error"].format(status=503))
 
     def test_parser_error_is_private(self):
         with patch.object(worker, 'handle', side_effect=ValueError('private')):

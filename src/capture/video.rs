@@ -1,5 +1,6 @@
 //! One confirmed recording profile per stream, shared by the encoder and file checks.
 use super::{Audio, Error, Result, failure};
+use crate::i18n as tr;
 use crate::preferences::{RecordingFormat, RecordingOptions};
 use serde_json::{Value, json};
 use std::{io::ErrorKind, path::Path, process::Command};
@@ -11,7 +12,7 @@ pub(super) fn options() -> Result<RecordingOptions> {
         Err(e) if matches!(e.code, "unavailable" | "environment") => {
             return Ok(RecordingOptions::default());
         }
-        _ => return Err(failure("Не удалось получить настройки записи у ядра")),
+        _ => return Err(failure(tr::CAPTURE_PREFERENCES_FAILED)),
     };
     match reply["config"]["preferences"].get("recording") {
         Some(value) => serde_json::from_value(value.clone()).map_err(failure),
@@ -62,8 +63,10 @@ impl RecordingFormat {
             String::new()
         };
         failure(format!(
-            "Ошибка записи. Проверьте PipeWire, GStreamer (pipewiresrc, {video}, {}{sound}) и место на диске.",
-            self.muxer()
+            tr::template!(capture_recording_failed),
+            self.muxer(),
+            video = video,
+            sound = sound
         ))
     }
 }
@@ -132,7 +135,7 @@ pub(super) fn tool_error(name: &str, error: std::io::Error) -> Error {
     if error.kind() == ErrorKind::NotFound {
         return Error::new(
             "unavailable",
-            format!("Не найден {name}. Установите FFmpeg."),
+            format!(tr::template!(capture_missing_tool), name = name),
         );
     }
     error.into()
@@ -155,12 +158,7 @@ pub(super) fn probe(path: &Path, format: RecordingFormat) -> Result<Clip> {
         .arg(path)
         .output()
         .map_err(|e| tool_error("ffprobe", e))?;
-    let invalid = || {
-        Error::new(
-            "invalid_video",
-            "Не удалось проверить запись и её длительность.",
-        )
-    };
+    let invalid = || Error::new("invalid_video", tr::CAPTURE_INVALID_RECORDING);
     if !result.status.success() {
         return Err(invalid());
     }

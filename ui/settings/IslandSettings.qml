@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../services"
@@ -18,8 +19,8 @@ ColumnLayout {
         assistant: prefs.opencode_activity ?? true, tasks: [{key: "sample"}], track: true
     })
     readonly property var labels: ({
-        date: "Дата", weather: "Погода", record: "Запись экрана", update: "Обновление пакетов",
-        assistant: "OpenCode", tasks: "Прогресс уведомлений", track: "Музыка и титры"
+        date: Tr.t("common.date"), weather: Tr.t("common.weather"), record: Tr.t("common.recordingScreen"), update: Tr.t("common.packageUpdate"),
+        assistant: "OpenCode", tasks: Tr.t("islandSettings.notifications"), track: Tr.t("islandSettings.music")
     })
     spacing: 16
     enabled: link.ready && !link.needsUpdate
@@ -40,9 +41,9 @@ ColumnLayout {
         edit("hidden", state ? hidden.filter(item => item !== key) : hidden.concat(key));
     }
     SettingsGroup {
-        heading: "Карточки острова"
+        heading: Tr.t("common.islandCards")
         icon: "modules"
-        description: "Предпросмотр. На панели видны только доступные карточки."
+        description: Tr.t("islandSettings.previewPanelsOnlyAvailable")
         Rectangle {
             id: preview
             Layout.alignment: Qt.AlignHCenter
@@ -54,9 +55,9 @@ ColumnLayout {
             property int index: 0
             readonly property string key: page.examples[index] ?? ""
             readonly property var samples: ({
-                date: "27 дек.", weather: "5° · Ясно", track: "Северный берег",
-                record: "Запись · 00:28", update: "Установка · 67%",
-                assistant: "OpenCode", "task:sample": "Загрузка · 32%"
+                date: Tr.t("common.dateSample"), weather: Tr.t("islandSettings.weatherPreview"), track: Tr.t("islandSettings.northShore"),
+                record: Tr.t("islandSettings.recordingPreview"), update: Tr.t("islandSettings.installPreview"),
+                assistant: "OpenCode", "task:sample": Tr.t("islandSettings.downloadPreview")
             })
             Connections {
                 target: page
@@ -109,16 +110,16 @@ ColumnLayout {
             }
         }
         SettingRange {
-            title: "Смена карточек"
-            minimum: 2; maximum: 30; suffix: " с"
+            title: Tr.t("common.switchCards")
+            minimum: 2; maximum: 30; suffix: Tr.t("common.seconds")
             current: page.island.cycle_seconds ?? 5
             resetValue: 5
             onEdited: value => page.edit("cycle_seconds", Math.round(value))
         }
         RowLayout {
-            PageText { Layout.fillWidth: true; text: "Порядок показа" }
+            PageText { Layout.fillWidth: true; text: Tr.t("islandSettings.orderShow") }
             ResetButton {
-                field: "Порядок показа"
+                field: Tr.t("islandSettings.orderShow")
                 enabled: page.order.some((key, index) => key !== Cards.order[index])
                 onClicked: page.edit("order", Cards.order)
             }
@@ -138,7 +139,7 @@ ColumnLayout {
                         required property int modelData
                         objectName: "moveCard-" + row.key + "-" + modelData
                         enabled: modelData < 0 ? row.index > 0 : row.index < page.order.length - 1
-                        Accessible.name: (modelData < 0 ? "Выше · " : "Ниже · ") + page.labels[row.key]
+                        Accessible.name: (modelData < 0 ? Tr.t("islandSettings.moveUpPrefix") : Tr.t("islandSettings.moveDownPrefix")) + page.labels[row.key]
                         implicitWidth: 32
                         implicitHeight: 32
                         contentItem: Glyph { kind: arrow.modelData < 0 ? "up" : "down"; size: 16 }
@@ -156,46 +157,46 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true; wrapMode: Text.Wrap;
             color: Tokens.muted
-            text: "Запросы OpenCode видны всегда. Остановить запись можно в раскрытом острове даже без таймера."
+            text: Tr.t("islandSettings.opencodeAlwaysStopRecordingIsland")
         }
     }
     SettingsGroup {
-        heading: "Плеер"
+        heading: Tr.t("common.player")
         icon: "music"
         SettingToggle {
-            text: "Уменьшать плеер на паузе"
+            text: Tr.t("common.collapseOnPause")
             current: page.island.compact_player ?? true
             resetValue: true
             onEdited: state => page.edit("compact_player", state)
         }
         SettingRange {
             visible: page.island.compact_player ?? true
-            title: "Длительность паузы"
-            minimum: 5; maximum: 120; suffix: " с"
+            title: Tr.t("islandSettings.duration")
+            minimum: 5; maximum: 120; suffix: Tr.t("common.seconds")
             current: page.island.pause_seconds ?? 30
             resetValue: 30
             onEdited: value => page.edit("pause_seconds", Math.round(value))
         }
     }
     SettingsGroup {
-        heading: "Управление"
+        heading: Tr.t("islandSettings.controls")
         icon: "mouse"
         SettingToggle {
-            text: "Лиса следит за курсором"
+            text: Tr.t("common.fox")
             current: page.prefs.fox_tracking ?? true
             resetValue: true
             onEdited: state => page.link.setOption("fox_tracking",state)
         }
         SettingRange {
-            title: "Задержка раскрытия"
-            minimum: 100; maximum: 1500; step: 50; suffix: " мс"
+            title: Tr.t("common.expandDelay")
+            minimum: 100; maximum: 1500; step: 50; suffix: Tr.t("common.millisecondsSuffix")
             current: page.prefs.hover_ms ?? 400
             resetValue: 400
             onEdited: number => page.link.setOption("hover_ms",Math.round(number))
         }
 
         SettingToggle {
-            text: "Открывать полку средней кнопкой мыши"
+            text: Tr.t("common.shelfMiddleClick")
             current: page.island.shelf_middle ?? true
             resetValue: true
             onEdited: state => page.edit("shelf_middle", state)

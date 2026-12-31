@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import "../design"
@@ -82,7 +83,7 @@ PanelPopup {
                 visible: stack.depth > 1
                 height: visible ? Tokens.itemHeight : 0
                 width: list.width
-                text: "Назад"
+                text: Tr.t("common.back")
                 leadingGlyph: "back"
                 onClicked: stack.pop(StackView.Immediate)
                 Keys.onReturnPressed: click()

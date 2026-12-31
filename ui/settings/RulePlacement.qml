@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -25,10 +26,10 @@ ColumnLayout {
     PageText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: !view.appId ? "" : view.rules.issue ? "Не удалось прочитать правила окон."
-            : !view.rules.value ? "Загрузка правил…"
-            : view.desk || view.output ? "По правилу · " + [view.desk,view.output].filter(Boolean).join(" · ")
-            : view.matches.length ? "Правило не задаёт размещение." : "Нет отдельного правила для всех окон приложения."
+        text: !view.appId ? "" : view.rules.issue ? Tr.t("rulePlacement.failedReadRulesWindows")
+            : !view.rules.value ? Tr.t("rulePlacement.loadingRules")
+            : view.desk || view.output ? Tr.t("rulePlacement.byRule") + [view.desk,view.output].filter(Boolean).join(" · ")
+            : view.matches.length ? Tr.t("rulePlacement.rule") : Tr.t("rulePlacement.noRulesWindowsApps")
         visible: !!text
         color: view.rules.issue ? Tokens.warning : Tokens.muted
     }
@@ -37,23 +38,23 @@ ColumnLayout {
         wrapMode: Text.Wrap
         visible: !!view.previous
         color: view.conflict ? Tokens.warning : Tokens.muted
-        text: !view.legacy ? "Старое назначение снимется после сохранения."
-            : view.conflict ? "Конфликт. При запуске окно может переместиться со стола «" + view.desk + "» на «" + view.legacy + "»."
-            : "Старое назначение при запуске · " + view.legacy
+        text: !view.legacy ? Tr.t("rulePlacement.oldBindingRemoved")
+            : view.conflict ? Tr.t("rulePlacement.window") + view.desk + Tr.t("rulePlacement.betweenQuotes") + view.legacy + "»."
+            : Tr.t("rulePlacement.oldBindingPrefix") + view.legacy
     }
     Flow {
         Layout.fillWidth: true
         spacing: 6
         ActionButton {
             visible: !!view.appId
-            text: "Правила окон"
+            text: Tr.t("common.windowRules")
             leadingGlyph: "rules"
             trailingGlyph: "next"
             onClicked: view.openRule(view.appId)
         }
         ActionButton {
             visible: !!view.legacy
-            text: "Снять назначение"
+            text: Tr.t("rulePlacement.removeBinding")
             onClicked: view.clearLegacy()
         }
     }

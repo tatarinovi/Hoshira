@@ -1,3 +1,4 @@
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -43,7 +44,7 @@ Scope {
         stderr: StdioCollector {}
         onExited: code => {
             if (root.unitAction !== "show") {
-                if (code !== 0) root.unitError = "Не удалось изменить состояние службы Rawline";
+                if (code !== 0) root.unitError = Tr.t("throne.failedEditStateServicesRawline");
                 root.startupChecks = root.unitAction === "start" && code === 0 ? 5 : 0;
                 Qt.callLater(root.checkUnit);
                 return;
@@ -120,11 +121,11 @@ Scope {
     }
     function finish(code: int, output: string, diagnostic: string): void {
         needsKey = false;
-        if (code === 70) return fail("Не установлен rawlinectl");
-        if (code === 71) { needsKey = true; return fail("Добавьте ключ API Rawline в настройках сети"); }
+        if (code === 70) return fail(Tr.t("throne.rawlinectl"));
+        if (code === 71) { needsKey = true; return fail(Tr.t("throne.keyApiRawlineSettingsNetwork")); }
         if (code === 72 || code === 2 || diagnostic.includes("key is probably wrong")) {
             needsKey = true;
-            return fail(code === 72 ? "Проверьте права на файл ключа Rawline" : "Rawline не подтвердил ключ API");
+            return fail(code === 72 ? Tr.t("throne.checkFileKeyRawline") : Tr.t("throne.rawlineKeyApi"));
         }
         if (code !== 0) {
             if (step === "status" && background && startupChecks > 0) {
@@ -139,17 +140,17 @@ Scope {
                     profileName = "";
                     return fail("");
                 }
-                return fail("Rawline не отвечает на 127.0.0.1:9095");
+                return fail(Tr.t("throne.serverUnavailable"));
             }
             if (step === "profiles") {
-                error = "Не удалось загрузить профили Rawline";
+                error = Tr.t("throne.failedLoadProfilesRawline");
                 step = "";
                 return;
             }
-            error = diagnostic.includes("needs_privileges") ? "Rawline отклонил TUN. Проверьте права ядра в настройках Rawline."
-                : diagnostic.includes("tun_conflict") ? "TUN занят другим клиентом"
-                : diagnostic.includes("no_profiles") ? "Выберите профиль в Rawline"
-                : "Rawline не подтвердил изменение";
+            error = diagnostic.includes("needs_privileges") ? Tr.t("throne.rawlineTunCheckCoreSettings")
+                : diagnostic.includes("tun_conflict") ? Tr.t("throne.tun")
+                : diagnostic.includes("no_profiles") ? Tr.t("throne.selectProfileRawline")
+                : Tr.t("throne.changeUnconfirmed");
             // A failed mode change may have restarted the profile. Read back once.
             Qt.callLater(request, "status");
             return;
@@ -159,15 +160,15 @@ Scope {
         if (step === "profiles") {
             choices = Array.isArray(status?.profiles) ? status.profiles
                 .filter(p => Number.isInteger(p?.id) && p.id >= 0 && p.id <= 2147483647)
-                .map(p => ({id: p.id, name: String(p.name || "Профиль")})) : [];
-            if (!choices.length) error = "Нет доступных профилей Rawline";
+                .map(p => ({id: p.id, name: String(p.name || Tr.t("throne.profile"))})) : [];
+            if (!choices.length) error = Tr.t("throne.noAvailableProfilesRawline");
             step = "";
             return;
         }
         if (!["idle", "connecting", "running", "stopping"].includes(status?.state) || typeof status.tun !== "boolean")
-            return fail("Неизвестный ответ API Rawline");
+            return fail(Tr.t("throne.unknownReplyApiRawline"));
         if (status.state === "connecting" || status.state === "stopping") {
-            if (++retries > 5) return fail("Rawline ещё меняет подключение. Обновите состояние");
+            if (++retries > 5) return fail(Tr.t("throne.rawlineConnectionState"));
             settle.restart();
             return;
         }
@@ -190,11 +191,11 @@ Scope {
             Qt.callLater(request, "connect");
             return;
         } else if ((["enable","on"].includes(step) && !tunEnabled) || (step === "off" && tunEnabled)) {
-            error = "Rawline не подтвердил смену режима TUN";
+            error = Tr.t("throne.rawlineModeTun");
         } else if (step === "connect" && active && !tunEnabled) {
-            error = "Профиль Rawline работает без TUN";
+            error = Tr.t("throne.profileRawlineWithoutTun");
         } else if ((step === "connect" && !active) || (step === "disconnect" && active)) {
-            error = "Rawline не подтвердил изменение подключения";
+            error = Tr.t("throne.connectionUnconfirmed");
         }
         step = "";
     }

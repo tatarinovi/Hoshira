@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -66,7 +67,7 @@ PopupSurface {
         visible: list.count === 0
         anchors.centerIn: parent
         color: Tokens.muted
-        text: popup.mention ? "Нет совпадений в проекте" : "Нет такой команды"
+        text: popup.mention ? Tr.t("assistantSuggestions.noMatches") : Tr.t("assistantSuggestions.noCommands")
     }
     ListView {
         id: list

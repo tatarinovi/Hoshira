@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -17,7 +18,7 @@ ColumnLayout {
         ResetButton {
             field: row.title
             enabled: row.current !== row.initial
-            hint: row.options.find(o => o[0] === row.initial)?.[1] ?? "По умолчанию"
+            hint: row.options.find(o => o[0] === row.initial)?.[1] ?? Tr.t("common.defaultValue")
             onClicked: row.chosen(row.initial)
         }
     }

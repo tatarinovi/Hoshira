@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
@@ -40,14 +41,14 @@ ColumnLayout {
         return value < 0 ? "—" : Math.round(value) + " %";
     }
     function gib(bytes: real): string {
-        return (bytes / 1073741824).toLocaleString(Qt.locale("ru_RU"), "f", 1);
+        return (bytes / 1073741824).toLocaleString(Qt.locale(Tr.localeName), "f", 1);
     }
     Label {
         Layout.fillWidth: true
         visible: !!text
         wrapMode: Text.Wrap
-        text: !page.link.ready ? "Нет связи с ядром" : !page.link.performanceSupported || page.legacy
-            ? "Для новых датчиков выполните hoshira rebuild" : !page.last ? "Сбор данных…" : ""
+        text: !page.link.ready ? Tr.t("common.noConnectionCore") : !page.link.performanceSupported || page.legacy
+            ? Tr.t("performancePage.hoshiraRebuild") : !page.last ? Tr.t("performancePage.data") : ""
     }
     RowLayout {
         Layout.fillWidth: true
@@ -131,26 +132,26 @@ ColumnLayout {
         font.weight: Font.DemiBold
         color: Tokens.text
         elide: Text.ElideLeft
-        text: page.graphics ? page.last?.gpu_name || "Видеокарта"
-            : page.metric === "cpu" ? page.last?.cpu_name || "Процессор" : "Оперативная память"
+        text: page.graphics ? page.last?.gpu_name || Tr.t("performancePage.gpu")
+            : page.metric === "cpu" ? page.last?.cpu_name || Tr.t("performancePage.cpu") : Tr.t("performancePage.memory")
     }
     RowLayout {
         Glyph { kind: "performance"; ink: Tokens.accent; size: 18 }
         Label {
             Layout.fillWidth: true
-            text: page.metric === "ram" ? "Занято" : "Загрузка " + page.metric.toUpperCase()
+            text: page.metric === "ram" ? Tr.t("performancePage.used") : Tr.t("performancePage.loading") + page.metric.toUpperCase()
             font.pixelSize: Tokens.label
         }
         Label {
             visible: page.metric === "ram" && !!page.last?.ram
-            text: visible ? page.gib(page.last.ram.used) + " / " + page.gib(page.last.ram.total) + " ГиБ" : ""
+            text: visible ? page.gib(page.last.ram.used) + " / " + page.gib(page.last.ram.total) + Tr.t("common.gib") : ""
             font.family: Tokens.numberFont
         }
         Label {
             color: Tokens.accent
             font.family: Tokens.numberFont
             font.pixelSize: Tokens.body
-            text: page.last?.[page.metric] == null ? "Нет данных" : page.percent(page.ratio(page.last[page.metric]))
+            text: page.last?.[page.metric] == null ? Tr.t("common.noData") : page.percent(page.ratio(page.last[page.metric]))
         }
     }
     RowLayout {
@@ -159,14 +160,14 @@ ColumnLayout {
         Glyph { kind: "thermometer"; ink: Tokens.secondaryAccent; size: 18 }
         Label {
             Layout.fillWidth: true
-            text: "Температура " + page.metric.toUpperCase()
+            text: Tr.t("performancePage.temperature") + page.metric.toUpperCase()
             font.pixelSize: Tokens.label
         }
         Label {
             color: Tokens.secondaryAccent
             font.pixelSize: Tokens.body
             font.family: Tokens.numberFont
-            text: page.temperature == null ? "Нет данных" : Math.round(page.temperature) + " °C"
+            text: page.temperature == null ? Tr.t("common.noData") : Math.round(page.temperature) + " °C"
         }
     }
     PerformancePlot {
@@ -186,7 +187,7 @@ ColumnLayout {
         visible: !page.graphics
         enabled: page.link.ready && !!page.link.executable
         Layout.fillWidth: true
-        text: page.metric === "cpu" ? "Топ-5 по загрузке CPU" : "Топ-5 по памяти · RSS"
+        text: page.metric === "cpu" ? Tr.t("performancePage.value5Cpu") : Tr.t("performancePage.value5Rss")
         trailingGlyph: page.showProcesses ? "up" : "down"
         selected: page.showProcesses
         onClicked: page.showProcesses = !page.showProcesses
@@ -207,7 +208,7 @@ ColumnLayout {
             Label {
                 Layout.fillWidth: true
                 visible: !section.sampler.rows.length
-                text: section.sampler.issue || (section.sampler.loaded ? "Нет активных процессов" : "Сбор данных…")
+                text: section.sampler.issue || (section.sampler.loaded ? Tr.t("performancePage.noProcesses") : Tr.t("performancePage.data"))
             }
             Repeater {
                 model: section.sampler.rows
@@ -235,8 +236,8 @@ ColumnLayout {
                         objectName: "processValue" + processRow.index
                         Layout.minimumWidth: 94
                         horizontalAlignment: Text.AlignRight
-                        text: Number(processRow.modelData.value).toLocaleString(Qt.locale("ru_RU"),"f",1)
-                            + (page.metric === "cpu" ? " %" : " МиБ")
+                        text: Number(processRow.modelData.value).toLocaleString(Qt.locale(Tr.localeName),"f",1)
+                            + (page.metric === "cpu" ? " %" : Tr.t("common.mib"))
                         color: Tokens.accent
                         font.family: Tokens.numberFont
                         font.pixelSize: Tokens.label
@@ -251,10 +252,10 @@ ColumnLayout {
         spacing: 2
         RowLayout {
             Glyph { kind: "panels"; ink: Tokens.secondaryAccent; size: 18 }
-            Label { Layout.fillWidth: true; text: "Видеопамять"; font.pixelSize: Tokens.label }
+            Label { Layout.fillWidth: true; text: Tr.t("performancePage.videoMemory"); font.pixelSize: Tokens.label }
             Label {
                 font.family: Tokens.numberFont
-                text: page.last?.vram ? page.gib(page.last.vram.used) + " / " + page.gib(page.last.vram.total) + " ГиБ" : "Нет данных"
+                text: page.last?.vram ? page.gib(page.last.vram.used) + " / " + page.gib(page.last.vram.total) + Tr.t("common.gib") : Tr.t("common.noData")
             }
             Label {
                 visible: !!page.last?.vram

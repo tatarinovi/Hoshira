@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
@@ -24,17 +25,17 @@ ColumnLayout {
     spacing: 6
     RowLayout {
         Layout.fillWidth: true
-        ActionButton { leadingGlyph: "back"; text: "Назад"; onClicked: pane.back() }
+        ActionButton { leadingGlyph: "back"; text: Tr.t("common.back"); onClicked: pane.back() }
         IslandLabel {
             Layout.fillWidth: true
-            text: pane.weather.place || "Погода"
+            text: pane.weather.place || Tr.t("common.weather")
             horizontalAlignment: Text.AlignHCenter
             font.pixelSize: Tokens.body
             elide: Text.ElideRight
             wrapMode: Text.NoWrap
         }
         ActionButton {
-            text: pane.weather.loading ? "Загрузка…" : "Обновить"
+            text: pane.weather.loading ? Tr.t("common.loading") : Tr.t("common.refresh")
             visible: !!pane.weather.city
             enabled: !pane.weather.loading
             onClicked: pane.weather.refresh()
@@ -49,12 +50,12 @@ ColumnLayout {
             width: parent.width-32
             horizontalAlignment: Text.AlignHCenter
             visible: !pane.ready && !!pane.weather.city
-            text: pane.weather.issue || "Загружаем прогноз…"
+            text: pane.weather.issue || Tr.t("weatherPane.loadingForecast")
         }
         ActionButton {
             anchors.centerIn: parent
             visible: !pane.weather.city
-            text: "Выбрать город"
+            text: Tr.t("common.chooseCity")
             onClicked: pane.chooseCity()
         }
         Flickable {
@@ -102,7 +103,7 @@ ColumnLayout {
                     visible: pane.weather.hours.length>0
                     spacing: 2
                     Repeater {
-                        model: pane.narrow ? ["Часы","Дни"] : ["По часам","Неделя"]
+                        model: pane.narrow ? [Tr.t("common.clock"),Tr.t("weatherPane.days")] : [Tr.t("weatherPane.hourly"),Tr.t("common.week")]
                         IslandAction {
                             required property int index
                             required property string modelData
@@ -139,7 +140,7 @@ ColumnLayout {
                         y: (detail.height-height)/2
                         text: modelData<0 ? "‹" : "›"
                         contentItem: Item { Glyph { anchors.centerIn: parent; kind: pageArrow.modelData<0 ? "back" : "next"; size: 17; ink: Tokens.accent } }
-                        Accessible.name: modelData<0 ? "Предыдущие часы" : "Следующие часы"
+                        Accessible.name: modelData<0 ? Tr.t("weatherPane.previousHours") : Tr.t("weatherPane.nextHours")
                         enabled: modelData<0 ? pane.offset>0 : pane.offset+pane.count<pane.weather.hours.length
                         onClicked: pane.offset += modelData*pane.count
                     }
@@ -171,7 +172,7 @@ ColumnLayout {
                                 spacing: pane.narrow ? 5 : 12
                                 IslandLabel {
                                     Layout.preferredWidth: pane.narrow ? 48 : 84
-                                    text: day.index===0 ? "Сегодня" : Qt.locale("ru_RU").toString(new Date(day.modelData.date+"T12:00:00"),pane.narrow ? "ddd d" : "ddd, d MMM")
+                                    text: day.index===0 ? Tr.t("common.today") : Qt.locale(Tr.localeName).toString(new Date(day.modelData.date+"T12:00:00"),pane.narrow ? "ddd d" : "ddd, d MMM")
                                     color: day.index===0 ? Tokens.accent : Tokens.text
                                     wrapMode: Text.NoWrap
                                     elide: Text.ElideRight
@@ -240,10 +241,10 @@ ColumnLayout {
             Layout.fillWidth: true
             color: pane.weather.issue ? Tokens.warning : Tokens.muted
             text: pane.weather.issue && pane.ready ? pane.weather.issue+" · "+pane.weather.updated
-                : pane.ready ? (pane.hourly ? "Осадки, мм" : "Минимум и максимум, °C")+"   ·   Обновлено "+pane.weather.updated : ""
+                : pane.ready ? (pane.hourly ? Tr.t("weatherPane.millimeters") : Tr.t("weatherPane.minimumMaxC"))+Tr.t("weatherPane.updated")+pane.weather.updated : ""
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
         }
-        IslandAction { text: "Open-Meteo"; onClicked: Qt.openUrlExternally("https://open-meteo.com/") }
+        IslandAction { text: Tr.t("display.openMeteo"); onClicked: Qt.openUrlExternally("https://open-meteo.com/") }
     }
 }

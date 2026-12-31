@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from Nayori for Hoshira on 2026-12-27. See LICENSES/Nayori.md.
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
@@ -163,7 +164,7 @@ Flickable {
             spacing: 10
             IslandAction {
                 objectName: "calendarReturn"
-                text: "Назад"
+                text: Tr.t("common.back")
                 implicitWidth: 34
                 implicitHeight: 34
                 contentItem: Glyph { kind: "back"; size: 18 }
@@ -172,14 +173,14 @@ Flickable {
             }
             IslandLabel {
                 Layout.fillWidth: true
-                text: "Календарь"
+                text: Tr.t("common.calendar")
                 font.pixelSize: Tokens.subtitle
                 font.weight: Font.DemiBold
                 lineHeight: 1
             }
             IslandAction {
                 objectName: "calendarToday"
-                text: "Сегодня"
+                text: Tr.t("common.today")
                 implicitHeight: 32
                 onClicked: datePane.selectDay(dashboard.now)
             }

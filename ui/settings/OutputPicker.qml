@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -20,14 +21,14 @@ Flow {
         ActionButton {
             required property string modelData
             width: Math.min(implicitWidth, picker.width)
-            text: modelData === "*" ? "По умолчанию" : modelData + (picker.connected.includes(modelData) ? "" : " · отключён")
+            text: modelData === "*" ? Tr.t("common.defaultValue") : modelData + (picker.connected.includes(modelData) ? "" : Tr.t("common.disabledSuffix"))
             selected: picker.output === modelData
             onClicked: picker.output = modelData
         }
     }
     ActionButton {
         visible: picker.individual
-        text: "Использовать общие"
+        text: Tr.t("common.useGeneral")
         onClicked: picker.resetOutput()
     }
 }

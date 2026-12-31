@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -41,16 +42,16 @@ ColumnLayout {
             Model.write(source, address, field.array, rowIndex, next);
     }
     function summary(item: var): string {
-        if (item === true || item === false) return item ? "Включено" : "Выключено";
-        if (item === "") return "Пустая строка";
-        if (Array.isArray(item)) return item.length ? item.join("  ·  ") : "Пустой список";
+        if (item === true || item === false) return item ? Tr.t("common.enabled") : Tr.t("common.off");
+        if (item === "") return Tr.t("common.emptyString");
+        if (Array.isArray(item)) return item.length ? item.join("  ·  ") : Tr.t("umbrielAdvancedValue.emptyList");
         if (item && typeof item === "object")
             return Object.keys(item).map(key => Labels.title(key) + " — " + summary(item[key])).join("  ·  ");
         return String(item);
     }
     function modeLabel(kind: string): string {
-        return ({"string": "Текст", "int": "Число", "enum": "Вариант", "table": "По полям",
-                 "float": "Общий", "string_array": "Список", "enum_array": "Несколько"})[kind] || kind;
+        return ({"string": Tr.t("common.text"), "int": Tr.t("common.number"), "enum": Tr.t("umbrielAdvancedValue.variant"), "table": Tr.t("umbrielAdvancedValue.byField"),
+                 "float": Tr.t("common.shared"), "string_array": Tr.t("umbrielAdvancedValue.list"), "enum_array": Tr.t("umbrielAdvancedValue.multiple")})[kind] || kind;
     }
     function move(i: int, delta: int): void {
         const next = values.slice();
@@ -77,19 +78,19 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: editor.snapshot.local && !editor.included ? Tokens.accent : Tokens.muted
-            text: editor.included ? "Задано в подключённом файле · только просмотр" : editor.snapshot.local ? "В текущем файле"
-                : editor.snapshot.inherited !== null ? "Наследуется из подключённого файла"
-                : editor.snapshot.value !== null ? "Общее значение" : editor.value !== null ? "По умолчанию" : "Не задано"
+            text: editor.included ? Tr.t("umbrielAdvancedValue.onlyPreview") : editor.snapshot.local ? Tr.t("umbrielAdvancedValue.current")
+                : editor.snapshot.inherited !== null ? Tr.t("umbrielAdvancedValue.inherited")
+                : editor.snapshot.value !== null ? Tr.t("umbrielAdvancedValue.generalValue") : editor.value !== null ? Tr.t("common.defaultValue") : Tr.t("common.unset")
         }
         ActionButton {
             visible: !editor.included && editor.snapshot.local
-            text: editor.snapshot.inherited !== null ? "Наследовать" : "Убрать значение"
+            text: editor.snapshot.inherited !== null ? Tr.t("common.inherit") : Tr.t("umbrielAdvancedValue.removeValue")
             leadingGlyph: "reset"
             onClicked: { editor.requested = ""; editor.write(undefined); }
         }
         ActionButton {
             visible: !editor.included && !editor.snapshot.local && editor.value !== null && editor.mode === editor.actual
-            text: "Задать локально"
+            text: Tr.t("umbrielAdvancedValue.local")
             onClicked: editor.write(JSON.parse(JSON.stringify(editor.value)))
         }
     }
@@ -97,11 +98,11 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: editor.snapshot.local && editor.snapshot.inherited !== null && !editor.included
         wrapMode: Text.Wrap
-        text: "Из подключённых файлов  ·  " + editor.summary(editor.snapshot.inherited)
+        text: Tr.t("common.files") + editor.summary(editor.snapshot.inherited)
     }
     PageText {
         Layout.fillWidth: true
-        text: editor.field.kind + (editor.opt.min !== undefined ? "  ·  от " + editor.opt.min + " до " + editor.opt.max : "")
+        text: editor.field.kind + (editor.opt.min !== undefined ? Tr.t("umbrielAdvancedValue.inheritedFrom") + editor.opt.min + Tr.t("common.untilInfix") + editor.opt.max : "")
               + (editor.field.tip ? "\n" + editor.field.tip : "")
         wrapMode: Text.Wrap
     }
@@ -123,7 +124,7 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         color: Tokens.warning
-        text: "Сейчас задано «" + editor.summary(editor.value) + "». Изменение заменит прежнюю форму значения."
+        text: Tr.t("umbrielAdvancedValue.now") + editor.summary(editor.value) + Tr.t("umbrielAdvancedValue.shapeValues")
     }
 
     component Entry: ColumnLayout {
@@ -164,7 +165,7 @@ ColumnLayout {
             ActionButton {
                 visible: entry.numeric && !entry.adding
                 text: "−"
-                Accessible.name: "Уменьшить · " + entry.caption
+                Accessible.name: Tr.t("umbrielAdvancedValue.decreasePrefix") + entry.caption
                 enabled: entry.current === null || editor.opt.min === undefined || (typeof entry.current === "number" && entry.current > editor.opt.min)
                 onClicked: entry.step(-1)
             }
@@ -175,7 +176,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 Accessible.name: entry.caption
-                placeholderText: entry.adding ? "Новый элемент" : entry.kind === "color" ? "#RRGGBBAA" : entry.caption
+                placeholderText: entry.adding ? Tr.t("umbrielAdvancedValue.newItem") : entry.kind === "color" ? "#RRGGBBAA" : entry.caption
                 text: draft ?? entry.shown
                 font.family: entry.numeric ? Tokens.numberFont : Tokens.uiFont
                 color: draft !== null && entry.parsed === null ? Tokens.warning : Tokens.text
@@ -194,19 +195,19 @@ ColumnLayout {
             ActionButton {
                 visible: entry.numeric && !entry.adding
                 text: "+"
-                Accessible.name: "Увеличить · " + entry.caption
+                Accessible.name: Tr.t("umbrielAdvancedValue.increasePrefix") + entry.caption
                 enabled: entry.current === null || editor.opt.max === undefined || (typeof entry.current === "number" && entry.current < editor.opt.max)
                 onClicked: entry.step(1)
             }
             ActionButton {
                 visible: entry.adding
-                text: "Добавить"
+                text: Tr.t("common.add")
                 enabled: !!box.text.length && entry.parsed !== null
                 onClicked: entry.append()
             }
             ActionButton {
                 visible: entry.kind === "string" && !entry.adding && entry.current === null
-                text: "Пустая строка"
+                text: Tr.t("common.emptyString")
                 onClicked: entry.edited("")
             }
         }
@@ -215,7 +216,7 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: box.draft !== null && entry.parsed === null
-            text: entry.kind === "color" ? "Нужно 6 или 8 цифр HEX после #." : "Укажите допустимое число. Черновик не изменён."
+            text: entry.kind === "color" ? Tr.t("umbrielAdvancedValue.need68Hex") : Tr.t("umbrielAdvancedValue.specify")
         }
     }
 
@@ -228,10 +229,10 @@ ColumnLayout {
             checkedState: editor.value === true
             onClicked: editor.write(!checkedState)
         }
-        PageText { text: editor.value === null ? "Не задано" : editor.summary(editor.value) }
+        PageText { text: editor.value === null ? Tr.t("common.unset") : editor.summary(editor.value) }
         ActionButton {
             visible: editor.value === null
-            text: "Задать «Выкл.»"
+            text: Tr.t("umbrielAdvancedValue.off")
             onClicked: editor.write(false)
         }
     }
@@ -327,20 +328,20 @@ ColumnLayout {
                     visible: !editor.fixedList
                     text: "↑"
                     enabled: element.index > 0
-                    Accessible.name: "Поднять элемент " + (element.index + 1)
+                    Accessible.name: Tr.t("umbrielAdvancedValue.raiseItem") + (element.index + 1)
                     onClicked: editor.move(element.index, -1)
                 }
                 ActionButton {
                     visible: !editor.fixedList
                     text: "↓"
                     enabled: element.index + 1 < editor.values.length
-                    Accessible.name: "Опустить элемент " + (element.index + 1)
+                    Accessible.name: Tr.t("umbrielAdvancedValue.lowerItem") + (element.index + 1)
                     onClicked: editor.move(element.index, 1)
                 }
                 ActionButton {
                     visible: !editor.fixedList
-                    text: "Удалить"
-                    Accessible.name: "Удалить элемент " + (element.index + 1)
+                    text: Tr.t("common.delete")
+                    Accessible.name: Tr.t("umbrielAdvancedValue.deleteItem") + (element.index + 1)
                     onClicked: editor.write(editor.values.filter((_, i) => i !== element.index))
                 }
             }
@@ -350,17 +351,17 @@ ColumnLayout {
             adding: true
             current: null
             kind: editor.mode.split("_")[0]
-            caption: editor.field.name + " · новый элемент"
+            caption: editor.field.name + Tr.t("umbrielAdvancedValue.newItemSuffix")
             onEdited: next => editor.write(editor.values.concat([next]))
         }
         ActionButton {
             visible: editor.value === null || !Array.isArray(editor.value)
-            text: editor.fixedList ? "Задать эти значения" : "Задать пустой список"
+            text: editor.fixedList ? Tr.t("umbrielAdvancedValue.values") : Tr.t("umbrielAdvancedValue.setEmptyList")
             onClicked: editor.write(editor.fixedList ?? [])
         }
         PageText {
             visible: Array.isArray(editor.value) && !editor.value.length
-            text: "Пустой список"
+            text: Tr.t("umbrielAdvancedValue.emptyList")
         }
     }
 }

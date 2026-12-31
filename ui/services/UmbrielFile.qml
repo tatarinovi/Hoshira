@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -55,7 +56,7 @@ Scope {
         try {
             const result = JSON.parse(line);
             if (!result.ok) {
-                issue = result.error?.message ?? "Не удалось применить настройки Umbriel.";
+                issue = result.error?.message ?? Tr.t("umbrielFile.failedApplySettingsUmbriel");
                 return;
             }
             if (result.event === "preview") {
@@ -64,10 +65,10 @@ Scope {
             }
             changes = [];
             snapshot = result;
-            feedback = result.reverted ? "Изменения отменены" : result.changed ? "Сохранено в config.toml" : "";
+            feedback = result.reverted ? Tr.t("umbrielFile.changesReverted") : result.changed ? Tr.t("umbrielFile.savedConfigToml") : "";
             refreshed();
         } catch (_) {
-            issue = "Не удалось прочитать ответ Hoshira.";
+            issue = Tr.t("common.failedReadReplyHoshira");
         }
     }
 
@@ -85,7 +86,7 @@ Scope {
         stdout: SplitParser { onRead: line => file.receive(line) }
         onExited: code => {
             file.remaining = 0;
-            if (code !== 0 && !file.issue) file.issue = "Ошибка связи с редактором Umbriel.";
+            if (code !== 0 && !file.issue) file.issue = Tr.t("umbrielFile.errorConnectionUmbriel");
         }
     }
     Process {
@@ -94,9 +95,9 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 try { file.schema = JSON.parse(text).options ?? []; }
-                catch (_) { file.schemaIssue = "Не удалось получить список параметров Umbriel."; }
+                catch (_) { file.schemaIssue = Tr.t("umbrielFile.failedGetListUmbriel"); }
             }
         }
-        onExited: code => { if (code !== 0) file.schemaIssue = "Команда umbriel config schema недоступна."; }
+        onExited: code => { if (code !== 0) file.schemaIssue = Tr.t("umbrielFile.commandUmbrielConfigSchemaUnavailable"); }
     }
 }

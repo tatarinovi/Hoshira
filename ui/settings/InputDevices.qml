@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -12,7 +13,7 @@ ColumnLayout {
     property var draft: ({})
     readonly property bool dirty: Object.keys(draft).length > 0
     readonly property var values: Object.assign({}, source.value ?? {}, draft)
-    readonly property var accel: [["","Авто"],["flat","Ровная"],["adaptive","С ускорением"]]
+    readonly property var accel: [["",Tr.t("common.auto")],["flat",Tr.t("inputDevices.flat")],["adaptive",Tr.t("inputDevices.adaptive")]]
     readonly property bool writable: link.ready && !link.needsUpdate
     spacing: 16
     function setValue(field: string, value: var): void {
@@ -31,11 +32,11 @@ ColumnLayout {
         visible: !page.link.umbriel
         PageText {
             Layout.fillWidth: true
-            text: page.dirty ? "Есть несохранённые изменения" : source.feedback || "cfg/input.kdl"
+            text: page.dirty ? Tr.t("common.exists") : source.feedback || "cfg/input.kdl"
             color: page.dirty || source.feedback ? Tokens.accent : Tokens.muted
         }
-        ActionButton { text: page.dirty ? "Сбросить" : "Обновить"; enabled: !source.busy; onClicked: source.refresh() }
-        ActionButton { text: "Применить"; enabled: page.dirty && !source.busy; selected: enabled; onClicked: source.save(page.draft) }
+        ActionButton { text: page.dirty ? Tr.t("common.reset") : Tr.t("common.refresh"); enabled: !source.busy; onClicked: source.refresh() }
+        ActionButton { text: Tr.t("common.apply"); enabled: page.dirty && !source.busy; selected: enabled; onClicked: source.save(page.draft) }
     }
     PageText { visible: !page.link.umbriel && !!text; Layout.fillWidth: true; text: source.issue; color: Tokens.warning; wrapMode: Text.Wrap }
     RowLayout {
@@ -43,7 +44,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         Repeater {
-            model: ["Клавиатура","Мышь","Тачпад","Жесты"]
+            model: [Tr.t("common.keyboard"),Tr.t("common.mouse"),Tr.t("common.touchpad"),Tr.t("common.gestures")]
             ActionButton {
                 required property string modelData
                 required property int index
@@ -65,14 +66,14 @@ ColumnLayout {
         required property string field
         current: !!page.values[field]
         resetValue: !!source.value?.[field]
-        resetHint: "Как в файле"
+        resetHint: Tr.t("common.asInFile")
         onEdited: value => page.setValue(field,value)
     }
     component Level: SettingRange {
         required property string field
         current: page.values[field] ?? minimum
         resetValue: source.value?.[field] ?? minimum
-        resetHint: "Как в файле"
+        resetHint: Tr.t("common.asInFile")
         onEdited: value => page.setValue(field,Number(value.toFixed(2)))
     }
     component Modes: PresetChoice {
@@ -92,15 +93,15 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 16
             SettingsGroup {
-                heading: "Раскладки XKB"
+                heading: Tr.t("common.layoutsXkb")
                 icon: "keyboard"
-                description: "До четырёх кодов через запятую. Пусто — как в системе."
-                Option { field: "layouts"; title: "Раскладки"; hint: "us,ru" }
-                Option { field: "variants"; title: "Варианты"; hint: "Например, intl," }
-                Modes { field: "track"; title: "Запоминать раскладку"; choices: [["global","Для всех окон"],["window","Для каждого окна"]] }
+                description: Tr.t("inputDevices.until")
+                Option { field: "layouts"; title: Tr.t("common.layouts"); hint: Tr.t("display.layoutExample") }
+                Option { field: "variants"; title: Tr.t("common.variants"); hint: Tr.t("inputDevices.exampleIntl") }
+                Modes { field: "track"; title: Tr.t("common.rememberLayout"); choices: [["global",Tr.t("common.global")],["window",Tr.t("common.perWindow")]] }
             }
             SettingsGroup {
-                heading: "Переключение раскладок"
+                heading: Tr.t("common.switchLayouts")
                 icon: "keyboard"
                 Flow {
                     spacing: 8
@@ -121,18 +122,18 @@ ColumnLayout {
                         }
                     }
                 }
-                Option { field: "options"; title: "Опции XKB"; hint: "grp:win_space_toggle" }
+                Option { field: "options"; title: Tr.t("common.xkb"); hint: Tr.t("display.groupToggle") }
             }
             SettingsGroup {
-                heading: "Повтор при удержании"
+                heading: Tr.t("common.autoRepeat")
                 icon: "history"
-                Level { field: "repeat_delay"; title: "Задержка"; minimum: 100; maximum: 2000; step: 10; suffix: " мс" }
-                Level { field: "repeat_rate"; title: "Повторов в секунду"; minimum: 0; maximum: 100 }
+                Level { field: "repeat_delay"; title: Tr.t("common.delay"); minimum: 100; maximum: 2000; step: 10; suffix: Tr.t("common.millisecondsSuffix") }
+                Level { field: "repeat_rate"; title: Tr.t("common.repeatRate"); minimum: 0; maximum: 100 }
             }
             SettingsGroup {
-                heading: "Переключение столов"
+                heading: Tr.t("common.switchDesktops")
                 icon: "workspace"
-                Toggle { field: "workspace_back"; text: "Повторный выбор возвращает на предыдущий стол" }
+                Toggle { field: "workspace_back"; text: Tr.t("common.selectionPrevious") }
             }
         }
         ColumnLayout {
@@ -140,13 +141,13 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 16
             SettingsGroup {
-                heading: "Указатель"
+                heading: Tr.t("common.pointer")
                 icon: "mouse"
-                Level { field: "mouse_speed"; title: "Скорость"; minimum: -1; maximum: 1; step: 0.1 }
-                Modes { field: "mouse_accel"; title: "Движение"; choices: page.accel }
-                Toggle { field: "pointer_focus"; text: "Фокус следует за указателем" }
-                Toggle { field: "mouse_natural"; text: "Естественная прокрутка" }
-                Toggle { field: "left_handed"; text: "Поменять местами левую и правую кнопки" }
+                Level { field: "mouse_speed"; title: Tr.t("common.speed"); minimum: -1; maximum: 1; step: 0.1 }
+                Modes { field: "mouse_accel"; title: Tr.t("inputDevices.motion"); choices: page.accel }
+                Toggle { field: "pointer_focus"; text: Tr.t("common.focus") }
+                Toggle { field: "mouse_natural"; text: Tr.t("common.naturalScroll") }
+                Toggle { field: "left_handed"; text: Tr.t("inputDevices.changeButtons") }
             }
         }
         ColumnLayout {
@@ -154,21 +155,21 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 16
             SettingsGroup {
-                heading: "Сенсорная панель"
+                heading: Tr.t("common.touchPanel")
                 icon: "touchpad"
-                Level { field: "pad_speed"; title: "Скорость"; minimum: -1; maximum: 1; step: 0.1 }
-                Modes { field: "pad_accel"; title: "Движение"; choices: page.accel }
-                Toggle { field: "pad_typing"; text: "Отключать при наборе текста" }
-                Toggle { field: "pad_external"; text: "Отключать при подключении мыши" }
+                Level { field: "pad_speed"; title: Tr.t("common.speed"); minimum: -1; maximum: 1; step: 0.1 }
+                Modes { field: "pad_accel"; title: Tr.t("inputDevices.motion"); choices: page.accel }
+                Toggle { field: "pad_typing"; text: Tr.t("common.disableText") }
+                Toggle { field: "pad_external"; text: Tr.t("common.disableOnConnect") }
             }
             SettingsGroup {
-                heading: "Касания и прокрутка"
+                heading: Tr.t("common.touchAndScroll")
                 icon: "touchpad"
-                Toggle { field: "tap"; text: "Касание для нажатия" }
-                Toggle { field: "pad_lock"; text: "Фиксация перетаскивания"; enabled: !!page.values.tap }
-                Toggle { field: "pad_natural"; text: "Естественная прокрутка" }
-                Modes { field: "pad_click"; title: "Нажатие"; choices: [["","Авто"],["clickfinger","Пальцы"],["button-areas","Зоны"]] }
-                Modes { field: "pad_scroll"; title: "Прокрутка"; choices: [["","Авто"],["two-finger","2 пальца"],["edge","Край"],["no-scroll","Выкл."]] }
+                Toggle { field: "tap"; text: Tr.t("common.tapToClick") }
+                Toggle { field: "pad_lock"; text: Tr.t("common.dragLock"); enabled: !!page.values.tap }
+                Toggle { field: "pad_natural"; text: Tr.t("common.naturalScroll") }
+                Modes { field: "pad_click"; title: Tr.t("common.press"); choices: [["",Tr.t("common.auto")],["clickfinger",Tr.t("inputDevices.clickfinger")],["button-areas",Tr.t("inputDevices.buttonAreas")]] }
+                Modes { field: "pad_scroll"; title: Tr.t("common.scroll"); choices: [["",Tr.t("common.auto")],["two-finger",Tr.t("inputDevices.twoFinger")],["edge",Tr.t("inputDevices.edge")],["no-scroll",Tr.t("common.offShort")]] }
             }
         }
         ColumnLayout {
@@ -176,38 +177,38 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 16
             SettingsGroup {
-                heading: "Жесты приложений и обзор"
+                heading: Tr.t("inputDevices.gesturesAppsOverview")
                 icon: "input"
-                Level { field: "pad_pinch"; title: "Чувствительность щипка"; minimum: 0.1; maximum: 3; step: 0.1 }
-                Toggle { field: "corners_off"; text: "Отключить активные углы экрана" }
+                Level { field: "pad_pinch"; title: Tr.t("inputDevices.pinchSensitivity"); minimum: 0.1; maximum: 3; step: 0.1 }
+                Toggle { field: "corners_off"; text: Tr.t("inputDevices.disableActiveCornersScreen") }
             }
             SettingsGroup {
-                heading: "Перетаскивание у края экрана"
+                heading: Tr.t("common.dragScreen")
                 icon: "workspace"
-                description: "Задержка перед прокруткой колонок или сменой стола в обзоре"
-                Level { field: "scroll_delay"; title: "Прокрутка"; minimum: 0; maximum: 1000; step: 10; suffix: " мс" }
-                Level { field: "workspace_delay"; title: "Смена рабочего стола"; minimum: 0; maximum: 1000; step: 10; suffix: " мс" }
+                description: Tr.t("inputDevices.delay")
+                Level { field: "scroll_delay"; title: Tr.t("common.scroll"); minimum: 0; maximum: 1000; step: 10; suffix: Tr.t("common.millisecondsSuffix") }
+                Level { field: "workspace_delay"; title: Tr.t("common.switchDesktop"); minimum: 0; maximum: 1000; step: 10; suffix: Tr.t("common.millisecondsSuffix") }
             }
         }
     }
     SettingsGroup {
         objectName: "switcherSettings"
         visible: page.tab === 0
-        heading: "Переключатель окон Alt+Tab"
+        heading: Tr.t("common.switcherWindowsAltTab")
         icon: "keyboard"
         enabled: page.writable
-        description: !page.link.hasWindowPreviews ? "Миниатюры недоступны"
-            : "Применяется сразу в Hoshira"
+        description: !page.link.hasWindowPreviews ? Tr.t("inputDevices.thumbnailsUnavailable")
+            : Tr.t("inputDevices.hoshira")
         SettingChoices {
             visible: page.link.hasWindowPreviews
-            title: "Размер миниатюр"
-            options: [[75, "Маленькие"], [100, "Обычные"], [125, "Крупные"]]
+            title: Tr.t("inputDevices.size")
+            options: [[75, Tr.t("inputDevices.small")], [100, Tr.t("inputDevices.regular")], [125, Tr.t("inputDevices.large")]]
             current: page.link.preferences.switcher?.thumbnail_scale ?? 100
             initial: 100
             onChosen: value => page.link.setOption("switcher", {thumbnail_scale: value})
         }
         SettingToggle {
-            text: "Только окна текущего рабочего стола"
+            text: Tr.t("inputDevices.onlyWindowsCurrent")
             current: page.link.preferences.switcher?.current_workspace_only ?? false
             resetValue: false
             onEdited: state => page.link.setOption("switcher", {current_workspace_only: state})
@@ -215,11 +216,11 @@ ColumnLayout {
     }
     SettingsGroup {
         visible: page.tab === 1
-        heading: "Курсор Hoshira"
+        heading: Tr.t("inputDevices.cursorHoshira")
         icon: "mouse"
         SettingToggle {
             objectName: "cursorMotionBlur"
-            text: "Шлейф курсора"
+            text: Tr.t("common.cursorTrail")
             current: page.link.preferences.cursor_motion_blur ?? true
             resetValue: true
             enabled: page.writable
@@ -227,7 +228,7 @@ ColumnLayout {
         }
         Note {
             visible: !page.link.umbriel
-            text: "Захват только курсора не включает режим приватности"
+            text: Tr.t("inputDevices.captureOnlyCursorMode")
             color: Tokens.muted
         }
     }

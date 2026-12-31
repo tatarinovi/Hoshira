@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -11,12 +12,12 @@ ColumnLayout {
     readonly property UpdateService service: link.updates
     readonly property var shell: service.sources.hoshira
     readonly property var periods: [0,6,12,24]
-    readonly property var labels: ["Вручную", "Каждые 6 часов", "Каждые 12 часов", "Раз в сутки"]
+    readonly property var labels: [Tr.t("common.manual"), Tr.t("updates.everySixHours"), Tr.t("updates.everyTwelveHours"), Tr.t("common.daily")]
     readonly property string shellState: ({
-        current: "Установлена актуальная версия", available: "Доступно обновление",
-        local_ahead: "Локальная версия новее", diverged: "История веток разошлась",
-        different: "Версии различаются, проверьте историю", error: "Ошибка проверки"
-    })[shell?.state] ?? "Нет данных"
+        current: Tr.t("updates.currentVersion"), available: Tr.t("updates.availableUpdate"),
+        local_ahead: Tr.t("updates.newerLocalVersion"), diverged: Tr.t("updates.history"),
+        different: Tr.t("updates.checkHistory"), error: Tr.t("updates.error")
+    })[shell?.state] ?? Tr.t("common.noData")
     spacing: 16
     Component.onCompleted: service.inspect()
     Connections {
@@ -33,7 +34,7 @@ ColumnLayout {
         color: page.service.issue ? Tokens.warning : Tokens.text
     }
     SettingsGroup {
-        heading: "Hoshira Shell"
+        heading: Tr.t("display.shell")
         icon: "home"
         Popup {
             id: review
@@ -58,18 +59,18 @@ ColumnLayout {
             background: PopupSurface {}
             contentItem: ColumnLayout {
                 spacing: 8
-                PageText { heading: true; text: review.isShell ? "Обновление Hoshira" : "Полное обновление системы" }
+                PageText { heading: true; text: review.isShell ? Tr.t("updates.updateHoshira") : Tr.t("updates.update") }
                 PageText {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     text: review.isShell
-                        ? "Сохраните работу. Hoshira обновит чистую ветку main, пересоберёт ядро и перезагрузит интерфейс."
-                        : "Пакетов — " + review.rows.length + ". Список может измениться. Стандартные запросы подтвердятся автоматически." + (review.target === "all" ? " Для AUR polkit может повторно запросить права." : "")
+                        ? Tr.t("updates.hoshiraMainCore")
+                        : Tr.t("updates.packageCount") + review.rows.length + Tr.t("updates.listAutomatic") + (review.target === "all" ? Tr.t("updates.aurPolkit") : "")
                 }
                 SettingToggle {
                     visible: !review.isShell && page.service.canUpgrade("all") && page.service.canUpgrade("system")
                     objectName: "includeAur"
-                    text: "Включить пакеты AUR"
+                    text: Tr.t("updates.enableAur")
                     current: review.target === "all"
                     onEdited: state => review.target = state ? "all" : "system"
                 }
@@ -78,7 +79,7 @@ ColumnLayout {
                     wrapMode: Text.Wrap
                     color: Tokens.accent
                     text: review.isShell ? "main  ·  " + (page.shell?.current || "").slice(0,9) + " → " + (page.shell?.latest || "").slice(0,9)
-                        : review.target === "all" ? "Репозитории и AUR · paru + polkit" : "Репозитории · pacman + polkit"
+                        : review.target === "all" ? Tr.t("updates.aurParuPolkit") : Tr.t("updates.pacmanPolkit")
                 }
                 ListView {
                     id: reviewList
@@ -98,7 +99,7 @@ ColumnLayout {
                 SettingToggle {
                     objectName: "allowAurBuilds"
                     visible: review.target === "all"
-                    text: "Разрешаю сборку и установку пакетов AUR без просмотра PKGBUILD"
+                    text: Tr.t("updates.aurWithoutPkgbuild")
                     current: review.allowAur
                     onEdited: state => review.allowAur = state
                 }
@@ -106,15 +107,15 @@ ColumnLayout {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     visible: review.target === "all"
-                    text: "Для просмотра PKGBUILD выполните hoshira upgrade all в терминале"
+                    text: Tr.t("updates.pkgbuildHoshiraUpgradeAll")
                 }
                 RowLayout {
                     Layout.alignment: Qt.AlignRight
-                    ActionButton { objectName: "cancelUpgrade"; text: "Отмена"; onClicked: review.close() }
+                    ActionButton { objectName: "cancelUpgrade"; text: Tr.t("common.cancel"); onClicked: review.close() }
                     ActionButton {
                         selected: enabled
                         objectName: "confirmUpgrade"
-                        text: "Обновить"
+                        text: Tr.t("common.refresh")
                         enabled: page.service.canUpgrade(review.target) && (review.target !== "all" || review.allowAur)
                         onClicked: {
                             review.close();
@@ -127,7 +128,7 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "main · " + page.shellState + (page.shell?.stale && page.shell?.checked_at ? " · Данные устарели" : "")
+            text: "main · " + page.shellState + (page.shell?.stale && page.shell?.checked_at ? Tr.t("updates.staleSuffix") : "")
         }
         PageText {
             visible: !!text
@@ -140,13 +141,13 @@ ColumnLayout {
             spacing: 8
             ActionButton {
                 objectName: "upgradeHoshira"
-                text: "Обновить Hoshira"
+                text: Tr.t("updates.refreshHoshira")
                 enabled: page.service.canUpgrade("hoshira")
                 selected: enabled
                 onClicked: review.ask("hoshira")
             }
             ActionButton {
-                text: "Что нового"
+                text: Tr.t("updates.new")
                 trailingGlyph: "browser"
                 onClicked: Qt.openUrlExternally("https://github.com/tatarinovi/Hoshira/commits/main/")
             }
@@ -207,9 +208,9 @@ ColumnLayout {
                 PageText {
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignRight
-                    text: packageGroup.dataSource?.error ? "Ошибка проверки"
-                        : packageGroup.dataSource?.stale && packageGroup.dataSource?.checked_at ? "Данные устарели" : packageGroup.dataSource?.state === "current" ? "Обновлений нет"
-                        : !packageGroup.packages.length ? "Нет данных" : packageGroup.external ? "Требуется сборка" : ""
+                    text: packageGroup.dataSource?.error ? Tr.t("updates.error")
+                        : packageGroup.dataSource?.stale && packageGroup.dataSource?.checked_at ? Tr.t("updates.stale") : packageGroup.dataSource?.state === "current" ? Tr.t("updates.upToDate")
+                        : !packageGroup.packages.length ? Tr.t("common.noData") : packageGroup.external ? Tr.t("updates.needsBuild") : ""
                     color: packageGroup.dataSource?.error ? Tokens.warning : Tokens.muted
                 }
             }
@@ -250,13 +251,13 @@ ColumnLayout {
             ActionButton {
                 objectName: "showAll-" + packageGroup.sourceKey
                 visible: packageGroup.packages.length > 3
-                text: packageGroup.more ? "Свернуть список" : "Показать ещё " + (packageGroup.packages.length - 3)
+                text: packageGroup.more ? Tr.t("updates.collapseList") : Tr.t("updates.show") + (packageGroup.packages.length - 3)
                 onClicked: packageGroup.more = !packageGroup.more
             }
         }
     }
     SettingsGroup {
-        heading: "Пакеты Arch Linux"
+        heading: Tr.t("common.archLinux")
         icon: "workspace"
         Rectangle {
             id: installCard
@@ -264,13 +265,13 @@ ColumnLayout {
             readonly property var step: page.service.progress
             readonly property bool counted: !!step?.total
             readonly property var phases: ({
-                prepare: ["workspace", "Подготовка обновления"],
-                auth: ["shield", "Подтвердите права в окне polkit"],
-                sync: ["reset", "Синхронизация репозиториев"],
-                download: ["cloud", "Загрузка пакетов"],
-                build: ["code", "Сборка пакетов AUR"],
-                install: ["workspace", "Установка пакетов"],
-                hooks: ["settings", "Завершение установки"]
+                prepare: ["workspace", Tr.t("updates.preparing")],
+                auth: ["shield", Tr.t("updates.shield")],
+                sync: ["reset", Tr.t("updates.reset")],
+                download: ["cloud", Tr.t("updates.cloud")],
+                build: ["code", Tr.t("updates.code")],
+                install: ["workspace", Tr.t("updates.installing")],
+                hooks: ["settings", Tr.t("updates.settings")]
             })
             readonly property var stage: phases[step?.phase ?? "prepare"]
             visible: !!step
@@ -302,7 +303,7 @@ ColumnLayout {
                     PageText {
                         objectName: "upgradeCount"
                         visible: installCard.counted
-                        text: !installCard.counted ? "" : installCard.step.percent ? installCard.step.current + "%" : installCard.step.current + " из " + installCard.step.total
+                        text: !installCard.counted ? "" : installCard.step.percent ? installCard.step.current + "%" : installCard.step.current + Tr.t("common.of") + installCard.step.total
                         color: Tokens.accent
                         font.family: Tokens.numberFont
                         font.weight: Font.Medium
@@ -315,26 +316,26 @@ ColumnLayout {
                 }
             }
         }
-        Group { sourceKey: "pacman"; title: "Репозитории" }
-        Group { sourceKey: "aur"; title: "AUR" }
+        Group { sourceKey: "pacman"; title: Tr.t("updates.repositories") }
+        Group { sourceKey: "aur"; title: Tr.t("display.aur") }
         ActionButton {
             objectName: "upgradeSystem"
-            text: "Обновить систему"
+            text: Tr.t("updates.refreshSystem")
             enabled: page.service.canUpgrade("system") || page.service.canUpgrade("all")
             selected: enabled
             onClicked: review.ask(page.service.canUpgrade("all") ? "all" : "system")
         }
     }
     SettingsGroup {
-        heading: "Проверять обновления"
+        heading: Tr.t("common.updates")
         icon: "clock"
-        description: page.service.hours ? "Установка только вручную" : ""
+        description: page.service.hours ? Tr.t("updates.installOnlyManual") : ""
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
             PageText {
                 Layout.fillWidth: true
-                text: "Интервал проверки"
+                text: Tr.t("updates.interval")
                 color: Tokens.text
                 font.pixelSize: Tokens.body
                 wrapMode: Text.Wrap
@@ -343,8 +344,8 @@ ColumnLayout {
                 id: period
                 objectName: "updatePeriod"
                 trailingGlyph: "down"
-                text: page.labels[page.periods.indexOf(page.service.hours)] ?? "Вручную"
-                Accessible.name: "Проверять обновления · " + text
+                text: page.labels[page.periods.indexOf(page.service.hours)] ?? Tr.t("common.manual")
+                Accessible.name: Tr.t("updates.updates") + text
                 enabled: page.service.enabled
                 onClicked: menu.open()
                 Popup {
@@ -376,14 +377,14 @@ ColumnLayout {
                 }
             }
             ResetButton {
-                field: "Проверять обновления"
+                field: Tr.t("common.updates")
                 enabled: page.service.hours > 0
-                hint: "Вручную"
+                hint: Tr.t("common.manual")
                 onClicked: page.link.setOption("update_interval_hours",0)
             }
         }
         SettingToggle {
-            text: "Проверять AUR"
+            text: Tr.t("common.aur")
             current: page.service.aur
             enabled: page.service.enabled && !page.service.busy
             onEdited: state => page.link.setOption("update_aur",state)
@@ -391,7 +392,7 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "При проверке в AUR отправляются имена сторонних пакетов"
+            text: Tr.t("updates.aur")
         }
     }
 }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
@@ -8,7 +9,7 @@ RowLayout {
     id: toggle
     required property string text
     property bool resetValue: false
-    property string resetHint: resetValue ? "По умолчанию включено" : "По умолчанию выключено"
+    property string resetHint: resetValue ? Tr.t("settingToggle.defaultEnabled") : Tr.t("settingToggle.default")
     required property bool current
     signal edited(bool state)
     function focusControl(): void { action.forceActiveFocus(Qt.TabFocusReason); }

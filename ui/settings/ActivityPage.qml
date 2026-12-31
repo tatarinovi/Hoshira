@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -21,10 +22,10 @@ ColumnLayout {
     spacing: 16
 
     function duration(seconds: int): string {
-        if (seconds < 60) return seconds + " с";
+        if (seconds < 60) return seconds + Tr.t("common.seconds");
         const hours = Math.floor(seconds / 3600);
         const minutes = Math.floor(seconds / 60) % 60;
-        return hours ? hours + " ч" + (minutes ? " " + minutes + " мин" : "") : minutes + " мин";
+        return hours ? hours + Tr.t("common.hours") + (minutes ? " " + minutes + Tr.t("common.minutes") : "") : minutes + Tr.t("common.minutes");
     }
     function summarize(records: var, count: int): var {
         const totals = new Map();
@@ -77,19 +78,19 @@ ColumnLayout {
                 page.days = page.clearing ? [] : data.days;
                 page.loaded = true;
             } catch (_) {
-                page.issue = page.clearing ? "Не удалось очистить историю." : "Не удалось загрузить статистику.";
+                page.issue = page.clearing ? Tr.t("activityPage.failedClearHistory") : Tr.t("activityPage.failedLoad");
             }
         }
     }
 
     SettingsGroup {
-        heading: "Время в приложениях"
+        heading: Tr.t("activityPage.time")
         icon: "clock"
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
             Repeater {
-                model: [[1,"Сегодня"],[7,"7 дней"],[30,"30 дней"]]
+                model: [[1,Tr.t("common.today")],[7,Tr.t("activityPage.week")],[30,Tr.t("activityPage.month")]]
                 ActionButton {
                     required property var modelData
                     text: modelData[1]
@@ -103,7 +104,7 @@ ColumnLayout {
             Item { Layout.fillWidth: true }
             ActionButton {
                 leadingGlyph: "reset"
-                Accessible.name: "Обновить статистику"
+                Accessible.name: Tr.t("activityPage.refresh")
                 enabled: !page.busy
                 onClicked: page.request(false)
             }
@@ -127,8 +128,8 @@ ColumnLayout {
             visible: !page.report.total && !page.issue
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: !page.loaded ? "Загрузка…" : !page.link.activityTracking ? "Учёт выключен. Выберите другой период или включите его ниже."
-                : "Данных пока нет. Статистика обновляется раз в минуту."
+            text: !page.loaded ? Tr.t("common.loading") : !page.link.activityTracking ? Tr.t("activityPage.offSelect")
+                : Tr.t("activityPage.dataNo")
         }
         RowLayout {
             visible: page.period > 1 && !!page.report.total
@@ -170,7 +171,7 @@ ColumnLayout {
     }
     SettingsGroup {
         visible: page.report.rows.length > 0
-        heading: "Приложения"
+        heading: Tr.t("common.apps")
         icon: "window"
         Repeater {
             model: page.report.rows.slice(0,page.limit)
@@ -233,16 +234,16 @@ ColumnLayout {
         }
         ActionButton {
             visible: page.report.rows.length > page.limit
-            text: "Показать ещё"
+            text: Tr.t("activityPage.show")
             onClicked: page.limit += 12
         }
     }
     SettingsGroup {
-        heading: "Хранение данных"
+        heading: Tr.t("activityPage.storageData")
         icon: "history"
-        description: "Hoshira хранит на устройстве идентификаторы и время использования приложений за 30 дней. Заголовки окон и адреса страниц не записываются."
+        description: Tr.t("activityPage.hoshiraTimeApps")
         SettingToggle {
-            text: "Учитывать время в приложениях"
+            text: Tr.t("common.time")
             current: page.link.activityTracking
             onEdited: state => page.link.setOption("activity_tracking",state)
         }
@@ -253,16 +254,16 @@ ColumnLayout {
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: page.confirming ? "Удалить статистику за все 30 дней?" : "История активности"
+                text: page.confirming ? Tr.t("activityPage.deleteHistoryQuestion") : Tr.t("activityPage.history")
             }
             ActionButton {
                 visible: page.confirming
-                text: "Отмена"
+                text: Tr.t("common.cancel")
                 onClicked: page.confirming = false
             }
             ActionButton {
                 objectName: "clearActivity"
-                text: page.confirming ? "Удалить" : "Очистить"
+                text: page.confirming ? Tr.t("common.delete") : Tr.t("common.clear")
                 leadingGlyph: "trash"
                 enabled: !page.busy
                 onClicked: {

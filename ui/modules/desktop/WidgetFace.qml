@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
@@ -21,7 +22,7 @@ Rectangle {
     readonly property real labelScale:Math.max(0.82,Math.min(2.6,height/136,Math.sqrt(Math.max(0,width*height)/(260*158))))
     readonly property date today: clock.date
     readonly property var player: media.player
-    readonly property var locale: Qt.locale("ru_RU")
+    readonly property var locale: Qt.locale(Tr.localeName)
     radius: Math.min(24,Tokens.radius+6)
     property real wallpaperLuma: -1
     readonly property bool adaptive: kind === "clock" && !!spec.local_contrast && wallpaperLuma >= 0
@@ -69,8 +70,8 @@ Rectangle {
                 switch (face.kind) {
                 case "clock": return face.locale.toString(face.today,"dddd");
                 case "calendar": return CalendarDays.monthName(face.locale, face.today) + " " + face.today.getFullYear();
-                case "music": return face.player?.trackArtist || "Музыка";
-                case "weather": return face.weather.place || "Погода";
+                case "music": return face.player?.trackArtist || Tr.t("common.music");
+                case "weather": return face.weather.place || Tr.t("common.weather");
                 default: return "";
                 }
             }
@@ -87,7 +88,7 @@ Rectangle {
                 case "clock": return face.clock.formatTime(face.spec.show_seconds ?? face.clock.showSeconds);
                 case "calendar": return face.locale.toString(face.today,"dd");
                 case "weather": return face.weather.temperature===null ? "—" : Math.round(face.weather.temperature)+"°";
-                case "music": return face.player?.trackTitle || "Нет воспроизведения";
+                case "music": return face.player?.trackTitle || Tr.t("common.noPlayback");
                 default: return "";
                 }
             }
@@ -99,14 +100,14 @@ Rectangle {
             font.pixelSize:face.kind==="clock"?Math.round(Tokens.caption*face.labelScale):Tokens.caption
             fontSizeMode:Text.HorizontalFit
             minimumPixelSize:10
-            text: face.kind==="weather" ? (face.weather.issue || face.weather.summary || (face.weather.loading ? "Обновление…" : "Укажите город в настройках")) :
+            text: face.kind==="weather" ? (face.weather.issue || face.weather.summary || (face.weather.loading ? Tr.t("common.updating") : Tr.t("widgetFace.specifyCitySettings"))) :
                 face.kind==="calendar" ? face.locale.toString(face.today,"dddd") : face.locale.toString(face.today,"d MMMM")
         }
         ActionButton {
             objectName: "widgetChooseCity"
             Layout.alignment: Qt.AlignHCenter
             visible: face.cityMissing && !face.editing
-            text: "Выбрать город"
+            text: Tr.t("common.chooseCity")
             onClicked: face.chooseCity()
         }
         RowLayout {
@@ -120,7 +121,7 @@ Rectangle {
                     required property int index
                     implicitWidth:38
                     leadingGlyph:modelData
-                    Accessible.name:["Предыдущий","Пауза или воспроизведение","Следующий"][index]
+                    Accessible.name:[Tr.t("widgetFace.previous"),Tr.t("widgetFace.pausePlayback"),Tr.t("widgetFace.next")][index]
                     enabled:!!face.player && [face.player.canGoPrevious,face.player.canTogglePlaying,face.player.canGoNext][index]
                     onClicked: {
                         if(index===0) face.player.previous();
@@ -145,7 +146,7 @@ Rectangle {
             wrapMode:Text.Wrap
             textFormat:Text.PlainText
             color:Tokens.text
-            text:face.hideNotes ? "Заметка скрыта" : face.spec.text || "Заметка"
+            text:face.hideNotes ? Tr.t("widgetFace.note") : face.spec.text || Tr.t("common.note")
             font.family:Tokens.uiFont
             font.pixelSize:Tokens.body+2
         }

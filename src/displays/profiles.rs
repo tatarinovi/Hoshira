@@ -1,6 +1,7 @@
 //! Named plans never apply automatically: loading one creates an editable draft.
 use super::{Plan, check, reject, snapshot};
 use crate::config::{self, Result};
+use crate::i18n as tr;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -31,8 +32,7 @@ pub(super) fn run(args: &[&str]) -> Result<Value> {
         .recursive(true)
         .create(&folder)?;
     let dir = File::open(&folder)?;
-    dir.try_lock()
-        .map_err(|_| reject("Профили мониторов уже открыты для записи"))?;
+    dir.try_lock().map_err(|_| reject(tr::PROFILES_BUSY))?;
     let path = folder.join("profiles.json");
     let mut store: Profiles = match fs::read(&path) {
         Ok(data) => serde_json::from_slice(&data).map_err(reject)?,
@@ -43,7 +43,7 @@ pub(super) fn run(args: &[&str]) -> Result<Value> {
         Err(e) => return Err(e.into()),
     };
     if store.version != 1 {
-        return Err(reject("Неизвестный формат профилей экранов"));
+        return Err(reject(tr::PROFILES_INVALID_FORMAT));
     }
     let profiles = &mut store.profiles;
     match args {
@@ -54,13 +54,13 @@ pub(super) fn run(args: &[&str]) -> Result<Value> {
                 || name.chars().count() > 48
                 || name.chars().any(char::is_control)
             {
-                return Err(reject("Введите название до 48 символов"));
+                return Err(reject(tr::PROFILES_INVALID_NAME));
             }
             if profiles.contains_key(*name) {
-                return Err(reject("Имя уже занято. Выберите другое название."));
+                return Err(reject(tr::PROFILES_DUPLICATE_NAME));
             }
             if profiles.len() >= 32 {
-                return Err(reject("Доступно до 32 профилей экранов"));
+                return Err(reject(tr::PROFILES_LIMIT));
             }
             let (outputs, before) = snapshot()?;
             let plan: Plan = serde_json::from_str(raw).map_err(reject)?;
@@ -73,7 +73,7 @@ pub(super) fn run(args: &[&str]) -> Result<Value> {
         }
         ["delete", name] => {
             if profiles.remove(*name).is_none() {
-                return Err(reject("Профиль уже удалён. Обновите список."));
+                return Err(reject(tr::PROFILES_PROFILE_DELETED));
             }
         }
         _ => {

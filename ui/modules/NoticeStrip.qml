@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Templates as T
 import "../design"
@@ -15,7 +16,7 @@ Item {
         width: Tokens.itemHeight + Tokens.gap
         height: Tokens.itemHeight
         hoverEnabled: true
-        Accessible.name: "Уведомления"
+        Accessible.name: Tr.t("common.notifications")
         onClicked: root.service.openCenter(root.outputName)
         background: Rectangle {
             radius: height / 2

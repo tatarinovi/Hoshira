@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -16,31 +17,31 @@ ColumnLayout {
     readonly property var codes: layout ? layout.split(",") : []
     readonly property var variants: variant.split(",")
     readonly property var names: ({
-        us: "Английская (США)", ru: "Русская", ua: "Украинская", by: "Белорусская",
-        kz: "Казахская", de: "Немецкая", fr: "Французская", gb: "Английская (Британия)",
-        az: "Азербайджанская", al: "Албанская", et: "Амхарская", au: "Английская (Австралия)",
-        gh: "Английская (Гана)", cm: "Английская (Камерун)", ng: "Английская (Нигерия)",
-        nz: "Английская (Новая Зеландия)", za: "Английская (ЮАР)", ara: "Арабская",
-        eg: "Арабская (Египет)", iq: "Арабская (Ирак)", ma: "Арабская (Марокко)",
-        sy: "Арабская (Сирия)", am: "Армянская", ml: "Бамбара", be: "Бельгийская",
-        bd: "Бенгальская", dz: "Берберская", mm: "Бирманская", bg: "Болгарская",
-        ba: "Боснийская", brai: "Брайль", hu: "Венгерская", vn: "Вьетнамская",
-        gr: "Греческая", ge: "Грузинская", dk: "Датская", af: "Дари", bt: "Дзонг-кэ",
-        mv: "Дивехи", il: "Иврит", in: "Индийская", id: "Индонезийская", ie: "Ирландская",
-        is: "Исландская", es: "Испанская", latam: "Испанская (Латинская Америка)",
-        it: "Итальянская", kg: "Киргизская", cn: "Китайская", kr: "Корейская",
-        kh: "Кхмерская", la: "Лаосская", lv: "Латышская", lt: "Литовская",
-        mk: "Македонская", my: "Малайская", mt: "Мальтийская", md: "Молдавская",
-        mn: "Монгольская", at: "Немецкая (Австрия)", ch: "Немецкая (Швейцария)",
-        np: "Непальская", nl: "Нидерландская", gn: "Нко", no: "Норвежская",
-        ir: "Персидская", pl: "Польская", pt: "Португальская", br: "Португальская (Бразилия)",
-        ro: "Румынская", rs: "Сербская", lk: "Сингальская", sk: "Словацкая",
-        si: "Словенская", ke: "Суахили (Кения)", tz: "Суахили (Танзания)", tj: "Таджикская",
-        tw: "Тайваньская", th: "Тайская", bw: "Тсвана", tr: "Турецкая", tm: "Туркменская",
-        uz: "Узбекская", pk: "Урду", fo: "Фарерская", ph: "Филиппинская", fi: "Финская",
-        ca: "Французская (Канада)", cd: "Французская (Конго)", tg: "Французская (Того)",
-        hr: "Хорватская", me: "Черногорская", cz: "Чешская", se: "Шведская",
-        epo: "Эсперанто", ee: "Эстонская", jp: "Японская", custom: "Пользовательская"
+        us: Tr.t("layout.us"), ru: Tr.t("layout.ru"), ua: Tr.t("layout.ua"), by: Tr.t("layout.by"),
+        kz: Tr.t("layout.kz"), de: Tr.t("layout.de"), fr: Tr.t("layout.fr"), gb: Tr.t("layout.gb"),
+        az: Tr.t("layout.az"), al: Tr.t("layout.al"), et: Tr.t("layout.et"), au: Tr.t("layout.au"),
+        gh: Tr.t("layout.gh"), cm: Tr.t("layout.cm"), ng: Tr.t("layout.ng"),
+        nz: Tr.t("layout.nz"), za: Tr.t("layout.za"), ara: Tr.t("layout.ara"),
+        eg: Tr.t("layout.eg"), iq: Tr.t("layout.iq"), ma: Tr.t("layout.ma"),
+        sy: Tr.t("layout.sy"), am: Tr.t("layout.am"), ml: Tr.t("layout.ml"), be: Tr.t("layout.be"),
+        bd: Tr.t("layout.bd"), dz: Tr.t("layout.dz"), mm: Tr.t("layout.mm"), bg: Tr.t("layout.bg"),
+        ba: Tr.t("layout.ba"), brai: Tr.t("layout.brai"), hu: Tr.t("layout.hu"), vn: Tr.t("layout.vn"),
+        gr: Tr.t("layout.gr"), ge: Tr.t("layout.ge"), dk: Tr.t("layout.dk"), af: Tr.t("layout.af"), bt: Tr.t("layout.bt"),
+        mv: Tr.t("layout.mv"), il: Tr.t("layout.il"), in: Tr.t("layout.in"), id: Tr.t("layout.id"), ie: Tr.t("layout.ie"),
+        is: Tr.t("layout.is"), es: Tr.t("layout.es"), latam: Tr.t("layout.latam"),
+        it: Tr.t("layout.it"), kg: Tr.t("layout.kg"), cn: Tr.t("layout.cn"), kr: Tr.t("layout.kr"),
+        kh: Tr.t("layout.kh"), la: Tr.t("layout.la"), lv: Tr.t("layout.lv"), lt: Tr.t("layout.lt"),
+        mk: Tr.t("layout.mk"), my: Tr.t("layout.my"), mt: Tr.t("layout.mt"), md: Tr.t("layout.md"),
+        mn: Tr.t("layout.mn"), at: Tr.t("layout.at"), ch: Tr.t("layout.ch"),
+        np: Tr.t("layout.np"), nl: Tr.t("layout.nl"), gn: Tr.t("layout.gn"), no: Tr.t("layout.no"),
+        ir: Tr.t("layout.ir"), pl: Tr.t("layout.pl"), pt: Tr.t("layout.pt"), br: Tr.t("layout.br"),
+        ro: Tr.t("layout.ro"), rs: Tr.t("layout.rs"), lk: Tr.t("layout.lk"), sk: Tr.t("layout.sk"),
+        si: Tr.t("layout.si"), ke: Tr.t("layout.ke"), tz: Tr.t("layout.tz"), tj: Tr.t("layout.tj"),
+        tw: Tr.t("layout.tw"), th: Tr.t("layout.th"), bw: Tr.t("layout.bw"), tr: Tr.t("layout.tr"), tm: Tr.t("layout.tm"),
+        uz: Tr.t("layout.uz"), pk: Tr.t("layout.pk"), fo: Tr.t("layout.fo"), ph: Tr.t("layout.ph"), fi: Tr.t("layout.fi"),
+        ca: Tr.t("layout.ca"), cd: Tr.t("layout.cd"), tg: Tr.t("layout.tg"),
+        hr: Tr.t("layout.hr"), me: Tr.t("layout.me"), cz: Tr.t("layout.cz"), se: Tr.t("layout.se"),
+        epo: Tr.t("layout.epo"), ee: Tr.t("layout.ee"), jp: Tr.t("layout.jp"), custom: Tr.t("layout.custom")
     })
     readonly property string query: search.text.trim().toLowerCase()
     readonly property var matches: {
@@ -71,11 +72,11 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: picker.codes.length ? "Порядок переключения · " + picker.codes.length + " из 4" : "Раскладка системы"
+            text: picker.codes.length ? Tr.t("layout.orderSwitch") + picker.codes.length + Tr.t("layout.ofFour") : Tr.t("layout.layout")
         }
         ResetButton {
-            field: "Порядок раскладок и варианты"
-            hint: "Снять локальные настройки"
+            field: Tr.t("layout.field")
+            hint: Tr.t("layout.removeSettings")
             enabled: picker.source.has(picker.layoutPath) || picker.source.has(picker.variantPath)
             onClicked: {
                 picker.source.reset(picker.layoutPath);
@@ -106,16 +107,16 @@ ColumnLayout {
                 Accessible.name: text + " · " + entry.code
                 onClicked: picker.edit(entry.index, target, "")
             }
-            Move { text: "Выше"; glyph: "up"; target: entry.index - 1; enabled: entry.index > 0 }
-            Move { text: "Ниже"; glyph: "down"; target: entry.index + 1; enabled: target < picker.codes.length }
-            Move { text: "Убрать"; glyph: "trash"; target: -1 }
+            Move { text: Tr.t("common.higher"); glyph: "up"; target: entry.index - 1; enabled: entry.index > 0 }
+            Move { text: Tr.t("layout.lower"); glyph: "down"; target: entry.index + 1; enabled: target < picker.codes.length }
+            Move { text: Tr.t("layout.remove"); glyph: "trash"; target: -1 }
         }
     }
     Field {
         id: search
         Layout.fillWidth: true
         visible: picker.codes.length < 4
-        placeholderText: "Добавить раскладку по названию или коду XKB"
+        placeholderText: Tr.t("layout.addXkb")
         Accessible.name: placeholderText
         onAccepted: if (picker.matches.length === 1 || picker.matches[0] === picker.query) picker.edit(-1, -1, picker.matches[0])
     }
@@ -139,6 +140,6 @@ ColumnLayout {
         visible: search.visible && !picker.matches.length
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: "Нет совпадений. Другой код можно ввести в разделе «Коды XKB»."
+        text: Tr.t("layout.noMatchesXkb")
     }
 }

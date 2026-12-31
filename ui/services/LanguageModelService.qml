@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -25,7 +26,7 @@ Scope {
     }
     function run(action: string, id: string): void {
         if (!executable) {
-            issue = "Нет связи с ядром Hoshira.";
+            issue = Tr.t("languageModelService.noConnectionCoreHoshira");
             return;
         }
         issue = "";
@@ -50,7 +51,7 @@ Scope {
             runtimeBytes = data.runtime_bytes || 0;
             runtimeError = data.runtime_error || "";
         } catch (_) {
-            issue = "Не удалось проверить языковые модели. Обновите Hoshira и повторите попытку.";
+            issue = Tr.t("languageModelService.failedCheckModelsHoshira");
         } finally {
             if (issue && operation === "list") models = [];
             operation = "";

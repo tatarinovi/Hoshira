@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -26,7 +27,7 @@ ColumnLayout {
         ResetButton {
             objectName: row.objectName + "-reset"
             field: row.title
-            hint: "Убрать локальное значение"
+            hint: Tr.t("umbrielMotionChoices.removeValue")
             enabled: row.canReset
             onClicked: row.reset()
         }

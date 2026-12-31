@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -35,11 +36,11 @@ ColumnLayout {
         onAccepted: page.draft = ({})
     }
     SettingsGroup {
-        heading: "Автоматическая ширина"
+        heading: Tr.t("geometry.autoWidth")
         icon: "monitor"
-        description: "Одно окно занимает весь экран по ширине, несколько — по половине. Правила окон имеют приоритет."
+        description: Tr.t("geometry.windowScreenMultiple")
         SettingToggle {
-            text: "Подстраивать ширину окон"
+            text: Tr.t("common.widthWindows")
             current: !!page.link.preferences.auto_width
             enabled: page.link.ready && !page.link.needsUpdate
             onEdited: state => page.link.setOption("auto_width", state)
@@ -49,16 +50,16 @@ ColumnLayout {
         Layout.fillWidth: true
         PageText {
             Layout.fillWidth: true
-            text: page.dirty ? "Есть несохранённые изменения" : source.feedback || "cfg/layout.kdl"
+            text: page.dirty ? Tr.t("common.exists") : source.feedback || "cfg/layout.kdl"
             color: page.dirty || source.feedback ? Tokens.accent : Tokens.muted
         }
         ActionButton {
-            text: page.dirty ? "Сбросить" : "Обновить"
+            text: page.dirty ? Tr.t("common.reset") : Tr.t("common.refresh")
             enabled: !source.busy
             onClicked: source.refresh()
         }
         ActionButton {
-            text: "Применить"
+            text: Tr.t("common.apply")
             selected: enabled
             enabled: page.dirty && !source.busy
             onClicked: source.save(page.draft)
@@ -74,7 +75,7 @@ ColumnLayout {
     }
     SettingsGroup {
         visible: !!source.value
-        heading: "Предпросмотр"
+        heading: Tr.t("common.preview")
         icon: "monitor"
         Rectangle {
             id: preview
@@ -119,7 +120,7 @@ ColumnLayout {
                             border.width: page.settings.border ? Math.min(14, page.settings.border_width ?? 0) : 0
                             PageText {
                                 anchors.centerIn: parent
-                                text: pane.index === 0 ? "Активное" : "Соседнее"
+                                text: pane.index === 0 ? Tr.t("common.active") : Tr.t("common.adjacent")
                             }
                         }
                     }
@@ -143,7 +144,7 @@ ColumnLayout {
         property int high: 64
         current: page.settings[field] ?? 0
         resetValue: source.value?.[field] ?? 0
-        resetHint: "Как в файле · " + resetValue + suffix
+        resetHint: Tr.t("geometry.asInFile") + resetValue + suffix
         minimum: Math.min(low, source.value?.[field] ?? low)
         maximum: Math.max(high, source.value?.[field] ?? high)
         suffix: " px"
@@ -154,7 +155,7 @@ ColumnLayout {
         required property string field
         current: !!page.settings[field]
         resetValue: !!source.value?.[field]
-        resetHint: "Как в файле"
+        resetHint: Tr.t("common.asInFile")
         onEdited: state => page.setValue(field, state)
     }
     ColumnLayout {
@@ -163,61 +164,61 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 16
         SettingsGroup {
-            heading: "Колонки"
+            heading: Tr.t("common.columns")
             icon: "workspace"
-            Adjustment { title: "Между окнами"; field: "gaps" }
+            Adjustment { title: Tr.t("common.betweenWindows"); field: "gaps" }
             PresetChoice {
-                title: "Центрировать"
-                choices: [["never","Никогда"],["on-overflow","Если тесно"],["always","Всегда"]]
+                title: Tr.t("geometry.center")
+                choices: [["never",Tr.t("common.never")],["on-overflow",Tr.t("common.onOverflow")],["always",Tr.t("common.always")]]
                 current: page.settings.centering ?? ""
                 original: source.value?.centering ?? ""
                 onEdited: value => page.setValue("centering",value)
             }
-            Toggle { text: "Центрировать единственную колонку"; field: "single_center" }
+            Toggle { text: Tr.t("geometry.centerSingle"); field: "single_center" }
             PresetText {
-                title: "Новая колонка"
+                title: Tr.t("geometry.newColumn")
                 current: page.settings.initial_width ?? ""
                 original: source.value?.initial_width ?? ""
-                hint: "Выбор приложения"
+                hint: Tr.t("geometry.selectionApps")
                 onEdited: value => page.setValue("initial_width",value)
             }
             PresetText {
-                title: "Ширины колонок"
+                title: Tr.t("geometry.columnWidths")
                 current: page.settings.widths ?? ""
                 original: source.value?.widths ?? ""
                 hint: "33%, 50%, 800"
                 onEdited: value => page.setValue("widths",value)
             }
-            PageText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Без начальной ширины размер задаёт приложение. Варианты укажите через запятую в процентах или пикселях." }
+            PageText { Layout.fillWidth: true; wrapMode: Text.Wrap; text: Tr.t("geometry.withoutSizeAppVariantsSpecify") }
         }
         PageText {
             visible: page.syncFrame
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Для ручного выбора цветов отключите «Рамки окон» в интеграциях"
+            text: Tr.t("geometry.bordersWindows")
         }
         SettingsGroup {
-            heading: "Контур фокуса"
+            heading: Tr.t("common.focusOutline")
             icon: "window"
-            Toggle { text: "Показывать контур"; field: "focus" }
-            Adjustment { title: "Толщина контура"; field: "focus_width"; enabled: !!page.settings.focus; high: 20 }
-            ColorRow { title: "Активный контур"; field: "focus_color"; visible: !!page.settings.focus }
-            ColorRow { title: "Остальные контуры"; field: "focus_inactive"; visible: !!page.settings.focus }
+            Toggle { text: Tr.t("geometry.show"); field: "focus" }
+            Adjustment { title: Tr.t("common.thickness"); field: "focus_width"; enabled: !!page.settings.focus; high: 20 }
+            ColorRow { title: Tr.t("geometry.active"); field: "focus_color"; visible: !!page.settings.focus }
+            ColorRow { title: Tr.t("geometry.otherOutlines"); field: "focus_inactive"; visible: !!page.settings.focus }
         }
         SettingsGroup {
-            heading: "Рамки окон"
+            heading: Tr.t("common.bordersWindows")
             icon: "panels"
-            Toggle { text: "Показывать рамки"; field: "border" }
-            Adjustment { title: "Толщина рамки"; field: "border_width"; enabled: !!page.settings.border; high: 20 }
-            ColorRow { title: "Активная рамка"; field: "border_color"; visible: !!page.settings.border }
-            ColorRow { title: "Остальные рамки"; field: "border_inactive"; visible: !!page.settings.border }
+            Toggle { text: Tr.t("geometry.showBorders"); field: "border" }
+            Adjustment { title: Tr.t("common.thicknessBorders"); field: "border_width"; enabled: !!page.settings.border; high: 20 }
+            ColorRow { title: Tr.t("geometry.border"); field: "border_color"; visible: !!page.settings.border }
+            ColorRow { title: Tr.t("geometry.borders"); field: "border_inactive"; visible: !!page.settings.border }
         }
         SettingsGroup {
-            heading: "Тени"
+            heading: Tr.t("common.shadows")
             icon: "effects"
-            Toggle { text: "Показывать тени"; field: "shadow" }
-            Adjustment { title: "Размытие"; field: "softness"; enabled: !!page.settings.shadow; high: 100 }
-            Adjustment { title: "Расширение"; field: "spread"; enabled: !!page.settings.shadow; low: -64 }
+            Toggle { text: Tr.t("common.showShadows"); field: "shadow" }
+            Adjustment { title: Tr.t("common.blur"); field: "softness"; enabled: !!page.settings.shadow; high: 100 }
+            Adjustment { title: Tr.t("geometry.extension"); field: "spread"; enabled: !!page.settings.shadow; low: -64 }
         }
     }
     Effects { link: page.link; executable: page.executable; Layout.fillWidth: true }

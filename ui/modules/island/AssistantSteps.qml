@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
@@ -13,12 +14,12 @@ Column {
     spacing: 3
 
     function label(kind:string):string {
-        return ({read:"Чтение файла",edit:"Изменение файла",delete:"Удаление",move:"Перемещение",
-            search:"Поиск",execute:"Запуск команды",fetch:"Запрос данных",switch_mode:"Смена режима",
-            think:"Анализ"})[kind] || "Действие";
+        return ({read:Tr.t("assistantSteps.readingFile"),edit:Tr.t("assistantSteps.writingFile"),delete:Tr.t("assistantSteps.delete"),move:Tr.t("common.move"),
+            search:Tr.t("common.search"),execute:Tr.t("assistantSteps.launchCommands"),fetch:Tr.t("assistantSteps.data"),switch_mode:Tr.t("assistantSteps.switchMode"),
+            think:Tr.t("assistantSteps.analysis")})[kind] || Tr.t("common.action");
     }
     function phaseLabel(status:string):string {
-        return ({completed:"Готово",failed:"Ошибка",pending:"В очереди",cancelled:"Остановлено",unknown:"Без результата"})[status] || "В работе";
+        return ({completed:Tr.t("common.done"),failed:Tr.t("common.error"),pending:Tr.t("assistantSteps.queue"),cancelled:Tr.t("common.stopped"),unknown:Tr.t("assistantSteps.without")})[status] || Tr.t("assistantSteps.inProgress");
     }
     // IslandLabel uses paragraph leading. A button needs a single centred line.
     component StepLabel: IslandLabel {
@@ -73,7 +74,7 @@ Column {
     }
     Line {
         objectName: "assistantSteps"
-        text: "Шаги агента  ·  "+(group.steps?.count ?? 0)
+        text: Tr.t("assistantSteps.stepsPrefix")+(group.steps?.count ?? 0)
         phase: group.phase
         opened: group.expanded
         header: true
@@ -107,7 +108,7 @@ Column {
                 bottomPadding: 8
                 color: Tokens.muted
                 wrapMode: Text.Wrap
-                text: step.detail || step.action+" · "+group.phaseLabel(step.status)+"\nOpenCode не передал дополнительных сведений."
+                text: step.detail || step.action+" · "+group.phaseLabel(step.status)+Tr.t("assistantSteps.opencode")
             }
         }
     }

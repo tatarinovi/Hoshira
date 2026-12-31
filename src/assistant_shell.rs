@@ -1,4 +1,5 @@
 //! One explicitly confirmed local command. No ACP history, model or Core access.
+use crate::i18n as tr;
 use serde::Deserialize;
 use serde_json::json;
 use std::io::{self, BufRead, Read};
@@ -43,11 +44,11 @@ fn guard() -> io::Result<(bool, String)> {
         .take(65536)
         .read_until(b'\n', &mut line)?;
     if line.last() != Some(&b'\n') {
-        return Err(io::Error::other("Нет полной строки запроса (до 64 КиБ)"));
+        return Err(io::Error::other(tr::SHELL_INCOMPLETE_REQUEST));
     }
     let req: Request = serde_json::from_slice(&line)?;
     if !req.directory.is_absolute() || !req.directory.is_dir() || req.command.trim().is_empty() {
-        return Err(io::Error::other("Проверьте команду и каталог проекта"));
+        return Err(io::Error::other(tr::SHELL_INVALID_COMMAND));
     }
     let (reader, writer) = io::pipe()?;
     let mut child = Command::new("/bin/sh")
@@ -73,7 +74,7 @@ fn guard() -> io::Result<(bool, String)> {
     let reason = loop {
         let left = DEADLINE.saturating_sub(started.elapsed());
         if left.is_zero() {
-            break "Время выполнения превысило 120 с";
+            break tr::SHELL_TIMEOUT;
         }
         let wait = if result.is_some() {
             left.min(Duration::from_millis(50))
@@ -82,27 +83,27 @@ fn guard() -> io::Result<(bool, String)> {
         };
         match rx.recv_timeout(wait) {
             Ok(Event::Output(Ok(data))) => result = Some(data),
-            Ok(Event::Output(Err(_))) => break "Ошибка чтения вывода",
+            Ok(Event::Output(Err(_))) => break tr::SHELL_OUTPUT_ERROR,
             Err(mpsc::RecvTimeoutError::Timeout) => (),
-            _ => break "Команда остановлена",
+            _ => break tr::SHELL_STOPPED,
         }
         if let Some(data) = &result
             && let Some(status) = child.try_wait()?
         {
             let mut text = String::from_utf8_lossy(&data[..data.len().min(LIMIT)]).into_owned();
             if data.len() > LIMIT {
-                text.push_str("\n… Вывод ограничен 32 КиБ");
+                text.push_str(tr::SHELL_OUTPUT_TRUNCATED);
             }
             if !status.success() {
                 if !text.is_empty() && !text.ends_with('\n') {
                     text.push('\n');
                 }
                 text.push_str(&status.code().map_or_else(
-                    || "Процесс прерван".to_string(),
-                    |code| format!("Код завершения {code}"),
+                    || tr::SHELL_INTERRUPTED.to_string(),
+                    |code| format!(tr::template!(shell_exit_code), code = code),
                 ));
             } else if text.trim().is_empty() {
-                text = "Выполнено".into();
+                text = tr::SHELL_SUCCESS.into();
             }
             return Ok((status.success(), text));
         }
@@ -136,7 +137,7 @@ pub fn run(args: &[&str]) -> ExitCode {
         return ExitCode::FAILURE;
     }
     let (success, text) =
-        guard().unwrap_or_else(|e| (false, format!("Ошибка запуска команды: {e}")));
+        guard().unwrap_or_else(|e| (false, format!(tr::template!(shell_launch_failed), e = e)));
     println!("{}", json!({"success":success, "text":text}));
     ExitCode::SUCCESS
 }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
@@ -14,7 +15,7 @@ Item {
     signal selected(real source)
     signal dismiss
     property int filter: 0
-    readonly property var categories: ["Все записи", "Закреплённые", "Текст", "Изображения", "Файлы"]
+    readonly property var categories: [Tr.t("clipboardPanel.allEntries"), Tr.t("common.pinned"), Tr.t("common.text"), Tr.t("common.images"), Tr.t("clipboardPanel.files")]
     readonly property var matches: {
         const query = search.text.trim().toLowerCase();
         // Preserve the worker's copy order, including ties within one second.
@@ -121,12 +122,12 @@ Item {
         spacing: 12
         Glyph { Layout.alignment: Qt.AlignHCenter; kind: "clipboard"; size: 36; ink: Tokens.accent }
         Label {
-            text: panel.clipboard.wanted ? "Подключение к буферу…" : "Hoshira запомнит до 50 записей в памяти. После перезапуска запись возобновится с пустой историей."
+            text: panel.clipboard.wanted ? Tr.t("clipboardPanel.connection") : Tr.t("clipboardPanel.hoshiraUntil50Recording")
             horizontalAlignment: Text.AlignHCenter
         }
         Label {
             visible: !panel.clipboard.wanted
-            text: "Перед копированием паролей и кодов поставьте запись на паузу."
+            text: Tr.t("clipboardPanel.passwordWarning")
             color: Tokens.muted
             horizontalAlignment: Text.AlignHCenter
         }
@@ -138,7 +139,7 @@ Item {
         }
         ActionButton {
             id: begin
-            text: panel.clipboard.wanted ? "Отключить" : "Включить историю"
+            text: panel.clipboard.wanted ? Tr.t("common.disable") : Tr.t("clipboardPanel.enableHistory")
             selected: true
             Layout.alignment: Qt.AlignHCenter
             enabled: !!panel.clipboard.executable
@@ -154,7 +155,7 @@ Item {
             objectName: "historySearch"
             Layout.fillWidth: true
             leftPadding: 36
-            placeholderText: panel.filter ? panel.categories[panel.filter] : "Поиск"
+            placeholderText: panel.filter ? panel.categories[panel.filter] : Tr.t("common.search")
             Accessible.name: placeholderText
             maximumLength: 240
             Glyph {
@@ -177,7 +178,7 @@ Item {
             visible: !!text
             color: Tokens.accent
             font.pixelSize: Tokens.label
-            text: panel.clipboard.issue || (panel.clipboard.paused ? "История на паузе" : "")
+            text: panel.clipboard.issue || (panel.clipboard.paused ? Tr.t("clipboardPanel.history") : "")
         }
         ListView {
             id: list
@@ -214,7 +215,7 @@ Item {
                     targetColor: over.hovered ? Tokens.hover : entry.active ? Qt.alpha(Tokens.accent, 0.1) : "transparent"
                     radius: Tokens.radius
                     Accessible.role: Accessible.Button
-                    Accessible.name: "Скопировать · " + caption.text
+                    Accessible.name: Tr.t("clipboardPanel.copyPrefix") + caption.text
                     Accessible.onPressAction: panel.choose(entry.index)
                     HoverHandler { id: over; cursorShape: Qt.PointingHandCursor }
                     TapHandler { onTapped: if (!more.hovered && !actions.visible) panel.choose(entry.index) }
@@ -264,7 +265,7 @@ Item {
                         }
                         Label {
                             id: caption
-                            text: entry.image ? entry.modelData.mime.slice(6).toUpperCase() + " · " + Math.ceil(entry.modelData.bytes / 1024) + " КиБ" : entry.modelData.preview.replace(/\s+/g," ").trim()
+                            text: entry.image ? entry.modelData.mime.slice(6).toUpperCase() + " · " + Math.ceil(entry.modelData.bytes / 1024) + Tr.t("clipboardPanel.kib") : entry.modelData.preview.replace(/\s+/g," ").trim()
                             maximumLineCount: 1
                             wrapMode: Text.NoWrap
                             elide: Text.ElideRight
@@ -275,7 +276,7 @@ Item {
                             kind: "pin"
                             ink: Tokens.accent
                             size: 15
-                            Accessible.name: "Закреплено"
+                            Accessible.name: Tr.t("common.pinnedState")
                         }
                         Label {
                             Layout.fillWidth: false
@@ -289,7 +290,7 @@ Item {
                             id: more
                             visible: over.hovered
                             leadingGlyph: "more"
-                            Accessible.name: "Действия с записью"
+                            Accessible.name: Tr.t("clipboardPanel.actions")
                             implicitHeight: 30
                             onClicked: actions.present(entry.modelData, row.mapToItem(panel,0,row.height).y)
                         }
@@ -301,7 +302,7 @@ Item {
                 width: parent.width - 20
                 horizontalAlignment: Text.AlignHCenter
                 visible: list.count === 0
-                text: panel.clipboard.rows.length ? "Совпадений нет" : "Скопируйте текст, файл или изображение"
+                text: panel.clipboard.rows.length ? Tr.t("common.matchesNo") : Tr.t("clipboardPanel.textFileImage")
                 color: Tokens.muted
             }
         }
@@ -376,7 +377,7 @@ Item {
                 Layout.fillWidth: true
                 visible: !actions.row && !actions.confirm
                 leadingGlyph: panel.clipboard.paused ? "play" : "pause"
-                text: panel.clipboard.paused ? "Продолжить" : "Пауза"
+                text: panel.clipboard.paused ? Tr.t("clipboardPanel.resume") : Tr.t("common.pause")
                 onClicked: {
                     panel.clipboard.send({op:"pause", value:!panel.clipboard.paused});
                     actions.close();
@@ -406,8 +407,8 @@ Item {
                 Layout.fillWidth: true
                 visible: !!actions.suggestion
                 selected: true
-                text: ({rgb:"Скопировать RGB", hex:"Скопировать HEX", json:"Скопировать с отступами",
-                    clean:"Скопировать без меток", folder:"Открыть папку"})[actions.suggestion?.kind] ?? ""
+                text: ({rgb:Tr.t("clipboardPanel.copyRgb"), hex:Tr.t("clipboardPanel.copyHex"), json:Tr.t("clipboardPanel.copyIndented"),
+                    clean:Tr.t("clipboardPanel.copyWithout"), folder:Tr.t("common.openFolder")})[actions.suggestion?.kind] ?? ""
                 leadingGlyph: actions.suggestion?.kind === "folder" ? "folder" : "clipboard"
                 onClicked: {
                     if (!actions.suggestion || !actions.row) return;
@@ -415,7 +416,7 @@ Item {
                         const path = actions.suggestion.value;
                         const local = "file://" + path.split("/").map(segment => encodeURIComponent(segment)).join("/");
                         if (Qt.openUrlExternally(local.endsWith("/") ? local : local + "/")) panel.dismiss();
-                        else panel.clipboard.issue = "Не удалось открыть папку";
+                        else panel.clipboard.issue = Tr.t("clipboardPanel.failedOpenFolder");
                     } else panel.clipboard.send({op:"transform", id:actions.row.id});
                     actions.close();
                 }
@@ -423,7 +424,7 @@ Item {
             ActionButton {
                 Layout.fillWidth: true
                 visible: !!actions.row && !actions.confirm
-                text: actions.row?.pinned ? "Открепить" : "Закрепить"
+                text: actions.row?.pinned ? Tr.t("common.unpin") : Tr.t("common.pin")
                 leadingGlyph: "pin"
                 onClicked: {
                     panel.clipboard.send({op:"pin", id:actions.row.id});
@@ -434,7 +435,7 @@ Item {
                 Layout.fillWidth: true
                 visible: !actions.confirm
                 enabled: !!panel.clipboard.rows.length
-                text: actions.row ? "Удалить" : "Очистить историю"
+                text: actions.row ? Tr.t("common.delete") : Tr.t("common.clearHistory")
                 leadingGlyph: "trash"
                 onClicked: {
                     if (!actions.row) actions.confirm = "clear";
@@ -447,24 +448,24 @@ Item {
             ActionButton {
                 Layout.fillWidth: true
                 visible: !actions.row && !actions.confirm
-                text: "Отключить историю"
+                text: Tr.t("clipboardPanel.disableHistory")
                 onClicked: actions.confirm = "stop"
             }
             Label {
                 visible: !!actions.confirm
-                text: actions.confirm === "stop" ? "Отключить запись и удалить всю историю, включая закреплённые записи?" : "Удалить все записи, включая закреплённые?"
+                text: actions.confirm === "stop" ? Tr.t("common.confirmDisableClipboard") : Tr.t("clipboardPanel.deleteRecording")
             }
             ActionButton {
                 Layout.fillWidth: true
                 visible: !!actions.confirm
-                text: "Отмена"
+                text: Tr.t("common.cancel")
                 onClicked: actions.close()
             }
             ActionButton {
                 Layout.fillWidth: true
                 visible: !!actions.confirm
                 selected: true
-                text: actions.confirm === "stop" ? "Отключить и удалить" : "Удалить всё"
+                text: actions.confirm === "stop" ? Tr.t("common.disableAndDelete") : Tr.t("clipboardPanel.delete")
                 onClicked: {
                     if (actions.confirm === "stop") panel.clipboard.enableHistory(false);
                     else panel.clipboard.send({op:"clear"});

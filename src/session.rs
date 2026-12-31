@@ -1,4 +1,5 @@
 //! Local CLI only. Never accept service operations through the core socket.
+use crate::i18n as tr;
 use crate::{
     config::{Error, Result, absolute},
     ipc,
@@ -225,12 +226,9 @@ pub fn ngate(action: &str) -> Result<Value> {
         _ => return Err(Error::new("usage", "ngate status|open|connect|disconnect")),
     };
     let reply: Value = serde_json::from_str(&call_ui("ngate", method)?)
-        .map_err(|_| Error::new("session", "Обновите интерфейс Hoshira"))?;
+        .map_err(|_| Error::new("session", tr::RELEASE_UPDATE_UI_REQUIRED))?;
     if reply["ok"] != true {
-        return Err(Error::new(
-            "ngate",
-            "Проверьте состояние графического клиента NGate",
-        ));
+        return Err(Error::new("ngate", tr::NGATE_CLIENT_ERROR));
     }
     Ok(reply)
 }

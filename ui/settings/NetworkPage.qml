@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtCore
@@ -14,27 +15,27 @@ ColumnLayout {
     Component.onCompleted: wireguard.refresh()
     PathPicker {
         id: picker
-        imageTitle: "Добавить профиль WireGuard"
+        imageTitle: Tr.t("networkPage.addProfileWireguard")
         extensions: ["*.conf"]
         previewImages: false
         onChosen: location => page.wireguard.importProfile(pathOf(location))
     }
     SettingsGroup {
-        heading: "WireGuard"
+        heading: Tr.t("display.wireGuard")
         icon: "lock"
-        description: "Импорт .conf без подключения и автозапуска"
+        description: Tr.t("networkPage.confWithout")
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
             ActionButton {
-                text: "Добавить профиль"
+                text: Tr.t("networkPage.addProfile")
                 leadingGlyph: "plus"
                 selected: !page.wireguard.profiles.length
                 enabled: page.wireguard.canChoose
                 onClicked: picker.browse(StandardPaths.writableLocation(StandardPaths.DownloadLocation), false)
             }
             ActionButton {
-                text: "Обновить"
+                text: Tr.t("common.refresh")
                 enabled: !page.wireguard.busy
                 onClicked: page.wireguard.refresh()
             }
@@ -46,11 +47,11 @@ ColumnLayout {
             color: page.wireguard.error ? Tokens.warning : Tokens.muted
             text: {
                 const wg = page.wireguard;
-                if (wg.busy) return "Запрос к NetworkManager…";
+                if (wg.busy) return Tr.t("networkPage.networkmanager");
                 if (wg.error) return wg.error;
                 if (!wg.profiles.length) return "";
-                if (!wg.selected && wg.preferred) return "Выбранный профиль недоступен. Выберите другой.";
-                return wg.selected ? "Профиль в центре управления" : "Выберите профиль для центра управления";
+                if (!wg.selected && wg.preferred) return Tr.t("networkPage.profileUnavailableSelect");
+                return wg.selected ? Tr.t("networkPage.profileControls") : Tr.t("networkPage.selectProfileCenterControls");
             }
         }
         Repeater {
@@ -73,7 +74,7 @@ ColumnLayout {
                     Hint { showing: profileButton.hovered || profileButton.visualFocus; text: row.modelData.name + " · " + row.modelData.uuid.slice(0,8) }
                 }
                 PageText {
-                    text: row.modelData.changing ? "Ожидание" : row.modelData.active ? "Подключён" : "Отключён"
+                    text: row.modelData.changing ? Tr.t("networkPage.waiting") : row.modelData.active ? Tr.t("common.connected") : Tr.t("common.disabledMasculine")
                     color: row.modelData.active ? Tokens.accent : Tokens.muted
                 }
             }
@@ -81,7 +82,7 @@ ColumnLayout {
         ActionButton {
             visible: !!page.wireguard.selected
             enabled: page.wireguard.canToggle
-            text: page.wireguard.active ? "Отключить" : "Подключить"
+            text: page.wireguard.active ? Tr.t("common.disable") : Tr.t("common.connect")
             onClicked: page.wireguard.toggle()
         }
     }

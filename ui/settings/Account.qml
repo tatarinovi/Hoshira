@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtCore
@@ -13,12 +14,12 @@ ColumnLayout {
     Component.onCompleted: account.refresh()
     PathPicker {
         id: picker
-        imageTitle: "Фото профиля · PNG"
+        imageTitle: Tr.t("account.profilePng")
         extensions: ["*.png"]
         onChosen: location => page.account.setAvatar(pathOf(location))
     }
     SettingsGroup {
-        heading: "Фото профиля"
+        heading: Tr.t("account.profilePicture")
         icon: "account"
         RowLayout {
             spacing: 16
@@ -62,8 +63,8 @@ ColumnLayout {
                 }
             }
             ActionButton {
-                text: "Изменить фото"
-                Accessible.description: "Выбрать изображение PNG"
+                text: Tr.t("account.edit")
+                Accessible.description: Tr.t("account.chooseImagePng")
                 leadingGlyph: "wallpaper"
                 enabled: !page.account.busy
                 onClicked: picker.browse(StandardPaths.writableLocation(StandardPaths.PicturesLocation), false)
@@ -71,11 +72,11 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: "Пароль"
+        heading: Tr.t("common.password")
         icon: "lock"
-        description: "Выберите свою учётную запись в системном окне KDE"
+        description: Tr.t("account.selectKdeAccount")
         ActionButton {
-            text: "Изменить пароль"
+            text: Tr.t("account.editPassword")
             onClicked: page.account.manage()
         }
     }

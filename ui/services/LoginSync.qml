@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -33,7 +34,7 @@ Scope {
         property string sent
         stdout: StdioCollector {}
         onExited: code => {
-            if (code !== 0) console.warn("Не удалось обновить фон SDDM");
+            if (code !== 0) console.warn(Tr.t("loginSync.failedRefreshBackgroundSddm"));
             if (sent !== sync.signature && sync.signature) settle.restart();
         }
     }

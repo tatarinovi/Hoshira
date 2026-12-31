@@ -1,5 +1,6 @@
 //! The first rule supplies defaults, so later application-specific rules win.
 use super::{Error, Palette, Result};
+use crate::i18n as tr;
 use crate::preset::{self, nodes::parse};
 use std::path::Path;
 
@@ -9,10 +10,7 @@ const END: &str = "// End Hoshira window frame\n";
 
 pub fn render(base: &str, p: &Palette, animate: bool) -> Result<String> {
     if base.contains(BEGIN) || base.contains(END) {
-        return Err(Error::new(
-            "conflict",
-            "В layout.kdl уже есть правило рамки Hoshira",
-        ));
+        return Err(Error::new("conflict", tr::INTEGRATION_DUPLICATE_FRAME));
     }
     let colors = format!(
         "        active-gradient from=\"{}\" to=\"{}\" angle=125\n        inactive-color \"{}66\"\n        urgent-color \"{}\"",

@@ -7,7 +7,7 @@ export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 unset WAYLAND_DISPLAY DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS
 mkdir "$tmp/modules" "$tmp/bin"
 export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$tmp/missing" PATH="$tmp/bin:$PATH"
-cp ui/services/Sakura.qml "$tmp/"
+cp ui/services/Sakura.qml "$tmp/modules/"
 cat > "$tmp/bin/systemctl" <<'MOCK'
 #!/bin/sh
 set -eu
@@ -27,7 +27,7 @@ case "$*" in
 esac
 MOCK
 chmod +x "$tmp/bin/systemctl"
-cp -r ui/design ui/assets "$tmp/"
+cp -r ui/design ui/i18n ui/assets "$tmp/"
 cp ui/modules/{NetworkQuickPage,BluetoothQuickPage,SoundPage,PanelIcon}.qml "$tmp/modules/"
 cp tests/network-quick.qml "$tmp/test.qml"
 timeout 12 quickshell -p "$tmp/test.qml" 2>&1 | tee "$tmp/output"

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -21,7 +22,7 @@ ColumnLayout {
     spacing: 16
 
     SettingsGroup {
-        heading: "На рабочем столе"
+        heading: Tr.t("naomiSettings.desktop")
         icon: "modules"
         RowLayout {
             id: appearance
@@ -30,7 +31,7 @@ ColumnLayout {
             SettingToggle {
                 Layout.preferredWidth: 210
                 spacing: appearance.spacing
-                text: "Показывать Наоми"
+                text: Tr.t("common.showNaomi")
                 current: page.prefs.naomi_enabled ?? false
                 onEdited: value => page.link.setOption("naomi_enabled", value)
             }
@@ -38,7 +39,7 @@ ColumnLayout {
                 id: catEars
                 Layout.preferredWidth: 136
                 spacing: appearance.spacing
-                text: "Ушки"
+                text: Tr.t("common.ears")
                 current: page.prefs.naomi_ears ?? true
                 resetValue: true
                 onEdited: value => page.link.setOption("naomi_ears", value)
@@ -47,7 +48,7 @@ ColumnLayout {
                 id: accessory
                 Layout.preferredWidth: 178
                 spacing: appearance.spacing
-                text: "Наушники"
+                text: Tr.t("common.headphones")
                 current: page.prefs.naomi_headphones ?? false
                 onEdited: value => page.link.setOption("naomi_headphones", value)
             }
@@ -56,22 +57,22 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: accessory.current
-            text: "Наоми надевает наушники под музыку и снимает через 1,8 с паузы"
+            text: Tr.t("naomiSettings.headphonesHint")
         }
         PageText {
             visible: page.hiddenByPrivacy
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Наоми скрыта настройками приватности Umbriel"
+            text: Tr.t("naomiSettings.naomiUmbriel")
         }
         ActionButton {
             visible: page.hiddenByPrivacy
-            text: "Настройки приватности"
-            onClicked: page.link.openSettingField(26, "Приватность", -1)
+            text: Tr.t("naomiSettings.settings")
+            onClicked: page.link.openSettingField(26, Tr.t("common.privacy"), -1)
         }
         ActionButton {
             visible: !!page.prefs.naomi_hidden_until
-            text: "Вернуть Наоми"
+            text: Tr.t("naomiSettings.bringBack")
             leadingGlyph: "reset"
             onClicked: page.link.naomiChat.restore()
         }
@@ -80,11 +81,11 @@ ColumnLayout {
     SettingsGroup {
         id: clothing
         readonly property int previewHeight: (page.width < 610 ? 164 : 192) - 6 * Math.max(0, Tokens.delta)
-        heading: "Одежда"
+        heading: Tr.t("common.outfit")
         icon: "palette"
         SettingToggle {
             id: base
-            text: "Базовый образ"
+            text: Tr.t("common.baseOutfit")
             current: page.prefs.naomi_base ?? false
             onEdited: value => page.link.setOption("naomi_base", value)
         }
@@ -110,7 +111,7 @@ ColumnLayout {
             PageText {
                 anchors { left: portrait.right; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 wrapMode: Text.Wrap
-                text: "Выключите базовый образ, чтобы вернуть одежду и обувь"
+                text: Tr.t("naomiSettings.disableBaseOutfit")
             }
         }
         RowLayout {
@@ -119,13 +120,13 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 12
             Repeater {
-                model: [["cargo", "Карго"], ["iris", "Ирис"]]
+                model: [["cargo", Tr.t("naomiSettings.cargo")], ["iris", Tr.t("naomiSettings.iris")]]
                 ActionButton {
                     id: option
                     required property var modelData
                     readonly property string key: modelData[0]
-                    readonly property string detail: key === "iris" ? "Хаори и юбка"
-                        : page.upper === "tank" ? "Майка и шорты" : "Топ и шорты"
+                    readonly property string detail: key === "iris" ? Tr.t("naomiSettings.haoriSkirt")
+                        : page.upper === "tank" ? Tr.t("naomiSettings.tankShorts") : Tr.t("naomiSettings.topShorts")
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     implicitHeight: clothing.previewHeight
@@ -186,15 +187,15 @@ ColumnLayout {
                 }
             }
             ResetButton {
-                field: "Комплект"
+                field: Tr.t("naomiSettings.outfit")
                 enabled: page.outfit !== "cargo"
-                hint: "Карго"
+                hint: Tr.t("naomiSettings.cargo")
                 onClicked: page.link.setOption("naomi_outfit", "cargo")
             }
         }
         RowLayout {
             id: upperRow
-            readonly property string title: "Верх"
+            readonly property string title: Tr.t("naomiSettings.upper")
             visible: !base.current && page.outfit === "cargo"
             enabled: visible
             Layout.fillWidth: true
@@ -208,7 +209,7 @@ ColumnLayout {
             Row {
                 spacing: 8
                 Repeater {
-                    model: [["top", "Топ"], ["tank", "Майка"]]
+                    model: [["top", Tr.t("naomiSettings.top")], ["tank", Tr.t("naomiSettings.tank")]]
                     ActionButton {
                         required property var modelData
                         text: modelData[1]
@@ -222,7 +223,7 @@ ColumnLayout {
             ResetButton {
                 field: upperRow.title
                 enabled: page.upper !== "top"
-                hint: "Топ"
+                hint: Tr.t("naomiSettings.top")
                 onClicked: page.link.setOption("naomi_upper", "top")
             }
         }
@@ -231,14 +232,14 @@ ColumnLayout {
     NaomiWardrobe { link: page.link }
 
     SettingsGroup {
-        heading: "Размещение"
+        heading: Tr.t("common.placement")
         icon: "monitor"
         SettingChoices {
-            title: "Экран Наоми"
+            title: Tr.t("common.screenNaomi")
             current: page.output
-            options: [["", "Активный при включении"]]
+            options: [["", Tr.t("naomiSettings.activeEnabled")]]
                 .concat(page.connected.map(name => [name, name]))
-                .concat(page.missing ? [[page.output, page.output + " · отключён"]] : [])
+                .concat(page.missing ? [[page.output, page.output + Tr.t("common.disabledSuffix")]] : [])
             onChosen: name => page.link.setOption("naomi_output", name)
         }
         PageText {
@@ -246,10 +247,10 @@ ColumnLayout {
             wrapMode: Text.Wrap
             visible: page.missing
             color: Tokens.warning
-            text: "Подключите выбранный монитор или выберите другой"
+            text: Tr.t("naomiSettings.connectMonitorSelect")
         }
         SettingRange {
-            title: "Размер Наоми"
+            title: Tr.t("common.sizeNaomi")
             minimum: 60
             maximum: 150
             suffix: " %"
@@ -258,7 +259,7 @@ ColumnLayout {
             onEdited: value => page.link.setOption("naomi_scale", Math.round(value))
         }
         SettingToggle {
-            text: page.link.umbriel ? "Скрывать Наоми на всех экранах" : "Скрывать при демонстрации экрана"
+            text: page.link.umbriel ? Tr.t("common.hideNaomiScreens") : Tr.t("common.hideScreen")
             enabled: page.prefs.privacy?.enabled ?? true
             current: page.prefs.privacy?.naomi ?? true
             resetValue: true
@@ -269,11 +270,11 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Tokens.muted
-            text: page.link.umbriel ? "Приватность отключена в разделе «Инструменты»."
-                : "В разделе «Инструменты» отключена приватность при демонстрации."
+            text: page.link.umbriel ? Tr.t("naomiSettings.privacyDisabled")
+                : Tr.t("naomiSettings.disabledPrivacy")
         }
         SettingToggle {
-            text: "Скрывать в полноэкранном режиме"
+            text: Tr.t("common.hideFullscreen")
             current: page.prefs.naomi_hide_fullscreen ?? true
             resetValue: true
             onEdited: value => page.link.setOption("naomi_hide_fullscreen", value)

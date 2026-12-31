@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -55,8 +56,8 @@ RowLayout {
         return id && DesktopEntries.applications.values.length ? DesktopEntries.heuristicLookup(id) : null;
     }
     function label(row: var): string {
-        if (row.readonly) return row.description?.match(/app-id="\^?([^"$]+)/)?.[1] || "Особое правило";
-        return lookup(row.app)?.name || Info.literal(row.app) || row.app || row.title || "Все окна";
+        if (row.readonly) return row.description?.match(/app-id="\^?([^"$]+)/)?.[1] || Tr.t("windowRules.rule");
+        return lookup(row.app)?.name || Info.literal(row.app) || row.app || row.title || Tr.t("common.allWindows");
     }
     function openApp(id: string): void {
         if (!rules.value) { pendingApp = id; return; }
@@ -123,7 +124,7 @@ RowLayout {
         }
     }
     SettingsGroup {
-        heading: "Порядок правил"
+        heading: Tr.t("common.orderRules")
         icon: "rules"
         Layout.preferredWidth: page.width * 0.335
         Layout.fillWidth: page.compact
@@ -132,17 +133,17 @@ RowLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Field { id: search; Layout.fillWidth: true; Layout.minimumWidth: 0; placeholderText: "Найти правило"; Accessible.name: placeholderText }
+            Field { id: search; Layout.fillWidth: true; Layout.minimumWidth: 0; placeholderText: Tr.t("common.findRule"); Accessible.name: placeholderText }
             ActionButton {
                 leadingGlyph: "reset"
-                Accessible.name: "Обновить"
+                Accessible.name: Tr.t("common.refresh")
                 enabled: !rules.busy && !page.dirty
                 onClicked: { page.savedIndex = -2; rules.refresh(); desks.refresh(); }
             }
         }
         ActionButton {
             Layout.fillWidth: true
-            text: "Добавить правило"
+            text: Tr.t("common.addRule")
             leadingGlyph: "plus"
             selected: true
             enabled: !!rules.value && !rules.busy && !page.dirty
@@ -219,13 +220,13 @@ RowLayout {
         }
         PageText {
             visible: !page.listed.length && !rules.busy
-            text: search.text ? "Ничего не найдено" : "Правил пока нет"
+            text: search.text ? Tr.t("common.nothingFound") : Tr.t("windowRules.rulesNo")
         }
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: page.rows.length > 0
-            text: "Правила применяются по порядку. Размещение меняется для новых окон."
+            text: Tr.t("windowRules.rulesWindows")
         }
     }
     ColumnLayout {
@@ -244,13 +245,13 @@ RowLayout {
         }
         SettingsGroup {
             visible: page.creating || page.indexEditing === -2
-            heading: "Шаблоны"
+            heading: Tr.t("common.templates")
             icon: "modules"
-            description: "Сначала выберите шаблон, затем приложение или окно"
+            description: Tr.t("windowRules.firstSelectTemplateAppWindow")
             RowLayout {
                 Layout.fillWidth: true
                 Repeater {
-                    model: [["Мессенджер","chat",{floating:true,radius:16,clip:true}],["Игра","game",{fullscreen:true}],["Диалог","window",{floating:true,width:520,height:360}]]
+                    model: [[Tr.t("common.messenger"),"chat",{floating:true,radius:16,clip:true}],[Tr.t("common.game"),"game",{fullscreen:true}],[Tr.t("common.chat"),"window",{floating:true,width:520,height:360}]]
                     ActionButton {
                         id: templateCard
                         required property var modelData
@@ -273,11 +274,11 @@ RowLayout {
         }
         SettingsGroup {
             visible: !!page.original.readonly
-            heading: "Только чтение"
+            heading: Tr.t("common.only")
             icon: "lock"
-            description: "В правиле есть неподдерживаемые параметры. Файл сохранён без изменений."
+            description: Tr.t("windowRules.existsParametersFileWithout")
             PageText { Layout.fillWidth: true; text: page.original.description ?? ""; wrapMode: Text.WrapAnywhere }
-            ActionButton { text: "Назад"; onClicked: page.edit(-2) }
+            ActionButton { text: Tr.t("common.back"); onClicked: page.edit(-2) }
         }
         ColumnLayout {
             visible: page.indexEditing >= -1 && !page.original.readonly
@@ -285,25 +286,25 @@ RowLayout {
             spacing: 16
             RowLayout {
                 Layout.fillWidth: true
-                ActionButton { leadingGlyph: "back"; Accessible.name: "К списку"; visible: !page.dirty; onClicked: page.edit(-2) }
-                PageText { heading: true; Layout.fillWidth: true; text: page.creating && page.allWindows ? "Новое правило" : page.label(page.values) }
+                ActionButton { leadingGlyph: "back"; Accessible.name: Tr.t("windowRules.accessibleName"); visible: !page.dirty; onClicked: page.edit(-2) }
+                PageText { heading: true; Layout.fillWidth: true; text: page.creating && page.allWindows ? Tr.t("common.newRule") : page.label(page.values) }
                 ActionButton {
                     visible: !page.creating && page.indexEditing > 0
                     leadingGlyph: "up"
-                    Accessible.name: "Выше в списке"
+                    Accessible.name: Tr.t("common.moveUp")
                     enabled: !page.dirty
                     onClicked: page.save({move_to:page.indexEditing-1})
                 }
                 ActionButton {
                     visible: !page.creating && page.indexEditing < page.rows.length-1
                     leadingGlyph: "down"
-                    Accessible.name: "Ниже в списке"
+                    Accessible.name: Tr.t("common.moveDown")
                     enabled: !page.dirty
                     onClicked: page.save({move_to:page.indexEditing+1})
                 }
                 ActionButton {
                     visible: page.picking || (!page.advanced && !page.values.excludes.length && page.values.matches.length <= 1)
-                    text: page.picking ? "Закрыть выбор" : "Выбрать окно"
+                    text: page.picking ? Tr.t("windowRules.closeSelection") : Tr.t("common.chooseWindow")
                     leadingGlyph: "shot_select"
                     onClicked: {
                         page.pickerField = "matches";
@@ -323,8 +324,8 @@ RowLayout {
                 }
             }
             RowLayout {
-                ActionButton { Layout.fillWidth: true; text: "Параметры"; selected: !page.preview; onClicked: page.preview = false }
-                ActionButton { Layout.fillWidth: true; text: "Предпросмотр"; selected: page.preview; onClicked: page.preview = true }
+                ActionButton { Layout.fillWidth: true; text: Tr.t("windowRules.parameters"); selected: !page.preview; onClicked: page.preview = false }
+                ActionButton { Layout.fillWidth: true; text: Tr.t("common.preview"); selected: page.preview; onClicked: page.preview = true }
             }
             Loader {
                 Layout.fillWidth: true
@@ -335,21 +336,21 @@ RowLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Tokens.warning
-                text: "Для этого приложения задано другое размещение. Проверьте порядок и условия правил."
+                text: Tr.t("windowRules.appsCheckOrderConditions")
             }
             PageText {
                 visible: page.allWindows || page.emptyCondition
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 color: Tokens.warning
-                text: page.emptyCondition ? "Заполните или удалите пустые условия."
-                    : page.values.excludes.length ? "Правило затронет все окна, кроме исключений."
-                    : "Без условий правило затронет все окна."
+                text: page.emptyCondition ? Tr.t("windowRules.conditions")
+                    : page.values.excludes.length ? Tr.t("windowRules.ruleWindows")
+                    : Tr.t("windowRules.withoutRuleWindows")
             }
             SettingToggle {
                 id: confirmAll
                 visible: page.allWindows && (page.creating || page.draft.matches !== undefined || page.draft.excludes !== undefined)
-                text: "Применить ко всем окнам"
+                text: Tr.t("windowRules.apply")
                 current: page.global
                 onEdited: state => page.global = state
             }
@@ -358,14 +359,14 @@ RowLayout {
                 ActionButton {
                     visible: page.indexEditing >= 0
                     leadingGlyph: "trash"
-                    Accessible.name: "Удалить"
-                    text: page.removing ? "Удалить?" : ""
+                    Accessible.name: Tr.t("common.delete")
+                    text: page.removing ? Tr.t("common.deleteQuestion") : ""
                     onClicked: { if (page.removing) page.save({delete:true}); else page.removing = true; }
                 }
                 Item { Layout.fillWidth: true }
-                ActionButton { text: "Отмена"; onClicked: page.edit(-2) }
+                ActionButton { text: Tr.t("common.cancel"); onClicked: page.edit(-2) }
                 ActionButton {
-                    text: "Сохранить"
+                    text: Tr.t("common.save")
                     selected: true
                     enabled: page.dirty && !page.emptyCondition && (!confirmAll.visible || page.global)
                     onClicked: page.save(page.draft)

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
@@ -77,7 +78,7 @@ GridLayout {
                 enabled: song.link
                 onTapped: view.browse("album",{id:view.track.albumId,title:view.track.album || view.track.title})
             }
-            text: view.track.title || "Яндекс Музыка"
+            text: view.track.title || Tr.t("common.yandexMusic")
             lineHeight: 1
             font.family: Tokens.headingFont
             font.pixelSize: view.compact ? Tokens.label : Tokens.title + 2
@@ -104,7 +105,7 @@ GridLayout {
                 options: view.performers
                 onChosen: item => view.browse("artist",item)
             }
-            text: view.track.artist || (view.track.loading ? "Загрузка…" : !view.available ? "Выберите трек" : "")
+            text: view.track.artist || (view.track.loading ? Tr.t("common.loading") : !view.available ? Tr.t("common.selectTrack") : "")
             lineHeight: 1
             visible: !!text
             color: artistHover.hovered ? Tokens.accent : Tokens.muted
@@ -160,7 +161,7 @@ GridLayout {
             value: Math.min(to, view.service.player.position)
             live: true
             property bool seeking: false
-            Accessible.name: "Позиция в треке"
+            Accessible.name: Tr.t("common.trackPosition")
             onMoved: {
                 if (pressed) seeking = true;
                 else view.service.send({command:"seek", value:Math.round(value)});
@@ -194,7 +195,7 @@ GridLayout {
         ActionButton {
             visible: !view.available
             leadingGlyph: "play"
-            text: "Моя волна"
+            text: Tr.t("common.myWave")
             enabled: !view.track.loading
             onClicked: view.startWave()
         }
@@ -215,7 +216,7 @@ GridLayout {
             visible: view.available
             symbol: "previousTrack"
             flat: true
-            text: "Предыдущий трек"
+            text: Tr.t("common.previousTrack")
             enabled: !!view.service.player?.canGoPrevious
             onClicked: view.service.player.previous()
         }
@@ -226,7 +227,7 @@ GridLayout {
             objectName: view.compact ? "miniToggle" : "mainToggle"
             visible: view.available
             symbol: view.track.playing ? "pause" : "play"
-            text: view.track.playing ? "Пауза" : "Воспроизвести"
+            text: view.track.playing ? Tr.t("common.pause") : Tr.t("common.play")
             accent: true
             background: HoverFill {
                 radius: width / 2
@@ -241,7 +242,7 @@ GridLayout {
             visible: view.available
             symbol: "nextTrack"
             flat: true
-            text: "Следующий трек"
+            text: Tr.t("common.nextTrack")
             enabled: !!view.service.player?.canGoNext
             onClicked: view.service.player.next()
         }
@@ -256,7 +257,7 @@ GridLayout {
                 objectName: view.compact ? "miniLike" : "mainLike"
                 visible: view.available && !view.track.streamActive
                 symbol: "heart"
-                text: view.track.liked ? "Убрать из любимых" : "Мне нравится"
+                text: view.track.liked ? Tr.t("common.removeFavorite") : Tr.t("common.liked")
                 accent: !!view.track.liked
                 onClicked: view.service.send({command:"like"})
             }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
@@ -15,11 +16,7 @@ Item {
     onVisibleChanged: meeting = current
     readonly property string link: meeting?.event.link ?? ""
     readonly property int minutes: meeting ? Math.ceil((meeting.from - calendar.now.getTime()) / 60000) : 0
-    readonly property string unit: {
-        const last = minutes % 10;
-        if (minutes >= 11 && minutes <= 14) return "минут";
-        return last === 1 ? "минуту" : last >= 2 && last <= 4 ? "минуты" : "минут";
-    }
+    readonly property string countdownText: minutes <= 0 ? Tr.t("meetingCard.now") : Tr.count("meetingCard.startsIn", minutes)
     implicitHeight: 86
     visible: !!current
     enabled: !!current
@@ -30,7 +27,7 @@ Item {
         anchors.fill: parent
         leftPadding: 16
         rightPadding: join.visible ? join.width + 24 : 16
-        text: card.meeting?.event.title || "Без названия"
+        text: card.meeting?.event.title || Tr.t("common.withoutNames")
         Accessible.name: countdown.text + ", " + text + ", " + time.text
         onClicked: if (card.meeting) card.openDate(new Date(card.meeting.from))
         background: HoverFill {
@@ -50,7 +47,7 @@ Item {
                 lineHeight: 1
                 color: Tokens.accent
                 font.pixelSize: Tokens.caption
-                text: card.minutes <= 0 ? "Идёт сейчас" : "Через " + card.minutes + " " + card.unit
+                text: card.countdownText
             }
             IslandLabel {
                 Layout.fillWidth: true
@@ -79,7 +76,7 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 13
         anchors.verticalCenter: parent.verticalCenter
-        text: "Войти"
+        text: Tr.t("common.signIn")
         onClicked: if (CalendarDays.canJoin(card.link)) Qt.openUrlExternally(card.link)
         contentItem: RowLayout {
             spacing: 5

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -15,9 +16,9 @@ ColumnLayout {
 
     SettingsGroup {
         visible: editor.section === 0
-        heading: "Совпадения и исключения"
+        heading: Tr.t("umbrielRuleEditor.matches")
         icon: "rules"
-        description: "Введите регулярное выражение. Например, ^firefox$ выбирает точный ID. Достаточно одного совпадения в каждой группе. Для нескольких исключений используйте | в одном выражении."
+        description: Tr.t("umbrielRuleEditor.enterExampleFirefoxId")
         Repeater {
             model: editor.section === 0 ? Rules.patterns : []
             ColumnLayout {
@@ -45,7 +46,7 @@ ColumnLayout {
                         wrapMode: Text.Wrap
                     }
                     ActionButton {
-                        text: "Исключить"
+                        text: Tr.t("common.exclude")
                         selected: condition.inverted
                         visible: condition.patterns.length === 1 && !condition.extra
                         Accessible.name: text + " · " + condition.modelData[1]
@@ -57,9 +58,9 @@ ColumnLayout {
                     ActionButton {
                         visible: condition.patterns.length > 0 && !condition.inverted
                         leadingGlyph: "plus"
-                        text: "Или"
+                        text: Tr.t("common.or")
                         enabled: !condition.extra
-                        Accessible.name: "Ещё одно условие · " + condition.modelData[1]
+                        Accessible.name: Tr.t("umbrielRuleEditor.accessibleName") + condition.modelData[1]
                         onClicked: condition.extra = true
                     }
                 }
@@ -75,13 +76,13 @@ ColumnLayout {
                             Layout.minimumWidth: 0
                             objectName: condition.path + "." + patternRow.index
                             Accessible.name: condition.modelData[1]
-                            placeholderText: patternRow.index ? "Или другое выражение" : "Без условия"
+                            placeholderText: patternRow.index ? Tr.t("umbrielRuleEditor.otherExpression") : Tr.t("umbrielRuleEditor.withoutConditions")
                             text: condition.inverted ? Rules.expression(patternRow.pattern) : patternRow.pattern
                             onTextEdited: condition.modify(patternRow.index,text && condition.inverted ? Rules.exclude(text) : text)
                         }
                         ResetButton {
                             field: condition.modelData[1]
-                            hint: "Убрать выражение"
+                            hint: Tr.t("umbrielRuleEditor.removeExpression")
                             enabled: !!patternRow.pattern || condition.extra
                             onClicked: condition.modify(patternRow.index,"")
                         }
@@ -98,7 +99,7 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Сброс рядом с полем убирает его из правила."
+            text: Tr.t("umbrielRuleEditor.resetRules")
         }
         Repeater {
             model: editor.group[3]
@@ -110,7 +111,7 @@ ColumnLayout {
                 readonly property string kind: modelData[2] ?? "bool"
                 readonly property bool numeric: kind === "int" || kind === "float"
                 readonly property var value: Rules.read(editor.rule,path)
-                readonly property var options: kind === "bool" ? [[true,"Да"],[false,"Нет"]]
+                readonly property var options: kind === "bool" ? [[true,Tr.t("common.yes")],[false,Tr.t("common.no")]]
                     : kind === "choice" || kind === "many" ? modelData[3] : []
                 readonly property bool flag: kind === "bool"
                 Layout.fillWidth: true
@@ -181,7 +182,7 @@ ColumnLayout {
                     ResetButton {
                         field: row.title
                         hint: row.path === "default_position.x" || row.path === "default_position.y"
-                            ? "Убрать позицию целиком" : "Убрать из правила"
+                            ? Tr.t("umbrielRuleEditor.removePosition") : Tr.t("umbrielRuleEditor.removeRules")
                         enabled: row.value != null
                         onClicked: row.setValue(null)
                     }
@@ -189,7 +190,7 @@ ColumnLayout {
                 PageText {
                     Layout.fillWidth: true
                     visible: input.visible && input.activeFocus && !input.valid
-                    text: "Допустимое значение · " + input.placeholderText
+                    text: Tr.t("umbrielRuleEditor.value") + input.placeholderText
                     color: Tokens.warning
                     wrapMode: Text.Wrap
                 }
@@ -206,7 +207,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     visible: row.path === "title_bar_buttons" && row.value != null
                     wrapMode: Text.Wrap
-                    text: visible ? Rules.array(row.value).map(v => row.options.find(o => o[0] === v)?.[1] ?? v).join(" → ") || "Без кнопок" : ""
+                    text: visible ? Rules.array(row.value).map(v => row.options.find(o => o[0] === v)?.[1] ?? v).join(" → ") || Tr.t("umbrielRuleEditor.withoutButtons") : ""
                 }
                 component Option: ActionButton {
                     required property var modelData

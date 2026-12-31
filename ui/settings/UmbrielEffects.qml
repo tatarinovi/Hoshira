@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -12,14 +13,14 @@ ColumnLayout {
     spacing: 16
 
     SettingsGroup {
-        heading: "Размытие фона"
+        heading: Tr.t("common.backgroundBlur")
         icon: "effects"
-        description: "По правилам окон и слоёв или по запросу приложения"
+        description: Tr.t("umbrielEffects.windowsApps")
         UmbrielMotionToggle {
             id: blur
             source: page.source
             path: "appearance.blur.enabled"
-            text: "Размывать фон"
+            text: Tr.t("common.blurBackground")
             fallback: true
         }
         ColumnLayout {
@@ -29,35 +30,35 @@ ColumnLayout {
             UmbrielMotionToggle {
                 source: page.source
                 path: "appearance.blur.client_requests"
-                text: "Разрешить приложениям запрашивать размытие"
+                text: Tr.t("umbrielEffects.allowAppsBlur")
                 fallback: true
             }
             UmbrielMotionToggle {
                 source: page.source
                 path: "appearance.blur.optimized"
-                text: "Размывать только обои"
+                text: Tr.t("umbrielEffects.blurOnlyWallpaper")
                 fallback: true
             }
             UmbrielMotionNumber {
                 source: page.source
                 path: "appearance.blur.radius"
-                title: "Радиус размытия"
+                title: Tr.t("umbrielEffects.radius")
                 maximum: 100
                 fallback: 5
             }
             UmbrielMotionNumber {
                 source: page.source
                 path: "appearance.blur.passes"
-                title: "Число проходов"
+                title: Tr.t("common.passes")
                 maximum: 8
                 fallback: 2
             }
             Repeater {
                 model: [
-                    ["brightness", "Яркость", 0.9, 200],
-                    ["contrast", "Контрастность", 0.9, 200],
-                    ["saturation", "Насыщенность", 1.1, 200],
-                    ["noise", "Зернистость", 0.02, 100]
+                    ["brightness", Tr.t("common.brightness"), 0.9, 200],
+                    ["contrast", Tr.t("common.contrast"), 0.9, 200],
+                    ["saturation", Tr.t("common.saturation"), 1.1, 200],
+                    ["noise", Tr.t("umbrielEffects.noise"), 0.02, 100]
                 ]
                 UmbrielMotionNumber {
                     required property var modelData
@@ -74,80 +75,80 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: "Визуальные фильтры"
+        heading: Tr.t("common.filters")
         icon: "palette"
-        description: "Файл встроенного эффекта остаётся подключённым для других правил даже после отключения эффекта"
+        description: Tr.t("umbrielEffects.fileRules")
         UmbrielMotionPreset {
             id: borderEffect
             source: page.source
             path: "effects.border"
             kind: "border"
-            title: "Рамки окон"
-            bundled: [["pulse", "Пульсация"], ["audio", "В такт звуку"]]
+            title: Tr.t("common.bordersWindows")
+            bundled: [["pulse", Tr.t("umbrielEffects.pulse")], ["audio", Tr.t("umbrielEffects.audio")]]
         }
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: borderEffect.current === "audio"
-            text: "Нужен источник спектра effect-audio v2"
+            text: Tr.t("umbrielEffects.needSourceEffectAudioV2")
         }
         UmbrielMotionToggle {
             source: page.source
             path: "effects.border_unfocused"
-            text: "Анимировать рамки неактивных окон"
+            text: Tr.t("umbrielEffects.bordersWindows")
             fallback: false
         }
         UmbrielMotionPreset {
             source: page.source
             path: "effects.window"
             kind: "window"
-            title: "Содержимое окон"
-            bundled: [["scanlines", "Строки развёртки"]]
+            title: Tr.t("umbrielEffects.contentWindows")
+            bundled: [["scanlines", Tr.t("umbrielEffects.scanlines")]]
         }
         UmbrielMotionPreset {
             source: page.source
             path: "effects.cursor"
             kind: "cursor"
-            title: "Курсор"
-            bundled: [["glow", "Свечение"], ["trail", "Шлейф"], ["trail-path", "Длинный шлейф"]]
+            title: Tr.t("common.cursor")
+            bundled: [["glow", Tr.t("common.glow")], ["trail", Tr.t("umbrielEffects.trail")], ["trail-path", Tr.t("umbrielEffects.trailPath")]]
         }
         UmbrielMotionPreset {
             source: page.source
             path: "effects.screen"
             kind: "screen"
-            title: "Весь экран"
-            bundled: [["vignette", "Виньетка"]]
+            title: Tr.t("common.wholeScreen")
+            bundled: [["vignette", Tr.t("umbrielEffects.vignette")]]
         }
         UmbrielMotionNumber {
             source: page.source
             path: "effects.max_fps"
-            title: "Частота эффектов"
+            title: Tr.t("umbrielEffects.frequency")
             maximum: 240
             fallback: 0
-            suffix: " кадр/с"
+            suffix: Tr.t("umbrielEffects.fps")
         }
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "0 — частота монитора"
+            text: Tr.t("umbrielEffects.value0FrequencyMonitor")
         }
     }
 
     SettingsGroup {
-        heading: "Захват экрана"
+        heading: Tr.t("common.captureScreen")
         icon: "capture"
-        description: "При демонстрации заменяет фильтр выбранного монитора"
+        description: Tr.t("umbrielEffects.filterSelectedMonitor")
         UmbrielMotionPreset {
             source: page.source
             path: "effects.screen_cast"
             kind: "screen"
-            title: "Фильтр при захвате"
-            bundled: [["vignette", "Виньетка"]]
+            title: Tr.t("umbrielEffects.filter")
+            bundled: [["vignette", Tr.t("umbrielEffects.vignette")]]
         }
         UmbrielMotionToggle {
             source: page.source
             path: "effects.in_capture"
-            text: "Включать фильтры в снимки и трансляции"
+            text: Tr.t("umbrielEffects.enableFiltersScreenshots")
             fallback: false
         }
     }

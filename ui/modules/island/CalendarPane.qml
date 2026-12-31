@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from Nayori for Hoshira on 2026-12-27. See LICENSES/Nayori.md.
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -12,9 +13,9 @@ FocusScope {
     property var service: null
     signal requestConnection()
     readonly property bool disconnected: !!service && !service.url && !service.busy && !service.error && !periods.length
-    readonly property string syncStatus: service?.busy ? "Обновляем…" : service?.error || ""
-    readonly property string emptyMessage: !service ? "События скрыты"
-        : disconnected ? "Календарь не подключён" : syncStatus || "На этот день событий нет"
+    readonly property string syncStatus: service?.busy ? Tr.t("calendarPane.refreshing") : service?.error || ""
+    readonly property string emptyMessage: !service ? Tr.t("calendarPane.events")
+        : disconnected ? Tr.t("calendarPane.calendarConnected") : syncStatus || Tr.t("calendarPane.dayNo")
     property date now: new Date()
     property date month: new Date(now.getFullYear(), now.getMonth(), 1)
     readonly property date today: new Date(now.getFullYear(), now.getMonth(), now.getDate())
@@ -25,7 +26,7 @@ FocusScope {
     readonly property color dayOffInk: Tokens.light ? "#a94450" : "#ffacb2"
     property bool details: false
     property real position: details ? 1 : 0
-    readonly property var locale: Qt.locale("ru_RU")
+    readonly property var locale: Qt.locale(Tr.localeName)
     readonly property string monthTitle: CalendarDays.monthName(locale, month)
     // Parse the snapshot only once, not again for each cell on every tick.
     readonly property var periods: (service?.events ?? []).map(event => ({
@@ -95,10 +96,10 @@ FocusScope {
         RowLayout {
             Layout.fillWidth: true
             visible: !root.split
-            Caption { text: "КАЛЕНДАРЬ"; font.letterSpacing: 2; Layout.fillWidth: true }
+            Caption { text: Tr.t("calendarPane.calendar"); font.letterSpacing: 2; Layout.fillWidth: true }
             Caption {
                 visible: !!text
-                text: root.service?.busy ? "Обновление…" : root.service?.error ? "Ошибка связи" : ""
+                text: root.service?.busy ? Tr.t("common.updating") : root.service?.error ? Tr.t("common.errorConnection") : ""
                 color: root.service?.error ? Tokens.warning : Tokens.muted
             }
             Caption { text: Qt.formatDate(root.month, "yyyy") }
@@ -111,15 +112,15 @@ FocusScope {
                 font.pixelSize: root.split ? Tokens.title : 26
                 Layout.fillWidth: true
             }
-            Action { padding: 9; implicitWidth: 36; contentItem: Glyph { kind:"back" } Accessible.name: "Предыдущий месяц"; onClicked: root.changeMonth(-1) }
-            Action { padding: 9; implicitWidth: 36; contentItem: Glyph { kind:"next" } Accessible.name: "Следующий месяц"; onClicked: root.changeMonth(1) }
+            Action { padding: 9; implicitWidth: 36; contentItem: Glyph { kind:"back" } Accessible.name: Tr.t("calendarPane.previous"); onClicked: root.changeMonth(-1) }
+            Action { padding: 9; implicitWidth: 36; contentItem: Glyph { kind:"next" } Accessible.name: Tr.t("calendarPane.next"); onClicked: root.changeMonth(1) }
         }
         Rectangle { visible: !root.split; Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.muted, 0.4) }
         GridLayout {
             Layout.fillWidth: true; Layout.fillHeight: true
             columns: 7; rowSpacing: 3; columnSpacing: 2
             Repeater {
-                model: ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
+                model: [Tr.t("common.monday"), Tr.t("common.tuesday"), Tr.t("common.wednesday"), Tr.t("common.thursday"), Tr.t("common.friday"), Tr.t("common.saturday"), Tr.t("common.sunday")]
                 Caption {
                     required property int index
                     required property string modelData
@@ -151,7 +152,7 @@ FocusScope {
                     enabled: inMonth
                     focusPolicy: Qt.StrongFocus
                     hoverEnabled: inMonth
-                    Accessible.name: root.locale.toString(date, "d MMMM") + (dayOff ? ", выходной" : "") + ", событий: " + eventCount
+                    Accessible.name: root.locale.toString(date, "d MMMM") + (dayOff ? Tr.t("calendarPane.accessibleName") : "") + Tr.t("common.eventCountSuffix") + eventCount
                     onClicked: root.openDay(date)
                     background: Rectangle {
                         radius: Tokens.gap
@@ -205,7 +206,7 @@ FocusScope {
                 objectName: "calendarBack"
                 visible: !root.split
                 implicitWidth: 36
-                Accessible.name: "Вернуться к месяцу"
+                Accessible.name: Tr.t("calendarPane.return")
                 onClicked: root.back()
                 contentItem: Glyph { kind: "back"; ink: Tokens.accent }
             }
@@ -215,13 +216,13 @@ FocusScope {
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: root.split ? Text.AlignLeft : Text.AlignRight
                 text: root.split && root.selectedDate.toDateString() === root.today.toDateString()
-                    ? "Сегодня" : root.locale.toString(root.selectedDate, "d MMMM")
+                    ? Tr.t("common.today") : root.locale.toString(root.selectedDate, "d MMMM")
                 font.pixelSize: root.split ? Tokens.title : 20
             }
         }
         Caption {
             text: root.split ? root.locale.toString(root.selectedDate, "dddd, d MMMM")
-                : root.locale.toString(root.selectedDate, "dddd") + (root.selectedEvents.length ? " · событий: " + root.selectedEvents.length : "")
+                : root.locale.toString(root.selectedDate, "dddd") + (root.selectedEvents.length ? Tr.t("calendarPane.eventsSuffix") + root.selectedEvents.length : "")
         }
         Rectangle { visible: !root.split; Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.muted, 0.4) }
         ListView {
@@ -265,9 +266,9 @@ FocusScope {
                     enabled: actionable
                     hoverEnabled: actionable
                     focusPolicy: actionable ? Qt.StrongFocus : Qt.NoFocus
-                    Accessible.name: timeLabel.text + ", " + entry.modelData.title + (actionable ? ", открыть ссылку" : "")
+                    Accessible.name: timeLabel.text + ", " + entry.modelData.title + (actionable ? Tr.t("calendarPane.openLink") : "")
                     onClicked: if (actionable) Qt.openUrlExternally(link)
-                    Hint { showing: eventCard.hovered && eventCard.actionable; text: "Войти во встречу" }
+                    Hint { showing: eventCard.hovered && eventCard.actionable; text: Tr.t("calendarPane.login") }
                     background: IslandCard {
                         radius: Tokens.gap
                         color: Qt.alpha(entry.current || eventCard.hovered ? Tokens.accent : Tokens.text,
@@ -288,7 +289,7 @@ FocusScope {
                             font.features: { "tnum": 1 }
                             lineHeight: 1
                             wrapMode: Text.NoWrap
-                            text: entry.modelData.allDay ? "Весь день" : Qt.formatTime(new Date(entry.modelData.start), "HH:mm") + (entry.modelData.end !== entry.modelData.start ? " – " + Qt.formatTime(new Date(entry.modelData.end), "HH:mm") : "")
+                            text: entry.modelData.allDay ? Tr.t("calendarPane.day") : Qt.formatTime(new Date(entry.modelData.start), "HH:mm") + (entry.modelData.end !== entry.modelData.start ? " – " + Qt.formatTime(new Date(entry.modelData.end), "HH:mm") : "")
                             color: entry.current || eventCard.actionable ? Tokens.accent : Tokens.muted
                             TextMetrics { id: timeWidth; font: timeLabel.font; text: "00:00 – 00:00" }
                         }
@@ -322,7 +323,7 @@ FocusScope {
         Action {
             objectName: "calendarConnect"
             visible: root.disconnected
-            text: "Подключить CalDAV"
+            text: Tr.t("calendarPane.connectCaldav")
             onClicked: root.requestConnection()
         }
         RowLayout {
@@ -332,7 +333,7 @@ FocusScope {
                 objectName: "calendarSyncStatus"
                 Layout.fillWidth: true
                 text: agenda.count && root.syncStatus ? root.syncStatus
-                    : root.service?.updated && !root.syncStatus ? "Обновлено в " + root.service.updated : ""
+                    : root.service?.updated && !root.syncStatus ? Tr.t("calendarPane.updated") + root.service.updated : ""
                 color: root.service?.error ? Tokens.warning : Tokens.muted
                 maximumLineCount: 2
                 wrapMode: Text.Wrap
@@ -343,14 +344,14 @@ FocusScope {
                 implicitWidth: 36
                 padding: 9
                 contentItem: Glyph { kind: "reset"; muted: true }
-                Accessible.name: "Обновить календарь"
+                Accessible.name: Tr.t("calendarPane.refreshCalendar")
                 enabled: !root.service?.busy
                 onClicked: root.service.refresh()
             }
             Action {
                 objectName: "calendarRetry"
                 visible: !!root.service?.error && !root.service?.busy
-                text: "Повторить"
+                text: Tr.t("common.retry")
                 onClicked: root.service.refresh()
             }
         }

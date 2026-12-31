@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -30,8 +31,8 @@ ColumnLayout {
     property bool discovery: false
     readonly property var network: service.rows.find(r => ["wifi", "wired"].includes(r.icon))
     readonly property var bluetooth: service.devices?.values.find(d => d.connected)
-    readonly property var profiles: ({"performance": "Мощность", "balanced": "Баланс", "power-saver": "Экономия"})
-    readonly property var titles: ["Центр управления", "Сеть", "Питание и яркость", "Bluetooth", "Громкость", "Сеанс", "Нагрузка системы"]
+    readonly property var profiles: ({"performance": Tr.t("controlCenter.wattage"), "balanced": Tr.t("controlCenter.balance"), "power-saver": Tr.t("common.powerSaver")})
+    readonly property var titles: [Tr.t("common.centerControls"), Tr.t("common.network"), Tr.t("controlCenter.powerBrightness"), "Bluetooth", Tr.t("common.volume"), Tr.t("controlCenter.session"), Tr.t("common.systemLoad")]
     signal closePanel
     spacing: 10
     SystemActions {
@@ -124,7 +125,7 @@ ColumnLayout {
         PanelIcon {
             visible: center.page !== 0
             glyph: "back"
-            text: "Назад"
+            text: Tr.t("common.back")
             onClicked: center.page = 0
         }
         LabelText {
@@ -137,7 +138,7 @@ ColumnLayout {
         PanelIcon {
             id: settingsButton
             glyph: "settings"
-            text: "Открыть настройки Hoshira"
+            text: Tr.t("common.openSettingsHoshira")
             onClicked: {
                 center.closePanel();
                 if (center.page === 1) center.link.openNetworkSettings();
@@ -146,7 +147,7 @@ ColumnLayout {
         }
         PanelIcon {
             glyph: "close"
-            text: "Закрыть"
+            text: Tr.t("common.close")
             onClicked: center.closePanel()
         }
     }
@@ -177,22 +178,22 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Tile {
                         glyph: center.network?.icon ?? "wifi"
-                        text: center.network?.title ?? "Сеть"
-                        detail: center.network?.value ?? "Нет подключения"
+                        text: center.network?.title ?? Tr.t("common.network")
+                        detail: center.network?.value ?? Tr.t("common.offline")
                         selected: !!center.network
                         onClicked: center.page = 1
                     }
                     Tile {
                         glyph: "bluetooth"
-                        text: "Bluetooth"
-                        detail: !center.service.adapter ? "Нет адаптера" : center.bluetooth?.name ?? (selected ? "Включён" : "Выключен")
+                        text: Tr.t("display.bluetooth")
+                        detail: !center.service.adapter ? Tr.t("common.noAdapter") : center.bluetooth?.name ?? (selected ? Tr.t("common.enabledMasculine") : Tr.t("common.offMasculine"))
                         selected: !!center.service.adapter?.enabled
                         onClicked: center.page = 3
                     }
                     Tile {
                         glyph: "quiet"
-                        text: "Не беспокоить"
-                        detail: !center.notices.own ? "Внешняя служба" : center.notices.scheduled ? "По расписанию" : selected ? "Включено" : "Выключено"
+                        text: Tr.t("common.doNotDisturb")
+                        detail: !center.notices.own ? Tr.t("controlCenter.service") : center.notices.scheduled ? Tr.t("common.scheduled") : selected ? Tr.t("common.enabled") : Tr.t("common.off")
                         more: false
                         enabled: center.notices.own && center.link.ready && !center.notices.scheduled
                         selected: center.notices.own ? center.notices.quiet : center.service.inhibited === true
@@ -200,8 +201,8 @@ ColumnLayout {
                     }
                     Tile {
                         glyph: system.current === "power-saver" ? "leaf" : center.service.charging ? "charge" : "battery"
-                        text: "Питание"
-                        detail: center.awake.active ? "Без сна до " + center.awake.deadline : [center.service.present ? center.service.percent + " %" : "", center.profiles[system.current]].filter(Boolean).join(" · ") || "Яркость"
+                        text: Tr.t("controlCenter.power")
+                        detail: center.awake.active ? Tr.t("controlCenter.withoutUntil") + center.awake.deadline : [center.service.present ? center.service.percent + " %" : "", center.profiles[system.current]].filter(Boolean).join(" · ") || Tr.t("common.brightness")
                         selected: center.awake.active || system.current === "power-saver"
                         onClicked: center.page = 2
                     }
@@ -213,11 +214,11 @@ ColumnLayout {
                     Tile {
                         id: nightSettings
                         glyph: "night_light"
-                        text: "Ночной свет"
+                        text: Tr.t("common.nightLight")
                         detail: center.link.nightStatus
                         selected: !!center.link.nightLight.applied
-                        Accessible.name: "Настроить ночной свет · " + detail
-                        Hint { showing: nightSettings.hovered; text: center.link.nightLight.error || "Настроить ночной свет" }
+                        Accessible.name: Tr.t("controlCenter.configureNightLightPrefix") + detail
+                        Hint { showing: nightSettings.hovered; text: center.link.nightLight.error || Tr.t("controlCenter.configureNightLight") }
                         onClicked: {
                             center.closePanel();
                             center.link.openSettingField(Nav.nightLight, "", -1);
@@ -225,7 +226,7 @@ ColumnLayout {
                     }
                     QuickSwitch {
                         id: nightToggle
-                        text: "Ночной свет"
+                        text: Tr.t("common.nightLight")
                         checkedState: !!center.link.nightLight.active
                         enabled: center.link.ready && !center.link.needsUpdate
                         onClicked: center.link.toggleNightLight()
@@ -239,7 +240,7 @@ ColumnLayout {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 0
-                        LabelText { Layout.fillWidth: true; text: "Игровой режим" }
+                        LabelText { Layout.fillWidth: true; text: Tr.t("common.gameMode") }
                         Caption {
                             visible: center.link.gameActive || !center.link.ready || !center.link.desktop
                                 || center.link.preferences.game_mode !== "auto"
@@ -247,13 +248,13 @@ ColumnLayout {
                         }
                     }
                     Repeater {
-                        model: [["off", "Выкл."], ["auto", "Авто"], ["on", "Вкл."]]
+                        model: [["off", Tr.t("common.offShort")], ["auto", Tr.t("common.auto")], ["on", Tr.t("common.on")]]
                         ActionButton {
                             required property var modelData
                             text: modelData[1]
                             selected: (center.link.preferences.game_mode ?? "off") === modelData[0]
                             enabled: center.link.ready && !center.link.needsUpdate
-                            Accessible.name: "Игровой режим · " + text
+                            Accessible.name: Tr.t("common.gameModePrefix") + text
                             onClicked: center.link.setOption("game_mode", modelData[0])
                         }
                     }
@@ -272,7 +273,7 @@ ColumnLayout {
                             readonly property bool available: input ? center.audio.inputAvailable : center.audio.available
                             readonly property bool muted: input ? center.audio.inputMuted : center.audio.muted
                             readonly property real level: available ? node.audio.volume : 0
-                            readonly property string title: input ? "Микрофон" : "Звук"
+                            readonly property string title: input ? Tr.t("common.microphone") : Tr.t("common.sound")
                             Layout.fillWidth: true
                             PanelIcon {
                                 glyph: channel.input ? "mic" : "sound"
@@ -284,7 +285,7 @@ ColumnLayout {
                                 }
                                 muted: channel.muted
                                 enabled: channel.available
-                                text: channel.title + (channel.muted ? " · Включить" : " · Отключить")
+                                text: channel.title + (channel.muted ? Tr.t("common.enableSuffix") : Tr.t("common.disableSuffix"))
                                 onClicked: channel.input ? center.audio.toggleInput() : center.audio.toggleMuted()
                             }
                             LevelSlider {
@@ -297,7 +298,7 @@ ColumnLayout {
                             ValueButton {
                                 text: channel.available ? Math.round(channel.level * 100) + " %" : "—"
                                 onClicked: center.page = 4
-                                Accessible.name: channel.title + " · Выбор устройства"
+                                Accessible.name: channel.title + Tr.t("controlCenter.selectionDevices")
                             }
                         }
                     }
@@ -305,7 +306,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         PanelIcon {
                             glyph: "brightness"
-                            text: "Яркость дисплеев"
+                            text: Tr.t("controlCenter.displayBrightness")
                             onClicked: center.page = 2
                             MouseArea {
                                 anchors.fill: parent
@@ -317,7 +318,7 @@ ColumnLayout {
                         ValueButton {
                             text: quickLight.label
                             onClicked: center.page = 2
-                            Accessible.name: "Дисплеи и яркость"
+                            Accessible.name: Tr.t("controlCenter.displaysBrightness")
                         }
                     }
                     Caption {
@@ -334,7 +335,7 @@ ColumnLayout {
                     ActionButton {
                         id: history
                         Layout.fillWidth: true
-                        text: "Уведомления"
+                        text: Tr.t("common.notifications")
                         onClicked: { center.closePanel(); center.notices.openCenter(center.outputName); }
                         background: Rectangle {
                             radius: Tokens.radius
@@ -364,10 +365,10 @@ ColumnLayout {
                     PanelIcon {
                         id: performanceButton
                         glyph: "performance"
-                        text: "Нагрузка системы"
+                        text: Tr.t("common.systemLoad")
                         onClicked: center.page = 6
                     }
-                    PanelIcon { glyph: "power"; text: "Действия сеанса"; onClicked: center.page = 5 }
+                    PanelIcon { glyph: "power"; text: Tr.t("controlCenter.actions"); onClicked: center.page = 5 }
                 }
             }
             NetworkQuickPage {
@@ -395,7 +396,7 @@ ColumnLayout {
                 visible: center.page === 2
                 Layout.fillWidth: true
                 Caption {
-                    text: center.service.present ? "Заряд " + center.service.percent + " %" + (center.service.charging ? " · зарядка" : "") : "Профиль питания"
+                    text: center.service.present ? Tr.t("controlCenter.batteryPrefix") + center.service.percent + " %" + (center.service.charging ? Tr.t("common.charging") : "") : Tr.t("controlCenter.profile")
                 }
                 RowLayout {
                     enabled: !system.busy
@@ -419,13 +420,13 @@ ColumnLayout {
                     Layout.fillWidth: true
                     LabelText {
                         Layout.fillWidth: true
-                        text: center.awake.active ? "Не засыпать до " + center.awake.deadline : "Не засыпать"
+                        text: center.awake.active ? Tr.t("controlCenter.until") + center.awake.deadline : Tr.t("controlCenter.stayAwake")
                         color: center.awake.active ? Tokens.accent : Tokens.text
                     }
                     ActionButton {
                         visible: center.awake.active
                         enabled: !center.awake.busy
-                        text: "Отменить"
+                        text: Tr.t("common.cancelAction")
                         onClicked: center.awake.stop()
                     }
                 }
@@ -436,7 +437,7 @@ ColumnLayout {
                         model: [30,60,120]
                         Action {
                             required property int modelData
-                            text: (center.awake.active ? "+" : "") + modelData + " мин"
+                            text: (center.awake.active ? "+" : "") + modelData + Tr.t("common.minutes")
                             onClicked: center.awake.hold(modelData)
                         }
                     }
@@ -444,23 +445,23 @@ ColumnLayout {
                 RowLayout {
                     visible: !!center.link.preferences.idle_screen_minutes
                     Layout.fillWidth: true
-                    LabelText { Layout.fillWidth: true; text: "Не гасить экран на время паузы"; wrapMode: Text.Wrap }
+                    LabelText { Layout.fillWidth: true; text: Tr.t("controlCenter.screenTime"); wrapMode: Text.Wrap }
                     QuickSwitch {
-                        text: "Не гасить экран на время паузы"
+                        text: Tr.t("controlCenter.screenTime")
                         checkedState: center.awake.keepScreen
                         onClicked: center.awake.keepScreen = !center.awake.keepScreen
                     }
                 }
                 Caption {
-                    text: center.awake.issue || (center.awake.busy ? "Обновление…" : "Автоблокировка работает по обычным правилам.")
+                    text: center.awake.issue || (center.awake.busy ? Tr.t("common.updating") : Tr.t("controlCenter.normalAutoLock"))
                     color: center.awake.issue ? Tokens.warning : Tokens.muted
                     wrapMode: Text.Wrap
                 }
                 RowLayout {
-                    LabelText { Layout.fillWidth: true; text: "Яркость дисплеев" }
+                    LabelText { Layout.fillWidth: true; text: Tr.t("controlCenter.displayBrightness") }
                     ActionButton {
-                        text: center.backlight.writing ? "Сохранение…" : center.backlight.busy ? "Чтение…"
-                            : center.backlight.errorText ? "Повторить" : center.backlight.displays.length ? "Обновить" : "Узнать яркость"
+                        text: center.backlight.writing ? Tr.t("common.saving") : center.backlight.busy ? Tr.t("controlCenter.reading")
+                            : center.backlight.errorText ? Tr.t("common.retry") : center.backlight.displays.length ? Tr.t("common.refresh") : Tr.t("controlCenter.readBrightness")
                         enabled: !!center.link.executable && !center.backlight.busy
                         onClicked: center.backlight.probe()
                     }
@@ -502,7 +503,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 12
                 Caption {
-                    text: "Удерживайте кнопку 0,5 с"
+                    text: Tr.t("controlCenter.holdDuration")
                     horizontalAlignment: Text.AlignHCenter
                 }
                 GridLayout {
@@ -512,9 +513,9 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Repeater {
                         model: [
-                            ["Блокировка", "lock", "lock"], ["Сон", "suspend", "quiet"],
-                            ["Перезагрузка", "reboot", "reboot"], ["Выключение", "poweroff", "power"],
-                            ["Выйти из сеанса", "logout", "logout"]
+                            [Tr.t("controlCenter.lock"), "lock", "lock"], [Tr.t("common.sleep"), "suspend", "quiet"],
+                            [Tr.t("common.restart"), "reboot", "reboot"], [Tr.t("controlCenter.shutdown"), "poweroff", "power"],
+                            [Tr.t("controlCenter.logOut"), "logout", "logout"]
                         ]
                         HoldAction {
                             required property var modelData

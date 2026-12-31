@@ -1,40 +1,41 @@
+.import "../i18n/Tr.js" as Tr
 // Milliseconds at 100%. Names are validated by the core.
 var groups = [
-    { title: "Общие элементы", icon: "effects", items: [
-        { key: "fade", title: "Подсветка и смена цвета", ms: 120 },
-        { key: "revealMotion", title: "Появление панелей", ms: 180 },
-        { key: "hintMotion", title: "Подсказки", ms: 120 },
-        { key: "settingsReveal", title: "Открытие настроек", ms: 180 },
-        { key: "settingsFade", title: "Страницы и закрытие", ms: 120 },
-        { key: "clipboardFade", title: "Буфер обмена", ms: 120 },
-        { key: "launcherFade", title: "Список приложений", ms: 120 }
+    { title: Tr.t("common.generalItems"), icon: "effects", items: [
+        { key: "fade", title: Tr.t("motion.fade"), ms: 120 },
+        { key: "revealMotion", title: Tr.t("motion.revealMotion"), ms: 180 },
+        { key: "hintMotion", title: Tr.t("motion.hintMotion"), ms: 120 },
+        { key: "settingsReveal", title: Tr.t("motion.settingsReveal"), ms: 180 },
+        { key: "settingsFade", title: Tr.t("motion.settingsFade"), ms: 120 },
+        { key: "clipboardFade", title: Tr.t("common.clipboard"), ms: 120 },
+        { key: "launcherFade", title: Tr.t("motion.launcherFade"), ms: 120 }
     ] },
-    { title: "Панель и уведомления", icon: "bell", items: [
-        { key: "menuReveal", title: "Открытие меню", ms: 180 },
-        { key: "menuFade", title: "Закрытие меню", ms: 120 },
-        { key: "keyboardReveal", title: "Появление раскладки", ms: 180 },
-        { key: "keyboardFade", title: "Скрытие раскладки", ms: 120 },
-        { key: "bannerFade", title: "Затухание уведомлений", ms: 120 },
-        { key: "bannerShift", title: "Перестановка в стопке", ms: 180 },
-        { key: "bannerSwipe", title: "Смахивание уведомления", ms: 240 }
+    { title: Tr.t("common.panelNotifications"), icon: "bell", items: [
+        { key: "menuReveal", title: Tr.t("motion.menuReveal"), ms: 180 },
+        { key: "menuFade", title: Tr.t("motion.menuFade"), ms: 120 },
+        { key: "keyboardReveal", title: Tr.t("motion.keyboardReveal"), ms: 180 },
+        { key: "keyboardFade", title: Tr.t("motion.keyboardFade"), ms: 120 },
+        { key: "bannerFade", title: Tr.t("motion.bannerFade"), ms: 120 },
+        { key: "bannerShift", title: Tr.t("motion.bannerShift"), ms: 180 },
+        { key: "bannerSwipe", title: Tr.t("motion.bannerSwipe"), ms: 240 }
     ] },
-    { title: "Остров и музыка", icon: "music", items: [
-        { key: "islandMotion", title: "Раскрытие острова", ms: 280 },
-        { key: "islandResize", title: "Изменение размера", ms: 120 },
-        { key: "islandFade", title: "Смена страниц острова", ms: 120 },
-        { key: "captionMotion", title: "Часы и название трека", ms: 220 },
-        { key: "captionFade", title: "Строка песни", ms: 120 },
-        { key: "musicMotion", title: "Кнопки плеера", ms: 120 },
-        { key: "musicReveal", title: "Страницы Яндекс Музыки", ms: 180 },
-        { key: "lyricsMotion", title: "Прокрутка текста песни", ms: 280 },
-        { key: "lyricsZoom", title: "Увеличение строки", ms: 220 },
-        { key: "calendarMotion", title: "Листание календаря", ms: 180 }
+    { title: Tr.t("common.islandMusic"), icon: "music", items: [
+        { key: "islandMotion", title: Tr.t("motion.islandMotion"), ms: 280 },
+        { key: "islandResize", title: Tr.t("common.resize"), ms: 120 },
+        { key: "islandFade", title: Tr.t("motion.islandFade"), ms: 120 },
+        { key: "captionMotion", title: Tr.t("motion.captionMotion"), ms: 220 },
+        { key: "captionFade", title: Tr.t("motion.captionFade"), ms: 120 },
+        { key: "musicMotion", title: Tr.t("motion.musicMotion"), ms: 120 },
+        { key: "musicReveal", title: Tr.t("motion.musicReveal"), ms: 180 },
+        { key: "lyricsMotion", title: Tr.t("motion.lyricsMotion"), ms: 280 },
+        { key: "lyricsZoom", title: Tr.t("motion.lyricsZoom"), ms: 220 },
+        { key: "calendarMotion", title: Tr.t("motion.calendarMotion"), ms: 180 }
     ] },
-    { title: "Рабочий стол", icon: "wallpaper", items: [
-        { key: "wallpaperMotion", title: "Смена обоев", ms: 360 },
-        { key: "overviewMotion", title: "Размытие в обзоре", ms: 220 },
-        { key: "wallpaperStrip", title: "Галерея обоев", ms: 120 },
-        { key: "editorMotion", title: "Редактор виджетов", ms: 180 }
+    { title: Tr.t("common.desktop"), icon: "wallpaper", items: [
+        { key: "wallpaperMotion", title: Tr.t("motion.wallpaperMotion"), ms: 360 },
+        { key: "overviewMotion", title: Tr.t("motion.overviewMotion"), ms: 220 },
+        { key: "wallpaperStrip", title: Tr.t("motion.wallpaperStrip"), ms: 120 },
+        { key: "editorMotion", title: Tr.t("motion.editorMotion"), ms: 180 }
     ] }
 ]
 var defaults = {}

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -9,12 +10,12 @@ ColumnLayout {
     required property string current
     signal chosen(string material)
     readonly property bool software: GraphicsInfo.api === GraphicsInfo.Software
-    readonly property string title: "Материал стекла"
+    readonly property string title: Tr.t("common.glass")
     readonly property var options: [
-        ["classic", "Классика", "Ровный оттенок без бликов"],
-        ["frost", "Иней", "Мягкий свет и мелкая матовая фактура"],
-        ["lens", "Линза", "Кромка преломляет рисунок обоев"],
-        ["prism", "Призма", "Цветные блики вдоль кромки"]
+        ["classic", Tr.t("glassChoices.classic"), Tr.t("glassChoices.tintWithout")],
+        ["frost", Tr.t("glassChoices.frost"), Tr.t("glassChoices.light")],
+        ["lens", Tr.t("glassChoices.lens"), Tr.t("glassChoices.wallpaper")],
+        ["prism", Tr.t("glassChoices.prism"), Tr.t("glassChoices.edgeHighlights")]
     ]
     spacing: 8
     Layout.fillWidth: true
@@ -114,8 +115,8 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         text: row.software
-            ? (row.current === "classic" ? "Без аппаратного ускорения доступна только «Классика»."
-                : "Сохранён материал «%1». Без аппаратного ускорения используется «Классика».".arg(row.options.find(o => o[0] === row.current)?.[1] ?? row.current))
+            ? (row.current === "classic" ? Tr.t("glassChoices.withoutAvailableOnly")
+                : Tr.t("glassChoices.value1Without").arg(row.options.find(o => o[0] === row.current)?.[1] ?? row.current))
             : row.options.find(o => o[0] === row.current)?.[2] ?? ""
     }
 }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -30,7 +31,7 @@ Scope {
         if (!secured || pam.active) return;
         submitted = false;
         unsupportedPrompt = false;
-        if (!pam.start()) problem = "Служба аутентификации недоступна";
+        if (!pam.start()) problem = Tr.t("sessionLock.serviceUnavailable");
     }
     onSecuredChanged: {
         if (secured) Qt.callLater(begin);
@@ -59,11 +60,11 @@ Scope {
                 root.resetForms();
             } else if (responseRequired) {
                 root.unsupportedPrompt = true;
-                root.problem = "Экран блокировки не поддерживает этот способ входа";
+                root.problem = Tr.t("sessionLock.screenLockSupportsLogin");
                 abort();
             }
         }
-        onError: if (!root.unsupportedPrompt) root.problem = "Служба аутентификации недоступна"
+        onError: if (!root.unsupportedPrompt) root.problem = Tr.t("sessionLock.serviceUnavailable")
         onCompleted: result => {
             if (!root.secured || root.unsupportedPrompt) return;
             if (root.submitted && result === PamResult.Success) {
@@ -71,7 +72,7 @@ Scope {
                 guard.locked = false;
                 return;
             }
-            root.problem = result === PamResult.Failed ? "Проверьте пароль и раскладку" : "Не удалось подтвердить вход";
+            root.problem = result === PamResult.Failed ? Tr.t("sessionLock.checkPassword") : Tr.t("sessionLock.failedConfirmInput");
             if (root.submitted) retry.restart();
             root.submitted = false;
         }
@@ -94,7 +95,7 @@ Scope {
                 accent: Tokens.accent
                 tint: Tokens.tint
                 readonly property bool canRetry: root.secured && !!root.problem && !pam.active && !retry.running
-                statusText: canRetry ? root.problem + ". Нажмите Enter или коснитесь экрана, чтобы повторить" : root.problem
+                statusText: canRetry ? root.problem + Tr.t("sessionLock.enterScreenRetry") : root.problem
                 TapHandler {
                     enabled: form.canRetry
                     onTapped: root.begin()

@@ -32,7 +32,7 @@ for _ in {1..100}; do
 done
 [[ -S "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]] || { cat "$HOME/niri.log"; exit 1; }
 mkdir "$HOME"/{modules,services}
-cp -r ui/{design,assets} "$HOME/"
+cp -r ui/{design,assets,i18n} "$HOME/"
 cp ui/services/ClipboardService.qml "$HOME/services/"
 cp ui/modules/ClipboardPanel.qml "$HOME/modules/"
 cat >"$HOME/shell.qml" <<'QML'

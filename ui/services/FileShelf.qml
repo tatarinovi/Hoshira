@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQml
 
 // One temporary list per shell process. No file content is read or copied here.
@@ -38,8 +39,8 @@ QtObject {
             added.push(item);
             seen.add(item.uri);
         }
-        issue = added.length + skipped < urls.length ? "Полка заполнена · до " + capacity + " файлов"
-            : !added.length ? "Нужны новые локальные файлы или папки" : skipped ? "Пропущено · " + skipped : "";
+        issue = added.length + skipped < urls.length ? Tr.t("fileShelf.shelfUntil") + capacity + Tr.t("fileShelf.files")
+            : !added.length ? Tr.t("fileShelf.needFilesFolders") : skipped ? Tr.t("fileShelf.skipped") + skipped : "";
         if (!added.length) return false;
         entries = added.concat(entries);
         return true;

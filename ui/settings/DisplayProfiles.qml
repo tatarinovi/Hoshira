@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
@@ -43,14 +44,14 @@ ColumnLayout {
                     } else
                         profiles.issue = reply.error.message;
                 } catch (e) {
-                    profiles.issue = "Не удалось получить профили.";
+                    profiles.issue = Tr.t("displayProfiles.failedGetProfiles");
                 }
             }
         }
     }
     PageText {
         Layout.fillWidth: true
-        text: "Схема применится после нажатия «Попробовать»"
+        text: Tr.t("displayProfiles.press")
         wrapMode: Text.Wrap
     }
     RowLayout {
@@ -58,13 +59,13 @@ ColumnLayout {
         Field {
             id: name
             Layout.fillWidth: true
-            placeholderText: "Название профиля"
+            placeholderText: Tr.t("displayProfiles.nameProfile")
             maximumLength: 48
             onAccepted: if (save.enabled) save.click()
         }
         ActionButton {
             id: save
-            text: "Сохранить профиль"
+            text: Tr.t("displayProfiles.saveProfile")
             enabled: profiles.valid && !!name.text.trim() && !operation.running
             onClicked: profiles.execute(["save", name.text.trim(), JSON.stringify(profiles.plan)])
         }
@@ -89,16 +90,16 @@ ColumnLayout {
             }
             PageText {
                 visible: !row.confirm
-                text: row.supported ? Object.keys(row.item.plan).join("  ·  ") : "Другой набор экранов"
+                text: row.supported ? Object.keys(row.item.plan).join("  ·  ") : Tr.t("displayProfiles.screens")
                 Layout.maximumWidth: 180
             }
             ActionButton {
                 visible: row.confirm
-                text: "Отмена"
+                text: Tr.t("common.cancel")
                 onClicked: profiles.removing = ""
             }
             ActionButton {
-                text: row.confirm ? "Удалить профиль" : "Удалить"
+                text: row.confirm ? Tr.t("displayProfiles.deleteProfile") : Tr.t("common.delete")
                 onClicked: {
                     if (row.confirm)
                         profiles.execute(["delete",row.modelData]);

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.SystemTray
@@ -14,27 +15,27 @@ ColumnLayout {
     readonly property var prefs: link.preferences
     spacing: 16
     SettingsGroup {
-        heading: "Панель задач"
+        heading: Tr.t("common.taskbar")
         icon: "window"
         SettingRange {
-            title: "Максимальная ширина кнопки приложения"
+            title: Tr.t("common.maxWidthButtonsApps")
             minimum: 90; maximum: 260; suffix: " px"
             current: page.prefs.task_width ?? 174
             resetValue: 174
             onEdited: number => page.link.setOption("task_width",Math.round(number))
         }
         SettingToggle {
-            text: "Приложения только с текущего рабочего стола"
+            text: Tr.t("common.appsOnlyCurrent")
             current: !!page.prefs.current_workspace_only
             onEdited: state => page.link.setOption("current_workspace_only",state)
         }
     }
     SettingsGroup {
-        heading: "Системный трей"
+        heading: Tr.t("common.systemTray")
         icon: "panels"
-        description: page.trayIds.length ? "Скрытые приложения продолжат работать" : "В трее пока нет значков"
+        description: page.trayIds.length ? Tr.t("applications.hiddenAppsWork") : Tr.t("applications.noTrayIcons")
         SettingToggle {
-            text: "Всегда показывать пассивные значки трея"
+            text: Tr.t("common.alwaysShowIcons")
             current: !!page.prefs.tray_all
             onEdited: state => page.link.setOption("tray_all",state)
         }
@@ -42,7 +43,7 @@ ColumnLayout {
             model: page.trayIds
             SettingToggle {
                 required property string modelData
-                text: "Скрыть · " + (page.entries.find(it => it.id === modelData)?.title || modelData)
+                text: Tr.t("applications.hide") + (page.entries.find(it => it.id === modelData)?.title || modelData)
                 current: page.hidden.includes(modelData)
                 onEdited: state => page.link.setOption("hidden_tray",state ? page.hidden.concat([modelData]) : page.hidden.filter(id => id !== modelData))
             }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -12,13 +13,13 @@ ColumnLayout {
     enabled: source.ready && !source.busy
 
     property int tab: 0
-    readonly property var alignment: [["left", "Слева"], ["center", "По центру"], ["right", "Справа"]]
+    readonly property var alignment: [["left", Tr.t("common.onLeft")], ["center", Tr.t("common.center")], ["right", Tr.t("common.onRight")]]
     readonly property string mode: source.get("layout.mode", "scrolling")
     readonly property real extent: source.get("layout.scrolling.default_extent_fraction", -1)
     readonly property var presets: source.get("layout.extent_presets", [1/3, 0.5, 2/3])
     readonly property int barHeight: source.get("appearance.title_bar.height", 28)
     readonly property int buttonSize: source.get("appearance.title_bar.button_size", -1)
-    readonly property var buttonLabels: ({ minimize: "Свернуть", maximize: "Развернуть", close: "Закрыть" })
+    readonly property var buttonLabels: ({ minimize: Tr.t("common.collapse"), maximize: Tr.t("common.maximized"), close: Tr.t("common.close") })
     readonly property var buttons: source.get("appearance.title_bar.buttons", ["minimize", "maximize", "close"])
 
     component Note: PageText {
@@ -33,7 +34,7 @@ ColumnLayout {
         required property string path
         objectName: path + ".reset"
         enabled: page.source.has(path)
-        hint: page.source.inherited(path, null) === null ? "По умолчанию" : "Из подключённого файла"
+        hint: page.source.inherited(path, null) === null ? Tr.t("common.defaultValue") : Tr.t("umbrielGeometry.fromFile")
         onClicked: page.source.reset(path)
     }
     component Heading: RowLayout {
@@ -154,7 +155,7 @@ ColumnLayout {
             Keys.onEscapePressed: text = Qt.binding(() => entry.formatted)
             Hint {
                 showing: entry.activeFocus && !entry.valid
-                text: (editor.fractional ? "Число" : "Целое число") + " от " + editor.minimum + " до " + editor.maximum
+                text: (editor.fractional ? Tr.t("common.number") : Tr.t("common.integer")) + Tr.t("umbrielGeometry.from") + editor.minimum + Tr.t("common.untilInfix") + editor.maximum
             }
         }
         PageText { text: editor.suffix; visible: !!text }
@@ -206,7 +207,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         Repeater {
-            model: ["Раскладка", "Окна", "Заголовки", "Вкладки"]
+            model: [Tr.t("common.layout"), Tr.t("common.windows"), Tr.t("common.titles"), Tr.t("common.tabs")]
             ActionButton {
                 required property int index
                 required property string modelData
@@ -220,47 +221,47 @@ ColumnLayout {
     }
     SettingsGroup {
         visible: page.tab === 0
-        heading: "Расположение окон"
+        heading: Tr.t("common.windowPlacement")
         icon: "workspace"
         Choice {
-            title: "Режим по умолчанию"
+            title: Tr.t("common.modeDefault")
             path: "layout.mode"
             fallback: "scrolling"
-            options: [["scrolling", "Столбцы"], ["dwindle", "Деление"], ["master", "Главное окно"], ["stacking", "Свободно"]]
+            options: [["scrolling", Tr.t("common.scrolling")], ["dwindle", Tr.t("common.dwindle")], ["master", Tr.t("common.master")], ["stacking", Tr.t("common.free")]]
         }
         Note {
             text: ({
-                scrolling: "Горизонтальная лента столбцов с одним или несколькими окнами",
-                dwindle: "Новое окно делит область активного по горизонтали или вертикали",
-                master: "Остальные окна располагаются рядом с главным",
-                stacking: "Окна можно свободно перемещать и накладывать друг на друга"
+                scrolling: Tr.t("umbrielGeometry.scrollLayout"),
+                dwindle: Tr.t("umbrielGeometry.splitArea"),
+                master: Tr.t("umbrielGeometry.otherWindows"),
+                stacking: Tr.t("umbrielGeometry.freePlacement")
             })[page.mode] ?? ""
         }
-        Measure { title: "Интервал между окнами"; path: "layout.gap"; fallback: 8; maximum: 500 }
+        Measure { title: Tr.t("common.interval"); path: "layout.gap"; fallback: 8; maximum: 500 }
         Choice {
-            title: "Кнопка развёртывания окна"
+            title: Tr.t("umbrielGeometry.buttonWindows")
             path: "layout.client_maximize"
             fallback: "column"
-            options: [["column", "По раскладке"], ["edges", "До краёв без рамок"]]
+            options: [["column", Tr.t("umbrielGeometry.column")], ["edges", Tr.t("umbrielGeometry.edges")]]
         }
     }
     SettingsGroup {
         visible: page.tab === 0 && page.mode === "scrolling"
-        heading: "Столбцы"
+        heading: Tr.t("common.scrolling")
         icon: "panels"
-        description: "Столбцы шире экрана можно прокручивать"
+        description: Tr.t("umbrielGeometry.wideColumnsHint")
         RowLayout {
             visible: page.extent < 0
             Layout.fillWidth: true
-            Note { text: "Ширину выбирает приложение" }
+            Note { text: Tr.t("umbrielGeometry.widthApp") }
             ActionButton {
-                text: "Задать ширину"
+                text: Tr.t("umbrielGeometry.setWidth")
                 onClicked: page.source.set("layout.scrolling.default_extent_fraction", 0.5)
             }
         }
         Measure {
             visible: page.extent >= 0
-            title: "Начальная ширина"
+            title: Tr.t("umbrielGeometry.initialWidth")
             path: "layout.scrolling.default_extent_fraction"
             fallback: 0.5
             minimum: 0.1
@@ -269,59 +270,59 @@ ColumnLayout {
         }
         Note {
             visible: page.source.inherited("layout.scrolling.default_extent_fraction", null) !== null
-            text: "Сброс вернёт ширину из подключённого файла"
+            text: Tr.t("umbrielGeometry.resetWidth")
         }
         Choice {
-            title: "Центрировать активный столбец"
+            title: Tr.t("umbrielGeometry.centerActive")
             path: "layout.scrolling.center_focused"
             fallback: "never"
-            options: [["never", "Не перемещать"], ["on_overflow", "Если тесно"], ["always", "Всегда"]]
+            options: [["never", Tr.t("umbrielGeometry.never")], ["on_overflow", Tr.t("common.onOverflow")], ["always", Tr.t("common.always")]]
         }
-        Toggle { title: "Центрировать ленту, если она уже экрана"; path: "layout.scrolling.center_underfull_strip"; fallback: true }
-        Toggle { title: "Центрировать столбец после выбора в обзоре"; path: "layout.scrolling.center_on_overview_select"; fallback: false }
-        Measure { title: "Шаг прокрутки ленты"; path: "layout.scrolling.scroll_step"; fallback: 60; minimum: 1; maximum: 1000 }
+        Toggle { title: Tr.t("umbrielGeometry.centerScreen"); path: "layout.scrolling.center_underfull_strip"; fallback: true }
+        Toggle { title: Tr.t("umbrielGeometry.center"); path: "layout.scrolling.center_on_overview_select"; fallback: false }
+        Measure { title: Tr.t("umbrielGeometry.scroll"); path: "layout.scrolling.scroll_step"; fallback: 60; minimum: 1; maximum: 1000 }
     }
     SettingsGroup {
         visible: page.tab === 0 && page.mode === "dwindle"
-        heading: "Деление области"
+        heading: Tr.t("umbrielGeometry.divideArea")
         icon: "panels"
-        Toggle { title: "Сохранять направление каждого деления"; path: "layout.dwindle.preserve_split"; fallback: false }
-        Toggle { title: "Открывать окно со стороны указателя"; path: "layout.dwindle.new_toward_cursor"; fallback: false }
+        Toggle { title: Tr.t("umbrielGeometry.direction"); path: "layout.dwindle.preserve_split"; fallback: false }
+        Toggle { title: Tr.t("umbrielGeometry.window"); path: "layout.dwindle.new_toward_cursor"; fallback: false }
     }
     SettingsGroup {
         visible: page.tab === 0 && page.mode === "master"
-        heading: "Главное окно"
+        heading: Tr.t("common.master")
         icon: "window"
-        Choice { title: "Положение"; path: "layout.master.position"; fallback: "left"; options: page.alignment }
-        Measure { title: "Начальная ширина"; path: "layout.master.default_width_fraction"; fallback: 0.55; minimum: 0.1; maximum: 0.9; suffix: "%" }
-        Toggle { title: "Делать новое окно главным"; path: "layout.master.new_becomes_master"; fallback: false }
-        Toggle { title: "Добавлять новые окна в начало стопки"; path: "layout.master.new_on_top"; fallback: true }
+        Choice { title: Tr.t("common.position"); path: "layout.master.position"; fallback: "left"; options: page.alignment }
+        Measure { title: Tr.t("umbrielGeometry.initialWidth"); path: "layout.master.default_width_fraction"; fallback: 0.55; minimum: 0.1; maximum: 0.9; suffix: "%" }
+        Toggle { title: Tr.t("umbrielGeometry.makeNewWindowMain"); path: "layout.master.new_becomes_master"; fallback: false }
+        Toggle { title: Tr.t("umbrielGeometry.newWindowPlacement"); path: "layout.master.new_on_top"; fallback: true }
     }
     SettingsGroup {
         visible: page.tab === 0 && page.mode === "stacking"
-        heading: "Перетаскивание к краям"
+        heading: Tr.t("common.drag")
         icon: "monitor"
-        description: "По умолчанию у края окно займёт половину экрана, в углу — четверть"
-        Toggle { title: "Использовать зоны размещения"; path: "layout.stacking.drop_zones"; fallback: true }
+        description: Tr.t("umbrielGeometry.defaultWindowScreen")
+        Toggle { title: Tr.t("umbrielGeometry.usePlacementZones"); path: "layout.stacking.drop_zones"; fallback: true }
         Repeater {
-            model: [["left", "Левый край"], ["right", "Правый край"], ["top", "Верхний край"], ["bottom", "Нижний край"],
-                ["top_left", "Слева сверху"], ["top_right", "Справа сверху"], ["bottom_left", "Слева снизу"], ["bottom_right", "Справа снизу"]]
+            model: [["left", Tr.t("umbrielGeometry.left")], ["right", Tr.t("umbrielGeometry.right")], ["top", Tr.t("umbrielGeometry.top")], ["bottom", Tr.t("umbrielGeometry.bottom")],
+                ["top_left", Tr.t("umbrielGeometry.topLeft")], ["top_right", Tr.t("umbrielGeometry.topRight")], ["bottom_left", Tr.t("umbrielGeometry.bottomLeft")], ["bottom_right", Tr.t("umbrielGeometry.bottomRight")]]
             Choice {
                 required property var modelData
                 visible: page.source.get("layout.stacking.drop_zones", true)
                 title: modelData[1]
                 path: "layout.stacking.drop_zone_actions." + modelData[0]
                 fallback: "region"
-                options: [["region", "Занять зону"], ["maximize", "Развернуть"], ["none", "Оставить как есть"]]
+                options: [["region", Tr.t("umbrielGeometry.region")], ["maximize", Tr.t("common.maximized")], ["none", Tr.t("umbrielGeometry.none")]]
             }
         }
     }
     SettingsGroup {
         visible: page.tab === 0
-        heading: "Варианты размера"
+        heading: Tr.t("umbrielGeometry.variants")
         icon: "window"
-        description: "Размеры переключаются по порядку. Диапазон от 10 до 400 %."
-        Heading { title: "Доля экрана"; path: "layout.extent_presets" }
+        description: Tr.t("umbrielGeometry.sizes10Until400")
+        Heading { title: Tr.t("umbrielGeometry.screenFraction"); path: "layout.extent_presets" }
         Repeater {
             model: page.presets.length
             RowLayout {
@@ -329,7 +330,7 @@ ColumnLayout {
                 required property int index
                 Layout.fillWidth: true
                 ValueEditor {
-                    title: "Размер " + (preset.index + 1)
+                    title: Tr.t("umbrielGeometry.sizePrefix") + (preset.index + 1)
                     objectName: "layout.extent_presets." + preset.index
                     current: (page.presets[preset.index] ?? 0.5) * 100
                     minimum: 10
@@ -344,24 +345,24 @@ ColumnLayout {
                 }
                 ActionButton {
                     text: "−"
-                    Accessible.name: "Удалить размер " + (preset.index + 1)
+                    Accessible.name: Tr.t("umbrielGeometry.deleteSize") + (preset.index + 1)
                     enabled: page.presets.length > 1
                     onClicked: page.source.set("layout.extent_presets", page.presets.filter((_, i) => i !== preset.index))
                 }
             }
         }
         ActionButton {
-            text: "Добавить размер"
+            text: Tr.t("umbrielGeometry.addSize")
             onClicked: page.source.set("layout.extent_presets", page.presets.concat([1]))
         }
     }
     SettingsGroup {
         visible: page.tab === 0
-        heading: "Отступы от краёв экрана"
-        description: "Отрицательные значения расширяют рабочую область. Допустимо от −65 535 до 65 535 px."
+        heading: Tr.t("umbrielGeometry.marginsScreen")
+        description: Tr.t("umbrielGeometry.values65535Until")
         icon: "monitor"
         Repeater {
-            model: [["top", "Сверху"], ["bottom", "Снизу"], ["left", "Слева"], ["right", "Справа"]]
+            model: [["top", Tr.t("common.top")], ["bottom", Tr.t("common.bottom")], ["left", Tr.t("common.onLeft")], ["right", Tr.t("common.onRight")]]
             Measure {
                 required property var modelData
                 title: modelData[1]
@@ -375,9 +376,9 @@ ColumnLayout {
 
     SettingsGroup {
         visible: page.tab === 1
-        heading: "Рамки и скругление"
+        heading: Tr.t("common.borders")
         icon: "window"
-        description: "Чтобы скрыть рамку, задайте толщину 0"
+        description: Tr.t("umbrielGeometry.hideBorderHint")
         Rectangle {
             id: preview
             readonly property int shadowX: Math.max(-24, Math.min(24, page.source.get("appearance.shadow.offset_x", 2)))
@@ -429,7 +430,7 @@ ColumnLayout {
                                     anchors.centerIn: parent
                                     width: Math.max(0, parent.width - 2 * parent.border.width)
                                     horizontalAlignment: Text.AlignHCenter
-                                    text: pane.index === 0 ? "Активное" : "Соседнее"
+                                    text: pane.index === 0 ? Tr.t("common.active") : Tr.t("common.adjacent")
                                 }
                             }
                         }
@@ -437,22 +438,22 @@ ColumnLayout {
                 }
             }
         }
-        Measure { title: "Внутренняя рамка"; path: "appearance.border_width"; fallback: 2; maximum: 100 }
-        Measure { title: "Внешняя рамка"; path: "appearance.outer_border_width"; fallback: 0; maximum: 100 }
-        Measure { title: "Радиус углов"; path: "appearance.corner_radius"; fallback: 10; maximum: 100 }
-        Measure { title: "Непрозрачность при перетаскивании"; path: "appearance.drag_opacity"; fallback: 0.75; maximum: 1; suffix: "%" }
+        Measure { title: Tr.t("umbrielGeometry.border"); path: "appearance.border_width"; fallback: 2; maximum: 100 }
+        Measure { title: Tr.t("common.border"); path: "appearance.outer_border_width"; fallback: 0; maximum: 100 }
+        Measure { title: Tr.t("common.radius"); path: "appearance.corner_radius"; fallback: 10; maximum: 100 }
+        Measure { title: Tr.t("common.dragOpacity"); path: "appearance.drag_opacity"; fallback: 0.75; maximum: 1; suffix: "%" }
     }
     SettingsGroup {
         visible: page.tab === 1
-        heading: "Тени"
+        heading: Tr.t("common.shadows")
         icon: "effects"
-        Toggle { title: "Показывать тени"; path: "appearance.shadow.enabled"; fallback: true }
+        Toggle { title: Tr.t("common.showShadows"); path: "appearance.shadow.enabled"; fallback: true }
         ColumnLayout {
             Layout.fillWidth: true
             visible: page.source.get("appearance.shadow.enabled", true)
-            Measure { title: "Мягкость"; path: "appearance.shadow.softness"; fallback: 10; maximum: 200 }
-            Measure { title: "Смещение по горизонтали"; path: "appearance.shadow.offset_x"; fallback: 2; minimum: -200; maximum: 200 }
-            Measure { title: "Смещение по вертикали"; path: "appearance.shadow.offset_y"; fallback: 2; minimum: -200; maximum: 200 }
+            Measure { title: Tr.t("common.softness"); path: "appearance.shadow.softness"; fallback: 10; maximum: 200 }
+            Measure { title: Tr.t("common.offsetX"); path: "appearance.shadow.offset_x"; fallback: 2; minimum: -200; maximum: 200 }
+            Measure { title: Tr.t("common.offsetY"); path: "appearance.shadow.offset_y"; fallback: 2; minimum: -200; maximum: 200 }
         }
     }
     SettingsGroup {
@@ -465,15 +466,15 @@ ColumnLayout {
             return list.includes("all") ? kinds : list;
         }
         visible: page.tab === 1
-        heading: "Полноэкранный режим"
+        heading: Tr.t("common.fullscreenMode")
         icon: "monitor"
-        Toggle { title: "Игнорировать прозрачность из правил окон"; path: "appearance.opaque_fullscreen"; fallback: true }
-        Heading { title: "Выходить при появлении окна"; path: fullscreen.path }
+        Toggle { title: Tr.t("umbrielGeometry.transparencyRulesWindows"); path: "appearance.opaque_fullscreen"; fallback: true }
+        Heading { title: Tr.t("umbrielGeometry.exitOnNewWindow"); path: fullscreen.path }
         Flow {
             Layout.fillWidth: true
             spacing: 6
             Repeater {
-                model: [["tiled", "Плиточное"], ["floating", "Плавающее"], ["pinned", "Закреплённое"], ["all", "Любое"]]
+                model: [["tiled", Tr.t("umbrielGeometry.tiled")], ["floating", Tr.t("common.floating")], ["pinned", Tr.t("common.pinnedItem")], ["all", Tr.t("umbrielGeometry.all")]]
                 ActionButton {
                     required property var modelData
                     readonly property string kind: modelData[0]
@@ -487,24 +488,24 @@ ColumnLayout {
                 }
             }
         }
-        Note { text: "Снимите все отметки, чтобы сохранить полноэкранный режим. В столбцах новое плиточное окно откроется рядом." }
+        Note { text: Tr.t("umbrielGeometry.saveModeNew") }
     }
 
     SettingsGroup {
         visible: page.tab === 2
-        heading: "Оформление окна"
+        heading: Tr.t("umbrielGeometry.appearanceWindows")
         icon: "window"
-        Toggle { title: "Просить приложения передать оформление Umbriel"; path: "appearance.prefer_no_csd"; fallback: true }
-        Note { text: "Изменение вступит в силу при перезапуске приложения" }
+        Toggle { title: Tr.t("umbrielGeometry.appsAppearanceUmbriel"); path: "appearance.prefer_no_csd"; fallback: true }
+        Note { text: Tr.t("umbrielGeometry.apps") }
         Choice {
-            title: "Когда показывать заголовок Umbriel"
+            title: Tr.t("umbrielGeometry.showTitleUmbriel")
             path: "appearance.title_bar.mode"
             fallback: "off"
-            options: [["off", "Никогда"], ["on", "По запросу приложения"], ["negotiated", "По согласованию"], ["forced", "Всегда"]]
+            options: [["off", Tr.t("common.never")], ["on", Tr.t("umbrielGeometry.on")], ["negotiated", Tr.t("common.negotiated")], ["forced", Tr.t("common.always")]]
         }
-        Note { text: "При согласовании Umbriel скрывает заголовок у окон Wayland, которые не поддерживают согласование оформления. Правила окон могут изменить режим." }
+        Note { text: Tr.t("umbrielGeometry.umbrielTitleWindowsWayland") }
         Measure {
-            title: "Высота заголовка"
+            title: Tr.t("umbrielGeometry.heightTitle")
             path: "appearance.title_bar.height"
             fallback: 28
             minimum: Math.max(16, page.buttonSize)
@@ -512,25 +513,25 @@ ColumnLayout {
         }
         Note {
             visible: page.buttonSize > 16
-            text: page.buttonSize > page.barHeight ? "Уменьшите размер кнопок до высоты заголовка или выберите «Авто»."
-                : "Чтобы уменьшить высоту ниже " + page.buttonSize + " px, сначала уменьшите размер кнопок."
+            text: page.buttonSize > page.barHeight ? Tr.t("umbrielGeometry.sizeButtonsUntilTitleSelect")
+                : Tr.t("umbrielGeometry.height") + page.buttonSize + Tr.t("umbrielGeometry.pxFirstSizeButtons")
             color: page.buttonSize > page.barHeight ? Tokens.warning : Tokens.muted
         }
-        TextOption { title: "Шрифт"; path: "appearance.title_bar.font"; fallback: "sans 10" }
-        Choice { title: "Выравнивание текста"; path: "appearance.title_bar.title_align"; fallback: "left"; options: page.alignment }
+        TextOption { title: Tr.t("common.font"); path: "appearance.title_bar.font"; fallback: "sans 10" }
+        Choice { title: Tr.t("umbrielGeometry.alignText"); path: "appearance.title_bar.title_align"; fallback: "left"; options: page.alignment }
     }
     SettingsGroup {
         visible: page.tab === 2
-        heading: "Кнопки заголовка"
+        heading: Tr.t("common.buttonsTitle")
         icon: "panels"
-        description: "Порядок от текста к краю окна. Повторный выбор убирает кнопку, следующий добавляет в конец."
+        description: Tr.t("umbrielGeometry.orderTextWindowsSelection")
         Choice {
-            title: "Сторона"
+            title: Tr.t("umbrielGeometry.side")
             path: "appearance.title_bar.button_position"
             fallback: "right"
-            options: [["left", "Слева"], ["right", "Справа"]]
+            options: [["left", Tr.t("common.onLeft")], ["right", Tr.t("common.onRight")]]
         }
-        Heading { title: "Порядок кнопок"; path: "appearance.title_bar.buttons" }
+        Heading { title: Tr.t("common.orderButtons"); path: "appearance.title_bar.buttons" }
         Flow {
             Layout.fillWidth: true
             spacing: 6
@@ -547,116 +548,116 @@ ColumnLayout {
                 }
             }
         }
-        Toggle { title: "Цветной фон кнопок"; path: "appearance.title_bar.button_background"; fallback: true }
+        Toggle { title: Tr.t("umbrielGeometry.backgroundButtons"); path: "appearance.title_bar.button_background"; fallback: true }
         Measure {
-            title: "Размер кнопки"
+            title: Tr.t("umbrielGeometry.sizeButtons")
             path: "appearance.title_bar.button_size"
             fallback: -1
             minimum: 1
             maximum: page.barHeight
-            autoLabel: "Авто"
+            autoLabel: Tr.t("common.auto")
             manualValue: Math.round(page.barHeight / 2)
         }
-        Measure { title: "Между кнопками"; path: "appearance.title_bar.button_gap"; fallback: 8; maximum: 100 }
-        Measure { title: "От края заголовка"; path: "appearance.title_bar.button_padding"; fallback: -1; maximum: 100; autoLabel: "Авто" }
+        Measure { title: Tr.t("umbrielGeometry.buttonGap"); path: "appearance.title_bar.button_gap"; fallback: 8; maximum: 100 }
+        Measure { title: Tr.t("umbrielGeometry.titleInset"); path: "appearance.title_bar.button_padding"; fallback: -1; maximum: 100; autoLabel: Tr.t("common.auto") }
         Measure {
-            title: "Радиус кнопок"
+            title: Tr.t("common.radiusButtons")
             path: "appearance.title_bar.button_corner_radius"
             fallback: -1
             maximum: 100
-            autoLabel: "Как у окна"
+            autoLabel: Tr.t("umbrielGeometry.matchWindow")
             manualValue: page.source.get("appearance.corner_radius", 10)
         }
         Choice {
-            title: "Символы на кнопках"
+            title: Tr.t("umbrielGeometry.buttonSymbols")
             path: "appearance.title_bar.button_glyph"
             fallback: "hover"
-            options: [["always", "Всегда"], ["hover", "При наведении"], ["never", "Никогда"]]
+            options: [["always", Tr.t("common.always")], ["hover", Tr.t("common.hover")], ["never", Tr.t("common.never")]]
         }
         Measure {
-            title: "Размер символа"
+            title: Tr.t("umbrielGeometry.symbolSize")
             path: "appearance.title_bar.button_glyph_size"
             fallback: -1
             minimum: 1
             maximum: 128
-            autoLabel: "Авто"
+            autoLabel: Tr.t("common.auto")
             manualValue: Math.max(1, Math.round(page.buttonSize > 0 ? page.buttonSize / 2 : page.barHeight / 4))
         }
-        Measure { title: "Толщина линии"; path: "appearance.title_bar.button_glyph_stroke"; fallback: -1; minimum: 0.5; maximum: 16; step: 0.1; autoLabel: "Авто" }
+        Measure { title: Tr.t("umbrielGeometry.thickness"); path: "appearance.title_bar.button_glyph_stroke"; fallback: -1; minimum: 0.5; maximum: 16; step: 0.1; autoLabel: Tr.t("common.auto") }
     }
 
     SettingsGroup {
         visible: page.tab === 3
-        heading: "Группировка окон"
+        heading: Tr.t("umbrielGeometry.windowGrouping")
         icon: "workspace"
         Choice {
-            title: "Новые столбцы и главные области"
+            title: Tr.t("umbrielGeometry.newColumnsHint")
             path: "layout.tabs.default_display"
             fallback: "normal"
-            options: [["normal", "Отдельные окна"], ["tabbed", "Вкладки"]]
+            options: [["normal", Tr.t("umbrielGeometry.normal")], ["tabbed", Tr.t("common.tabs")]]
         }
         Choice {
-            title: "Место новой вкладки"
+            title: Tr.t("common.place")
             path: "layout.tabs.new_tab_position"
             fallback: "end"
-            options: [["end", "В конце"], ["after_active", "После активной"]]
+            options: [["end", Tr.t("common.end")], ["after_active", Tr.t("umbrielGeometry.afterActive")]]
         }
-        Toggle { title: "Переключать вкладки по кругу"; path: "layout.tabs.wrap_focus"; fallback: true }
-        Toggle { title: "Переключать колесом над панелью"; path: "layout.tabs.scroll_switches_tabs"; fallback: true }
-        Toggle { title: "Закрывать средней кнопкой мыши"; path: "layout.tabs.middle_click_closes"; fallback: false }
+        Toggle { title: Tr.t("umbrielGeometry.wrapTabs"); path: "layout.tabs.wrap_focus"; fallback: true }
+        Toggle { title: Tr.t("umbrielGeometry.wheelSwitch"); path: "layout.tabs.scroll_switches_tabs"; fallback: true }
+        Toggle { title: Tr.t("umbrielGeometry.close"); path: "layout.tabs.middle_click_closes"; fallback: false }
     }
     SettingsGroup {
         visible: page.tab === 3
-        heading: "Панель вкладок"
+        heading: Tr.t("common.tabBar")
         icon: "panels"
-        Toggle { title: "Показывать панель"; path: "appearance.tab_bar.visible"; fallback: true }
-        Toggle { title: "Скрывать при одной вкладке"; path: "appearance.tab_bar.hide_when_single"; fallback: false }
+        Toggle { title: Tr.t("umbrielGeometry.showPanel"); path: "appearance.tab_bar.visible"; fallback: true }
+        Toggle { title: Tr.t("umbrielGeometry.hideSingleTab"); path: "appearance.tab_bar.hide_when_single"; fallback: false }
         Choice {
-            title: "Вид вкладок"
+            title: Tr.t("umbrielGeometry.appearance")
             path: "appearance.tab_bar.style"
             fallback: "titles"
-            options: [["titles", "Заголовки"], ["indicator", "Индикаторы"]]
+            options: [["titles", Tr.t("common.titles")], ["indicator", Tr.t("umbrielGeometry.indicator")]]
         }
         Choice {
-            title: "Положение панели"
+            title: Tr.t("umbrielGeometry.positionPanels")
             path: "appearance.tab_bar.position"
             fallback: "top"
-            options: [["top", "Сверху"], ["bottom", "Снизу"], ["left", "Слева"], ["right", "Справа"]]
+            options: [["top", Tr.t("common.top")], ["bottom", Tr.t("common.bottom")], ["left", Tr.t("common.onLeft")], ["right", Tr.t("common.onRight")]]
         }
-        Measure { title: "Толщина панели"; path: "appearance.tab_bar.height"; fallback: 24; minimum: 2; maximum: 400 }
+        Measure { title: Tr.t("umbrielGeometry.thicknessPanels"); path: "appearance.tab_bar.height"; fallback: 24; minimum: 2; maximum: 400 }
         Measure {
-            title: "Отступ от окна"
+            title: Tr.t("umbrielGeometry.marginWindows")
             path: "appearance.tab_bar.gap"
             fallback: -1
             maximum: 500
-            autoLabel: "Как между окнами"
+            autoLabel: Tr.t("umbrielGeometry.windowGap")
             manualValue: page.source.get("layout.gap", 8)
         }
-        Measure { title: "Между вкладками"; path: "appearance.tab_bar.tab_gap"; fallback: 2; maximum: 64 }
+        Measure { title: Tr.t("umbrielGeometry.tabGap"); path: "appearance.tab_bar.tab_gap"; fallback: 2; maximum: 64 }
         Measure {
-            title: "Радиус вкладок"
+            title: Tr.t("umbrielGeometry.radius")
             path: "appearance.tab_bar.corner_radius"
             fallback: -1
             maximum: 100
-            autoLabel: "Как у окна"
+            autoLabel: Tr.t("umbrielGeometry.matchWindow")
             manualValue: page.source.get("appearance.corner_radius", 10)
         }
-        Measure { title: "Видимых вкладок (0 — без ограничения)"; path: "appearance.tab_bar.max_tabs"; fallback: 0; maximum: 64; suffix: "" }
+        Measure { title: Tr.t("umbrielGeometry.value0WithoutLimits"); path: "appearance.tab_bar.max_tabs"; fallback: 0; maximum: 64; suffix: "" }
         Choice {
-            title: "Если вкладки не помещаются"
+            title: Tr.t("umbrielGeometry.tabOverflow")
             path: "appearance.tab_bar.overflow"
             fallback: "scroll"
-            options: [["scroll", "Прокручивать"], ["shrink", "Уменьшать ширину"]]
+            options: [["scroll", Tr.t("common.scrollAction")], ["shrink", Tr.t("umbrielGeometry.shrink")]]
         }
     }
     SettingsGroup {
         visible: page.tab === 3 && page.source.get("appearance.tab_bar.style", "titles") === "titles"
-        heading: "Текст вкладки"
+        heading: Tr.t("umbrielGeometry.text")
         icon: "window"
-        description: "{title} — заголовок, {app_id} — ID приложения, {index} — номер вкладки"
-        TextOption { title: "Шаблон"; path: "appearance.tab_bar.title_format"; fallback: "{title}" }
-        TextOption { title: "Шрифт"; path: "appearance.tab_bar.font"; fallback: "sans 10" }
-        Choice { title: "Выравнивание"; path: "appearance.tab_bar.title_align"; fallback: "center"; options: page.alignment }
-        Measure { title: "Отступы по бокам"; path: "appearance.tab_bar.padding"; fallback: 8; maximum: 64 }
+        description: Tr.t("umbrielGeometry.titleTitleAppIdId")
+        TextOption { title: Tr.t("umbrielGeometry.template"); path: "appearance.tab_bar.title_format"; fallback: "{title}" }
+        TextOption { title: Tr.t("common.font"); path: "appearance.tab_bar.font"; fallback: "sans 10" }
+        Choice { title: Tr.t("umbrielGeometry.align"); path: "appearance.tab_bar.title_align"; fallback: "center"; options: page.alignment }
+        Measure { title: Tr.t("umbrielGeometry.margins"); path: "appearance.tab_bar.padding"; fallback: 8; maximum: 64 }
     }
 }

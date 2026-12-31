@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -44,7 +45,7 @@ FocusScope {
         target: strip.link
         function onErrorMessageChanged(): void {
             if (strip.pending && strip.link.errorMessage)
-                strip.failed("Не удалось установить обои");
+                strip.failed(Tr.t("wallpaperStrip.failedInstallWallpaper"));
         }
         function onWallpapersChanged(): void {
             if (strip.pending && strip.shared(strip.pending)) strip.dismiss();

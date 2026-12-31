@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import "../design"
@@ -21,7 +22,7 @@ Item {
         width: visible ? Tokens.itemHeight : 0
         height: Tokens.itemHeight
         anchors.verticalCenter: parent.verticalCenter
-        Accessible.name: strip.expanded ? "Скрыть пассивные значки" : "Показать все значки"
+        Accessible.name: strip.expanded ? Tr.t("trayStrip.hideIcons") : Tr.t("trayStrip.showIcons")
         onClicked: strip.expanded = !strip.expanded
         contentItem: Item {
             Glyph {

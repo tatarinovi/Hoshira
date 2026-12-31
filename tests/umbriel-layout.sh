@@ -12,7 +12,7 @@ unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEM
 unset UMBRIEL_SOCKET NIRI_SOCKET XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 mkdir -m700 "$tmp/run" "$tmp/settings" "$tmp/assets"
-cp -r ui/design "$tmp/"
+cp -r ui/design ui/i18n "$tmp/"
 cp -r ui/assets/fonts "$tmp/assets/"
 cp ui/settings/{PageText,SettingsGroup,ResetButton,UmbrielGeometry}.qml "$tmp/settings/"
 cp tests/umbriel-layout.qml "$tmp/test.qml"

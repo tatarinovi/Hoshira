@@ -1,3 +1,4 @@
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 
@@ -13,7 +14,7 @@ YandexButton {
     }
     visible: !!shareUrl
     symbol: copied.running ? "check" : "share"
-    text: copied.running ? "Ссылка скопирована" : "Поделиться · Скопировать ссылку на трек"
+    text: copied.running ? Tr.t("yandexShare.link") : Tr.t("yandexShare.copyLinkTrack")
     accent: copied.running
     Timer { id: copied; interval: 1500 }
     onShareUrlChanged: copied.stop()

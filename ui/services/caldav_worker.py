@@ -6,6 +6,7 @@ import datetime as dt
 import hashlib
 import html
 import json
+from pathlib import Path
 import re
 import resource
 import subprocess
@@ -14,6 +15,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+
+# Under -I only import siblings from this installation, never the working directory.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from service_text import TEXT
 
 D = '{DAV:}'
 C = '{urn:ietf:params:xml:ns:caldav}'
@@ -29,14 +35,14 @@ def validate(url, user):
         parsed = urllib.parse.urlsplit(url)
         port = parsed.port
     except ValueError:
-        raise CalendarError('Проверьте HTTPS-адрес CalDAV') from None
+        raise CalendarError(TEXT["calendar.invalid_url"]) from None
     if (not url.startswith('https://') or not parsed.hostname or port == 0
             or len(url.encode()) > 2048 or '@' in parsed.netloc
             or any(c in '?#\\' or c.isspace() or not c.isprintable() for c in url)):
-        raise CalendarError('Нужен HTTPS-адрес CalDAV без пароля и параметров в URL')
+        raise CalendarError(TEXT["calendar.https_required"])
     if (not user or user.strip() != user or ':' in user or not user.isprintable()
             or len(user.encode()) > 320):
-        raise CalendarError('Проверьте логин CalDAV')
+        raise CalendarError(TEXT["calendar.invalid_login"])
 
 
 def identity(url, user):
@@ -67,9 +73,9 @@ def secret(key, password=None):
     try:
         result = subprocess.run(args, input=password, text=True, capture_output=True, timeout=30, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise CalendarError('Проверьте доступность Secret Service и secret-tool') from exc
+        raise CalendarError(TEXT["calendar.store_unavailable"]) from exc
     if result.returncode or (password is None and not result.stdout.rstrip('\n')):
-        raise CalendarError('Не удалось открыть хранилище паролей. Проверьте Secret Service и secret-tool')
+        raise CalendarError(TEXT["calendar.store_locked"])
     return result.stdout.rstrip('\n') if password is None else password
 
 
@@ -85,14 +91,14 @@ def request(url, user, password, method, body):
     with urllib.request.build_opener(NoRedirect).open(req, timeout=15) as response:
         data = response.read(LIMIT + 1)
     if len(data) > LIMIT or b'\0' in data or b'<!DOCTYPE' in data.upper() or b'<!ENTITY' in data.upper():
-        raise CalendarError('Ответ календаря слишком большой или имеет неподдерживаемый формат')
+        raise CalendarError(TEXT["calendar.invalid_response"])
     return ET.fromstring(data)
 
 
 def same_origin(base, href):
     target = urllib.parse.urljoin(base, href)
     if urllib.parse.urlsplit(target)[:2] != urllib.parse.urlsplit(base)[:2]:
-        raise CalendarError('Сервер вернул календарь на другом адресе')
+        raise CalendarError(TEXT["calendar.unexpected_origin"])
     return target
 
 
@@ -116,7 +122,7 @@ def calendars(url, user, password):
                     queue.append(same_origin(current, node.text or ''))
         if found:
             return sorted(set(found))[:20]
-    raise CalendarError('Календари не найдены. Укажите адрес коллекции CalDAV или calendar home')
+    raise CalendarError(TEXT["calendar.not_found"])
 
 
 def event_link(description):
@@ -141,7 +147,7 @@ def events(url, user, password):
         import icalendar
         import recurring_ical_events
     except ImportError as exc:
-        raise CalendarError('Нужны python-icalendar и python-recurring-ical-events') from exc
+        raise CalendarError(TEXT["calendar.missing_dependencies"]) from exc
     now = dt.datetime.now(dt.timezone.utc)
     start, end = now - dt.timedelta(days=31), now + dt.timedelta(days=366)
     body = '<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="%s" end="%s"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>' % (start.strftime('%Y%m%dT%H%M%SZ'), end.strftime('%Y%m%dT%H%M%SZ'))
@@ -160,9 +166,9 @@ def events(url, user, password):
                     if isinstance(value, dt.datetime):
                         return value.astimezone().isoformat()
                     return value.isoformat()
-                result.append({'title': str(event.get('SUMMARY', 'Без названия'))[:500], 'start': stamp(begin), 'end': stamp(finish), 'allDay': all_day, 'link': event_link(str(event.get('DESCRIPTION', '')))})
+                result.append({'title': str(event.get('SUMMARY', TEXT["calendar.untitled"]))[:500], 'start': stamp(begin), 'end': stamp(finish), 'allDay': all_day, 'link': event_link(str(event.get('DESCRIPTION', '')))})
                 if len(result) > 5000:
-                    raise CalendarError('Слишком много событий в календаре')
+                    raise CalendarError(TEXT["calendar.event_limit"])
     return sorted(result, key=lambda event: event['start'])
 
 
@@ -186,16 +192,16 @@ def process(line):
         return {'error': str(exc)}
     except urllib.error.HTTPError as exc:
         if exc.code in (401, 403):
-            return {'error': 'Доступ запрещён. Проверьте логин и пароль приложения'}
+            return {'error': TEXT["calendar.access_denied"]}
         if 300 <= exc.code < 400:
-            return {'error': 'Укажите конечный HTTPS-адрес календаря без перенаправления'}
-        return {'error': f'Сервер CalDAV вернул ошибку HTTP {exc.code}'}
+            return {'error': TEXT["calendar.redirect"]}
+        return {'error': TEXT["calendar.http_error"].format(status=exc.code)}
     except (ValueError, ET.ParseError):
-        return {'error': 'Не удалось прочитать данные календаря'}
+        return {'error': TEXT["calendar.invalid_data"]}
     except MemoryError:
-        return {'error': 'Календарь слишком велик'}
+        return {'error': TEXT["calendar.too_large"]}
     except Exception:
-        return {'error': 'CalDAV недоступен. Проверьте адрес и соединение'}
+        return {'error': TEXT["calendar.unavailable"]}
 
 
 if __name__ == '__main__':

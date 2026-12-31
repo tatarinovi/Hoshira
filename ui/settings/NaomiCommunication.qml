@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -25,43 +26,43 @@ ColumnLayout {
         function onCleared() { group.confirming = false; }
     }
     SettingsGroup {
-        heading: "Общение с ИИ"
+        heading: Tr.t("common.aiChat")
         icon: "chat"
-        description: "Модель · " + (group.link.ai.options.model || "не выбрана") + " · "
-            + (group.chat.problem || group.link.ai.status || "Подключение не проверено")
+        description: Tr.t("naomiCommunication.model") + (group.link.ai.options.model || Tr.t("naomiCommunication.notSelected")) + " · "
+            + (group.chat.problem || group.link.ai.status || Tr.t("common.connectionUnchecked"))
         SettingToggle {
-            text: "Включить диалоги с ИИ"
+            text: Tr.t("naomiCommunication.enableChats")
             current: !!group.prefs.enabled
             onEdited: value => group.change({enabled:value})
         }
         SettingChoices {
-            title: "Интеграция"
+            title: Tr.t("naomiCommunication.integration")
             current: group.prefs.integration ?? "system"
-            options: [["system","Системная"],["none","Не подключать"]]
+            options: [["system",Tr.t("common.systemFeminine")],["none",Tr.t("naomiCommunication.none")]]
             onChosen: value => group.change({integration:value})
         }
         ActionButton {
-            text: "Настроить интеграцию"
+            text: Tr.t("naomiCommunication.configure")
             leadingGlyph: "settings"
             onClicked: group.chat.settings(true)
         }
     }
     SettingsGroup {
-        heading: "Персонаж и диалог"
+        heading: Tr.t("common.characterAndChat")
         icon: "account"
         AiField {
             id: personaName
-            title: "Имя персонажа"
-            current: group.prefs.name ?? "Наоми"
+            title: Tr.t("naomiCommunication.characterName")
+            current: group.prefs.name ?? Tr.t("common.naomi")
             onEdited: value => group.change({name:value})
         }
         AiField {
             id: userName
-            title: "Ваше имя"
-            current: group.prefs.user ?? "Вы"
+            title: Tr.t("naomiCommunication.userName")
+            current: group.prefs.user ?? Tr.t("naomiCommunication.you")
             onEdited: value => group.change({user:value})
         }
-        PageText { visible: !group.chat.masked; text: "Системный промпт"; color: Tokens.text }
+        PageText { visible: !group.chat.masked; text: Tr.t("common.systemPrompt"); color: Tokens.text }
         TextArea {
             id: prompt
             objectName: "naomiSystemPrompt"
@@ -76,7 +77,7 @@ ColumnLayout {
             text: group.confirmedPrompt
             placeholderText: group.chat.defaultPrompt
             placeholderTextColor: Tokens.muted
-            Accessible.name: "Системный промпт"
+            Accessible.name: Tr.t("common.systemPrompt")
             Layout.minimumHeight: 112
             background: Rectangle {
                 color: Tokens.surface; radius: Tokens.radius
@@ -87,12 +88,12 @@ ColumnLayout {
             visible: !group.chat.masked
             spacing: 8
             ActionButton {
-                text: "Применить"
+                text: Tr.t("common.apply")
                 enabled: group.promptChanged
                 onClicked: group.change({prompt:prompt.text.trim()})
             }
             ActionButton {
-                text: "По умолчанию"
+                text: Tr.t("common.defaultValue")
                 leadingGlyph: "reset"
                 onClicked: {
                     prompt.clear();
@@ -101,29 +102,29 @@ ColumnLayout {
             }
         }
         SettingRange {
-            title: "Сообщений рядом с Наоми"
+            title: Tr.t("naomiCommunication.naomi")
             current: group.prefs.count ?? 5
             minimum: 1; maximum: 10; resetValue: 5
             onEdited: value => group.change({count:Math.round(value)})
         }
         SettingToggle {
-            text: "Реакции на диалог"
+            text: Tr.t("naomiCommunication.chat")
             current: group.prefs.reactions ?? true
             resetValue: true
             onEdited: value => group.change({reactions:value})
         }
     }
     SettingsGroup {
-        heading: "История диалогов"
+        heading: Tr.t("common.chatHistory")
         icon: "history"
         SettingToggle {
-            text: group.link.umbriel ? "Скрывать историю при включённой защите" : "Скрывать историю при демонстрации экрана"
+            text: group.link.umbriel ? Tr.t("naomiCommunication.hideHistory") : Tr.t("naomiCommunication.hideHistoryScreen")
             current: group.prefs.private ?? true
             resetValue: true
             onEdited: value => group.change({private:value})
         }
         SettingToggle {
-            text: "Сохранять историю и черновик на этом устройстве"
+            text: Tr.t("naomiCommunication.history")
             enabled: !group.chat.busy
             current: group.chat.save
             resetValue: true
@@ -132,20 +133,20 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: group.chat.save ? "Отключение сохранения откроет временный диалог. История останется на диске."
-                : "Временный диалог исчезнет при перезапуске или включении сохранения."
+            text: group.chat.save ? Tr.t("naomiCommunication.disableChatHistory")
+                : Tr.t("naomiCommunication.chatEnabled")
         }
         RowLayout {
             spacing: 8
             ActionButton {
-                text: "Вся история"
+                text: Tr.t("common.allHistory")
                 leadingGlyph: "history"
                 visible: !group.confirming
                 enabled: !group.chat.masked
                 onClicked: group.chat.show("history")
             }
             ActionButton {
-                text: group.confirming ? "Удалить безвозвратно" : "Очистить историю"
+                text: group.confirming ? Tr.t("naomiCommunication.delete") : Tr.t("common.clearHistory")
                 enabled: group.chat.loaded && !group.chat.busy
                 leadingGlyph: "trash"
                 onClicked: {
@@ -153,13 +154,13 @@ ColumnLayout {
                     else group.confirming = true;
                 }
             }
-            ActionButton { visible: group.confirming; text: "Отмена"; onClicked: group.confirming = false }
+            ActionButton { visible: group.confirming; text: Tr.t("common.cancel"); onClicked: group.confirming = false }
         }
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: !!text
-            text: group.chat.error || (group.confirming ? "Удалить временные и сохранённые диалоги вместе с черновиком?" : "")
+            text: group.chat.error || (group.confirming ? Tr.t("naomiCommunication.deleteChats") : "")
             color: Tokens.warning
         }
     }

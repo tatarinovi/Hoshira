@@ -1,5 +1,6 @@
 use super::{invalid, validate};
 use crate::config::{Result, absolute};
+use crate::i18n as tr;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -38,13 +39,12 @@ pub(super) struct Snapshot {
 fn read(path: &Path) -> Result<String> {
     let meta = path.metadata()?;
     if !meta.is_file() || meta.len() > 2_000_000 {
-        return Err(invalid("Ожидается обычный файл TOML до 2 МБ."));
+        return Err(invalid(tr::UMBRIEL_INVALID_FILE));
     }
     Ok(fs::read_to_string(path)?)
 }
 fn parse(text: &str) -> Result<Value> {
-    toml_edit::de::from_str(text)
-        .map_err(|_| invalid("Ошибка формата TOML. Проверьте конфигурацию Umbriel."))
+    toml_edit::de::from_str(text).map_err(|_| invalid(tr::UMBRIEL_INVALID_CONFIG))
 }
 fn expand(raw: &str, base: &Path) -> Result<PathBuf> {
     let mut chars = raw.chars().peekable();
@@ -64,7 +64,7 @@ fn expand(raw: &str, base: &Path) -> Result<PathBuf> {
                     false
                 }
             }) {
-                return Err(invalid("Ошибка в пути include."));
+                return Err(invalid(tr::UMBRIEL_INCLUDE_ERROR));
             }
         } else if chars
             .peek()
@@ -118,7 +118,7 @@ impl Includes {
             for raw in list.as_array().into_iter().flatten() {
                 let path = expand(
                     raw.as_str()
-                        .ok_or_else(|| invalid("Неверный путь include."))?,
+                        .ok_or_else(|| invalid(tr::UMBRIEL_INVALID_INCLUDE))?,
                     dir,
                 )?;
                 if optional && !path.try_exists()? {
@@ -129,12 +129,12 @@ impl Includes {
                     continue;
                 }
                 if depth >= 32 || self.visited.len() > 512 {
-                    return Err(invalid("Слишком много подключённых файлов Umbriel."));
+                    return Err(invalid(tr::UMBRIEL_FILE_COUNT_LIMIT));
                 }
                 let text = read(&path)?;
                 self.bytes += text.len();
                 if self.bytes > 16_000_000 {
-                    return Err(invalid("Общий размер настроек Umbriel больше 16 МБ."));
+                    return Err(invalid(tr::UMBRIEL_TOTAL_SIZE_LIMIT));
                 }
                 path.hash(&mut self.hash);
                 text.hash(&mut self.hash);
@@ -154,9 +154,7 @@ impl Includes {
 impl Snapshot {
     pub fn read(path: &Path) -> Result<Self> {
         if path.is_symlink() {
-            return Err(invalid(
-                "Файл config.toml — символическая ссылка. Сохранение отключено.",
-            ));
+            return Err(invalid(tr::UMBRIEL_SYMLINK));
         }
         if path.try_exists()? {
             return Self::parse(path, &read(path)?, true);
@@ -194,7 +192,7 @@ impl Snapshot {
         let mut doc = self
             .text
             .parse::<DocumentMut>()
-            .map_err(|_| invalid("Неверный формат TOML"))?;
+            .map_err(|_| invalid(tr::UMBRIEL_INVALID_TOML))?;
         for change in changes {
             if change.path.is_empty()
                 || change.path.len() > 16
@@ -202,13 +200,13 @@ impl Snapshot {
                     key.is_empty() || key.len() > 1024 || key.chars().any(char::is_control)
                 })
             {
-                return Err(invalid("Неверный путь настройки."));
+                return Err(invalid(tr::UMBRIEL_INVALID_KEY_PATH));
             }
             set(doc.as_table_mut(), &change.path, change.value.as_ref())?;
         }
         let result = doc.to_string();
         if result.len() > 2_000_000 {
-            return Err(invalid("Слишком большой файл настроек."));
+            return Err(invalid(tr::UMBRIEL_OVERSIZED_FILE));
         }
         Ok(result)
     }
@@ -234,7 +232,10 @@ fn set(table: &mut dyn TableLike, path: &[String], value: Option<&Value>) -> Res
                 inline.insert("action", action.into());
                 *node = toml_edit::value(inline);
             } else {
-                return Err(invalid(format!("Поле «{key}» не является разделом.")));
+                return Err(invalid(format!(
+                    tr::template!(umbriel_expected_section),
+                    key = key
+                )));
             }
         }
         let section = node.as_table_like_mut().unwrap();
@@ -246,7 +247,7 @@ fn set(table: &mut dyn TableLike, path: &[String], value: Option<&Value>) -> Res
         let mut item = Item::Value(
             value
                 .serialize(ValueSerializer::new())
-                .map_err(|_| invalid("Значение не представимо в TOML."))?,
+                .map_err(|_| invalid(tr::UMBRIEL_UNSUPPORTED_VALUE))?,
         );
         if let Some(prev) = table.get_mut(key) {
             if let (Some(old), Some(new)) = (prev.as_value(), item.as_value_mut()) {

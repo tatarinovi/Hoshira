@@ -1,5 +1,6 @@
 //! Own only our generated static colour transforms. Never overwrite user shaders.
 use super::{Error, Result, Value, parse, unsupported};
+use crate::i18n as tr;
 use serde::{Deserialize, Serialize};
 
 const START: &str = "// Hoshira filters ";
@@ -64,10 +65,7 @@ impl Filters {
                 .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
             || (self.window != Filter::Off && self.app.is_empty())
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Укажите идентификатор приложения и температуру 2500–6500 К",
-            ));
+            return Err(Error::new("invalid_value", tr::EFFECTS_INVALID_FILTER));
         }
         if *self == Self::default() {
             return Ok(String::new());
@@ -99,10 +97,7 @@ pub(super) fn read(text: &str) -> Result<Filters> {
         || !text[head.len()..].starts_with(&block)
         || tail.contains(START)
     {
-        return Err(Error::new(
-            "conflict",
-            "Блок фильтров изменён вручную. Сохранение отменено.",
-        ));
+        return Err(Error::new("conflict", tr::EFFECTS_FILTERS_MODIFIED));
     }
     Ok(value)
 }
@@ -111,10 +106,7 @@ pub(super) fn update(text: &str, raw: &str) -> Result<String> {
     let next: Filters = serde_json::from_str(raw).map_err(|e| Error::new("invalid_value", e))?;
     let mut rest = text.replacen(&current.block()?, "", 1);
     if next.display != Filter::Off && parse(&rest)?.single("global-shader")?.is_some() {
-        return Err(Error::new(
-            "conflict",
-            "В файле уже есть свой глобальный шейдер",
-        ));
+        return Err(Error::new("conflict", tr::EFFECTS_SHADER_EXISTS));
     }
     if !rest.is_empty() && !rest.ends_with('\n') {
         rest.push('\n');

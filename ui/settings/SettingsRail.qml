@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
@@ -102,7 +103,7 @@ Rectangle {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 x: rail.compactWidth - 4
-                text: "Hoshira"
+                text: Tr.t("display.hoshira")
                 color: Tokens.text
                 visible: rail.expanded
                 font.family: Tokens.headingFont
@@ -129,7 +130,7 @@ Rectangle {
         RailButton {
             id: account
             objectName: "accountButton"
-            text: "Учётная запись"
+            text: Tr.t("common.account")
             iconPath: "account"
             page: Nav.account
             selected: rail.current === account

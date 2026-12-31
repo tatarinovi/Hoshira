@@ -1,5 +1,6 @@
 //! Preview compositor changes without writing them until the user can see and accept them.
 mod profiles;
+use crate::i18n as tr;
 
 use crate::config::{Error, Result};
 use serde::{Deserialize, Serialize};
@@ -156,14 +157,19 @@ fn snapshot() -> Result<(Outputs, Plan)> {
             let transform = ROTATIONS
                 .iter()
                 .find(|t| t.replace('-', "") == raw)
-                .ok_or_else(|| reject(format!("Неизвестный поворот {raw}")))?;
+                .ok_or_else(|| {
+                    reject(format!(
+                        tr::template!(displays_unknown_transform),
+                        raw = raw
+                    ))
+                })?;
             plan.insert(
                 name.clone(),
                 Setting {
                     mode: output
                         .modes
                         .get(mode)
-                        .ok_or_else(|| reject("Список режимов изменился"))?
+                        .ok_or_else(|| reject(tr::DISPLAYS_MODES_CHANGED))?
                         .clone(),
                     scale: logical.scale,
                     vrr: output.vrr_enabled,
@@ -179,7 +185,7 @@ fn snapshot() -> Result<(Outputs, Plan)> {
 
 fn check(outputs: &Outputs, before: &Plan, next: &Plan) -> Result<()> {
     if next.is_empty() || before.is_empty() {
-        return Err(reject("Нужен хотя бы один работающий экран."));
+        return Err(reject(tr::DISPLAYS_ENABLED_OUTPUT_REQUIRED));
     }
     if before.keys().chain(next.keys()).any(|name| {
         !outputs.contains_key(name)
@@ -189,7 +195,7 @@ fn check(outputs: &Outputs, before: &Plan, next: &Plan) -> Result<()> {
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
     }) {
-        return Err(reject("Подключённые экраны изменились. Обновите список."));
+        return Err(reject(tr::DISPLAYS_OUTPUTS_CHANGED));
     }
     let mut rects = Vec::new();
     for (name, setting) in next {
@@ -199,7 +205,10 @@ fn check(outputs: &Outputs, before: &Plan, next: &Plan) -> Result<()> {
             || setting.x.unsigned_abs().max(setting.y.unsigned_abs()) > 100_000
             || !ROTATIONS.contains(&setting.transform.as_str())
         {
-            return Err(reject(format!("Недопустимый режим или положение {name}")));
+            return Err(reject(format!(
+                tr::template!(displays_invalid_layout),
+                name = name
+            )));
         }
         let (mut width, mut height) = (setting.mode.width, setting.mode.height);
         if setting.transform.ends_with("90") || setting.transform.ends_with("270") {
@@ -212,9 +221,7 @@ fn check(outputs: &Outputs, before: &Plan, next: &Plan) -> Result<()> {
             .iter()
             .any(|&(a, b, c, d)| x < c && a < right && y < d && b < bottom)
         {
-            return Err(reject(
-                "Экраны перекрываются. Раздвиньте их или нажмите «В ряд».",
-            ));
+            return Err(reject(tr::DISPLAYS_OVERLAP));
         }
         rects.push((x, y, right, bottom));
     }
@@ -268,15 +275,13 @@ fn render(original: &str, before: &Plan, plan: &Plan) -> Result<String> {
         if let Some((head, tail)) = text.split_once(&start) {
             let (old, rest) = tail
                 .split_once(&end)
-                .ok_or_else(|| reject("Повреждён блок экрана"))?;
+                .ok_or_else(|| reject(tr::DISPLAYS_DAMAGED_BLOCK))?;
             if !old.starts_with(&format!("output \"{name}\" {{\n"))
                 || !known_body(old)
                 || !old.ends_with("}\n")
                 || rest.contains(&start)
             {
-                return Err(reject(
-                    "Блок экрана изменён вручную. Проверьте cfg/layout.kdl.",
-                ));
+                return Err(reject(tr::DISPLAYS_MANUAL_CHANGES));
             }
             text = format!("{head}{block}{rest}");
         } else {
@@ -285,7 +290,8 @@ fn render(original: &str, before: &Plan, plan: &Plan) -> Result<String> {
                 .any(|l| l.trim_start().starts_with(&format!("output \"{name}\"")))
             {
                 return Err(reject(format!(
-                    "{name} уже настроен вручную в cfg/layout.kdl"
+                    tr::template!(displays_already_configured),
+                    name = name
                 )));
             }
             if !text.ends_with('\n') {
@@ -313,16 +319,14 @@ fn apply(from: &Plan, to: &Plan) -> Result<()> {
             thread::sleep(Duration::from_millis(100));
         }
         if !mapped {
-            return Err(reject(
-                "Экран не включился. Прежние выходы оставлены включёнными.",
-            ));
+            return Err(reject(tr::DISPLAYS_ENABLE_FAILED));
         }
     }
     let (outputs, current) = snapshot()?;
     for (name, s) in to {
         let prev = current
             .get(name)
-            .ok_or_else(|| reject("Экран отсоединён"))?;
+            .ok_or_else(|| reject(tr::DISPLAYS_DISCONNECTED))?;
         if s.mode != prev.mode {
             msg(&["output", name, "mode", &s.mode.spec()])?;
         }
@@ -339,7 +343,7 @@ fn apply(from: &Plan, to: &Plan) -> Result<()> {
     if from.keys().any(|n| !to.contains_key(n)) {
         let (_, active) = snapshot()?;
         if !to.keys().any(|n| active.contains_key(n)) {
-            return Err(reject("Нет рабочего экрана для переключения"));
+            return Err(reject(tr::DISPLAYS_NO_OUTPUT));
         }
         for name in from
             .keys()
@@ -369,9 +373,7 @@ fn verify(target: &Plan) -> Result<()> {
             return Ok(());
         }
     }
-    Err(reject(
-        "Композитор не подтвердил расположение или режим экрана",
-    ))
+    Err(reject(tr::DISPLAYS_SWITCH_UNCONFIRMED))
 }
 
 #[derive(Deserialize)]
@@ -401,7 +403,7 @@ fn restore(before: &Plan, attempted: &Plan) -> Result<()> {
     let mut target = before.clone();
     target.retain(|name, _| outputs.contains_key(name));
     if target.is_empty() {
-        return Err(reject("Подключите прежние экраны и проверьте режимы"));
+        return Err(reject(tr::DISPLAYS_RECONNECT_ORIGINAL));
     }
     let missing = target.len() != before.len();
     for (name, setting) in &current {
@@ -414,7 +416,7 @@ fn restore(before: &Plan, attempted: &Plan) -> Result<()> {
     apply(&current, &target)?;
     verify(&target)?;
     if missing {
-        return Err(reject("Восстановлены только подключённые экраны"));
+        return Err(reject(tr::DISPLAYS_PARTIAL_RESTORE));
     }
     Ok(())
 }
@@ -423,17 +425,16 @@ fn guard(raw: &str) -> Result<Value> {
     let change: Change = serde_json::from_str(raw).map_err(reject)?;
     let root = crate::preset::root()?;
     let lock = File::open(&root)?;
-    lock.try_lock()
-        .map_err(|_| reject("Другое изменение Niri ещё не завершено"))?;
+    lock.try_lock().map_err(|_| reject(tr::DISPLAYS_BUSY))?;
     let (outputs, before) = snapshot()?;
     if change.before != before {
-        return Err(reject("Настройки изменились. Обновите список экранов."));
+        return Err(reject(tr::DISPLAYS_SETTINGS_CHANGED));
     }
     let next = change.next;
     check(&outputs, &before, &next)?;
     let path = root.join(LAYOUT);
     if path.is_symlink() || path.parent().unwrap().is_symlink() {
-        return Err(reject("Для записи необходим обычный файл cfg/layout.kdl"));
+        return Err(reject(tr::DISPLAYS_LAYOUT_FILE_REQUIRED));
     }
     let original = fs::read_to_string(&path)?;
     let new = render(&original, &before, &next)?;
@@ -458,10 +459,7 @@ fn guard(raw: &str) -> Result<Value> {
 
 pub fn run(args: &[&str]) -> Result<Value> {
     if crate::compositor::umbriel() && args != ["list"] {
-        return Err(Error::new(
-            "unsupported",
-            "В Umbriel доступен только просмотр экранов",
-        ));
+        return Err(Error::new("unsupported", tr::DISPLAYS_UMBRIEL_READ_ONLY));
     }
     match args {
         ["profiles", rest @ ..] => profiles::run(rest),

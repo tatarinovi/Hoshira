@@ -1,4 +1,5 @@
 //! Terminal views for settings, maintenance and system information.
+use crate::i18n as tr;
 use serde_json::Value;
 use std::fmt::Display;
 
@@ -30,8 +31,8 @@ fn text(value: &Value) -> &str {
 
 fn scalar(value: &Value) -> String {
     match value {
-        Value::Bool(true) => "да".into(),
-        Value::Bool(false) => "нет".into(),
+        Value::Bool(true) => tr::YES.into(),
+        Value::Bool(false) => tr::NO.into(),
         Value::Number(n) => n.to_string(),
         _ => text(value).into(),
     }
@@ -39,180 +40,180 @@ fn scalar(value: &Value) -> String {
 
 fn mode(raw: &str) -> &str {
     match raw {
-        "auto" => "автоматический",
-        "on" => "включён",
-        "off" => "выключен",
+        "auto" => tr::MODE_AUTOMATIC,
+        "on" => tr::ENABLED,
+        "off" => tr::MODE_OFF,
         other => other,
     }
 }
 
 fn label(key: &str) -> &str {
     match key {
-        "surface_opacity" => "Непрозрачность",
-        "ai_usage_enabled" => "Лимиты ИИ",
-        "ai_chatgpt" => "Лимиты ChatGPT",
-        "ai_openrouter" => "Расходы OpenRouter",
-        "ai_usage_percent" => "Остаток ChatGPT в панели",
-        "ai_usage_minutes" => "Обновление лимитов ИИ, мин",
-        "show_seconds" => "Секунды",
-        "do_not_disturb" => "Не беспокоить",
-        "layouts" => "Панели по экранам",
-        "panel_style" => "Стиль панелей",
-        "wallpapers" => "Обои",
-        "overview_blur" => "Размытие в обзоре",
-        "fonts" => "Шрифты",
-        "ui" => "Интерфейс",
-        "mono" => "Моноширинный",
-        "heading" => "Заголовки",
-        "numbers" => "Цифры",
-        "top_left" => "Сверху слева",
-        "top_center" => "Сверху по центру",
-        "top_right" => "Сверху справа",
-        "bottom_left" => "Снизу слева",
-        "bottom_center" => "Снизу по центру",
-        "bottom_right" => "Снизу справа",
-        "*" => "По умолчанию",
-        "game_mode" => "Игровой режим",
-        "game_apps" => "Правила игр",
-        "game_scope" => "Экраны для игр",
-        "game_pause_sound" => "Без звука уведомлений",
-        "game_pause_motion" => "Без анимаций",
-        "game_pause_notifications" => "Без баннеров",
-        "game_pause_visualizers" => "Пауза визуализаторов",
-        "integrations" => "Интеграции",
-        "activity_tracking" => "Статистика активности",
-        "mic_ducking" => "Приглушение при работе микрофона",
-        "auto_width" => "Автоширина окон",
-        "pinned_sessions" => "Закреплённые диалоги",
-        "opencode_model" => "Модель по умолчанию",
-        "opencode_activity" => "Показывать работу OpenCode в острове",
-        "island" => "Динамический остров",
-        "order" => "Порядок карточек",
-        "hidden" => "Скрытые карточки",
-        "cycle_seconds" => "Смена карточек",
-        "compact_player" => "Уменьшать плеер",
-        "pause_seconds" => "После паузы",
-        "meeting_minutes" => "До встречи",
-        "shelf_middle" => "Открывать полку средней кнопкой",
-        "pinned_models" => "Закреплённые модели",
-        "recent_models" => "Недавние модели",
-        "hidden_indicators" => "Скрытые индикаторы",
-        "indicator_order" => "Порядок индикаторов",
-        "widgets" => "Виджеты",
-        "calendar" => "Календарь",
-        "clipboard_history" => "История буфера",
-        "privacy" => "Приватность при демонстрации",
-        "enabled" => "Включать автоматически",
-        "notifications" => "Уведомления",
-        "clipboard" => "Буфер обмена",
-        "notes" => "Заметки",
-        "naomi" => "Наоми",
-        "lyrics_lrclib" => "Тексты из LRCLIB",
-        "weather_city" => "Город",
-        "primary_output" => "Основной экран",
-        "naomi_3d" => "Гардероб Наоми 3D",
-        "outfit" => "Комплект",
-        "ears" => "Ушки",
-        "clips" => "Заколки",
-        "headphones" => "Наушники",
-        "ornaments" => "Украшения костюма",
-        "naomi_enabled" => "Показывать Наоми",
-        "naomi_output" => "Монитор Наоми",
-        "naomi_scale" => "Масштаб Наоми",
-        "naomi_base" => "Базовый образ Наоми",
-        "naomi_outfit" => "Комплект Наоми",
-        "naomi_upper" => "Верх Наоми",
-        "naomi_ears" => "Ушки Наоми",
-        "naomi_headphones" => "Наушники Наоми",
-        "naomi_hide_fullscreen" => "Скрывать в полном экране",
-        "wireguard_uuid" => "Профиль WireGuard",
-        "cursor_motion_blur" => "Шлейф курсора",
-        "switcher" => "Окна Alt+Tab",
-        "thumbnail_scale" => "Размер миниатюр",
-        "magnifier" => "Лупа",
-        "osd" => "Экранные индикаторы",
-        "zoom" => "Увеличение",
-        "size" => "Размер",
-        "shape" => "Форма",
-        "crisp" => "Чёткие пиксели",
-        "clock_12h" => "12-часовой формат",
-        "date_format" => "Формат даты",
-        "current_workspace_only" => "Только текущий стол",
-        "record_launches" => "История запусков",
-        "hidden_tray" => "Скрыто в трее",
-        "notice_rules" => "Правила уведомлений",
-        "notice_sound" => "Звук уведомлений",
-        "retention_minutes" => "Хранение уведомлений",
-        "quiet_schedule" => "Тишина по расписанию",
-        "quiet_start" => "Начало тишины",
-        "quiet_end" => "Конец тишины",
-        "night_mode" => "Ночной свет",
-        "night_filter" => "Фильтр",
-        "night_kelvin" => "Температура",
-        "night_start" => "Включение",
-        "night_end" => "Выключение",
-        "night_transition" => "Плавный переход",
-        "idle_lock_minutes" => "Блокировка",
-        "idle_screen_minutes" => "Выключение экрана",
-        "idle_sleep_minutes" => "Сон",
-        "update_interval_hours" => "Проверка обновлений",
-        "update_aur" => "Проверять AUR",
-        "attachment_limit_mb" => "Размер вложения",
-        "recording" => "Запись экрана",
-        "format" => "Формат видео",
-        "fps" => "Частота кадров",
-        "shot_weight" => "Толщина линии",
-        "shot_color" => "Цвет разметки",
-        "theme" => "Тема",
-        "theme_mode" => "Выбор темы",
-        "light_start" => "Светлая тема с",
-        "dark_start" => "Тёмная тема с",
-        "accent" => "Акцент",
-        "auto_accent" => "Акцент из обоев",
-        "tint" => "Оттенок стекла",
-        "auto_tint" => "Стекло из обоев",
-        "text_size" => "Размер текста",
-        "spacing" => "Интервалы",
-        "radius" => "Скругление",
-        "motion" => "Длительность анимаций",
-        "motion_durations" => "Отдельные переходы",
-        "hover_ms" => "Задержка наведения",
-        "fox_tracking" => "Лиса следит за мышью",
-        "recent_first" => "Сначала недавние",
-        "tray_all" => "Все значки трея",
-        "task_width" => "Ширина приложения",
-        "banner_seconds" => "Показ баннера",
-        "gallery_folder" => "Папка галереи",
-        "rotation_folder" => "Папка смены обоев",
-        "rotation_minutes" => "Смена обоев",
-        "system" => "Системная тема",
-        "frame" => "Рамка окон",
-        "logo" => "Логотип",
-        "opacity" => "Непрозрачность",
-        "cursor" => "Курсор",
-        "cursor_size" => "Размер курсора",
-        "icons" => "Значки",
-        "banner" => "Баннер",
-        "sound" => "Звук",
-        "history" => "История",
-        "progress" => "Прогресс",
-        "url" => "Адрес",
-        "user" => "Пользователь",
-        "kind" => "Виджет",
-        "width" => "Ширина",
-        "height" => "Высота",
-        "text" => "Текст",
-        "locked" => "Закреплён",
-        "show_date" => "Дата",
-        "show_weekday" => "День недели",
-        "local_contrast" => "Контраст по фону",
-        "visualizer_style" => "Стиль визуализатора",
-        "full_width" => "На всю ширину",
-        "gain" => "Усиление",
-        "smoothing" => "Сглаживание",
-        "angle" => "Наклон",
-        "gradient" => "Градиент",
-        "idle_wave" => "Волна в покое",
+        "surface_opacity" => tr::OPACITY,
+        "ai_usage_enabled" => tr::SETTING_AI_USAGE_ENABLED,
+        "ai_chatgpt" => tr::SETTING_AI_CHATGPT,
+        "ai_openrouter" => tr::SETTING_AI_OPENROUTER,
+        "ai_usage_percent" => tr::SETTING_AI_USAGE_PERCENT,
+        "ai_usage_minutes" => tr::SETTING_AI_USAGE_MINUTES,
+        "show_seconds" => tr::SETTING_SHOW_SECONDS,
+        "do_not_disturb" => tr::SETTING_DO_NOT_DISTURB,
+        "layouts" => tr::SETTING_LAYOUTS,
+        "panel_style" => tr::SETTING_PANEL_STYLE,
+        "wallpapers" => tr::SETTING_WALLPAPERS,
+        "overview_blur" => tr::SETTING_OVERVIEW_BLUR,
+        "fonts" => tr::SETTING_FONTS,
+        "ui" => tr::SETTING_UI,
+        "mono" => tr::SETTING_MONO,
+        "heading" => tr::SETTING_HEADING,
+        "numbers" => tr::SETTING_NUMBERS,
+        "top_left" => tr::SETTING_TOP_LEFT,
+        "top_center" => tr::SETTING_TOP_CENTER,
+        "top_right" => tr::SETTING_TOP_RIGHT,
+        "bottom_left" => tr::SETTING_BOTTOM_LEFT,
+        "bottom_center" => tr::SETTING_BOTTOM_CENTER,
+        "bottom_right" => tr::SETTING_BOTTOM_RIGHT,
+        "*" => tr::DEFAULT,
+        "game_mode" => tr::SETTING_GAME_MODE,
+        "game_apps" => tr::SETTING_GAME_APPS,
+        "game_scope" => tr::SETTING_GAME_SCOPE,
+        "game_pause_sound" => tr::SETTING_GAME_PAUSE_SOUND,
+        "game_pause_motion" => tr::SETTING_GAME_PAUSE_MOTION,
+        "game_pause_notifications" => tr::SETTING_GAME_PAUSE_NOTIFICATIONS,
+        "game_pause_visualizers" => tr::SETTING_GAME_PAUSE_VISUALIZERS,
+        "integrations" => tr::SETTING_INTEGRATIONS,
+        "activity_tracking" => tr::SETTING_ACTIVITY_TRACKING,
+        "mic_ducking" => tr::SETTING_MIC_DUCKING,
+        "auto_width" => tr::SETTING_AUTO_WIDTH,
+        "pinned_sessions" => tr::SETTING_PINNED_SESSIONS,
+        "opencode_model" => tr::SETTING_OPENCODE_MODEL,
+        "opencode_activity" => tr::SETTING_OPENCODE_ACTIVITY,
+        "island" => tr::SETTING_ISLAND,
+        "order" => tr::SETTING_ORDER,
+        "hidden" => tr::SETTING_HIDDEN,
+        "cycle_seconds" => tr::SETTING_CYCLE_SECONDS,
+        "compact_player" => tr::SETTING_COMPACT_PLAYER,
+        "pause_seconds" => tr::SETTING_PAUSE_SECONDS,
+        "meeting_minutes" => tr::SETTING_MEETING_MINUTES,
+        "shelf_middle" => tr::SETTING_SHELF_MIDDLE,
+        "pinned_models" => tr::SETTING_PINNED_MODELS,
+        "recent_models" => tr::SETTING_RECENT_MODELS,
+        "hidden_indicators" => tr::SETTING_HIDDEN_INDICATORS,
+        "indicator_order" => tr::SETTING_INDICATOR_ORDER,
+        "widgets" => tr::SETTING_WIDGETS,
+        "calendar" => tr::SETTING_CALENDAR,
+        "clipboard_history" => tr::SETTING_CLIPBOARD_HISTORY,
+        "privacy" => tr::SETTING_PRIVACY,
+        "enabled" => tr::SETTING_ENABLED,
+        "notifications" => tr::SETTING_NOTIFICATIONS,
+        "clipboard" => tr::SETTING_CLIPBOARD,
+        "notes" => tr::SETTING_NOTES,
+        "naomi" => tr::NAOMI,
+        "lyrics_lrclib" => tr::SETTING_LYRICS_LRCLIB,
+        "weather_city" => tr::SETTING_WEATHER_CITY,
+        "primary_output" => tr::SETTING_PRIMARY_OUTPUT,
+        "naomi_3d" => tr::SETTING_NAOMI_3D,
+        "outfit" => tr::SETTING_OUTFIT,
+        "ears" => tr::SETTING_EARS,
+        "clips" => tr::SETTING_CLIPS,
+        "headphones" => tr::SETTING_HEADPHONES,
+        "ornaments" => tr::SETTING_ORNAMENTS,
+        "naomi_enabled" => tr::SETTING_NAOMI_ENABLED,
+        "naomi_output" => tr::SETTING_NAOMI_OUTPUT,
+        "naomi_scale" => tr::SETTING_NAOMI_SCALE,
+        "naomi_base" => tr::SETTING_NAOMI_BASE,
+        "naomi_outfit" => tr::SETTING_NAOMI_OUTFIT,
+        "naomi_upper" => tr::SETTING_NAOMI_UPPER,
+        "naomi_ears" => tr::SETTING_NAOMI_EARS,
+        "naomi_headphones" => tr::SETTING_NAOMI_HEADPHONES,
+        "naomi_hide_fullscreen" => tr::SETTING_NAOMI_HIDE_FULLSCREEN,
+        "wireguard_uuid" => tr::SETTING_WIREGUARD_UUID,
+        "cursor_motion_blur" => tr::SETTING_CURSOR_MOTION_BLUR,
+        "switcher" => tr::SETTING_SWITCHER,
+        "thumbnail_scale" => tr::SETTING_THUMBNAIL_SCALE,
+        "magnifier" => tr::SETTING_MAGNIFIER,
+        "osd" => tr::SETTING_OSD,
+        "zoom" => tr::SETTING_ZOOM,
+        "size" => tr::SIZE,
+        "shape" => tr::SETTING_SHAPE,
+        "crisp" => tr::SETTING_CRISP,
+        "clock_12h" => tr::SETTING_CLOCK_12H,
+        "date_format" => tr::SETTING_DATE_FORMAT,
+        "current_workspace_only" => tr::SETTING_CURRENT_WORKSPACE_ONLY,
+        "record_launches" => tr::HEADING_LAUNCHES,
+        "hidden_tray" => tr::SETTING_HIDDEN_TRAY,
+        "notice_rules" => tr::SETTING_NOTICE_RULES,
+        "notice_sound" => tr::SETTING_NOTICE_SOUND,
+        "retention_minutes" => tr::SETTING_RETENTION_MINUTES,
+        "quiet_schedule" => tr::SETTING_QUIET_SCHEDULE,
+        "quiet_start" => tr::SETTING_QUIET_START,
+        "quiet_end" => tr::SETTING_QUIET_END,
+        "night_mode" => tr::SETTING_NIGHT_MODE,
+        "night_filter" => tr::SETTING_NIGHT_FILTER,
+        "night_kelvin" => tr::SETTING_NIGHT_KELVIN,
+        "night_start" => tr::SETTING_NIGHT_START,
+        "night_end" => tr::SETTING_NIGHT_END,
+        "night_transition" => tr::SETTING_NIGHT_TRANSITION,
+        "idle_lock_minutes" => tr::SETTING_IDLE_LOCK_MINUTES,
+        "idle_screen_minutes" => tr::SETTING_IDLE_SCREEN_MINUTES,
+        "idle_sleep_minutes" => tr::SETTING_IDLE_SLEEP_MINUTES,
+        "update_interval_hours" => tr::SETTING_UPDATE_INTERVAL_HOURS,
+        "update_aur" => tr::SETTING_UPDATE_AUR,
+        "attachment_limit_mb" => tr::SETTING_ATTACHMENT_LIMIT_MB,
+        "recording" => tr::SETTING_RECORDING,
+        "format" => tr::SETTING_FORMAT,
+        "fps" => tr::SETTING_FPS,
+        "shot_weight" => tr::SETTING_SHOT_WEIGHT,
+        "shot_color" => tr::SETTING_SHOT_COLOR,
+        "theme" => tr::SETTING_THEME,
+        "theme_mode" => tr::SETTING_THEME_MODE,
+        "light_start" => tr::SETTING_LIGHT_START,
+        "dark_start" => tr::SETTING_DARK_START,
+        "accent" => tr::SETTING_ACCENT,
+        "auto_accent" => tr::SETTING_AUTO_ACCENT,
+        "tint" => tr::SETTING_TINT,
+        "auto_tint" => tr::SETTING_AUTO_TINT,
+        "text_size" => tr::SETTING_TEXT_SIZE,
+        "spacing" => tr::SETTING_SPACING,
+        "radius" => tr::SETTING_RADIUS,
+        "motion" => tr::SETTING_MOTION,
+        "motion_durations" => tr::SETTING_MOTION_DURATIONS,
+        "hover_ms" => tr::SETTING_HOVER_MS,
+        "fox_tracking" => tr::SETTING_FOX_TRACKING,
+        "recent_first" => tr::SETTING_RECENT_FIRST,
+        "tray_all" => tr::SETTING_TRAY_ALL,
+        "task_width" => tr::SETTING_TASK_WIDTH,
+        "banner_seconds" => tr::SETTING_BANNER_SECONDS,
+        "gallery_folder" => tr::SETTING_GALLERY_FOLDER,
+        "rotation_folder" => tr::SETTING_ROTATION_FOLDER,
+        "rotation_minutes" => tr::SETTING_ROTATION_MINUTES,
+        "system" => tr::SETTING_SYSTEM,
+        "frame" => tr::SETTING_FRAME,
+        "logo" => tr::SETTING_LOGO,
+        "opacity" => tr::OPACITY,
+        "cursor" => tr::SETTING_CURSOR,
+        "cursor_size" => tr::SETTING_CURSOR_SIZE,
+        "icons" => tr::SETTING_ICONS,
+        "banner" => tr::SETTING_BANNER,
+        "sound" => tr::HEADING_AUDIO,
+        "history" => tr::HEADING_HISTORY,
+        "progress" => tr::SETTING_PROGRESS,
+        "url" => tr::SETTING_URL,
+        "user" => tr::SETTING_USER,
+        "kind" => tr::SETTING_KIND,
+        "width" => tr::WIDTH,
+        "height" => tr::HEIGHT,
+        "text" => tr::SETTING_TEXT,
+        "locked" => tr::SETTING_LOCKED,
+        "show_date" => tr::SETTING_SHOW_DATE,
+        "show_weekday" => tr::SETTING_SHOW_WEEKDAY,
+        "local_contrast" => tr::SETTING_LOCAL_CONTRAST,
+        "visualizer_style" => tr::SETTING_VISUALIZER_STYLE,
+        "full_width" => tr::SETTING_FULL_WIDTH,
+        "gain" => tr::STRENGTH,
+        "smoothing" => tr::SETTING_SMOOTHING,
+        "angle" => tr::SETTING_ANGLE,
+        "gradient" => tr::SETTING_GRADIENT,
+        "idle_wave" => tr::SETTING_IDLE_WAVE,
         _ => key,
     }
 }
@@ -221,47 +222,47 @@ fn setting(key: &str, v: &Value) -> String {
     if let Some(s) = v.as_str() {
         return match (key, s) {
             ("game_mode", mode_name) => mode(mode_name),
-            ("game_scope", "game") => "экран игры",
-            ("game_scope", "all") => "все экраны",
-            ("theme", "light") => "светлая",
-            ("theme", "dark") => "тёмная",
-            ("theme_mode", "manual") => "вручную",
-            ("theme_mode", "wallpaper") => "по обоям",
-            ("theme_mode" | "night_mode", "schedule") => "по расписанию",
-            ("night_mode", "on") => "включён",
-            ("night_mode", "off") => "выключен",
-            ("night_filter", "warm") => "тёплый",
-            ("night_filter", "mono") => "оттенки серого",
-            ("shape", "circle") => "круг",
-            ("shape", "square") => "квадрат",
-            ("panel_style", "capsules") => "капсулы",
-            ("panel_style", "solid") => "сплошная",
-            ("shot_color", "") => "системный акцент",
-            ("kind", "clock") => "часы",
-            ("kind", "calendar") => "календарь",
-            ("kind", "weather") => "погода",
-            ("kind", "visualizer") => "визуализатор",
-            ("kind", "note") => "заметка",
+            ("game_scope", "game") => tr::OPTION_GAME_OUTPUT,
+            ("game_scope", "all") => tr::OPTION_ALL_OUTPUTS,
+            ("theme", "light") => tr::OPTION_LIGHT,
+            ("theme", "dark") => tr::OPTION_DARK,
+            ("theme_mode", "manual") => tr::OPTION_MANUAL,
+            ("theme_mode", "wallpaper") => tr::OPTION_WALLPAPER,
+            ("theme_mode" | "night_mode", "schedule") => tr::OPTION_SCHEDULE,
+            ("night_mode", "on") => tr::ENABLED,
+            ("night_mode", "off") => tr::MODE_OFF,
+            ("night_filter", "warm") => tr::OPTION_WARM,
+            ("night_filter", "mono") => tr::OPTION_GRAYSCALE,
+            ("shape", "circle") => tr::OPTION_CIRCLE,
+            ("shape", "square") => tr::OPTION_SQUARE,
+            ("panel_style", "capsules") => tr::OPTION_CAPSULES,
+            ("panel_style", "solid") => tr::OPTION_SOLID,
+            ("shot_color", "") => tr::OPTION_SYSTEM_ACCENT,
+            ("kind", "clock") => tr::OPTION_CLOCK,
+            ("kind", "calendar") => tr::OPTION_CALENDAR,
+            ("kind", "weather") => tr::OPTION_WEATHER,
+            ("kind", "visualizer") => tr::OPTION_VISUALIZER,
+            ("kind", "note") => tr::OPTION_NOTE,
             ("text", "") => "—",
-            ("text", _) => "скрыт",
-            ("url" | "user", _) => "задано",
-            ("primary_output", "") => "по фокусу",
-            ("naomi_output", "") => "активный при запуске",
+            ("text", _) => tr::OPTION_HIDDEN,
+            ("url" | "user", _) => tr::OPTION_CUSTOM,
+            ("primary_output", "") => tr::OPTION_FOCUSED,
+            ("naomi_output", "") => tr::OPTION_STARTUP_OUTPUT,
             ("outfit", "eclipse") => "Eclipse",
             ("outfit", "nova") => "Nova",
             ("outfit", "lunaria") => "Lunaria",
             ("outfit", "afterglow") => "Afterglow",
-            ("outfit", "auto") => "По расписанию",
-            ("naomi_outfit", "cargo") => "Карго",
-            ("naomi_outfit", "iris") => "Ирис",
-            ("naomi_upper", "top") => "Топ",
-            ("naomi_upper", "tank") => "Майка",
+            ("outfit", "auto") => tr::SETTING_SCHEDULED,
+            ("naomi_outfit", "cargo") => tr::OUTFIT_CARGO,
+            ("naomi_outfit", "iris") => tr::OUTFIT_IRIS,
+            ("naomi_upper", "top") => tr::OUTFIT_TOP,
+            ("naomi_upper", "tank") => tr::OUTFIT_TANK,
             ("format", "mkv") => "MKV",
             ("format", "mp4") => "MP4",
             ("format", "webm") => "WebM",
-            ("date_format", "short") => "короткая",
-            ("date_format", "numeric") => "числовая",
-            ("date_format", "weekday") => "с днём недели",
+            ("date_format", "short") => tr::DATE_SHORT,
+            ("date_format", "numeric") => tr::DATE_NUMERIC,
+            ("date_format", "weekday") => tr::DATE_WEEKDAY,
             ("date_format", "iso") => "ISO",
             _ => text(v),
         }
@@ -269,26 +270,26 @@ fn setting(key: &str, v: &Value) -> String {
     }
     if let Some(n) = v.as_u64() {
         return match key {
-            "night_kelvin" => format!("{n} К"),
-            "night_transition" => format!("{n} мин"),
+            "night_kelvin" => format!(tr::template!(unit_kelvin), n = n),
+            "night_transition" => format!(tr::template!(unit_minutes), n = n),
             "light_start" | "dark_start" | "quiet_start" | "quiet_end" | "night_start"
             | "night_end" => {
                 format!("{:02}:{:02}", n / 60, n % 60)
             }
             "surface_opacity" | "opacity" | "motion" | "naomi_scale" | "zoom"
             | "thumbnail_scale" => format!("{n} %"),
-            "hover_ms" => format!("{n} мс"),
+            "hover_ms" => format!(tr::template!(unit_milliseconds), n = n),
             "banner_seconds" | "cycle_seconds" | "pause_seconds" => {
-                format!("{n} с")
+                format!(tr::template!(unit_seconds), n = n)
             }
-            "attachment_limit_mb" => format!("{n} МБ"),
-            "fps" => format!("{n} кадров/с"),
-            "update_interval_hours" if n == 0 => "вручную".into(),
-            "update_interval_hours" => format!("каждые {n} ч"),
-            "retention_minutes" if n == 0 => "без ограничения времени".into(),
-            key if key.ends_with("_minutes") && n == 0 => "выключено".into(),
-            key if key.ends_with("_minutes") => format!("{n} мин"),
-            "cursor_size" if n == 0 => "системный".into(),
+            "attachment_limit_mb" => format!(tr::template!(unit_megabytes), n = n),
+            "fps" => format!(tr::template!(unit_fps), n = n),
+            "update_interval_hours" if n == 0 => tr::OPTION_MANUAL.into(),
+            "update_interval_hours" => format!(tr::template!(unit_every_hours), n = n),
+            "retention_minutes" if n == 0 => tr::OPTION_NO_TIMEOUT.into(),
+            key if key.ends_with("_minutes") && n == 0 => tr::OPTION_OFF.into(),
+            key if key.ends_with("_minutes") => format!(tr::template!(unit_minutes), n = n),
+            "cursor_size" if n == 0 => tr::OPTION_SYSTEM.into(),
             "text_size" | "task_width" | "shot_weight" | "radius" | "spacing" | "cursor_size"
             | "size" => {
                 format!("{n} px")
@@ -321,7 +322,7 @@ fn config_item(out: &mut View, key: &str, v: &Value, depth: usize) {
         let value = if !list(v).is_empty() {
             list(v).iter().map(scalar).collect::<Vec<_>>().join(" · ")
         } else if v.is_array() || v.is_object() {
-            "нет".into()
+            tr::NO.into()
         } else {
             setting(key, v)
         };
@@ -334,12 +335,14 @@ fn category(key: &str) -> &'static str {
         "accent" | "auto_accent" | "auto_tint" | "tint" | "theme" | "theme_mode"
         | "light_start" | "dark_start" | "text_size" | "spacing" | "radius" | "motion"
         | "motion_durations" | "hover_ms" | "cursor_motion_blur" | "magnifier" | "osd"
-        | "switcher" => "Оформление и движение",
+        | "switcher" => tr::CATEGORY_APPEARANCE,
         "activity_tracking" | "mic_ducking" | "auto_width" | "primary_output"
         | "gallery_folder" | "rotation_folder" | "rotation_minutes" | "widgets"
-        | "weather_city" | "calendar" | "clock_12h" | "date_format" | "island" => "Рабочий стол",
+        | "weather_city" | "calendar" | "clock_12h" | "date_format" | "island" => {
+            tr::HEADING_DESKTOP
+        }
         "notice_rules" | "notice_sound" | "quiet_schedule" | "quiet_start" | "quiet_end"
-        | "retention_minutes" | "banner_seconds" => "Уведомления",
+        | "retention_minutes" | "banner_seconds" => tr::SETTING_NOTIFICATIONS,
         "opencode_model" | "opencode_activity" | "recent_models" | "pinned_models"
         | "pinned_sessions" => "OpenCode",
         "shot_color"
@@ -347,17 +350,17 @@ fn category(key: &str) -> &'static str {
         | "recording"
         | "attachment_limit_mb"
         | "clipboard_history"
-        | "privacy" => "Снимки и буфер обмена",
-        k if k.starts_with("game_") => "Игры",
-        k if k.starts_with("night_") => "Ночной свет",
-        k if k.starts_with("naomi_") => "Наоми",
+        | "privacy" => tr::CATEGORY_CAPTURE,
+        k if k.starts_with("game_") => tr::CATEGORY_GAMES,
+        k if k.starts_with("night_") => tr::SETTING_NIGHT_MODE,
+        k if k.starts_with("naomi_") => tr::NAOMI,
         k if k.starts_with("idle_")
             || k.starts_with("update_")
             || matches!(k, "integrations" | "wireguard_uuid") =>
         {
-            "Система"
+            tr::CATEGORY_SYSTEM
         }
-        _ => "Панели и приложения",
+        _ => tr::CATEGORY_PANELS,
     }
 }
 
@@ -365,14 +368,14 @@ fn config(out: &mut View, args: &[&str], r: &Value) {
     let cfg = &r["config"];
     if let ["config", "set", key, raw] = args {
         out.section(if r["changed"] == true {
-            "Сохранено"
+            tr::SETTINGS_SAVED
         } else {
-            "Без изменений"
+            tr::SETTINGS_UNCHANGED
         });
         let prefs = &cfg["preferences"];
         match *key {
             "game_rule" => config_item(out, "game_apps", &prefs["game_apps"], 0),
-            "reset_appearance" => out.line("Оформление по умолчанию"),
+            "reset_appearance" => out.line(tr::SETTINGS_DEFAULT_APPEARANCE),
             "preferences" => {
                 if let Ok(Value::Object(patch)) = serde_json::from_str(raw) {
                     for (k, value) in patch {
@@ -392,7 +395,7 @@ fn config(out: &mut View, args: &[&str], r: &Value) {
         }
         return;
     }
-    out.section("Настройки Hoshira");
+    out.section(tr::SETTINGS_TITLE);
     if let Some(fields) = cfg.as_object() {
         for (key, v) in fields {
             if key != "preferences" && key != "version" {
@@ -418,61 +421,61 @@ fn config(out: &mut View, args: &[&str], r: &Value) {
 fn doctor(out: &mut View, r: &Value) {
     let core = &r["core"];
     let env = &r["environment"];
-    out.section("Диагностика Hoshira");
+    out.section(tr::DIAGNOSTICS_TITLE);
     if core.is_object() {
         let compatibility = &r["compatibility"];
         out.field(
-            "Ядро",
+            tr::DIAGNOSTICS_CORE,
             format!(
-                "{} · PID {} · подключений {}",
+                tr::template!(diagnostics_core_status),
                 text(&core["version"]),
                 scalar(&core["pid"]),
                 scalar(&core["watchers"])
             ),
         );
         out.field(
-            "API ядра",
+            tr::DIAGNOSTICS_CORE_API,
             format!(
                 "{} · CLI {} · {}",
                 scalar(&compatibility["core_api"]),
                 scalar(&compatibility["cli_api"]),
                 if compatibility["matched"] == true {
-                    "совместимы"
+                    tr::DIAGNOSTICS_COMPATIBLE
                 } else {
-                    "обновите ядро или CLI"
+                    tr::DIAGNOSTICS_UPDATE_REQUIRED
                 }
             ),
         );
         let startup = match core["startup"].as_str() {
-            Some("created") => "созданы",
-            Some("loaded") => "загружены",
-            Some("recovered") => "восстановлены из копии",
-            _ => "нет данных",
+            Some("created") => tr::DIAGNOSTICS_CREATED,
+            Some("loaded") => tr::DIAGNOSTICS_LOADED,
+            Some("recovered") => tr::DIAGNOSTICS_RESTORED,
+            _ => tr::NO_DATA,
         };
         out.field(
-            "Настройки",
+            tr::DIAGNOSTICS_SETTINGS,
             format!("{} · {startup}", text(&core["config_path"])),
         );
-        out.field("Сокет", text(&core["socket"]));
+        out.field(tr::DIAGNOSTICS_SOCKET, text(&core["socket"]));
         if let Some(name) = core["compositor"].as_str() {
-            out.field("Композитор", name);
-            out.field("Данные рабочего стола", scalar(&core["desktop_connected"]));
+            out.field(tr::DIAGNOSTICS_COMPOSITOR, name);
+            out.field(tr::DIAGNOSTICS_DESKTOP, scalar(&core["desktop_connected"]));
         } else {
-            out.field("Подключение к Niri", scalar(&core["niri"]));
+            out.field(tr::DIAGNOSTICS_NIRI, scalar(&core["niri"]));
         }
     } else {
-        out.field("Ядро", "нет связи · проверьте hoshira status core");
+        out.field(tr::DIAGNOSTICS_CORE, tr::DIAGNOSTICS_DISCONNECTED);
     }
     out.field("Wayland", text(&env["wayland"]));
     out.field(
-        "Портал ScreenCast",
+        tr::DIAGNOSTICS_SCREENCAST,
         match env["screencast_portal"].as_bool() {
-            Some(true) => "интерфейс доступен",
+            Some(true) => tr::DIAGNOSTICS_AVAILABLE,
             Some(false) if core["compositor"] == "umbriel" => {
-                "нет интерфейса · проверьте xdg-desktop-portal-umbriel"
+                tr::DIAGNOSTICS_UMBRIEL_PORTAL_MISSING
             }
-            Some(false) => "нет интерфейса · в Niri/Biri проверьте xdg-desktop-portal-gnome",
-            None => "нет данных",
+            Some(false) => tr::DIAGNOSTICS_NIRI_PORTAL_MISSING,
+            None => tr::NO_DATA,
         },
     );
     for (key, name) in [
@@ -481,7 +484,7 @@ fn doctor(out: &mut View, r: &Value) {
     ] {
         let q = &env[key];
         if !q.is_object() {
-            out.field(name, "не найден");
+            out.field(name, tr::DIAGNOSTICS_MISSING);
             continue;
         }
         out.field(
@@ -493,19 +496,22 @@ fn doctor(out: &mut View, r: &Value) {
             out.field(
                 "  Qt",
                 format!(
-                    "{} · сборка {} · {}",
+                    tr::template!(diagnostics_build),
                     text(&qt["runtime"]),
                     text(&qt["built"]),
                     if qt["compatible"] == true {
-                        "совпадают"
+                        tr::DIAGNOSTICS_MATCHES
                     } else {
-                        "требуется пересборка"
+                        tr::DIAGNOSTICS_REBUILD_REQUIRED
                     }
                 ),
             );
         }
     }
-    for (key, title) in [("services", "Службы D-Bus"), ("tools", "Утилиты")] {
+    for (key, title) in [
+        ("services", tr::DIAGNOSTICS_DBUS),
+        ("tools", tr::DIAGNOSTICS_TOOLS),
+    ] {
         if let Some(map) = env[key].as_object() {
             out.section(title);
             for (name, found) in map {
@@ -517,22 +523,22 @@ fn doctor(out: &mut View, r: &Value) {
 
 fn state(s: &str) -> &str {
     match s {
-        "active" => "работает",
-        "inactive" => "остановлена",
-        "failed" => "сбой",
-        "activating" => "запускается",
-        "deactivating" => "останавливается",
-        "reloading" => "перезагружается",
-        "missing" | "not-found" => "не установлена",
-        "unknown" => "нет данных",
+        "active" => tr::SERVICE_ACTIVE,
+        "inactive" => tr::SERVICE_INACTIVE,
+        "failed" => tr::SERVICE_FAILED,
+        "activating" => tr::SERVICE_ACTIVATING,
+        "deactivating" => tr::SERVICE_DEACTIVATING,
+        "reloading" => tr::SERVICE_RELOADING,
+        "missing" | "not-found" => tr::SERVICE_MISSING,
+        "unknown" => tr::NO_DATA,
         _ => s,
     }
 }
 
 fn services(out: &mut View, r: &Value) {
-    out.section("Службы Hoshira");
+    out.section(tr::SERVICE_TITLE);
     if r["available"] == false {
-        out.line("Пользовательский systemd недоступен");
+        out.line(tr::SERVICE_SYSTEMD_UNAVAILABLE);
     } else if let Some(map) = r["services"].as_object() {
         for (unit, service) in map {
             let mut details = if service["LoadState"] == "not-found" {
@@ -554,14 +560,14 @@ fn services(out: &mut View, r: &Value) {
             }
             out.field(unit, details);
         }
-        out.field("Связь с ядром", scalar(&r["connected"]));
+        out.field(tr::SERVICE_CORE_CONNECTION, scalar(&r["connected"]));
     } else {
         for service in list(&r["services"]) {
             let mut details = state(text(&service["state"])).to_owned();
             match service["enabled"].as_str() {
-                Some("enabled") => details.push_str(" · автозапуск включён"),
-                Some("disabled") => details.push_str(" · автозапуск выключен"),
-                Some("masked") => details.push_str(" · заблокирована"),
+                Some("enabled") => details.push_str(tr::SERVICE_AUTOSTART_ENABLED),
+                Some("disabled") => details.push_str(tr::SERVICE_AUTOSTART_DISABLED),
+                Some("masked") => details.push_str(tr::SERVICE_BLOCKED),
                 _ => (),
             }
             if let Some(reason) = service["result"]
@@ -573,25 +579,28 @@ fn services(out: &mut View, r: &Value) {
             out.field(text(&service["title"]), details);
         }
         if list(&r["services"]).is_empty() {
-            out.line("Службы не найдены");
+            out.line(tr::SERVICE_NONE);
         }
     }
 }
 
 fn metric(v: &Value, unit: &str) -> String {
     v.as_f64()
-        .map_or_else(|| "нет данных".into(), |x| format!("{x:.1} {unit}"))
+        .map_or_else(|| tr::NO_DATA.into(), |x| format!("{x:.1} {unit}"))
 }
 
 fn performance(out: &mut View, r: &Value) {
     let samples = list(&r["performance"]);
     let Some(last) = samples.last() else {
-        out.section("Нагрузка системы");
-        out.line("Замеров пока нет");
+        out.section(tr::PERFORMANCE_TITLE);
+        out.line(tr::PERFORMANCE_EMPTY);
         return;
     };
-    out.section(format!("Нагрузка системы · замеров {}", samples.len()));
-    for (key, label) in [("cpu", "Процессор"), ("gpu", "Видеокарта")] {
+    out.section(format!(tr::template!(performance_samples), samples.len()));
+    for (key, label) in [
+        ("cpu", tr::PERFORMANCE_PROCESSOR),
+        ("gpu", tr::PERFORMANCE_GPU),
+    ] {
         let mut parts = vec![];
         if let Some(name) = last[format!("{key}_name")]
             .as_str()
@@ -610,36 +619,39 @@ fn performance(out: &mut View, r: &Value) {
                 .filter_map(|row| row[key].as_f64())
                 .reduce(f64::max)
         {
-            parts.push(format!("пик {peak:.1} %"));
+            parts.push(format!(tr::template!(performance_peak), peak = peak));
         }
         out.field(label, parts.join(" · "));
     }
-    for (key, label) in [("ram", "Память"), ("vram", "Видеопамять")] {
+    for (key, label) in [
+        ("ram", tr::PERFORMANCE_MEMORY),
+        ("vram", tr::PERFORMANCE_VIDEO_MEMORY),
+    ] {
         let memory = &last[key];
         match (memory["used"].as_f64(), memory["total"].as_f64()) {
             (Some(used), Some(total)) if total > 0. => out.field(
                 label,
                 format!(
-                    "{:.2} из {:.2} ГиБ · {:.1} %",
+                    tr::template!(performance_memory_usage),
                     used / 1073741824.,
                     total / 1073741824.,
                     used * 100. / total
                 ),
             ),
-            _ => out.field(label, "нет данных"),
+            _ => out.field(label, tr::NO_DATA),
         }
     }
 }
 
 fn processes(out: &mut View, r: &Value) {
     let (name, unit) = if r["unit"] == "%" {
-        ("Процессы по нагрузке на CPU", "%")
+        (tr::PERFORMANCE_TOP_CPU, "%")
     } else {
-        ("Процессы по расходу памяти", "МиБ")
+        (tr::PERFORMANCE_TOP_RAM, tr::PERFORMANCE_MIB)
     };
     out.section(name);
     if list(&r["processes"]).is_empty() {
-        out.line("Нет данных о процессах");
+        out.line(tr::PERFORMANCE_NO_PROCESSES);
     }
     for p in list(&r["processes"]) {
         let mut name = text(&p["name"]).to_owned();
@@ -651,29 +663,29 @@ fn processes(out: &mut View, r: &Value) {
 }
 
 fn updates(out: &mut View, r: &Value) {
-    out.section("Обновления");
+    out.section(tr::HEADING_UPDATES);
     for (key, name) in [
         ("hoshira", "Hoshira"),
-        ("pacman", "Система"),
+        ("pacman", tr::CATEGORY_SYSTEM),
         ("aur", "AUR"),
     ] {
         let source = &r["sources"][key];
         let mut state = match source["state"].as_str() {
-            Some("current") => "актуально",
-            Some("available") => "есть обновления",
-            Some("local_ahead") => "локальная ветка впереди",
-            Some("diverged") => "ветки разошлись",
-            Some("different") => "версии различаются",
-            Some("error") => "ошибка проверки",
-            _ => "нет данных",
+            Some("current") => tr::UPDATES_CURRENT,
+            Some("available") => tr::UPDATES_AVAILABLE,
+            Some("local_ahead") => tr::UPDATES_AHEAD,
+            Some("diverged") => tr::UPDATES_DIVERGED,
+            Some("different") => tr::UPDATES_MISMATCH,
+            Some("error") => tr::UPDATES_FAILED,
+            _ => tr::NO_DATA,
         }
         .to_owned();
         let items = list(&source["items"]);
         if !items.is_empty() {
-            state.push_str(&format!(" · пакетов {}", items.len()));
+            state.push_str(&format!(tr::template!(updates_packages), items.len()));
         }
         if source["stale"] == true && source["checked_at"].is_number() {
-            state.push_str(" · устаревшие данные");
+            state.push_str(tr::UPDATES_STALE);
         }
         out.field(name, state);
         if let Some(error) = source["error"]["message"].as_str() {
@@ -681,9 +693,9 @@ fn updates(out: &mut View, r: &Value) {
         }
         if key == "hoshira" && source["current"].as_str().is_some_and(|s| !s.is_empty()) {
             out.field(
-                "  Коммиты",
+                tr::UPDATES_COMMITS,
                 format!(
-                    "локально {:.10} · main {:.10}",
+                    tr::template!(updates_revisions),
                     text(&source["current"]),
                     text(&source["latest"])
                 ),
@@ -700,32 +712,33 @@ fn updates(out: &mut View, r: &Value) {
 
 fn models(out: &mut View, args: &[&str], r: &Value) {
     out.section(match args {
-        [_, "install", id] => format!("Модель {id} установлена"),
-        [_, "remove", id] => format!("Модель {id} удалена из Hoshira"),
-        _ => "Языковые модели".into(),
+        [_, "install", id] => format!(tr::template!(models_installed), id = id),
+        [_, "remove", id] => format!(tr::template!(models_removed), id = id),
+        _ => tr::MODELS_TITLE.into(),
     });
     if list(&r["models"]).is_empty() {
-        out.line("Список моделей пуст");
+        out.line(tr::MODELS_EMPTY);
     }
     for m in list(&r["models"]) {
         let status = if m["installed"] != true {
-            "не установлена"
+            tr::SERVICE_MISSING
         } else if m["managed"] == true {
-            "установлена в Hoshira"
+            tr::MODELS_LOCAL
         } else {
-            "системная"
+            tr::MODELS_SYSTEM
         };
         let kind = if m["kind"] == "ocr" {
             "OCR"
         } else {
-            "Перевод"
+            tr::MODELS_TRANSLATION
         };
         out.field(
             &format!("{kind} · {}", text(&m["id"])),
             format!(
-                "{} · {:.1} МиБ · {status}",
+                tr::template!(models_summary),
                 text(&m["title"]),
-                m["bytes"].as_f64().unwrap_or_default() / 1048576.
+                m["bytes"].as_f64().unwrap_or_default() / 1048576.,
+                status = status
             ),
         );
     }
@@ -733,7 +746,7 @@ fn models(out: &mut View, args: &[&str], r: &Value) {
         out.line(error);
     } else if let Some(bytes) = r["runtime_bytes"].as_u64().filter(|n| *n > 0) {
         out.line(format!(
-            "При первой установке перевода движок займёт ещё {:.1} МиБ",
+            tr::template!(models_engine_size),
             bytes as f64 / 1048576.
         ));
     }
@@ -742,29 +755,31 @@ fn models(out: &mut View, args: &[&str], r: &Value) {
 fn integrations(out: &mut View, args: &[&str], r: &Value) {
     match args {
         [_, "list"] => {
-            out.section("Доступность интеграций");
+            out.section(tr::INTEGRATIONS_AVAILABILITY);
             if let Some(apps) = r["installed"].as_object() {
                 for (app, installed) in apps {
                     out.field(label(app), scalar(installed));
                 }
             }
-            out.section("Оформление системы");
+            out.section(tr::INTEGRATIONS_APPEARANCE);
             out.field(
-                "Тема портала",
+                tr::INTEGRATIONS_PORTAL_THEME,
                 match r["portal"].as_str() {
-                    Some("light") => "светлая",
-                    Some("dark") => "тёмная",
-                    Some("default") => "по умолчанию",
-                    _ => "нет данных",
+                    Some("light") => tr::OPTION_LIGHT,
+                    Some("dark") => tr::OPTION_DARK,
+                    Some("default") => tr::DEFAULT_LABEL,
+                    _ => tr::NO_DATA,
                 },
             );
             out.field(
-                "Курсор",
+                tr::SETTING_CURSOR,
                 format!("{} · {} px", text(&r["cursor"]), scalar(&r["cursor_size"])),
             );
-            out.field("Значки", text(&r["icons_current"]));
-            for (key, title) in [("cursors", "Темы курсоров"), ("icons", "Темы значков")]
-            {
+            out.field(tr::SETTING_ICONS, text(&r["icons_current"]));
+            for (key, title) in [
+                ("cursors", tr::INTEGRATIONS_CURSOR_THEMES),
+                ("icons", tr::INTEGRATIONS_ICON_THEMES),
+            ] {
                 let values = list(&r[key]);
                 if !values.is_empty() {
                     out.section(title);
@@ -775,10 +790,10 @@ fn integrations(out: &mut View, args: &[&str], r: &Value) {
             }
         }
         [_, "preview", app, ..] => {
-            out.section(format!("План изменений · {}", label(app)));
+            out.section(format!(tr::template!(integrations_plan), label(app)));
             let files = list(&r["files"]);
             if files.is_empty() {
-                out.line("Нет изменений");
+                out.line(tr::INTEGRATIONS_UNCHANGED);
             }
             for file in files {
                 out.line(text(file));
@@ -786,12 +801,12 @@ fn integrations(out: &mut View, args: &[&str], r: &Value) {
         }
         _ => {
             if let Some(issues) = r["issues"].as_object().filter(|s| !s.is_empty()) {
-                out.section("Ошибки синхронизации");
+                out.section(tr::INTEGRATIONS_SYNC_ERRORS);
                 for (key, issue) in issues {
                     out.field(label(key), text(issue));
                 }
             } else {
-                out.section("Интеграции синхронизированы");
+                out.section(tr::INTEGRATIONS_SYNCED);
             }
         }
     }
@@ -799,13 +814,13 @@ fn integrations(out: &mut View, args: &[&str], r: &Value) {
 
 fn core_result(out: &mut View, r: &Value) {
     if r["pid"].is_number() {
-        out.field("PID ядра", scalar(&r["pid"]));
+        out.field(tr::REBUILD_PID, scalar(&r["pid"]));
     }
     if r["binary"].is_string() {
-        out.field("Исполняемый файл", text(&r["binary"]));
+        out.field(tr::REBUILD_EXECUTABLE, text(&r["binary"]));
     }
     if r["transferred"].is_boolean() {
-        out.field("Состояние перенесено", scalar(&r["transferred"]));
+        out.field(tr::REBUILD_MIGRATED, scalar(&r["transferred"]));
     }
 }
 
@@ -816,23 +831,23 @@ pub fn render(args: &[&str], r: &Value) -> Option<String> {
         ["doctor"] => doctor(&mut out, r),
         ["status" | "diagnostics", ..] => services(&mut out, r),
         ["game", ..] => {
-            out.section("Игровой режим");
-            out.field("Режим", mode(text(&r["mode"])));
-            out.field("Активен", scalar(&r["active"]));
+            out.section(tr::SETTING_GAME_MODE);
+            out.field(tr::GAME_MODE, mode(text(&r["mode"])));
+            out.field(tr::GAME_ACTIVE, scalar(&r["active"]));
             if r["returning"] == true {
-                out.line("Ожидается возврат к обычному режиму");
+                out.line(tr::GAME_RETURN_PENDING);
             }
             for source in list(&r["sources"]) {
-                out.field("Приложение", text(source));
+                out.field(tr::APPLICATION, text(source));
             }
         }
         ["performance"] => performance(&mut out, r),
         ["performance", "top", _] => processes(&mut out, r),
         ["logs", ..] => {
-            out.section("Журнал Hoshira");
+            out.section(tr::LOGS_TITLE);
             let lines = list(&r["lines"]);
             if lines.is_empty() || (lines.len() == 1 && lines[0] == "-- No entries --") {
-                out.line("Записей нет");
+                out.line(tr::LOGS_EMPTY);
             } else {
                 for line in lines {
                     out.line(text(line));
@@ -840,31 +855,29 @@ pub fn render(args: &[&str], r: &Value) -> Option<String> {
             }
         }
         ["rebuild"] => {
-            out.section("Ядро и интерфейс обновлены");
+            out.section(tr::SERVICE_REBUILT);
             core_result(&mut out, r);
         }
         [action @ ("start" | "stop" | "restart" | "reload"), ..] => {
             out.section(match *action {
-                "start" => "Запуск выполнен",
-                "stop" => "Остановка выполнена",
-                "restart" => "Перезапуск выполнен",
-                _ => "Интерфейс перезагружен",
+                "start" => tr::SERVICE_STARTED,
+                "stop" => tr::SERVICE_STOPPED,
+                "restart" => tr::SERVICE_RESTARTED,
+                _ => tr::SERVICE_RELOADED,
             });
             for unit in list(&r["units"]) {
                 out.line(text(unit));
             }
             core_result(&mut out, r);
         }
-        ["upgrade", "hoshira", ..] if r["changed"] == false => {
-            out.section("Hoshira уже обновлена до последней версии")
-        }
+        ["upgrade", "hoshira", ..] if r["changed"] == false => out.section(tr::UPGRADE_CURRENT),
         ["upgrade", "hoshira", ..] => {
-            out.section("Hoshira обновлена");
-            out.field("Коммит", text(&r["commit"]));
+            out.section(tr::UPGRADE_UPDATED);
+            out.field(tr::UPGRADE_COMMIT, text(&r["commit"]));
             core_result(&mut out, &r["core"]);
         }
-        ["upgrade", "system", ..] => out.section("Системные пакеты обновлены"),
-        ["upgrade", "all", ..] => out.section("Системные пакеты и AUR обновлены"),
+        ["upgrade", "system", ..] => out.section(tr::UPGRADE_PACKAGES_UPDATED),
+        ["upgrade", "all", ..] => out.section(tr::UPGRADE_AUR_UPDATED),
         ["updates", ..] => updates(&mut out, r),
         ["models", ..] => models(&mut out, args, r),
         ["translate", ..] => return Some(text(&r["text"]).to_owned()),

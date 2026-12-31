@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -150,45 +151,45 @@ ColumnLayout {
             id: search
             visible: !page.dirty || page.picking
             Layout.fillWidth: true
-            placeholderText: page.picking ? "Найти приложение" : "Поиск по командам и столам"
+            placeholderText: page.picking ? Tr.t("common.findApp") : Tr.t("autostart.search")
             Accessible.name: placeholderText
         }
         ActionButton {
             visible: !page.dirty
             enabled: !startup.busy && !windowRules.busy
-            text: "Обновить"
+            text: Tr.t("common.refresh")
             onClicked: { startup.refresh(); windowRules.refresh(); }
         }
         ActionButton {
             visible: !page.dirty
             enabled: !!startup.value && !startup.busy
             leadingGlyph: "plus"
-            text: "Добавить"
+            text: Tr.t("common.add")
             selected: true
             onClicked: page.openEntry(-1)
         }
         ActionButton {
             visible: page.picking
-            text: "Своя команда"
+            text: Tr.t("common.customCommand")
             leadingGlyph: "code"
             onClicked: page.choose(null)
         }
         PageText {
             visible: page.dirty && !page.picking
             Layout.fillWidth: true
-            text: page.chosen?.name || (page.indexEditing < 0 ? "Новая команда" : "Редактирование")
+            text: page.chosen?.name || (page.indexEditing < 0 ? Tr.t("common.newCommand") : Tr.t("common.editing"))
             heading: true
         }
         ActionButton {
             visible: page.dirty
-            text: "Отмена"
+            text: Tr.t("common.cancel")
             enabled: !startup.busy
             onClicked: { page.finish(); startup.issue = ""; }
         }
         ActionButton {
             visible: page.dirty && !page.picking
             enabled: !startup.busy && page.valid && Object.keys(page.draft).length > 0
-            text: "Сохранить"
+            text: Tr.t("common.save")
             selected: true
             onClicked: startup.save(Object.assign({index:page.indexEditing}, page.draft))
         }
@@ -203,12 +204,12 @@ ColumnLayout {
 
     SettingsGroup {
         visible: !page.dirty
-        heading: "При входе"
+        heading: Tr.t("common.onLogin")
         icon: "autostart"
-        description: "Изменения вступят в силу при следующем входе"
+        description: Tr.t("autostart.changesNextLogin")
         PageText {
             visible: !!startup.value && !rows.count
-            text: startup.value?.length ? "Нет совпадений" : "Добавьте приложение или команду"
+            text: startup.value?.length ? Tr.t("common.noMatches") : Tr.t("autostart.appCommand")
         }
         Repeater {
             id: rows
@@ -226,14 +227,14 @@ ColumnLayout {
                 EntryButton {
                     app: line.modelData.app
                     text: line.modelData.name
-                    detail: line.row.readonly ? "Только чтение" : (line.row.network ? "После подключения к сети" : "При входе")
-                        + (line.row.delay ? " + " + line.row.delay + " с" : "")
-                        + (line.row.workspace ? "  ·  Старое назначение · " + line.row.workspace : "")
+                    detail: line.row.readonly ? Tr.t("common.only") : (line.row.network ? Tr.t("autostart.afterNetwork") : Tr.t("common.onLogin"))
+                        + (line.row.delay ? " + " + line.row.delay + Tr.t("common.seconds") : "")
+                        + (line.row.workspace ? Tr.t("autostart.binding") + line.row.workspace : "")
                     onClicked: page.openEntry(line.modelData.index)
                 }
                 QuickSwitch {
                     visible: !line.row.readonly
-                    text: "Запускать при входе · " + line.modelData.name
+                    text: Tr.t("autostart.startAtLoginPrefix") + line.modelData.name
                     checkedState: !!line.row.enabled
                     onClicked: startup.save({index:line.modelData.index, enabled:!checkedState})
                 }
@@ -242,9 +243,9 @@ ColumnLayout {
     }
     SettingsGroup {
         visible: page.picking
-        heading: "Установленные приложения"
+        heading: Tr.t("autostart.apps")
         icon: "autostart"
-        PageText { visible: !apps.count; text: "Нет совпадений" }
+        PageText { visible: !apps.count; text: Tr.t("common.noMatches") }
         ListView {
             id: apps
             Layout.fillWidth: true
@@ -267,42 +268,42 @@ ColumnLayout {
     }
     SettingsGroup {
         visible: page.dirty && !page.picking
-        heading: "Параметры запуска"
+        heading: Tr.t("autostart.parametersLaunch")
         icon: "autostart"
         enabled: !startup.busy
         SettingToggle {
-            text: "Запускать при входе"
+            text: Tr.t("common.startAtLogin")
             current: page.values.enabled ?? true
             resetValue: page.original.enabled ?? true
-            resetHint: "Как в файле"
+            resetHint: Tr.t("common.asInFile")
             onEdited: state => page.change("enabled", state)
         }
         SettingRange {
-            title: "Задержка"
+            title: Tr.t("common.delay")
             current: page.values.delay ?? 0
             minimum: 0
             maximum: 300
-            suffix: " с"
+            suffix: Tr.t("common.seconds")
             resetValue: page.original.delay ?? 0
-            resetHint: "Как в файле"
+            resetHint: Tr.t("common.asInFile")
             onEdited: value => page.change("delay", value)
         }
         SettingToggle {
-            text: "Дождаться сети"
+            text: Tr.t("autostart.waitForNetwork")
             current: page.values.network ?? false
             resetValue: page.original.network ?? false
-            resetHint: "Как в файле"
+            resetHint: Tr.t("common.asInFile")
             onEdited: state => page.change("network", state)
         }
         PageText {
             visible: !!page.values.network
             Layout.fillWidth: true
-            text: "Задержка начнётся после подключения. Без сети через 45 секунд запуск пропускается."
+            text: Tr.t("autostart.delayWithoutNetwork45Launch")
             wrapMode: Text.Wrap
         }
         ActionButton {
             visible: page.fromCatalog
-            text: page.advanced ? "Скрыть команду" : "Изменить команду"
+            text: page.advanced ? Tr.t("autostart.hideCommand") : Tr.t("common.editCommand")
             leadingGlyph: "code"
             onClicked: page.advanced = !page.advanced
         }
@@ -311,14 +312,14 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 8
             PresetChoice {
-                title: "Запуск"
-                choices: [[true,"Через оболочку"],[false,"Напрямую"]]
+                title: Tr.t("common.launch")
+                choices: [[true,Tr.t("autostart.useShell")],[false,Tr.t("autostart.direct")]]
                 current: page.values.shell ?? true
                 original: page.original.shell ?? true
                 onEdited: value => page.change("shell", value)
             }
             PresetText {
-                title: page.values.shell ? "Команда" : "Аргументы JSON"
+                title: page.values.shell ? Tr.t("common.command") : Tr.t("autostart.json")
                 current: page.values.command ?? ""
                 original: page.original.command ?? ""
                 hint: page.values.shell ? "firefox --private-window" : '["kitty", "-e", "fish"]'
@@ -327,13 +328,13 @@ ColumnLayout {
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: page.values.shell ? "Вводите только доверенные команды" : "Программа и аргументы в массиве JSON"
+                text: page.values.shell ? Tr.t("autostart.onlyCommands") : Tr.t("autostart.programJson")
             }
         }
     }
     SettingsGroup {
         visible: page.dirty && !page.picking && (!!page.ruleId || !!page.original.workspace)
-        heading: "Размещение окна"
+        heading: Tr.t("autostart.windows")
         icon: "workspace"
         enabled: !startup.busy
         RulePlacement {
@@ -348,7 +349,7 @@ ColumnLayout {
     ActionButton {
         visible: page.indexEditing >= 0
         leadingGlyph: "trash"
-        text: page.removing ? "Подтвердить удаление" : "Удалить запись"
+        text: page.removing ? Tr.t("common.confirmDelete") : Tr.t("common.deleteRecording")
         enabled: !startup.busy
         onClicked: {
             if (page.removing) startup.save({index:page.indexEditing,delete:true});

@@ -1,11 +1,12 @@
 //! No journal output or command lines. Only query the shell's known units.
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::{collections::HashMap, process::Command};
 
 const SERVICES: [(&str, &str); 3] = [
-    ("hoshira-core.service", "Ядро Hoshira"),
-    ("hoshira-ui.service", "Интерфейс Hoshira"),
-    ("yandex-music.service", "Яндекс Музыка"),
+    ("hoshira-core.service", tr::SERVICE_CORE),
+    ("hoshira-ui.service", tr::SERVICE_UI),
+    ("yandex-music.service", tr::SERVICE_MUSIC),
 ];
 
 pub fn report() -> Value {

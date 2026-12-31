@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell.Io
 import "../../design"
@@ -27,7 +28,7 @@ Item {
         onTriggered: {
             if (reader.running || !preview.uri) return;
             if (!preview.executable || !preview.uri.startsWith("file:///")) {
-                preview.result = {message:"Просмотр недоступен"};
+                preview.result = {message:Tr.t("shelfPreview.previewUnavailable")};
                 return;
             }
             reader.ticket = preview.generation;
@@ -51,7 +52,7 @@ Item {
                 || ["image","video"].includes(reply.kind) && reply.source?.startsWith("data:image/jpeg;base64,"))) {
                 preview.result = reply;
             } else {
-                preview.result = {message: reply?.error?.message || "Не удалось загрузить файл"};
+                preview.result = {message: reply?.error?.message || Tr.t("shelfPreview.failedLoadFile")};
             }
         }
     }
@@ -89,8 +90,8 @@ Item {
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
         color: Tokens.muted
-        text: !preview.result ? "Загрузка…" : preview.result.message
-            || (picture.status === Image.Error ? "Не удалось показать кадр"
-                : preview.result.kind === "text" && !preview.result.text ? "Пустой файл" : "")
+        text: !preview.result ? Tr.t("common.loading") : preview.result.message
+            || (picture.status === Image.Error ? Tr.t("shelfPreview.failedShow")
+                : preview.result.kind === "text" && !preview.result.text ? Tr.t("shelfPreview.file") : "")
     }
 }

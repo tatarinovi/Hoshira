@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -25,7 +26,7 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                PageText { heading: true; text: "Фильтр экрана" }
+                PageText { heading: true; text: Tr.t("common.filterScreen") }
                 PageText {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
@@ -35,7 +36,7 @@ ColumnLayout {
             }
             QuickSwitch {
                 objectName: "night-toggle"
-                text: "Ночной свет"
+                text: Tr.t("common.nightLight")
                 checkedState: !!page.stateNow.active
                 onClicked: page.link.toggleNightLight()
             }
@@ -45,16 +46,16 @@ ColumnLayout {
             visible: page.stateNow.applied === true && !!text
             wrapMode: Text.Wrap
             text: page.stateNow.backend === "shader" && !page.mono
-                ? "Гамма недоступна, используется экранный эффект Umbriel. Если включён другой ночной фильтр, цвета могут стать теплее выбранных."
+                ? Tr.t("nightLight.unavailableUmbrielOnNight")
                 : page.stateNow.backend === "ctm" && page.mono
-                    ? "Используется аппаратный фильтр Biri (CTM). Пока он активен, переключайте оттенки серого только в Hoshira."
+                    ? Tr.t("nightLight.filterBiriCtm")
                     : ""
         }
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
             Repeater {
-                model: [["warm", "Тёплый"], ["mono", "Оттенки серого"]]
+                model: [["warm", Tr.t("common.warm")], ["mono", Tr.t("common.grayscale")]]
                 NightLightSample {
                     required property var modelData
                     objectName: "night-" + modelData[0]
@@ -72,16 +73,16 @@ ColumnLayout {
             spacing: 4
             RowLayout {
                 Layout.fillWidth: true
-                PageText { text: "Температура белого"; color: Tokens.text; font.pixelSize: Tokens.body; Layout.fillWidth: true }
+                PageText { text: Tr.t("common.temperature"); color: Tokens.text; font.pixelSize: Tokens.body; Layout.fillWidth: true }
                 PageText {
-                    text: temperature.value + " К"
+                    text: temperature.value + Tr.t("common.kelvin")
                     font.family: Tokens.numberFont
                     font.pixelSize: Tokens.body
                     color: Tokens.text
                 }
                 ResetButton {
                     field: temperature.Accessible.name
-                    hint: "4500 К"
+                    hint: Tr.t("nightLight.value4500")
                     enabled: page.kelvin !== 4500
                     onClicked: page.link.setOption("night_kelvin", 4500)
                 }
@@ -89,7 +90,7 @@ ColumnLayout {
             LevelSlider {
                 id: temperature
                 objectName: "night-temperature"
-                Accessible.name: "Температура белого"
+                Accessible.name: Tr.t("common.temperature")
                 Layout.fillWidth: true
                 from: 2500
                 to: 6500
@@ -116,20 +117,20 @@ ColumnLayout {
             }
             RowLayout {
                 Layout.fillWidth: true
-                PageText { text: "Теплее" }
+                PageText { text: Tr.t("nightLight.warmer") }
                 Item { Layout.fillWidth: true }
-                PageText { text: "Нейтральнее" }
+                PageText { text: Tr.t("nightLight.neutral") }
             }
             Flow {
                 Layout.fillWidth: true
                 Layout.topMargin: 8
                 spacing: 8
                 Repeater {
-                    model: [[3000, "Янтарный"], [4500, "Тёплый"], [5600, "Слегка жёлтый"]]
+                    model: [[3000, Tr.t("nightLight.amber")], [4500, Tr.t("common.warm")], [5600, Tr.t("nightLight.slightlyYellow")]]
                     ActionButton {
                         required property var modelData
                         objectName: "night-" + modelData[0]
-                        text: modelData[1] + " · " + modelData[0] + " К"
+                        text: modelData[1] + " · " + modelData[0] + Tr.t("common.kelvin")
                         selected: temperature.value === modelData[0]
                         onClicked: page.link.setOption("night_kelvin", modelData[0])
                     }
@@ -145,10 +146,10 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 8
             Glyph { kind: "clock"; size: 18; ink: Tokens.muted }
-            PageText { Layout.fillWidth: true; heading: true; text: "По расписанию" }
+            PageText { Layout.fillWidth: true; heading: true; text: Tr.t("common.scheduled") }
             QuickSwitch {
                 objectName: "night-schedule"
-                text: "По расписанию"
+                text: Tr.t("common.scheduled")
                 checkedState: page.scheduled
                 onClicked: page.link.setOption("night_mode", page.scheduled ? "off" : "schedule")
             }
@@ -156,7 +157,7 @@ ColumnLayout {
         RowLayout {
             visible: page.scheduled
             Repeater {
-                model: [["С", "night_start", 1200], ["До", "night_end", 420]]
+                model: [[Tr.t("common.from"), "night_start", 1200], [Tr.t("common.until"), "night_end", 420]]
                 RowLayout {
                     id: row
                     required property var modelData
@@ -170,7 +171,7 @@ ColumnLayout {
                         id: clock
                         objectName: row.modelData[1]
                         Layout.preferredWidth: 96
-                        Accessible.name: row.modelData[0] + " · часы и минуты"
+                        Accessible.name: row.modelData[0] + Tr.t("common.clockMinutes")
                         text: row.formatted
                         maximumLength: 5
                         validator: RegularExpressionValidator { regularExpression: /([01][0-9]|2[0-3]):[0-5][0-9]/ }
@@ -179,7 +180,7 @@ ColumnLayout {
                         color: valid ? Tokens.text : Tokens.warning
                         Hint {
                             showing: clock.activeFocus && clock.acceptableInput && !clock.valid
-                            text: "Начало и конец должны различаться"
+                            text: Tr.t("nightLight.differentTimes")
                         }
                         onActiveFocusChanged: if (!activeFocus && !valid) text = Qt.binding(() => row.formatted)
                         onEditingFinished: {
@@ -191,7 +192,7 @@ ColumnLayout {
                     ResetButton {
                         field: clock.Accessible.name
                         enabled: row.minutes !== row.modelData[2]
-                        hint: row.other === row.modelData[2] ? "Сбросить оба времени" : "По умолчанию"
+                        hint: row.other === row.modelData[2] ? Tr.t("common.resetTime") : Tr.t("common.defaultValue")
                         onClicked: {
                             if (row.other === row.modelData[2])
                                 page.link.send({v: 1, op: "set", key: "preferences", value: {night_start: 1200, night_end: 420}});
@@ -203,8 +204,8 @@ ColumnLayout {
         }
         SettingRange {
             visible: page.scheduled && !page.mono
-            title: "Плавный переход"
-            minimum: 0; maximum: 60; step: 5; suffix: " мин"
+            title: Tr.t("nightLight.smoothTransition")
+            minimum: 0; maximum: 60; step: 5; suffix: Tr.t("common.minutes")
             current: page.prefs.night_transition ?? 30
             resetValue: 30
             onEdited: value => page.link.setOption("night_transition", value)
@@ -213,12 +214,12 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: page.scheduled
             wrapMode: Text.Wrap
-            text: "Время местное. Ручной выбор действует до ближайшей смены по расписанию."
+            text: Tr.t("nightLight.timeSelectionUntilSwitch")
         }
         ActionButton {
             objectName: "night-resume"
             visible: !!page.stateNow.override
-            text: "Вернуться к расписанию"
+            text: Tr.t("nightLight.return")
             onClicked: page.link.send({v: 1, op: "night_light", action: "resume"})
         }
     }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -12,7 +13,7 @@ ColumnLayout {
     spacing: 16
     Component.onCompleted: if (!service.issue) service.refresh()
     function sizeLabel(bytes: real): string {
-        return (bytes / 1048576).toLocaleString(Qt.locale("ru_RU"), "f", 1) + " МиБ";
+        return (bytes / 1048576).toLocaleString(Qt.locale(Tr.localeName), "f", 1) + Tr.t("common.mib");
     }
     RowLayout {
         Layout.fillWidth: true
@@ -20,13 +21,13 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: page.service.issue || (page.service.operation === "list" ? "Проверяем модели…"
-                : page.service.busy ? "Можно закрыть настройки. Операция продолжится."
-                : "Интернет нужен только для установки моделей")
+            text: page.service.issue || (page.service.operation === "list" ? Tr.t("languageModels.checkingModels")
+                : page.service.busy ? Tr.t("languageModels.closeSettings")
+                : Tr.t("languageModels.needOnly"))
             color: page.service.issue ? Tokens.warning : Tokens.muted
         }
         ActionButton {
-            text: "Обновить"
+            text: Tr.t("common.refresh")
             objectName: "modelsRefresh"
             enabled: !page.service.busy
             onClicked: {
@@ -66,15 +67,15 @@ ColumnLayout {
                             Layout.fillWidth: true
                             wrapMode: Text.Wrap
                             font.pixelSize: Tokens.caption
-                            text: row.external ? "Системная модель" : row.modelData.installed ? "Установлена"
+                            text: row.external ? Tr.t("languageModels.systemModel") : row.modelData.installed ? Tr.t("languageModels.installed")
                                 : page.sizeLabel(row.modelData.bytes)
                         }
                     }
                     ActionButton {
                         objectName: "modelAction-" + row.modelData.id
                         visible: !row.external
-                        text: row.working ? (page.service.operation === "install" ? "Установка…" : "Удаление…")
-                            : row.confirming ? "Отмена" : row.modelData.installed ? "Удалить" : "Установить"
+                        text: row.working ? (page.service.operation === "install" ? Tr.t("languageModels.install") : Tr.t("languageModels.delete"))
+                            : row.confirming ? Tr.t("common.cancel") : row.modelData.installed ? Tr.t("common.delete") : Tr.t("common.install")
                         enabled: !page.service.busy && !row.external
                             && (row.modelData.installed || section.kind !== "translation" || !page.service.runtimeError)
                         onClicked: {
@@ -88,7 +89,7 @@ ColumnLayout {
                     visible: row.confirming
                     ActionButton {
                         objectName: "confirmRemoval-" + row.modelData.id
-                        text: "Удалить"
+                        text: Tr.t("common.delete")
                         enabled: !page.service.busy && row.confirming
                         onClicked: {
                             page.confirming = "";
@@ -98,7 +99,7 @@ ColumnLayout {
                     PageText {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: "Удалить модель? Для повторной установки нужен интернет."
+                        text: Tr.t("languageModels.deleteModelNeed")
                         color: Tokens.warning
                     }
                 }
@@ -106,17 +107,17 @@ ColumnLayout {
         }
     }
     ModelGroup {
-        heading: "Распознавание текста"
+        heading: Tr.t("common.recognitionText")
         kind: "ocr"
         icon: "capture"
-        description: "Языки Tesseract для текста на снимках экрана"
+        description: Tr.t("languageModels.tesseractTextScreen")
     }
     ModelGroup {
-        heading: "Перевод без сети"
+        heading: Tr.t("common.translationWithoutNetwork")
         kind: "translation"
         icon: "keyboard"
         description: page.service.runtimeBytes && !page.service.runtimeError
-            ? "При первой установке загрузится движок перевода · " + page.sizeLabel(page.service.runtimeBytes) : ""
+            ? Tr.t("languageModels.firstDownload") + page.sizeLabel(page.service.runtimeBytes) : ""
         PageText {
             Layout.fillWidth: true
             text: page.service.runtimeError

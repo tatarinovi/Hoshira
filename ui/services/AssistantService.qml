@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -26,7 +27,7 @@ Scope {
         if (!models.some(m => m.id === id)) return;
         const pinned = pinnedModels.includes(id);
         if (!pinned && pinnedModels.length >= 64) {
-            error = "Можно закрепить до 64 моделей";
+            error = Tr.t("assistantService.modelPinLimit");
             return;
         }
         launcher.link.setOption("pinned_models",pinned ? pinnedModels.filter(v => v !== id) : [id,...pinnedModels]);
@@ -42,7 +43,7 @@ Scope {
     function toggleSessionPin(id: string): void {
         const remove = pinnedSessions.includes(id);
         if (!remove && pinnedSessions.length >= 64) {
-            error = "Можно закрепить до 64 диалогов";
+            error = Tr.t("assistantService.chatPinLimit");
             return;
         }
         launcher.link.setOption("pinned_sessions",remove ? pinnedSessions.filter(v => v !== id) : [id,...pinnedSessions]);
@@ -71,14 +72,14 @@ Scope {
     property var inputHistory: []
     property var remoteCommands: []
     readonly property var localCommands: [
-        {name:"models", description:"Выбрать модель", menu:"model"},
-        {name:"modes", description:"Выбрать агента", menu:"mode"},
-        {name:"sessions", description:"Открыть диалог", menu:"history"},
-        {name:"project", description:"Выбрать каталог проекта", menu:"project"},
-        {name:"new", description:"Начать новый диалог в этом проекте"},
-        {name:"clear", description:"Очистить экран и начать новый диалог"},
-        {name:"help", description:"Показать команды и клавиши"},
-        {name:"exit", description:"Свернуть консоль"}
+        {name:"models", description:Tr.t("assistantService.chooseModel"), menu:"model"},
+        {name:"modes", description:Tr.t("assistantService.choose"), menu:"mode"},
+        {name:"sessions", description:Tr.t("assistantService.openChat"), menu:"history"},
+        {name:"project", description:Tr.t("assistantService.chooseCatalogProject"), menu:"project"},
+        {name:"new", description:Tr.t("assistantService.startNewChat")},
+        {name:"clear", description:Tr.t("assistantService.clearScreenStartNewChat")},
+        {name:"help", description:Tr.t("assistantService.showCommandsKeys")},
+        {name:"exit", description:Tr.t("assistantService.collapse")}
     ]
     readonly property var commands: localCommands.filter(c => c.name !== "sessions" || hasHistory)
         .concat(remoteCommands.filter(c => !localCommands.some(l => l.name === c.name)))
@@ -113,7 +114,7 @@ Scope {
         if (command.menu) menuRequested(command.menu);
         else if (command.name === "exit") close();
         else if (command.name === "help")
-            append("local", "Tab · сменить агента    ↑ ↓ · история    Esc · отмена\n@ · файлы и агенты    Ctrl+V · вставка    ! · локальная команда\n\n" +
+            append("local", Tr.t("assistantService.tabChangeHistoryEscCancel") +
                 commands.map(c => "/" + c.name + "   " + c.description).join("\n"));
         else change({command:"new", directory:directory});
     }
@@ -148,7 +149,7 @@ Scope {
     function start(): void {
         if (bridge.running) return;
         if (!executable) {
-            error = "Нет связи с ядром Hoshira";
+            error = Tr.t("assistantService.noConnectionCoreHoshira");
             return;
         }
         pending = resumeId ? "load" : "start";
@@ -170,11 +171,11 @@ Scope {
         const text = draft.trim();
         const files = context.attachments;
         if (!idle || context.pasting || (!text && !files.length)) return;
-        if (draft.length > 524288) { error = "Запрос слишком длинный. Приложите файл"; return; }
+        if (draft.length > 524288) { error = Tr.t("assistantService.tooFile"); return; }
         error = "";
         if (text.startsWith("!")) {
-            if (files.length) error = "Уберите вложения перед локальной командой";
-            else if (!text.slice(1).trim()) error = "Введите команду после !";
+            if (files.length) error = Tr.t("assistantService.removeLocalAttachments");
+            else if (!text.slice(1).trim()) error = Tr.t("assistantService.enterCommand");
             else terminal.request(draft.replace(/^\s+/,"").slice(1),directory);
             return;
         }
@@ -182,18 +183,18 @@ Scope {
             const name = text.slice(1).split(/\s/)[0];
             const command = commands.find(c => c.name === name);
             if (!command) {
-                error = "Неизвестная команда. Список доступен через /help";
+                error = Tr.t("assistantService.unknownCommandListAvailableHelp");
                 return;
             }
             if (localCommands.includes(command)) {
-                if (text !== "/" + name || files.length) error = "Эта команда не принимает аргументы или вложения";
+                if (text !== "/" + name || files.length) error = Tr.t("assistantService.command");
                 else local(command);
                 return;
             }
         }
         answering = true;
         remember(draft);
-        const summary = files.map(f => f.kind === "image" ? "Изображение" : f.name)
+        const summary = files.map(f => f.kind === "image" ? Tr.t("assistantService.image") : f.name)
             .filter(name => !draft.includes("@" + name)).join(" · ");
         append("user",[draft,summary].filter(Boolean).join("\n"));
         submission = {text:draft,files:files};
@@ -363,7 +364,7 @@ Scope {
             finish();
             break;
         case "error":
-            error = data.message || "Ошибка OpenCode";
+            error = data.message || Tr.t("assistantService.errorOpencode");
             if (data.command === "prompt" || data.command === "cancel") finish(true);
             if (!sessionId) bridge.running = false;
             if (data.command === pending || !data.command || pending === "start") pending = "";
@@ -379,7 +380,7 @@ Scope {
         stdout: SplitParser {
             onRead: line => {
                 try { service.receive(JSON.parse(line)); }
-                catch (_) { service.error = "Не удалось прочитать ответ OpenCode"; }
+                catch (_) { service.error = Tr.t("assistantService.failedReadReplyOpencode"); }
             }
         }
         onExited: {
@@ -388,7 +389,7 @@ Scope {
             service.sessionId = "";
             service.pending = "";
             service.replay = [];
-            if (!service.error) service.error = "OpenCode отключён";
+            if (!service.error) service.error = Tr.t("assistantService.opencode");
         }
     }
 }

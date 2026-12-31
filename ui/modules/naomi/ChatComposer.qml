@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -33,7 +34,7 @@ PopupSurface {
         ActionButton {
             id: setupButton
             visible: box.setup
-            text: box.failed ? "Повторить" : "Настроить"
+            text: box.failed ? Tr.t("common.retry") : Tr.t("chatComposer.configure")
             onClicked: box.failed ? box.chat.ensure() : box.chat.configure()
         }
         Flickable {
@@ -49,9 +50,9 @@ PopupSurface {
                 id: editor
                 objectName: "naomi-input"
                 enabled: box.chat.loaded
-                Accessible.name: "Сообщение"
+                Accessible.name: Tr.t("chatComposer.accessibleName")
                 text: box.chat.draft
-                placeholderText: box.chat.error || (box.chat.loaded ? "Написать сообщение…" : "Открываю диалог…")
+                placeholderText: box.chat.error || (box.chat.loaded ? Tr.t("chatComposer.compose") : Tr.t("chatComposer.chat"))
                 textFormat: TextEdit.PlainText
                 wrapMode: TextEdit.Wrap
                 color: Tokens.text
@@ -79,7 +80,7 @@ PopupSurface {
             objectName: "naomi-send"
             visible: !box.setup
             enabled: box.chat.busy || (box.chat.loaded && !!box.chat.draft.trim())
-            Accessible.name: box.chat.busy ? "Остановить" : "Отправить"
+            Accessible.name: box.chat.busy ? Tr.t("common.stop") : Tr.t("common.send")
             implicitWidth: 36
             implicitHeight: 36
             background: Rectangle { color: Tokens.accent; radius: width / 2 }

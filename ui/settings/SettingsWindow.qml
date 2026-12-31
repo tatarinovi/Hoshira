@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -12,7 +13,7 @@ Window {
     required property CoreLink link
     required property StatusService indicators
     property AssistantService assistant: null
-    title: "Настройки Hoshira"
+    title: Tr.t("settingsWindow.settingsHoshira")
     flags: Qt.Window | Qt.FramelessWindowHint
     readonly property bool compact: height < 705
     width: Math.min(1240, Math.max(800, Math.round(Screen.width * 0.58)))
@@ -221,7 +222,7 @@ Window {
             window.present(Nav.pages.findIndex(p => p[3] === "Shortcuts"), "", -1, key);
         }
         function onOpenKeyboardSettings() {
-            window.present(Nav.pages.findIndex(p => p[3] === "InputDevices"), "Раскладки XKB", 0);
+            window.present(Nav.pages.findIndex(p => p[3] === "InputDevices"), Tr.t("common.layoutsXkb"), 0);
         }
         function onOpenSettings() {window.present();}
     }
@@ -303,7 +304,7 @@ Window {
                 Layout.topMargin: window.compact ? 4 : 12
                 Layout.bottomMargin: window.compact ? 4 : 8
                 visible: !window.standalone
-                text: window.searching ? "Результаты" : Nav.categories[window.category]?.[0] ?? ""
+                text: window.searching ? Tr.t("settingsWindow.results") : Nav.categories[window.category]?.[0] ?? ""
                 heading: true
                 font.pixelSize: Tokens.title
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
@@ -314,12 +315,12 @@ Window {
                 leftPadding: 36
                 Glyph { x: 10; anchors.verticalCenter:parent.verticalCenter; kind:"search"; ink:Tokens.muted; size:17 }
                 Layout.fillWidth: true
-                placeholderText: "Поиск"
+                placeholderText: Tr.t("common.search")
                 rightPadding: text ? 32 : 9
                 PageText {
                     visible: !search.text && search.width > 155
                     anchors {right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter}
-                    text: "Ctrl+F"
+                    text: Tr.t("display.findShortcut")
                     color: Qt.alpha(Tokens.text, 0.67)
                     font.pixelSize: Tokens.caption
                 }
@@ -328,11 +329,11 @@ Window {
                     visible: !!search.text
                     implicitWidth: 30
                     implicitHeight: 30
-                    text: "Очистить поиск"
+                    text: Tr.t("settingsWindow.clearSearch")
                     contentItem: Item { Glyph {anchors.centerIn: parent; kind: "close"; size: 14} }
                     onClicked: {search.clear(); search.forceActiveFocus();}
                 }
-                Accessible.name: "Поиск настроек"
+                Accessible.name: Tr.t("settingsWindow.searchSettings")
                 onTextChanged: {
                     window.cursor=0;
                     navScroll.contentY=0;
@@ -413,7 +414,7 @@ Window {
                             }
                         }
                     }
-                    PageText {visible: !window.results.length; text:"Ничего не найдено";Layout.topMargin:18}
+                    PageText {visible: !window.results.length; text:Tr.t("common.nothingFound");Layout.topMargin:18}
                 }
                 function reveal(item: Item): void {
                     if (!item) return;
@@ -437,13 +438,13 @@ Window {
             ActionButton {
                 id: backButton
                 objectName: "settingsBack"
-                text: "Назад"
+                text: Tr.t("common.back")
                 visible: window.history.length > 0
                 enabled: visible && !discard.visible
                 implicitWidth: implicitHeight
                 Layout.rightMargin: 4
                 contentItem: Item { Glyph { anchors.centerIn: parent; kind: "back" } }
-                Hint { showing: backButton.hovered || backButton.visualFocus; text: "Назад (Alt+←)" }
+                Hint { showing: backButton.hovered || backButton.visualFocus; text: Tr.t("settingsWindow.backAlt") }
                 onClicked: window.requestPage(window.history[window.history.length - 1])
             }
             PageText {
@@ -460,12 +461,12 @@ Window {
                 objectName: "checkUpdates"
                 visible: window.pages[window.section][3] === "Updates"
                 enabled: visible && window.link.updates.enabled && !window.link.updates.busy
-                text: "Проверить"
+                text: Tr.t("settingsWindow.check")
                 leadingGlyph: "reset"
                 onClicked: window.link.updates.check()
             }
             ActionButton {
-                text:"Закрыть настройки"
+                text:Tr.t("settingsWindow.closeSettings")
                 implicitWidth:36
                 contentItem: Item {Glyph {anchors.centerIn:parent; kind:"close"}}
                 onClicked:window.close()
@@ -481,7 +482,7 @@ Window {
             visible: window.link.needsUpdate || !!window.link.errorMessage || !window.link.ready
             Layout.fillWidth:true
             color: Tokens.warning
-            text: window.link.needsUpdate ? "Обновите ядро Hoshira командой hoshira rebuild" : window.link.ready ? "Не удалось применить изменение. " + window.link.errorMessage : "Нет связи с ядром. Ожидаем подключения…"
+            text: window.link.needsUpdate ? Tr.t("settingsWindow.coreHoshiraHoshiraRebuild") : window.link.ready ? Tr.t("settingsWindow.failedApply") + window.link.errorMessage : Tr.t("settingsWindow.noConnectionCore")
         }
         Loader {
             Layout.fillWidth: true
@@ -646,7 +647,7 @@ Window {
                     NumberAnimation {target:focusMark;property:"opacity";to:0;duration:Tokens.settingsFade}
                 }
             }
-            PageText {visible:pageLoader.status===Loader.Error; text:"Не удалось открыть раздел.";color:Tokens.warning}
+            PageText {visible:pageLoader.status===Loader.Error; text:Tr.t("settingsWindow.failedOpenSection");color:Tokens.warning}
         }
     }
     Popup {
@@ -664,11 +665,11 @@ Window {
         Overlay.modal: Rectangle {color:Tokens.scrim}
         contentItem: ColumnLayout {
             spacing: 16
-            PageText {heading:true;text:"Отменить несохранённые изменения?"}
+            PageText {heading:true;text:Tr.t("settingsWindow.cancel")}
             RowLayout {
-                ActionButton {id: stay; text:"Остаться";onClicked:discard.close()}
+                ActionButton {id: stay; text:Tr.t("settingsWindow.stay");onClicked:discard.close()}
                 ActionButton {
-                    text:"Отменить изменения"
+                    text:Tr.t("settingsWindow.discardChanges")
                     onClicked:{
                         const next = window.pending;
                         discard.close();

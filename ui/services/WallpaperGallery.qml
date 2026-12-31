@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtCore
 import Quickshell.Io
@@ -73,7 +74,7 @@ QtObject {
     }
     function load(): void {
         if (!link.ready || !link.executable || link.needsUpdate) {
-            failed(link.needsUpdate ? "Обновите ядро Hoshira" : "Нет связи с ядром");
+            failed(link.needsUpdate ? Tr.t("common.coreHoshira") : Tr.t("common.noConnectionCore"));
             return;
         }
         scan.command = [link.executable, "wallpaper", "list", folder];
@@ -88,11 +89,11 @@ QtObject {
                         if (reply.files.length)
                             gallery.listed(reply.files);
                         else
-                            gallery.failed("В галерее нет изображений. Выберите папку в настройках обоев.");
+                            gallery.failed(Tr.t("wallpaperGallery.noImagesSelectFolderSettings"));
                         return;
                     }
                 } catch (e) {}
-                gallery.failed("Не удалось открыть папку галереи");
+                gallery.failed(Tr.t("wallpaperGallery.failedOpenFolderGallery"));
             }
         }
     }

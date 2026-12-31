@@ -111,7 +111,7 @@ hoshira config set show_seconds true
 
 Команда запускает rustfmt, Clippy, сборку, тесты Rust и qmllint. При наличии Node.js выполняются дополнительные проверки логики интерфейса. [Изолированные сценарии с виртуальным композитором](docs/testing.md#проверки).
 
-[Архитектура](docs/architecture.md) · [Дизайн-система](docs/design-system.md) · [Правила разработки](AGENTS.md) · [Планы и ограничения](docs/backlog.md)
+[Архитектура](docs/architecture.md) · [Дизайн-система](docs/design-system.md) · [Локализация](docs/localization.md) · [Правила разработки](AGENTS.md) · [Планы и ограничения](docs/backlog.md)
 
 ## Авторство и лицензии компонентов
 

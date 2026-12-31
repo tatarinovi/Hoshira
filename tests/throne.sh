@@ -8,11 +8,14 @@ export XDG_CACHE_HOME=$tmp/cache XDG_STATE_HOME=$tmp/state XDG_DATA_HOME=$tmp/da
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS THRONE_KEY THRONE_KEY_FILE
 mkdir -m700 -p "$tmp/run" "$tmp/bin" "$tmp/settings/hoshira" "$tmp/.local/lib/hoshira"
-cp ui/services/Throne.qml "$tmp"
+mkdir "$tmp/services"
+cp -r ui/i18n "$tmp/"
+cp ui/services/Throne.qml "$tmp/services/"
 cat > "$tmp/test.qml" <<'QML'
 import QtQuick
 import QtTest
 import Quickshell
+import "services"
 ShellRoot {
     Throne { id: vpn }
     Timer {

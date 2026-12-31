@@ -1,4 +1,5 @@
 //! Local installation logic only. No service management over the public socket.
+use crate::i18n as tr;
 use crate::{
     compositor,
     config::{self, Error, Result, absolute},
@@ -30,7 +31,7 @@ fn api(source: &str) -> Result<u32> {
     let number = values.next().and_then(|s| s.parse().ok());
     number
         .filter(|_| values.next().is_none())
-        .ok_or_else(|| invalid("Не удалось определить API интерфейса"))
+        .ok_or_else(|| invalid(tr::RELEASE_MISSING_API))
 }
 
 pub fn installed_ui_api() -> Option<u32> {
@@ -40,11 +41,11 @@ pub fn installed_ui_api() -> Option<u32> {
 }
 
 fn check(root: &Path) -> Result<&'static str> {
-    let commit = ipc::REVISION.ok_or_else(|| invalid("Нужна сборка из tools/install-session"))?;
+    let commit = ipc::REVISION.ok_or_else(|| invalid(tr::RELEASE_INSTALLER_REQUIRED))?;
     if fs::read_to_string(root.join("revision"))?.trim() != commit
         || api(&fs::read_to_string(root.join("ui/services/CoreLink.qml"))?)? != ipc::UI_API
     {
-        return Err(invalid("Ядро и интерфейс относятся к разным сборкам"));
+        return Err(invalid(tr::RELEASE_BUILD_MISMATCH));
     }
     if !Command::new("sha256sum")
         .current_dir(root)
@@ -52,7 +53,7 @@ fn check(root: &Path) -> Result<&'static str> {
         .status()?
         .success()
     {
-        return Err(invalid("Нарушена целостность выпуска Hoshira"));
+        return Err(invalid(tr::RELEASE_DAMAGED));
     }
     if !Command::new(root.join("quickshell"))
         .arg("--private-check-compat")
@@ -60,7 +61,7 @@ fn check(root: &Path) -> Result<&'static str> {
         .status
         .success()
     {
-        return Err(invalid("Версии Qt и Quickshell несовместимы"));
+        return Err(invalid(tr::RELEASE_INCOMPATIBLE_QT));
     }
     config::preflight()?;
     Ok(commit)
@@ -68,13 +69,13 @@ fn check(root: &Path) -> Result<&'static str> {
 
 fn display() -> Result<String> {
     let display = env::var("WAYLAND_DISPLAY").unwrap_or_default();
-    let runtime = absolute("XDG_RUNTIME_DIR").ok_or_else(|| invalid("Не задан XDG_RUNTIME_DIR"))?;
+    let runtime = absolute("XDG_RUNTIME_DIR").ok_or_else(|| invalid(tr::RUNTIME_DIR_UNSET))?;
     if display.is_empty()
         || !fs::metadata(runtime.join(&display))?
             .file_type()
             .is_socket()
     {
-        return Err(invalid("Нет сокета Wayland"));
+        return Err(invalid(tr::RELEASE_WAYLAND_MISSING));
     }
     Ok(display)
 }
@@ -82,7 +83,7 @@ fn display() -> Result<String> {
 fn probe() -> Result<()> {
     display()?;
     if compositor::name() == "none" {
-        return Err(invalid("Сеанс Niri, Biri или Umbriel не обнаружен"));
+        return Err(invalid(tr::RELEASE_SESSION_MISSING));
     }
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
     loop {
@@ -90,7 +91,7 @@ fn probe() -> Result<()> {
             return Ok(());
         }
         if std::time::Instant::now() >= deadline {
-            return Err(invalid("Нет ответа IPC текущего композитора"));
+            return Err(invalid(tr::RELEASE_IPC_UNAVAILABLE));
         }
         thread::sleep(Duration::from_millis(100));
     }
@@ -98,7 +99,7 @@ fn probe() -> Result<()> {
 
 fn quoted(value: &str) -> Result<String> {
     if value.contains(['\r', '\n']) {
-        return Err(invalid("Некорректный путь сеанса"));
+        return Err(invalid(tr::RELEASE_INVALID_PATH));
     }
     Ok(format!(
         "\"{}\"",
@@ -121,7 +122,7 @@ pub fn prepare(restart: bool) -> Result<()> {
             || core["compositor"] != compositor::name()
             || (!restart && !matches_core(&root, core))
         {
-            return Err(invalid("Уже работает другой сеанс или выпуск Hoshira"));
+            return Err(invalid(tr::RELEASE_SESSION_RUNNING));
         }
     }
     let runtime = absolute("XDG_RUNTIME_DIR").unwrap();
@@ -174,7 +175,7 @@ fn await_core(root: &Path) -> Result<Value> {
         if let Ok(reply) = ipc::call(json!({"v":1,"op":"doctor"})) {
             let core = &reply["core"];
             if !matches_core(root, core) {
-                return Err(invalid("Запущено другое ядро Hoshira"));
+                return Err(invalid(tr::RELEASE_CORE_RUNNING));
             }
             if core["desktop_connected"] == true {
                 return Ok(core.clone());
@@ -182,7 +183,7 @@ fn await_core(root: &Path) -> Result<Value> {
         }
         thread::sleep(Duration::from_millis(100));
     }
-    Err(invalid("Ядро не подтвердило подключение к рабочему столу"))
+    Err(invalid(tr::RELEASE_CORE_TIMEOUT))
 }
 
 pub fn run(action: &str) -> Result<Value> {
@@ -227,9 +228,9 @@ pub fn run(action: &str) -> Result<Value> {
                 }
                 thread::sleep(Duration::from_millis(125));
             }
-            return Err(invalid("Интерфейс не подтвердил подключение к новому ядру"));
+            return Err(invalid(tr::RELEASE_UI_TIMEOUT));
         }
-        _ => return Err(Error::new("usage", "Неизвестная проверка выпуска")),
+        _ => return Err(Error::new("usage", tr::RELEASE_UNKNOWN_CHECK)),
     }
     Ok(result)
 }

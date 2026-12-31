@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -64,7 +65,7 @@ Flickable {
             Layout.fillWidth: true
             spacing: 12
             LabelText {
-                text: "Настройки плеера"
+                text: Tr.t("common.playerSettings")
                 font.family: Tokens.headingFont
                 font.pixelSize: Tokens.title + 4
             }
@@ -76,7 +77,7 @@ Flickable {
                 elide: Text.ElideRight
             }
         }
-        LabelText { text: "Качество звука" }
+        LabelText { text: Tr.t("yandexSettings.soundQuality") }
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 36
@@ -86,7 +87,7 @@ Flickable {
             Row {
                 anchors.fill: parent
                 Repeater {
-                    model: [["economy", "Экономия"], ["best", "Лучшее"], ["lossless", "Lossless"]]
+                    model: [["economy", Tr.t("common.powerSaver")], ["best", Tr.t("yandexSettings.best")], ["lossless", "Lossless"]]
                     ActionButton {
                         id: quality
                         required property var modelData
@@ -122,8 +123,8 @@ Flickable {
         }
         Option {
             name: "autoBarLyrics"
-            label: "Текст в острове"
-            description: "Показывать строки песни в такт музыке"
+            label: Tr.t("yandexSettings.textIsland")
+            description: Tr.t("yandexSettings.show")
             active: view.captions
             onToggle: view.change("showBarLyrics", String(!active))
         }
@@ -131,18 +132,18 @@ Flickable {
             name: "externalBarLyrics"
             visible: !!view.media.coreLink && view.captions
             enabled: !!view.media.coreLink?.ready && !view.media.coreLink?.needsUpdate
-            label: "Искать в LRCLIB, если нет титров"
-            description: "При поиске LRCLIB получит название трека, исполнителя и длительность."
+            label: Tr.t("yandexSettings.searchLrclibNo")
+            description: Tr.t("yandexSettings.lrclibNameDuration")
             active: !!view.media.coreLink?.preferences?.lyrics_lrclib
             onToggle: view.media.coreLink.setOption("lyrics_lrclib", !active)
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.17) }
-        LabelText { text: "Восстанавливать при запуске" }
+        LabelText { text: Tr.t("yandexSettings.restoreAtLaunch") }
         Flow {
             Layout.fillWidth: true
             spacing: view.width >= 500 ? 24 : 0
             Repeater {
-                model: [["restoreQueue", "Очередь"], ["restorePosition", "Позицию"], ["restoreVolume", "Громкость"]]
+                model: [["restoreQueue", Tr.t("common.queue")], ["restorePosition", Tr.t("yandexSettings.position")], ["restoreVolume", Tr.t("common.volume")]]
                 ActionButton {
                     id: restore
                     required property var modelData

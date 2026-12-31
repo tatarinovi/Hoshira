@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
@@ -9,18 +10,18 @@ SettingsGroup {
     id: group
     required property Throne throne
     required property CoreLink link
-    heading: "Rawline"
+    heading: Tr.t("display.rawline")
     icon: "shield"
-    description: "При подключении Hoshira включает TUN и запускает последний профиль или предлагает выбрать его"
+    description: Tr.t("rawlineSettings.hoshiraTunProfile")
     Component.onCompleted: throne.inspect()
     RowLayout {
         visible: group.throne.installed
         Layout.fillWidth: true
         spacing: 8
-        PageText { Layout.fillWidth: true; color: Tokens.text; font.pixelSize: Tokens.body; text: "Фоновый процесс" }
+        PageText { Layout.fillWidth: true; color: Tokens.text; font.pixelSize: Tokens.body; text: Tr.t("rawlineSettings.backgroundProcess") }
         QuickSwitch {
             objectName: "rawlineBackground"
-            text: "Фоновый процесс Rawline"
+            text: Tr.t("rawlineSettings.processRawline")
             checkedState: group.throne.background
             enabled: !group.throne.busy && !writer.running && !(checkedState && group.throne.available && group.throne.active)
             onClicked: group.throne.changeUnit(checkedState ? "stop" : "start")
@@ -30,10 +31,10 @@ SettingsGroup {
         visible: group.throne.installed
         Layout.fillWidth: true
         spacing: 8
-        PageText { Layout.fillWidth: true; color: Tokens.text; font.pixelSize: Tokens.body; text: "Запускать при входе" }
+        PageText { Layout.fillWidth: true; color: Tokens.text; font.pixelSize: Tokens.body; text: Tr.t("common.startAtLogin") }
         QuickSwitch {
             objectName: "rawlineAutostart"
-            text: "Автозапуск Rawline"
+            text: Tr.t("rawlineSettings.autostartRawline")
             enabled: !group.throne.busy && !writer.running
             checkedState: group.throne.autostart
             onClicked: group.throne.changeUnit(checkedState ? "disable" : "enable")
@@ -44,13 +45,13 @@ SettingsGroup {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         text: group.throne.available && group.throne.active
-            ? "Сначала отключите VPN, затем остановите фоновый процесс"
-            : "Чтобы открыть окно Rawline, остановите фоновый процесс"
+            ? Tr.t("rawlineSettings.firstVpnProcess")
+            : Tr.t("rawlineSettings.openWindowRawlineProcess")
         color: Tokens.muted
     }
     PageText {
         Layout.topMargin: 8
-        text: "Локальный API · 127.0.0.1:9095"
+        text: Tr.t("rawlineSettings.localApiEndpoint")
         color: Tokens.text
         font.pixelSize: Tokens.body
     }
@@ -58,7 +59,7 @@ SettingsGroup {
         id: keyField
         objectName: "rawlineKey"
         Layout.fillWidth: true
-        placeholderText: group.throne.needsKey ? "Ключ API Rawline" : "Новый ключ API"
+        placeholderText: group.throne.needsKey ? Tr.t("rawlineSettings.keyApiRawline") : Tr.t("rawlineSettings.newKeyApi")
         echoMode: TextInput.Password
         passwordMaskDelay: 0
         inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
@@ -72,18 +73,18 @@ SettingsGroup {
         ActionButton {
             id: save
             objectName: "rawlineSave"
-            text: "Сохранить ключ"
+            text: Tr.t("common.saveKey")
             enabled: keyField.enabled && !group.throne.busy && !!keyField.text.trim()
             onClicked: {
                 if (!/^[A-Za-z0-9_-]{43}$/.test(keyField.text.trim())) {
-                    writer.issue = "Вставьте только ключ из 43 символов без RAWLINE_KEY=";
+                    writer.issue = Tr.t("rawlineSettings.onlyKey43WithoutRawlineKey");
                     return;
                 }
                 writer.running = true;
             }
         }
         ActionButton {
-            text: "Проверить связь"
+            text: Tr.t("rawlineSettings.check")
             enabled: !group.throne.busy && !writer.running
             onClicked: group.throne.inspect()
         }
@@ -92,15 +93,15 @@ SettingsGroup {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         visible: !!text
-        text: writer.issue || group.throne.unitError || group.throne.error || (group.throne.busy ? "Проверяем подключение…"
-            : group.throne.available ? "API доступен · VPN " + (group.throne.active ? "включён" : "выключен")
-                + " · TUN " + (group.throne.tunEnabled ? "включён" : "выключен") : group.throne.installed && !group.throne.background ? "Фоновый процесс остановлен" : "")
+        text: writer.issue || group.throne.unitError || group.throne.error || (group.throne.busy ? Tr.t("rawlineSettings.checkingConnection")
+            : group.throne.available ? Tr.t("rawlineSettings.apiAvailableVpn") + (group.throne.active ? Tr.t("common.enabledLower") : Tr.t("rawlineSettings.off"))
+                + " · TUN " + (group.throne.tunEnabled ? Tr.t("common.enabledLower") : Tr.t("rawlineSettings.off")) : group.throne.installed && !group.throne.background ? Tr.t("rawlineSettings.processStopped") : "")
         color: writer.issue || group.throne.unitError || group.throne.error ? Tokens.warning : Tokens.muted
     }
     PageText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: "Ключ хранится в отдельном файле с доступом только для вас. После вставки удалите его из истории буфера обмена."
+        text: Tr.t("rawlineSettings.keyOnly")
     }
     Process {
         id: writer
@@ -114,7 +115,7 @@ SettingsGroup {
         stdout: StdioCollector {}
         stderr: StdioCollector {}
         onExited: code => {
-            if (code !== 0) issue = "Не удалось сохранить ключ Rawline";
+            if (code !== 0) issue = Tr.t("rawlineSettings.failedSaveKeyRawline");
             else group.throne.refresh();
         }
     }

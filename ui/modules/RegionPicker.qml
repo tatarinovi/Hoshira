@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -154,7 +155,7 @@ FocusScope {
                 Text {
                     Layout.fillWidth:true
                     font.family:Tokens.headingFont;font.weight:Font.DemiBold;font.pixelSize:Tokens.body;color:Tokens.text
-                    text: picker.video ? "Запись области" : "Снимок области"
+                    text: picker.video ? Tr.t("regionPicker.recordingArea") : Tr.t("regionPicker.screenshotArea")
                     elide:Text.ElideRight
                 }
                 ActionButton {
@@ -163,16 +164,16 @@ FocusScope {
                     visible: picker.screens.length > 1
                     Layout.maximumWidth: panel.width * 0.36
                     leadingGlyph: "monitor"
-                    Accessible.description: "Следующий экран · Ctrl+Tab"
+                    Accessible.description: Tr.t("regionPicker.nextScreenCtrlTab")
                     onClicked: picker.cycle()
                     Hint { showing: outputButton.hovered || outputButton.visualFocus; text: outputButton.Accessible.description }
                 }
-                ActionButton {leadingGlyph:"close";Accessible.name:"Закрыть";onClicked:picker.dismiss()}
+                ActionButton {leadingGlyph:"close";Accessible.name:Tr.t("common.close");onClicked:picker.dismiss()}
             }
             Text {
                 Layout.fillWidth: true
                 visible: !picker.ready
-                text: "Выделите область или нажмите F"
+                text: Tr.t("regionPicker.selectRegion")
                 color: Tokens.muted
                 font.family: Tokens.uiFont
                 font.pixelSize: Tokens.label
@@ -182,18 +183,18 @@ FocusScope {
                 Layout.fillWidth: true
                 spacing: 6
                 visible: picker.video
-                ActionButton {text:"Микрофон";leadingGlyph:"mic";Accessible.role:Accessible.CheckBox;selected:picker.microphone;onClicked:picker.microphone=!picker.microphone}
-                ActionButton {text:"Системный звук";leadingGlyph:"sound";Accessible.role:Accessible.CheckBox;selected:picker.systemAudio;onClicked:picker.systemAudio=!picker.systemAudio}
+                ActionButton {text:Tr.t("common.microphone");leadingGlyph:"mic";Accessible.role:Accessible.CheckBox;selected:picker.microphone;onClicked:picker.microphone=!picker.microphone}
+                ActionButton {text:Tr.t("regionPicker.systemSound");leadingGlyph:"sound";Accessible.role:Accessible.CheckBox;selected:picker.systemAudio;onClicked:picker.systemAudio=!picker.systemAudio}
             }
             Flow {
                 Layout.fillWidth:true;spacing:6
-                ActionButton {text:picker.ready?"Заново":"Весь экран";onClicked:picker.ready?picker.reset():picker.full()}
-                ActionButton {visible:!picker.video;text:"Пипетка · I";onClicked:picker.startPicking()}
-                ActionButton {visible:picker.video;text:"Курсор";Accessible.role:Accessible.CheckBox;selected:picker.pointer;onClicked:picker.pointer=!picker.pointer}
-                ActionButton {visible:picker.video;Accessible.role:Accessible.CheckBox;selected:picker.delay>0;text:picker.delay?"Старт через 3 с":"Без задержки";onClicked:picker.delay=picker.delay?0:3}
+                ActionButton {text:picker.ready?Tr.t("regionPicker.retry"):Tr.t("common.wholeScreen");onClicked:picker.ready?picker.reset():picker.full()}
+                ActionButton {visible:!picker.video;text:Tr.t("common.eyedropper");onClicked:picker.startPicking()}
+                ActionButton {visible:picker.video;text:Tr.t("common.cursor");Accessible.role:Accessible.CheckBox;selected:picker.pointer;onClicked:picker.pointer=!picker.pointer}
+                ActionButton {visible:picker.video;Accessible.role:Accessible.CheckBox;selected:picker.delay>0;text:picker.delay?Tr.t("regionPicker.countdown"):Tr.t("regionPicker.without");onClicked:picker.delay=picker.delay?0:3}
                 ActionButton {
                     visible:picker.video
-                    text:"Начать запись"
+                    text:Tr.t("regionPicker.startRecording")
                     enabled:picker.ready;selected:true;trailingGlyph:"enter"
                     onClicked:picker.confirm()
                 }

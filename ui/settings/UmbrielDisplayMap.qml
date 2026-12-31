@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -57,7 +58,7 @@ Rectangle {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     visible: monitor.height > 60
-                    text: monitor.box.name + (monitor.box.name === canvas.primary ? "  ·  Основной" : "")
+                    text: monitor.box.name + (monitor.box.name === canvas.primary ? Tr.t("common.primary") : "")
                 }
                 PageText {
                     width: parent.width

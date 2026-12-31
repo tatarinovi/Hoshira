@@ -1,16 +1,17 @@
 .pragma library
+.import "../i18n/Tr.js" as Tr
 
 // Grammar limited to decimal numbers, signed atoms and binary arithmetic.
 // No script interpreter, property lookups or calls into the host.
 function calculate(input) {
     const source = input.trim().replace(/,/g, ".").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
-    if (!source) return { error: "Введите пример, например =2560/2" };
-    if (source.length > 256) return { error: "Слишком длинное выражение" };
+    if (!source) return { error: Tr.t("launcherTools.calculatorExample") };
+    if (source.length > 256) return { error: Tr.t("launcherTools.too") };
     const tokens = source.match(/\d+(?:\.\d+)?|\.\d+|\S/g);
     let index = 0;
     function checked(value) {
         if (!Number.isFinite(value) || Math.abs(value) > 9007199254740991)
-            throw "Результат выходит за диапазон калькулятора";
+            throw Tr.t("launcherTools.outOfRange");
         return value;
     }
     function atom() {
@@ -18,10 +19,10 @@ function calculate(input) {
         if (token === "+" || token === "-") return token === "-" ? -atom() : atom();
         if (token === "(") {
             const value = sum();
-            if (tokens[index++] !== ")") throw "Не хватает закрывающей скобки";
+            if (tokens[index++] !== ")") throw Tr.t("launcherTools.missingParenthesis");
             return value;
         }
-        if (!token || !/^[\d.]+$/.test(token) || token === ".") throw "Ожидается число или скобка";
+        if (!token || !/^[\d.]+$/.test(token) || token === ".") throw Tr.t("launcherTools.expectedNumber");
         return checked(Number(token));
     }
     function product() {
@@ -29,7 +30,7 @@ function calculate(input) {
         while (tokens[index] === "*" || tokens[index] === "/") {
             const op = tokens[index++];
             const value = atom();
-            if (op === "/" && value === 0) throw "На ноль делить нельзя";
+            if (op === "/" && value === 0) throw Tr.t("launcherTools.divisionByZero");
             result = checked(op === "*" ? result * value : result / value);
         }
         return result;
@@ -45,9 +46,9 @@ function calculate(input) {
     }
     try {
         const value = sum();
-        if (index !== tokens.length) throw "Проверьте числа, скобки и знаки действий";
+        if (index !== tokens.length) throw Tr.t("launcherTools.checkActions");
         const text = String(Number.isInteger(value) ? value : Number(value.toPrecision(15)));
-        return { title: text, copy: text, detail: "Скопировать результат", symbol: "=" };
+        return { title: text, copy: text, detail: Tr.t("launcherTools.copyResult"), symbol: "=" };
     } catch (error) {
         return { error: String(error) };
     }
@@ -55,42 +56,42 @@ function calculate(input) {
 
 // A small, searchable local vocabulary. First items are also the empty-query defaults.
 const symbols = [
-    ["🦊", "Лиса", "лисичка рыжая fox hoshira"], ["❤️", "Сердце", "любовь heart love"],
-    ["👍", "Нравится", "палец вверх да like ok thumbs up"], ["😂", "Слёзы радости", "смех lol laugh joy"],
-    ["🔥", "Огонь", "круто fire hot"], ["✨", "Искры", "волшебство звёзды sparkles magic"],
-    ["🙂", "Улыбка", "смайлик smile"], ["😊", "Радость", "улыбка smile happy"],
-    ["😉", "Подмигивание", "wink"], ["😍", "Влюблённость", "сердечки любовь love eyes"],
-    ["😘", "Поцелуй", "kiss"], ["😎", "Очки", "круто cool sunglasses"],
-    ["🤔", "Задумчивость", "думаю thinking"], ["🫡", "Принято", "есть salute"],
-    ["😅", "Неловкость", "смех sweat"], ["🙃", "Ирония", "улыбка upside down"],
-    ["😢", "Грусть", "слеза sad"], ["😭", "Плач", "слёзы cry"],
-    ["😡", "Злость", "сердитый angry"], ["😱", "Ужас", "крик scream"],
-    ["🤯", "Взрыв мозга", "шок mind blown"], ["😴", "Сон", "спать sleep"],
-    ["🥳", "Праздник", "вечеринка party"], ["💀", "Череп", "skull"],
-    ["👋", "Привет", "пока wave hello"], ["👏", "Аплодисменты", "хлопки clap"],
-    ["👌", "Хорошо", "окей ok"], ["👎", "Не нравится", "палец вниз dislike thumbs down"],
-    ["🙏", "Спасибо", "пожалуйста thanks pray"], ["🤝", "Рукопожатие", "договорились handshake"],
-    ["💪", "Сила", "мышцы strong"], ["🤞", "Удача", "пальцы crossed fingers"],
-    ["👀", "Глаза", "смотрю eyes"], ["💜", "Фиолетовое сердце", "purple heart"],
-    ["💚", "Зелёное сердце", "green heart"], ["🧡", "Оранжевое сердце", "orange heart"],
-    ["💙", "Синее сердце", "blue heart"], ["💔", "Разбитое сердце", "broken heart"],
-    ["🐱", "Кот", "кошка котик cat"], ["🐶", "Собака", "пёс собачка dog"],
-    ["🐧", "Пингвин", "penguin linux"], ["🐼", "Панда", "panda"],
-    ["🐺", "Волк", "wolf"], ["🐍", "Змея", "snake python"],
-    ["🦀", "Краб", "crab rust"], ["🐢", "Черепаха", "turtle"],
-    ["🌸", "Сакура", "весна цветок blossom"], ["🌲", "Ёлка", "дерево лес tree"],
-    ["🌞", "Солнце", "утро sun"], ["🌙", "Луна", "ночь moon"],
-    ["❄️", "Снежинка", "зима снег snow"], ["⚡", "Молния", "гром lightning"],
-    ["🌈", "Радуга", "rainbow"], ["⭐", "Звезда", "star"],
-    ["☕", "Кофе", "чашка coffee"], ["🍵", "Чай", "tea"],
-    ["🍕", "Пицца", "еда pizza"], ["🎂", "Торт", "день рождения cake birthday"],
-    ["🎉", "Хлопушка", "праздник поздравляю party"], ["🎁", "Подарок", "gift present"],
-    ["🚀", "Ракета", "запуск rocket launch"], ["🎮", "Игра", "игры геймпад game"],
-    ["🎵", "Музыка", "нота music"], ["🎧", "Наушники", "звук headphones"],
-    ["💻", "Ноутбук", "компьютер laptop pc"], ["🐛", "Ошибка", "баг bug"],
-    ["💡", "Идея", "лампочка idea"], ["📌", "Булавка", "закрепить pin"],
-    ["✅", "Готово", "да галочка check done"], ["❌", "Крестик", "нет ошибка cross"],
-    ["⚠️", "Внимание", "предупреждение warning"], ["💯", "Сто", "процент hundred"]
+    ["🦊", Tr.t("emoji.fox"), Tr.t("emojiKeywords.foxHoshira")], ["❤️", Tr.t("emoji.heart"), Tr.t("emojiKeywords.heartLove")],
+    ["👍", Tr.t("emoji.like"), Tr.t("emojiKeywords.upLikeOkThumbsUp")], ["😂", Tr.t("launcherTools.joyTears"), Tr.t("emojiKeywords.lolLaughJoy")],
+    ["🔥", Tr.t("emoji.fire"), Tr.t("emojiKeywords.fireHot")], ["✨", Tr.t("emoji.sparkles"), Tr.t("emojiKeywords.sparklesMagic")],
+    ["🙂", Tr.t("emoji.smile"), Tr.t("emojiKeywords.smile")], ["😊", Tr.t("emoji.joy"), Tr.t("emojiKeywords.smileHappy")],
+    ["😉", Tr.t("emoji.wink"), "wink"], ["😍", Tr.t("emoji.inLove"), Tr.t("emojiKeywords.loveEyes")],
+    ["😘", Tr.t("emoji.kiss"), "kiss"], ["😎", Tr.t("emoji.glasses"), Tr.t("emojiKeywords.coolSunglasses")],
+    ["🤔", Tr.t("emoji.thinking"), Tr.t("emojiKeywords.thinking")], ["🫡", Tr.t("emoji.accepted"), Tr.t("emojiKeywords.existsSalute")],
+    ["😅", Tr.t("emoji.awkward"), Tr.t("emojiKeywords.sweat")], ["🙃", Tr.t("emoji.irony"), Tr.t("emojiKeywords.upsideDown")],
+    ["😢", Tr.t("emoji.sadness"), Tr.t("emojiKeywords.sad")], ["😭", Tr.t("emoji.crying"), Tr.t("emojiKeywords.cry")],
+    ["😡", Tr.t("emoji.angry"), Tr.t("emojiKeywords.angry")], ["😱", Tr.t("emoji.terrified"), Tr.t("emojiKeywords.scream")],
+    ["🤯", Tr.t("launcherTools.mindBlown"), Tr.t("emojiKeywords.mindBlown")], ["😴", Tr.t("common.sleep"), Tr.t("emojiKeywords.sleep")],
+    ["🥳", Tr.t("emoji.celebration"), Tr.t("emojiKeywords.party")], ["💀", Tr.t("emoji.skull"), "skull"],
+    ["👋", Tr.t("emoji.hello"), Tr.t("emojiKeywords.waveHello")], ["👏", Tr.t("emoji.applause"), Tr.t("emojiKeywords.clap")],
+    ["👌", Tr.t("emoji.okay"), Tr.t("emojiKeywords.okayKeywords")], ["👎", Tr.t("launcherTools.dislike"), Tr.t("emojiKeywords.downDislikeThumbsDown")],
+    ["🙏", Tr.t("emoji.thanks"), Tr.t("emojiKeywords.thanksPray")], ["🤝", Tr.t("emoji.handshake"), Tr.t("emojiKeywords.handshake")],
+    ["💪", Tr.t("emoji.strength"), Tr.t("emojiKeywords.strong")], ["🤞", Tr.t("emoji.luck"), Tr.t("emojiKeywords.crossedFingers")],
+    ["👀", Tr.t("emoji.eyes"), Tr.t("emojiKeywords.eyes")], ["💜", Tr.t("launcherTools.purpleHeart"), "purple heart"],
+    ["💚", Tr.t("launcherTools.greenHeart"), "green heart"], ["🧡", Tr.t("launcherTools.orangeHeart"), "orange heart"],
+    ["💙", Tr.t("launcherTools.blueHeart"), "blue heart"], ["💔", Tr.t("launcherTools.brokenHeart"), "broken heart"],
+    ["🐱", Tr.t("emoji.cat"), Tr.t("emojiKeywords.cat")], ["🐶", Tr.t("emoji.dog"), Tr.t("emojiKeywords.dog")],
+    ["🐧", Tr.t("emoji.penguin"), "penguin linux"], ["🐼", Tr.t("emoji.panda"), "panda"],
+    ["🐺", Tr.t("emoji.wolf"), "wolf"], ["🐍", Tr.t("emoji.snake"), "snake python"],
+    ["🦀", Tr.t("emoji.crab"), "crab rust"], ["🐢", Tr.t("emoji.turtle"), "turtle"],
+    ["🌸", Tr.t("emoji.cherryBlossom"), Tr.t("emojiKeywords.blossom")], ["🌲", Tr.t("emoji.christmasTree"), Tr.t("emojiKeywords.tree")],
+    ["🌞", Tr.t("emoji.sun"), Tr.t("emojiKeywords.sun")], ["🌙", Tr.t("emoji.moon"), Tr.t("emojiKeywords.moon")],
+    ["❄️", Tr.t("emoji.snowflake"), Tr.t("emojiKeywords.snow")], ["⚡", Tr.t("emoji.lightning"), Tr.t("emojiKeywords.lightning")],
+    ["🌈", Tr.t("emoji.rainbow"), "rainbow"], ["⭐", Tr.t("emoji.star"), "star"],
+    ["☕", Tr.t("emoji.coffee"), Tr.t("emojiKeywords.coffee")], ["🍵", Tr.t("emoji.tea"), "tea"],
+    ["🍕", Tr.t("emoji.pizza"), Tr.t("emojiKeywords.pizza")], ["🎂", Tr.t("emoji.cake"), Tr.t("emojiKeywords.dayCakeBirthday")],
+    ["🎉", Tr.t("emoji.party"), Tr.t("emojiKeywords.celebration")], ["🎁", Tr.t("emoji.gift"), "gift present"],
+    ["🚀", Tr.t("emoji.rocket"), Tr.t("emojiKeywords.launchRocketLaunch")], ["🎮", Tr.t("common.game"), Tr.t("emojiKeywords.gamesGame")],
+    ["🎵", Tr.t("common.music"), Tr.t("emojiKeywords.music")], ["🎧", Tr.t("common.headphones"), Tr.t("emojiKeywords.soundHeadphones")],
+    ["💻", Tr.t("emoji.laptop"), Tr.t("emojiKeywords.laptopPc")], ["🐛", Tr.t("common.error"), Tr.t("emojiKeywords.bug")],
+    ["💡", Tr.t("emoji.idea"), Tr.t("emojiKeywords.idea")], ["📌", Tr.t("emoji.pin"), Tr.t("emojiKeywords.pinPin")],
+    ["✅", Tr.t("common.done"), Tr.t("emojiKeywords.checkDone")], ["❌", Tr.t("emoji.cross"), Tr.t("emojiKeywords.noErrorCross")],
+    ["⚠️", Tr.t("emoji.warning"), Tr.t("emojiKeywords.warningWarning")], ["💯", Tr.t("emoji.hundred"), Tr.t("emojiKeywords.hundred")]
 ];
 
 function emoji(input) {
@@ -99,5 +100,5 @@ function emoji(input) {
     return symbols.filter(entry => {
         const terms = normal(entry.join(" "));
         return words.every(word => terms.includes(word));
-    }).map(entry => ({ symbol: entry[0], title: entry[1], copy: entry[0], detail: "Скопировать эмодзи" }));
+    }).map(entry => ({ symbol: entry[0], title: entry[1], copy: entry[0], detail: Tr.t("launcherTools.copyEmoji") }));
 }

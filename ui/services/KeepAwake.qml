@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -24,7 +25,7 @@ Scope {
             process.write(String(minutes * 60) + "\n");
         } else {
             process.command = ["env", "systemd-inhibit", "--what=sleep", "--mode=block",
-                "--no-ask-password", "--who=Hoshira", "--why=Временная пауза сна",
+                "--no-ask-password", "--who=Hoshira", Tr.t("keepAwake.whyPause"),
                 "bash", "-c", protocol, "hoshira-awake", String(minutes * 60)];
             process.running = true;
         }
@@ -45,7 +46,7 @@ Scope {
         interval: 5000
         running: awake.waiting
         onTriggered: {
-            awake.issue = "Служба питания не ответила";
+            awake.issue = Tr.t("keepAwake.service");
             awake.stop();
         }
     }
@@ -61,7 +62,7 @@ Scope {
         }
         onExited: code => {
             if (!awake.stopping && (code !== 0 || awake.waiting))
-                awake.issue = "Не удалось отложить сон. Проверьте systemd-inhibit и права в logind.";
+                awake.issue = Tr.t("keepAwake.failedSleepCheckSystemdInhibit");
             awake.waiting = false;
             awake.until = 0;
             awake.keepScreen = false;

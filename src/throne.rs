@@ -1,4 +1,5 @@
 use crate::config::{self, Error, Result};
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::io::{BufRead, Read};
 
@@ -16,10 +17,7 @@ pub fn store_key() -> Result<Value> {
             .iter()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
     {
-        return Err(Error::new(
-            "invalid_value",
-            "Проверьте формат ключа Rawline",
-        ));
+        return Err(Error::new("invalid_value", tr::RAWLINE_INVALID_KEY));
     }
     std::fs::create_dir_all(path.parent().unwrap())?;
     config::replace(&path, key)?;

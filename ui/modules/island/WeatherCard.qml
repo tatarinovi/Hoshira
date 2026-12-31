@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -17,7 +18,7 @@ AbstractButton {
     readonly property real panorama: Math.min(1, Math.max(0, (width - panoramaStart + 1) / panoramaRange))
     readonly property bool wide: panorama > 0 && height < 140
     readonly property color ink: ready ? "white" : Tokens.text
-    text: weather.city ? "Погода" : "Выбрать город"
+    text: weather.city ? Tr.t("common.weather") : Tr.t("common.chooseCity")
     Accessible.name: ready ? weather.place + ", " + weather.temperature + "°, " + weather.summary : text
     hoverEnabled: true
     HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -65,7 +66,7 @@ AbstractButton {
                     id: city
                     objectName: "weatherCity"
                     Layout.fillWidth: true
-                    text: forecast.weather.place.split(", ")[0] || "Погода"
+                    text: forecast.weather.place.split(", ")[0] || Tr.t("common.weather")
                     font.pixelSize: Tokens.body
                     font.weight: Font.DemiBold
                     fontSizeMode: Text.HorizontalFit
@@ -79,7 +80,7 @@ AbstractButton {
                 IslandLabel {
                     Layout.fillWidth: true
                     text: forecast.weather.issue || (forecast.ready ? forecast.weather.summary :
-                        !forecast.weather.city ? "Выбрать город" : "Обновление…")
+                        !forecast.weather.city ? Tr.t("common.chooseCity") : Tr.t("common.updating"))
                     color: Qt.alpha(forecast.ink, 0.9)
                     font.pixelSize: Tokens.caption
                     maximumLineCount: 2

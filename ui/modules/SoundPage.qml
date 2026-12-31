@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -34,7 +35,7 @@ ColumnLayout {
             id: channel
             required property int index
             readonly property bool input: index === 1
-            readonly property string title: input ? "Микрофон" : "Вывод"
+            readonly property string title: input ? Tr.t("common.microphone") : Tr.t("soundPage.output")
             readonly property var node: input ? page.audio.microphone : page.audio.sink
             readonly property var devices: page.audio.audioDevices.filter(n => n.isSink !== input)
             readonly property bool available: input ? page.audio.inputAvailable : page.audio.available
@@ -52,7 +53,7 @@ ColumnLayout {
                         enabled: channel.available
                         glyph: channel.input ? "mic" : "sound"
                         muted: channel.muted
-                        text: channel.title + (muted ? " · Включить" : " · Отключить")
+                        text: channel.title + (muted ? Tr.t("common.enableSuffix") : Tr.t("common.disableSuffix"))
                         onClicked: channel.input ? page.audio.toggleInput() : page.audio.toggleMuted()
                     }
                     ActionButton {
@@ -64,7 +65,7 @@ ColumnLayout {
                         implicitHeight: 34 + Tokens.delta
                         selected: page.expanded === channel.index
                         enabled: channel.devices.length > 0
-                        text: channel.node?.description || channel.node?.name || (enabled ? "Выбрать устройство" : "Нет устройств")
+                        text: channel.node?.description || channel.node?.name || (enabled ? Tr.t("soundPage.chooseDevice") : Tr.t("soundPage.noDevices"))
                         Accessible.name: channel.title + " · " + text
                         onClicked: page.expanded = selected ? -1 : channel.index
                         Hint { showing: chooser.hovered && deviceName.truncated; text: chooser.text }
@@ -138,13 +139,13 @@ ColumnLayout {
             y: 4
             width: parent.width - 22
             Label {
-                text: "Приглушать звук при работе микрофона"
+                text: Tr.t("soundPage.soundMicrophone")
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
             }
             QuickSwitch {
                 objectName: "micDuckingToggle"
-                text: "Приглушать звук при работе микрофона"
+                text: Tr.t("soundPage.soundMicrophone")
                 checkedState: !!page.audio.coreLink?.micDucking
                 enabled: !!page.audio.coreLink
                 onClicked: page.audio.coreLink.setOption("mic_ducking", !checkedState)
@@ -161,13 +162,13 @@ ColumnLayout {
             spacing: 3
             Label {
                 Layout.leftMargin: 4
-                text: "Микшер приложений"
+                text: Tr.t("soundPage.apps")
                 font.weight: Font.Medium
             }
             Label {
                 Layout.leftMargin: 4
                 visible: mixer.count === 0
-                text: "Сейчас ни одно приложение не воспроизводит звук"
+                text: Tr.t("soundPage.nowAppSound")
                 color: Tokens.muted
                 wrapMode: Text.Wrap
             }
@@ -202,7 +203,7 @@ ColumnLayout {
                     PanelIcon {
                         glyph: "sound"
                         muted: page.audio.groupMuted(app.modelData)
-                        text: app.modelData.name + (muted ? " · Включить" : " · Отключить")
+                        text: app.modelData.name + (muted ? Tr.t("common.enableSuffix") : Tr.t("common.disableSuffix"))
                         onClicked: page.audio.toggleGroupMute(app.modelData)
                     }
                     LevelSlider {

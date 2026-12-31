@@ -2,6 +2,7 @@
 //! the small GSettings snapshot needed to undo writes outside those files.
 use super::Palette;
 use crate::config::{Error, Result, absolute, replace};
+use crate::i18n as tr;
 use crate::preset;
 use serde_json::{Value, json};
 use std::{
@@ -302,7 +303,7 @@ fn cursor_config(original: &str, p: &Palette) -> Result<String> {
             let [arg] = n.args.as_slice() else {
                 return Err(Error::new(
                     "unsupported_preset",
-                    "Не удалось распознать параметры курсора",
+                    tr::INTEGRATION_INVALID_CURSOR_SETTINGS,
                 ));
             };
             edits.push((arg.clone(), value));
@@ -399,7 +400,7 @@ pub fn plan(
     if !theme_name(&p.cursor) || !theme_name(&p.icons) {
         return Err(Error::new(
             "invalid_value",
-            "Недопустимое имя темы курсора или значков",
+            tr::INTEGRATION_INVALID_THEME_NAME,
         ));
     }
     let mut files = Vec::new();
@@ -509,10 +510,7 @@ fn settings(p: &Palette) -> Values {
 }
 
 fn settings_error() -> Error {
-    Error::new(
-        "desktop_settings",
-        "Не удалось изменить тему рабочего стола через GSettings",
-    )
+    Error::new("desktop_settings", tr::INTEGRATION_GSETTINGS_FAILED)
 }
 
 fn current(key: &str) -> Result<Option<String>> {

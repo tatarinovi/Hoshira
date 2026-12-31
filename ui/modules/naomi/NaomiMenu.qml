@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import "../../services"
 import "../../design"
@@ -8,13 +9,13 @@ PopupSurface {
     required property NaomiChat chat
     property string section: ""
     readonly property var choices: section === "hide"
-        ? [["На 15 минут", "clock", 900], ["На час", "clock", 3600],
-           ["До конца дня", "clock", 0], ["До ручного возвращения", "pin", -1]]
-        : section === "actions" ? [["Улыбнуться", "chat", "Happy"], ["Удивиться", "info", "Surprised"]]
-        : [[chat.latest.length ? "Продолжить диалог" : "Начать диалог", "chat", "quick"],
-           ["Вся история", "history", "history"], ["Гардероб", "palette", "wardrobe"]]
-          .concat(chat.canReact && chat.persona.reactions ? [["Взаимодействия", "play", "actions"]] : [])
-          .concat([["Спрятаться", "clock", "hide"], ["Настройки Наоми", "settings", "settings"]])
+        ? [[Tr.t("naomiMenu.value15Minutes"), "clock", 900], [Tr.t("naomiMenu.oneHour"), "clock", 3600],
+           [Tr.t("naomiMenu.untilEndOfDay"), "clock", 0], [Tr.t("naomiMenu.untilManualReturn"), "pin", -1]]
+        : section === "actions" ? [[Tr.t("naomiMenu.smile"), "chat", "Happy"], [Tr.t("naomiMenu.surprised"), "info", "Surprised"]]
+        : [[chat.latest.length ? Tr.t("naomiMenu.resumeChat") : Tr.t("naomiMenu.startChat"), "chat", "quick"],
+           [Tr.t("common.allHistory"), "history", "history"], [Tr.t("naomiMenu.wardrobe"), "palette", "wardrobe"]]
+          .concat(chat.canReact && chat.persona.reactions ? [[Tr.t("common.interactions"), "play", "actions"]] : [])
+          .concat([[Tr.t("common.hideCharacter"), "clock", "hide"], [Tr.t("naomiMenu.settingsNaomi"), "settings", "settings"]])
     function choose(key: var): void {
         if (typeof key === "number") chat.hide(key);
         else if (["hide", "actions"].includes(key)) section = key;
@@ -33,7 +34,7 @@ PopupSurface {
             id: heading
             width: parent.width
             leadingGlyph: menu.section ? "back" : ""
-            text: menu.section === "hide" ? "Спрятаться" : menu.section ? "Взаимодействия" : "Наоми"
+            text: menu.section === "hide" ? Tr.t("common.hideCharacter") : menu.section ? Tr.t("common.interactions") : Tr.t("common.naomi")
             enabled: !!menu.section
             opacity: 1
             onClicked: menu.section = ""

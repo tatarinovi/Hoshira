@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -33,7 +34,7 @@ ColumnLayout {
     readonly property var resolutions: modes.map(m => resolution(m)).filter((v,i,a) => a.indexOf(v) === i)
     readonly property var rates: modes.filter(m => resolution(m) === resolution(mode)).map(m => m.refresh_rate).filter((v,i,a) => a.indexOf(v) === i).sort((a,b) => b-a)
     readonly property var rotations: ["normal", "90", "180", "270", "flipped", "flipped-90", "flipped-180", "flipped-270"]
-    readonly property var rotationLabels: ["0°","90°","180°","270°","Зеркально","Зерк. 90°","Зерк. 180°","Зерк. 270°"]
+    readonly property var rotationLabels: ["0°","90°","180°","270°",Tr.t("common.mirror"),Tr.t("common.mirror90Degrees"),Tr.t("common.mirror180Degrees"),Tr.t("common.mirror270Degrees")]
     readonly property var rects: names.map(n => rect(plan[n]))
     readonly property bool overlap: rects.some((r,i) => rects.some((t,j) => i < j && r.x < t.right && r.right > t.x && r.y < t.bottom && r.bottom > t.y))
     readonly property bool dirty: JSON.stringify(before) !== JSON.stringify(plan)
@@ -43,7 +44,7 @@ ColumnLayout {
         return m ? m.width + " × " + m.height : "";
     }
     function hz(value: real): string {
-        return (value / 1000).toString().replace(".", ",") + " Гц";
+        return (value / 1000).toString().replace(".", ",") + Tr.t("common.hertz");
     }
     function rect(s: var): var {
         if (!s) return {x:0, y:0, right:1, bottom:1, w:1, h:1};
@@ -138,7 +139,7 @@ ColumnLayout {
                 return;
             if (backgroundRead && dirty) {
                 warning = true;
-                message = "Конфигурация экранов изменилась. Черновик сброшен.";
+                message = Tr.t("displays.configScreens");
             }
             outputs = reply.outputs;
             plan = reply.plan;
@@ -146,12 +147,12 @@ ColumnLayout {
             if (!connectors.includes(selected))
                 selected = names.includes(primary) ? primary : names[0] ?? connectors[0] ?? "";
             if (!selected)
-                message = "Нет активных экранов.";
+                message = Tr.t("displays.noScreens");
         } else {
             remaining = 0;
             if (reply.saved) before = plan;
             else plan = before;
-            message = reply.saved ? "Изменения сохранены" : "Прежняя конфигурация восстановлена";
+            message = reply.saved ? Tr.t("common.changesSaved") : Tr.t("displays.config");
         }
     }
     function wake(): void {
@@ -205,7 +206,7 @@ ColumnLayout {
             }
             if (code !== 0 && !page.message) {
                 page.warning = true;
-                page.message = "Не удалось получить ответ от Hoshira. Обновите список экранов.";
+                page.message = Tr.t("displays.failedGetReplyHoshiraList");
             }
         }
     }
@@ -216,10 +217,10 @@ ColumnLayout {
         onTriggered: page.remaining--
     }
     SettingsGroup {
-        heading: "Расположение"
+        heading: Tr.t("common.location")
         icon: "monitor"
         description: page.readOnly
-            ? "Здесь можно выбрать основной экран Hoshira. Остальные параметры задаются в config.toml Umbriel."
+            ? Tr.t("displays.choosePrimaryScreenHoshiraParameters")
             : ""
         Rectangle {
             id: canvas
@@ -239,24 +240,24 @@ ColumnLayout {
                     Keys.onEscapePressed: page.respond(false)
                     PageText {
                         Layout.fillWidth: true
-                        text: "Сохранить настройки экранов?"
+                        text: Tr.t("displays.saveSettingsScreens")
                         heading: true
                         wrapMode: Text.Wrap
                     }
                     PageText {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: "Через " + page.remaining + " с вернётся прежний режим."
+                        text: Tr.t("common.after") + page.remaining + Tr.t("displays.mode")
                     }
                     RowLayout {
                         ActionButton {
                             Layout.fillWidth: true
-                            text: "Вернуть"
+                            text: Tr.t("common.restore")
                             onClicked: page.respond(false)
                         }
                         ActionButton {
                             Layout.fillWidth: true
-                            text: "Сохранить"
+                            text: Tr.t("common.save")
                             selected: true
                             onClicked: page.respond(true)
                         }
@@ -307,7 +308,7 @@ ColumnLayout {
                             visible: monitor.height > 60
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
-                            text: monitor.modelData + (monitor.modelData === page.primary ? "  ·  Основной" : "")
+                            text: monitor.modelData + (monitor.modelData === page.primary ? Tr.t("common.primary") : "")
                         }
                         PageText {
                             width: parent.width
@@ -349,26 +350,26 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 8
             ActionButton {
-                text: "Показать номера"
-                Accessible.name: "Показать номера экранов"
+                text: Tr.t("common.showNumbers")
+                Accessible.name: Tr.t("displays.showScreens")
                 enabled: !job.running && page.names.length > 0
                 onClicked: badges.identify()
             }
             ActionButton {
                 visible: !page.readOnly
-                text: "Профили"
+                text: Tr.t("common.profiles")
                 selected: page.showProfiles
                 enabled: !job.running
                 onClicked: page.showProfiles = !page.showProfiles
             }
             ActionButton {
-                text: "В ряд"
+                text: Tr.t("common.row")
                 visible: !page.readOnly && page.names.length > 1
                 enabled: !job.running
                 onClicked: page.arrange()
             }
             ActionButton {
-                text: "Обновить"
+                text: Tr.t("common.refresh")
                 enabled: !job.running
                 onClicked: page.refresh(false)
             }
@@ -385,14 +386,14 @@ ColumnLayout {
                 page.plan = draft;
                 page.showProfiles = false;
                 page.warning = false;
-                page.message = "Профиль загружен. Проверьте расположение.";
+                page.message = Tr.t("displays.profileCheck");
             }
         }
         PageText {
             Layout.fillWidth: true
             visible: !page.readOnly && page.names.length > 1
             color: page.overlap ? Tokens.warning : Tokens.muted
-            text: page.overlap ? "Экраны перекрываются. Раздвиньте их или нажмите «В ряд»." : "Перетащите экраны в нужное положение. Края притягиваются."
+            text: page.overlap ? Tr.t("common.displaysOverlap") : Tr.t("common.dragScreensPosition")
             wrapMode: Text.Wrap
         }
     }
@@ -444,7 +445,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: page.outputs[page.selected]?.model || page.selected || "Выбор экрана"
+        heading: page.outputs[page.selected]?.model || page.selected || Tr.t("displays.selectionScreen")
         icon: "settings"
         visible: !!page.connectors.length || !!page.primary
         Flow {
@@ -456,7 +457,7 @@ ColumnLayout {
                 ActionButton {
                     required property string modelData
                     required property int index
-                    text: (index + 1) + " · " + modelData + (page.plan[modelData] ? "" : " · Выкл.")
+                    text: (index + 1) + " · " + modelData + (page.plan[modelData] ? "" : Tr.t("common.offSuffix"))
                     selected: page.selected === modelData
                     enabled: !job.running
                     onClicked: page.selected = modelData
@@ -467,26 +468,26 @@ ColumnLayout {
             visible: page.readOnly && !!page.selected
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: [page.selected, page.current && page.outputs[page.selected]?.powered === false ? "Экран погашен" : ""].filter(Boolean).join(" · ")
+            text: [page.selected, page.current && page.outputs[page.selected]?.powered === false ? Tr.t("displays.screen") : ""].filter(Boolean).join(" · ")
         }
         PageText {
             visible: page.readOnly && !!page.current
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: !visible || !page.current ? "" : "Разрешение " + page.resolution(page.mode)
-                + "  ·  Частота " + page.hz(page.mode.refresh_rate)
-                + "  ·  Масштаб " + Math.round(page.current.scale * 100) + " %"
-                + "\nПоворот " + page.rotationLabels[page.rotations.indexOf(page.current.transform)]
+            text: !visible || !page.current ? "" : Tr.t("displays.resolution") + page.resolution(page.mode)
+                + Tr.t("displays.frequency") + page.hz(page.mode.refresh_rate)
+                + Tr.t("displays.scale") + Math.round(page.current.scale * 100) + " %"
+                + Tr.t("displays.rotationPrefix") + page.rotationLabels[page.rotations.indexOf(page.current.transform)]
                 + "  ·  X " + page.current.x + "  ·  Y " + page.current.y
-                + "  ·  VRR " + (!page.outputs[page.selected]?.vrr_supported ? "нет данных" : page.current.vrr ? "вкл." : "выкл.")
+                + "  ·  VRR " + (!page.outputs[page.selected]?.vrr_supported ? Tr.t("displays.noData") : page.current.vrr ? Tr.t("displays.onShort") : Tr.t("displays.off"))
         }
         SettingToggle {
             visible: !page.readOnly && (page.connectors.length > 1 || !page.current)
             enabled: !job.running && (page.current ? page.names.length > 1 : !!page.original)
-            text: page.names.length === 1 && page.current ? "Последний активный экран" : "Использовать экран"
+            text: page.names.length === 1 && page.current ? Tr.t("displays.activeScreen") : Tr.t("common.useScreen")
             current: !!page.current
             resetValue: !!page.before[page.selected]
-            resetHint: "Состояние до редактирования"
+            resetHint: Tr.t("displays.stateUntil")
             onEdited: state => page.switchOutput(state)
         }
         ColumnLayout {
@@ -499,7 +500,7 @@ ColumnLayout {
                 required property string axis
                 Layout.preferredWidth: 92
                 font.family: Tokens.numberFont
-                Accessible.name: "Координата " + axis
+                Accessible.name: Tr.t("common.coordinatePrefix") + axis
                 validator: IntValidator { bottom: -100000; top: 100000 }
                 text: String(page.current?.[axis] ?? 0)
                 onEditingFinished: {
@@ -512,7 +513,7 @@ ColumnLayout {
                 id: header
                 required property string title
                 required property bool changed
-                property string hint: "Текущее значение монитора"
+                property string hint: Tr.t("displays.currentValueMonitor")
                 signal reset()
                 Layout.fillWidth: true
                 PageText { text: header.title; color: Tokens.text; Layout.fillWidth: true }
@@ -532,13 +533,13 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
                     ChoiceHeader {
-                        title: "Разрешение"
-                        hint: "Вернуть разрешение монитора и совместимую частоту"
+                        title: Tr.t("common.resolution")
+                        hint: Tr.t("displays.resolutionMonitor")
                         changed: page.resolution(page.mode) !== page.resolution(page.original?.mode)
                         onReset: page.patch({mode: page.modes.find(m => page.resolution(m) === page.resolution(page.original.mode) && m.refresh_rate === page.mode.refresh_rate) ?? page.original.mode})
                     }
                     Choice {
-                        Accessible.name: "Разрешение"
+                        Accessible.name: Tr.t("common.resolution")
                         model: page.resolutions
                         currentIndex: page.resolutions.indexOf(page.resolution(page.mode))
                         onActivated: index => {
@@ -551,13 +552,13 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
                     ChoiceHeader {
-                        title: "Частота"
-                        hint: "Вернуть частоту монитора и совместимое разрешение"
+                        title: Tr.t("common.frequency")
+                        hint: Tr.t("displays.monitorResolution")
                         changed: page.mode?.refresh_rate !== page.original?.mode.refresh_rate
                         onReset: page.patch({mode: page.modes.find(m => page.resolution(m) === page.resolution(page.mode) && m.refresh_rate === page.original.mode.refresh_rate) ?? page.original.mode})
                     }
                     Choice {
-                        Accessible.name: "Частота обновления"
+                        Accessible.name: Tr.t("common.frequencyUpdates")
                         model: page.rates.map(v => page.hz(v))
                         currentIndex: page.rates.indexOf(page.mode?.refresh_rate)
                         onActivated: index => page.patch({mode: page.modes.find(m => m.refresh_rate === page.rates[index] && page.resolution(m) === page.resolution(page.mode))})
@@ -567,13 +568,13 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
                     ChoiceHeader {
-                        title: "Масштаб"
+                        title: Tr.t("common.scale")
                         changed: page.current?.scale !== page.original?.scale
                         onReset: page.patch({scale: page.original.scale})
                     }
                     Choice {
                         id: scales
-                        Accessible.name: "Масштаб"
+                        Accessible.name: Tr.t("common.scale")
                         readonly property var values: [0.75,1,1.25,1.5,1.75,2,2.5,3,4,page.current?.scale ?? 1].filter((v,i,a) => a.indexOf(v) === i).sort((a,b) => a-b)
                         model: values.map(v => Math.round(v*10000)/100 + " %")
                         currentIndex: values.indexOf(page.current?.scale)
@@ -584,12 +585,12 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
                     ChoiceHeader {
-                        title: "Поворот"
+                        title: Tr.t("common.rotationPrefix")
                         changed: page.current?.transform !== page.original?.transform
                         onReset: page.patch({transform: page.original.transform})
                     }
                     Choice {
-                        Accessible.name: "Поворот против часовой стрелки"
+                        Accessible.name: Tr.t("displays.arrows")
                         model: page.rotationLabels
                         currentIndex: page.rotations.indexOf(page.current?.transform)
                         onActivated: index => page.patch({transform: page.rotations[index]})
@@ -599,20 +600,20 @@ ColumnLayout {
             RowLayout {
                 visible: page.names.length > 1
                 spacing: 8
-                PageText { text: "Координаты"; Layout.fillWidth: true; color: Tokens.text }
-                PageText { text: "X" }
+                PageText { text: Tr.t("common.coordinates"); Layout.fillWidth: true; color: Tokens.text }
+                PageText { text: Tr.t("display.xAxis") }
                 Coordinate { axis: "x" }
                 ResetButton {
-                    field: "Координата X"
-                    hint: "Как сейчас · " + (page.original?.x ?? 0)
+                    field: Tr.t("common.positionX")
+                    hint: Tr.t("displays.now") + (page.original?.x ?? 0)
                     enabled: page.current?.x !== page.original?.x
                     onClicked: page.patch({x: page.original.x})
                 }
-                PageText { text: "Y" }
+                PageText { text: Tr.t("display.yAxis") }
                 Coordinate { axis: "y" }
                 ResetButton {
-                    field: "Координата Y"
-                    hint: "Как сейчас · " + (page.original?.y ?? 0)
+                    field: Tr.t("common.positionY")
+                    hint: Tr.t("displays.now") + (page.original?.y ?? 0)
                     enabled: page.current?.y !== page.original?.y
                     onClicked: page.patch({y: page.original.y})
                 }
@@ -621,22 +622,22 @@ ColumnLayout {
         SettingToggle {
             visible: !!page.link && (!page.readOnly || !!page.selected) && (!!page.before[page.selected] || page.primary === page.selected)
             enabled: !!page.link?.ready && !job.running
-            text: "Основной для Hoshira · применяется сразу"
+            text: Tr.t("common.primaryHoshira")
             current: !!page.primary && page.primary === page.selected
             onEdited: state => page.link.setOption("primary_output", state ? page.selected : "")
         }
         ActionButton {
             visible: !!page.primary && !page.connectors.includes(page.primary)
-            text: "Забыть отключённый основной экран " + page.primary
+            text: Tr.t("common.primaryScreen") + page.primary
             onClicked: page.link.setOption("primary_output", "")
         }
         SettingToggle {
             visible: !page.readOnly && !!page.current
             enabled: !!page.outputs[page.selected]?.vrr_supported && !job.running
-            text: page.outputs[page.selected]?.vrr_supported ? "Переменная частота обновления (VRR)" : "VRR недоступна на этом экране"
+            text: page.outputs[page.selected]?.vrr_supported ? Tr.t("displays.frequencyUpdatesVrr") : Tr.t("displays.vrrUnavailableScreen")
             current: !!page.current?.vrr
             resetValue: !!page.original?.vrr
-            resetHint: "Текущий режим VRR"
+            resetHint: Tr.t("displays.currentModeVrr")
             onEdited: state => page.patch({vrr: state})
         }
     }
@@ -653,17 +654,17 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "На подтверждение режима будет 20 секунд"
+            text: Tr.t("displays.confirmModeTimeout")
         }
         ActionButton {
             visible: page.dirty
-            text: "Сбросить"
+            text: Tr.t("common.reset")
             enabled: page.dirty && !job.running
             onClicked: { page.plan = page.before; page.message = ""; }
         }
         ActionButton {
             selected: true
-            text: "Попробовать"
+            text: Tr.t("displays.tryNow")
             enabled: page.dirty && !page.overlap && !job.running
             onClicked: page.preview()
         }

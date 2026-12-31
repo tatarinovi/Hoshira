@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import "../../services"
 import "../../design"
@@ -95,27 +96,27 @@ QtObject {
     }
 
     readonly property string stage: ({
-        prepare: "Подготовка", auth: "Запрос прав", sync: "Синхронизация",
-        download: "Загрузка", build: "Сборка AUR", install: "Установка", hooks: "Завершение"
-    })[update?.phase] ?? "Обновление"
+        prepare: Tr.t("liveActivities.prepare"), auth: Tr.t("liveActivities.permissionRequest"), sync: Tr.t("liveActivities.sync"),
+        download: Tr.t("liveActivities.loading"), build: Tr.t("liveActivities.aur"), install: Tr.t("liveActivities.install"), hooks: Tr.t("liveActivities.finishing")
+    })[update?.phase] ?? Tr.t("liveActivities.update")
 
     // The compact slot and expanded tiles read the same service data independently.
     function describe(key: string): var {
         if (key === "kitty" && kitty) return {
-            title: "Kitty", icon: "code", value: kitty.elapsed, task: null, step: null,
-            detail: kitty.code ? "Ошибка · код " + kitty.code : "Команда выполнена"
+            title: Tr.t("display.kitty"), icon: "code", value: kitty.elapsed, task: null, step: null,
+            detail: kitty.code ? Tr.t("liveActivities.error") + kitty.code : Tr.t("liveActivities.command")
         };
         const entry = key.startsWith("task:") ? tasks.find(item => "task:" + item.key === key) ?? null : null;
         const progress = key === "update" ? update : entry ? {current: entry.percent, total: 100, percent: true} : null;
         return {
             task: entry,
             step: progress,
-            title: key === "record" ? "Запись экрана" : key === "update" ? "Обновление пакетов"
+            title: key === "record" ? Tr.t("common.recordingScreen") : key === "update" ? Tr.t("common.packageUpdate")
                 : key === "assistant" ? "OpenCode" : entry?.notice?.summary || entry?.sender || "",
-            detail: key === "record" ? "Идёт запись"
+            detail: key === "record" ? Tr.t("common.recordingActive")
                 : key === "update" ? stage + (update?.name ? " · " + update.name : "")
-                : key === "assistant" ? (decision ? "Нужно подтверждение" : "Выполняет задачу")
-                : entry?.sender || "Операция",
+                : key === "assistant" ? (decision ? Tr.t("liveActivities.needConfirm") : Tr.t("liveActivities.working"))
+                : entry?.sender || Tr.t("liveActivities.operation"),
             value: key === "record" ? recorder?.timerText ?? ""
                 : !progress?.total ? "" : progress.current + (progress.percent ? "%" : "/" + progress.total),
             icon: key === "record" ? "record" : key === "assistant" ? "code" : key === "update" ? "reset" : "workspace"
@@ -127,8 +128,8 @@ QtObject {
     readonly property string title: info.title
     readonly property string detail: info.detail
     readonly property string value: info.value
-    readonly property string label: selected === "record" ? "Запись"
+    readonly property string label: selected === "record" ? Tr.t("common.recording")
         : selected === "kitty" && kitty ? kitty.label
         : selected === "update" ? stage
-        : selected === "assistant" && decision ? "Подтверждение" : title
+        : selected === "assistant" && decision ? Tr.t("common.confirmation") : title
 }

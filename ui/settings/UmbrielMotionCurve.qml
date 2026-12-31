@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -24,18 +25,18 @@ ColumnLayout {
     UmbrielMotionChoices {
         id: curves
         objectName: editor.path
-        title: editor.global ? "Общая кривая" : "Кривая перехода"
+        title: editor.global ? Tr.t("umbrielMotionCurve.generalCurve") : Tr.t("umbrielMotionCurve.curve")
         canReset: editor.source.has(editor.path)
         current: editor.spring ? editor.defaultSpring : editor.bezier ? editor.defaultBezier : editor.curve
         options: {
             const values = [
-                ["linear", "Линейная"], ["ease", "Плавная"], ["easein", "Разгон"],
-                ["easeout", "Замедление"], ["easeinout", "Разгон и торможение"],
-                ["snappy", "Резкая"], ["bounce", "Отскок"], ["elastic", "Упругая"],
-                [editor.defaultSpring, "Пружина"], [editor.defaultBezier, "Безье"]
+                ["linear", Tr.t("common.linear")], ["ease", Tr.t("umbrielMotionCurve.ease")], ["easein", Tr.t("umbrielMotionCurve.easein")],
+                ["easeout", Tr.t("umbrielMotionCurve.easeout")], ["easeinout", Tr.t("umbrielMotionCurve.easeinout")],
+                ["snappy", Tr.t("umbrielMotionCurve.snappy")], ["bounce", Tr.t("umbrielMotionCurve.bounce")], ["elastic", Tr.t("umbrielMotionCurve.elastic")],
+                [editor.defaultSpring, Tr.t("common.spring")], [editor.defaultBezier, Tr.t("umbrielMotionCurve.bezier")]
             ];
-            for (const name of Object.keys(editor.springs)) values.push([name, "Пружина · " + name]);
-            for (const name of Object.keys(editor.beziers)) values.push([name, "Безье · " + name]);
+            for (const name of Object.keys(editor.springs)) values.push([name, Tr.t("umbrielMotionCurve.springPrefix") + name]);
+            for (const name of Object.keys(editor.beziers)) values.push([name, Tr.t("umbrielMotionCurve.bezierPrefix") + name]);
             if (current && !values.some(item => item[0] === current)) values.push([current, current]);
             return values;
         }
@@ -48,15 +49,15 @@ ColumnLayout {
         visible: !editor.curve || !editor.timed
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: !editor.curve ? "У каждого перехода своя встроенная кривая. Общая кривая заменит их, сохранив индивидуальные настройки."
-            : "Пружина сама определяет длительность. При затухании меньше 1 окно пройдёт чуть дальше цели и вернётся."
+        text: !editor.curve ? Tr.t("umbrielMotionCurve.customCurveGeneralCurve")
+            : Tr.t("umbrielMotionCurve.duration1Window")
     }
     Repeater {
         model: editor.spring ? 2 : 0
         MotionValue {
             required property int index
             objectName: editor.path + (index ? "-stiffness" : "-damping")
-            title: index ? "Жёсткость" : "Затухание"
+            title: index ? Tr.t("common.stiffness") : Tr.t("common.damping")
             current: Number(editor.curve.slice(7).split(",")[index])
             minimum: index ? 1 : 0.01
             maximum: index ? 10000 : 5
@@ -78,7 +79,7 @@ ColumnLayout {
             id: coordinates
             objectName: editor.path + "-bezier"
             Layout.fillWidth: true
-            Accessible.name: "Координаты кривой Безье"
+            Accessible.name: Tr.t("umbrielMotionCurve.accessibleName")
             text: editor.bezier ? editor.curve : ""
             selectByMouse: true
             readonly property bool valid: {
@@ -99,17 +100,17 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: coordinates.valid ? Tokens.muted : Tokens.warning
-            text: "Введите x₁, y₁, x₂, y₂ через запятую. Значения x от 0 до 1. Для дробной части используйте точку."
+            text: Tr.t("umbrielMotionCurve.enterXYXY")
         }
     }
     UmbrielMotionNumber {
         visible: editor.global || editor.timed
         source: editor.source
         path: editor.section + ".duration_ms"
-        title: editor.global ? "Длительность без пружины" : "Длительность"
+        title: editor.global ? Tr.t("umbrielMotionCurve.durationWithout") : Tr.t("common.duration")
         fallback: editor.global ? 250 : editor.source.get("animation.duration_ms", 250)
         minimum: 1
         maximum: 10000
-        suffix: " мс"
+        suffix: Tr.t("common.millisecondsSuffix")
     }
 }

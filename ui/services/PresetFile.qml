@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -30,7 +31,7 @@ Scope {
         feedback = "";
         issue = "";
         if (!executable) {
-            issue = "Hoshira недоступна. Проверьте подключение к ядру.";
+            issue = Tr.t("presetFile.hoshiraUnavailableCheckConnection");
             return;
         }
         process.command = [executable, "preset", section, ...extra];
@@ -51,16 +52,16 @@ Scope {
                     file.modifier = data.modifier || "Super";
                     file.value = data.value;
                     file.revision = data.revision;
-                    file.feedback = data.changed ? "Сохранено в " + data.file : "";
+                    file.feedback = data.changed ? Tr.t("presetFile.saved") + data.file : "";
                     file.accepted();
                 } catch (e) {
-                    file.issue = "Не удалось прочитать ответ Hoshira.";
+                    file.issue = Tr.t("common.failedReadReplyHoshira");
                 }
             }
         }
         onExited: (code, status) => {
             if (code !== 0 && !file.issue)
-                file.issue = "Проверьте доступ к файлам Niri.";
+                file.issue = Tr.t("presetFile.checkAccessNiri");
         }
     }
 }

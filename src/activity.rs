@@ -1,5 +1,6 @@
 //! One monotonic interval for the focused app, regardless of UI or monitor count.
 use crate::config::{Error, Result, absolute, replace};
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -14,7 +15,7 @@ fn path() -> Result<PathBuf> {
     absolute("XDG_STATE_HOME")
         .or_else(|| absolute("HOME").map(|p| p.join(".local/state")))
         .map(|dir| dir.join("hoshira/activity.json"))
-        .ok_or_else(|| Error::new("environment", "Нет каталога статистики"))
+        .ok_or_else(|| Error::new("environment", tr::ACTIVITY_MISSING_DIRECTORY))
 }
 fn local_ms(offset: i32) -> u64 {
     let ms = SystemTime::now()
@@ -66,7 +67,7 @@ impl Activity {
         if self.totals.is_none() {
             self.totals = Some(match fs::read(path()?) {
                 Ok(bytes) => serde_json::from_slice(&bytes)
-                    .map_err(|_| Error::new("activity", "Не удалось прочитать статистику"))?,
+                    .map_err(|_| Error::new("activity", tr::ACTIVITY_READ_FAILED))?,
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => Totals::new(),
                 Err(e) => return Err(e.into()),
             });
@@ -83,7 +84,7 @@ impl Activity {
             let file = path()?;
             fs::create_dir_all(file.parent().unwrap())?;
             let bytes = serde_json::to_vec(&self.totals)
-                .map_err(|_| Error::new("activity", "Ошибка сохранения статистики"))?;
+                .map_err(|_| Error::new("activity", tr::ACTIVITY_SAVE_FAILED))?;
             replace(&file, &bytes)?;
             self.dirty = false;
         }
@@ -124,7 +125,7 @@ impl Activity {
     }
     pub fn sync(&mut self, id: usize, active: bool, offset: i32, desktop: &Value) -> Result<()> {
         if !(-840..=840).contains(&offset) {
-            return Err(Error::new("invalid_value", "Недопустимый часовой пояс"));
+            return Err(Error::new("invalid_value", tr::ACTIVITY_INVALID_TIMEZONE));
         }
         self.settle(Instant::now(), local_ms(self.offset));
         self.offset = offset;

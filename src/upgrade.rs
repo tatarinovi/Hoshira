@@ -1,5 +1,6 @@
 //! Interactive CLI by default. The GUI explicitly authorizes a separate noninteractive path.
 mod progress;
+use crate::i18n as tr;
 use crate::{
     config::{Error, Result},
     rebuild, updates,
@@ -16,10 +17,7 @@ fn git(dir: &Path, args: &[&str]) -> Result<String> {
     if !output.status.success() {
         return Err(Error::new(
             "git",
-            format!(
-                "Git не выполнил {}. Проверьте доступ и историю main.",
-                args[0]
-            ),
+            format!(tr::template!(upgrade_git_failed), args[0]),
         ));
     }
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
@@ -28,20 +26,14 @@ fn clean_main(dir: &Path) -> Result<String> {
     if git(dir, &["branch", "--show-current"])? != "main"
         || !git(dir, &["status", "--porcelain", "--untracked-files=normal"])?.is_empty()
     {
-        return Err(Error::new(
-            "dirty",
-            "Нужна чистая ветка main. Сохраните изменения и повторите.",
-        ));
+        return Err(Error::new("dirty", tr::UPGRADE_DIRTY_TREE));
     }
     let remote = git(dir, &["remote", "get-url", "origin"])?;
     if !matches!(
         remote.trim_end_matches(".git"),
         "https://github.com/tatarinovi/Hoshira" | "git@github.com:tatarinovi/Hoshira"
     ) {
-        return Err(Error::new(
-            "remote",
-            "Автообновление доступно только для официального origin Hoshira.",
-        ));
+        return Err(Error::new("remote", tr::UPGRADE_INVALID_ORIGIN));
     }
     git(dir, &["rev-parse", "HEAD"])
 }
@@ -49,7 +41,7 @@ fn shell(gui: bool) -> Result<Value> {
     let repo = updates::project()?;
     let previous = clean_main(&repo)?;
     if !gui {
-        eprintln!("Проверяю main…");
+        eprintln!("{}", tr::UPGRADE_CHECKING);
     }
     git(
         &repo,
@@ -65,28 +57,23 @@ fn shell(gui: bool) -> Result<Value> {
         return Ok(json!({"v":1,"ok":true,"changed":false}));
     }
     if git(&repo, &["merge-base", &previous, &next])? != previous {
-        return Err(Error::new(
-            "diverged",
-            "Локальные коммиты сохранены. Согласуйте историю main вручную.",
-        ));
+        return Err(Error::new("diverged", tr::UPGRADE_DIVERGED));
     }
     if !gui {
-        eprintln!("Собираю ядро и интерфейс из {next}…");
+        eprintln!(tr::template!(upgrade_building), next = next);
     }
     let candidate = rebuild::build(&next)?;
     if clean_main(&repo)? != previous || repo != updates::project()? {
-        return Err(Error::new(
-            "conflict",
-            "Установка изменилась во время сборки.",
-        ));
+        return Err(Error::new("conflict", tr::UPGRADE_INSTALLATION_CHANGED));
     }
     git(&repo, &["merge", "--ff-only", &next])?;
     let result = candidate.publish().map_err(|e| {
         Error::new(
             "upgrade",
             format!(
-                "Исходники обновлены до {next}. {}. После исправления выполните hoshira rebuild.",
-                e.message
+                tr::template!(upgrade_rebuild_failed),
+                e.message,
+                next = next
             ),
         )
     })?;
@@ -106,7 +93,7 @@ fn graphical(target: &str) -> Result<Value> {
             "--sudo /usr/bin/pkexec --sudoflags=--disable-internal-agent ",
             "--pacman /usr/bin/pacman --noconfirm"
         ),
-        _ => return Err(Error::new("usage", "Неизвестная цель обновления")),
+        _ => return Err(Error::new("usage", tr::UPGRADE_UNKNOWN_TARGET)),
     };
     progress::auth();
     let mut child = Command::new("script")
@@ -122,25 +109,14 @@ fn graphical(target: &str) -> Result<Value> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|_| {
-            Error::new(
-                "unavailable",
-                "Для отображения прогресса нужен script из util-linux.",
-            )
-        })?;
+        .map_err(|_| Error::new("unavailable", tr::UPGRADE_SCRIPT_REQUIRED))?;
     progress::drain(child.stdout.take().unwrap());
     let status = child.wait()?;
     if !status.success() {
         return Err(match (target, status.code()) {
-            ("system", Some(126)) => Error::new("cancelled", "Подтверждение прав отменено."),
-            ("system", Some(127)) => Error::new(
-                "authorization",
-                "Не удалось получить права. Проверьте агент polkit.",
-            ),
-            _ => Error::new(
-                "packages",
-                "Обновление не завершено. Повторите проверку и при необходимости обновите пакеты вручную.",
-            ),
+            ("system", Some(126)) => Error::new("cancelled", tr::UPGRADE_CANCELLED),
+            ("system", Some(127)) => Error::new("authorization", tr::UPGRADE_POLKIT_FAILED),
+            _ => Error::new("packages", tr::UPGRADE_INCOMPLETE),
         });
     }
     Ok(json!({"v":1,"ok":true,"action":"upgrade","target":target}))
@@ -151,10 +127,7 @@ pub fn run(args: &[&str], json_output: bool) -> Result<Value> {
         [target @ ("hoshira" | "system"), "--gui"] => return graphical(target),
         ["all", "--gui", "--allow-aur-builds"] => return graphical("all"),
         ["all", "--gui"] => {
-            return Err(Error::new(
-                "consent",
-                "Подтвердите сборку AUR без просмотра PKGBUILD.",
-            ));
+            return Err(Error::new("consent", tr::UPGRADE_CONFIRM_AUR));
         }
         [target] => *target,
         _ => {
@@ -165,10 +138,7 @@ pub fn run(args: &[&str], json_output: bool) -> Result<Value> {
         }
     };
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
-        return Err(Error::new(
-            "terminal",
-            "Запустите обновление в интерактивном терминале.",
-        ));
+        return Err(Error::new("terminal", tr::UPGRADE_TERMINAL_REQUIRED));
     }
     let interactive = |name: &str| {
         let mut cmd = Command::new(name);
@@ -184,16 +154,13 @@ pub fn run(args: &[&str], json_output: bool) -> Result<Value> {
             Err(e) if e.kind() == io::ErrorKind::NotFound => interactive("yay")
                 .arg("-Syu")
                 .status()
-                .map_err(|_| Error::new("helper", "Не найден paru или yay."))?,
+                .map_err(|_| Error::new("helper", tr::UPGRADE_HELPER_MISSING))?,
             other => other?,
         },
         _ => return Err(Error::new("usage", "upgrade hoshira|system|all")),
     };
     if !status.success() {
-        return Err(Error::new(
-            "packages",
-            "Обновление прервано или завершилось ошибкой.",
-        ));
+        return Err(Error::new("packages", tr::UPGRADE_FAILED));
     }
     Ok(json!({"v":1,"ok":true,"action":"upgrade","target":target}))
 }

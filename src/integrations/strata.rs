@@ -1,6 +1,7 @@
 //! Strata 1.5 native theme. The application also writes settings.toml itself.
 use super::Palette;
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use std::{
     fmt::Write,
     path::{Path, PathBuf},
@@ -105,18 +106,11 @@ pub fn plan(
     let path = config.join("strata/settings.toml");
     let colors = config.join("strata/themes/hoshira.toml");
     if read(&colors)?.is_some() {
-        return Err(Error::new(
-            "conflict",
-            "В Strata уже есть пользовательская тема hoshira.toml",
-        ));
+        return Err(Error::new("conflict", tr::INTEGRATION_STRATA_THEME_EXISTS));
     }
     let original = read(&path)?.unwrap_or_default();
-    let (updated, _) = edit(&original, ACTIVE).ok_or_else(|| {
-        Error::new(
-            "invalid_value",
-            "Проверьте параметры mode и theme в strata/settings.toml",
-        )
-    })?;
+    let (updated, _) = edit(&original, ACTIVE)
+        .ok_or_else(|| Error::new("invalid_value", tr::INTEGRATION_INVALID_STRATA_SETTINGS))?;
     Ok(vec![(colors, theme(p)), (path, updated)])
 }
 

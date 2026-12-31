@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQml
 import Quickshell
 
@@ -46,7 +47,7 @@ Scope {
         interval: 12000
         onTriggered: {
             service.cancel();
-            service.fail("Сервер не ответил вовремя");
+            service.fail(Tr.t("weatherService.server"));
         }
     }
     function cancel(): void {
@@ -61,18 +62,18 @@ Scope {
         refreshTimer.restart();
     }
     function conditions(code: int): string {
-        if (code === 0) return "Ясно";
-        if (code === 1) return "Малооблачно";
-        if (code === 2) return "Переменная облачность";
-        if (code === 3) return "Пасмурно";
-        if (code === 45 || code === 48) return "Туман";
-        if (code >= 51 && code <= 57) return "Морось";
-        if (code === 66 || code === 67) return "Ледяной дождь";
-        if (code >= 61 && code <= 65) return "Дождь";
-        if (code >= 71 && code <= 77 || code === 85 || code === 86) return "Снег";
-        if (code >= 80 && code <= 82) return "Ливень";
-        if (code >= 95 && code <= 99) return "Гроза";
-        return "Нет описания";
+        if (code === 0) return Tr.t("weatherService.clear");
+        if (code === 1) return Tr.t("weatherService.mostlyClear");
+        if (code === 2) return Tr.t("weatherService.partlyCloudy");
+        if (code === 3) return Tr.t("weatherService.overcast");
+        if (code === 45 || code === 48) return Tr.t("weatherService.fog");
+        if (code >= 51 && code <= 57) return Tr.t("weatherService.drizzle");
+        if (code === 66 || code === 67) return Tr.t("weatherService.freezingRain");
+        if (code >= 61 && code <= 65) return Tr.t("weatherService.rain");
+        if (code >= 71 && code <= 77 || code === 85 || code === 86) return Tr.t("weatherService.snow");
+        if (code >= 80 && code <= 82) return Tr.t("weatherService.shower");
+        if (code >= 95 && code <= 99) return Tr.t("weatherService.storm");
+        return Tr.t("weatherService.noDescription");
     }
     function refresh(): void {
         if (!city.trim() || loading) return;
@@ -80,7 +81,7 @@ Scope {
         refreshTimer.stop();
         issue = "";
         if (!location) {
-            fetchJson("https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&name=" + encodeURIComponent(city.trim()), true);
+            fetchJson("https://geocoding-api.open-meteo.com/v1/search?count=1&language=" + Tr.language + "&name=" + encodeURIComponent(city.trim()), true);
         } else {
             fetchJson("https://api.open-meteo.com/v1/forecast?latitude=" + location.latitude + "&longitude=" + location.longitude
                 + "&current=temperature_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,relative_humidity_2m"
@@ -96,7 +97,7 @@ Scope {
             timeout.stop();
             service.request = null;
             if (xhr.status !== 200) {
-                service.fail("Погода временно недоступна");
+                service.fail(Tr.t("weatherService.weatherTemporaryUnavailable"));
                 return;
             }
             try {
@@ -104,7 +105,7 @@ Scope {
                 if (lookup) service.receiveLocation(data);
                 else service.receiveForecast(data);
             } catch (e) {
-                service.fail("Не удалось прочитать прогноз");
+                service.fail(Tr.t("weatherService.failedRead"));
             }
         };
         xhr.open("GET", url);
@@ -114,7 +115,7 @@ Scope {
     function receiveLocation(data: var): void {
         const result = data.results?.[0];
         if (!result) {
-            issue = "Город не найден. Проверьте название в настройках.";
+            issue = Tr.t("weatherService.cityCheckNameSettings");
             return;
         }
         if (!Number.isFinite(result.latitude) || !Number.isFinite(result.longitude) || typeof result.name !== "string")
@@ -159,11 +160,11 @@ Scope {
             return {date:date, code:daily.weather_code[i], min:Math.round(low), max:Math.round(high), summary:service.conditions(daily.weather_code[i])};
         });
         const direction = Number.isFinite(now.wind_direction_10m)
-            ? ["С","СВ","В","ЮВ","Ю","ЮЗ","З","СЗ"][Math.round(now.wind_direction_10m / 45) % 8] : "";
+            ? [Tr.t("common.from"),Tr.t("weatherService.northEast"),Tr.t("weatherService.east"),Tr.t("weatherService.southEast"),Tr.t("weatherService.south"),Tr.t("weatherService.southWest"),Tr.t("weatherService.west"),Tr.t("weatherService.northWest")][Math.round(now.wind_direction_10m / 45) % 8] : "";
         forecast = {code:now.weather_code, hours:nextHours(data.hourly, now.time ?? ""),
                     phase:phaseAt(now.time ?? "", daily.sunrise?.[0] ?? "", daily.sunset?.[0] ?? "", now.is_day !== 0),
                     humidity:Number.isFinite(now.relative_humidity_2m) ? now.relative_humidity_2m + " %" : "",
-                    wind:Number.isFinite(now.wind_speed_10m) ? Math.round(now.wind_speed_10m) + " м/с " + direction : "",
+                    wind:Number.isFinite(now.wind_speed_10m) ? Math.round(now.wind_speed_10m) + Tr.t("weatherService.metersPerSecond") + direction : "",
                     temperature:Math.round(now.temperature_2m), summary:conditions(now.weather_code),
                     updated:Qt.formatDateTime(new Date(), "dd.MM HH:mm"), days:rows};
         issue = "";

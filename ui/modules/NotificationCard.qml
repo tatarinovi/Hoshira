@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -191,7 +192,7 @@ Rectangle {
                     implicitWidth: 27
                     implicitHeight: 27
                     glyph: "close"
-                    text: "Закрыть уведомление"
+                    text: Tr.t("notificationCard.closeNotification")
                     onClicked: card.close(card.closeLeft ? -1 : 1)
                 }
             }
@@ -219,7 +220,7 @@ Rectangle {
                 id: choice
                 required property var modelData
                 required property int index
-                text: modelData.text || "Открыть"
+                text: modelData.text || Tr.t("common.open")
                 width: buttons.count === 1 ? Math.min(buttons.width, Math.max(108, implicitWidth))
                     : Math.floor((buttons.width - buttons.spacing) / (buttons.count === 2 ? 2 : 2.3))
                 height: buttons.height

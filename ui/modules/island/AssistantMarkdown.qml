@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import "MessageBlocks.js" as Parser
 import QtQuick.Layouts
@@ -80,7 +81,7 @@ ColumnLayout {
                 IslandLabel {
                     Layout.fillWidth: true
                     lineHeight: 1
-                    text: block.dataRow.language || "Код"
+                    text: block.dataRow.language || Tr.t("common.code")
                     color: Tokens.muted
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
@@ -88,7 +89,7 @@ ColumnLayout {
                 PanelIcon {
                     objectName: "assistantCopy-" + message.role + "-" + block.index
                     glyph: feedback.running ? "check" : "clipboard"
-                    text: feedback.running ? "Скопировано" : "Скопировать код"
+                    text: feedback.running ? Tr.t("common.copied") : Tr.t("assistantMarkdown.copy")
                     onClicked: {
                         Quickshell.clipboardText = block.dataRow.text;
                         feedback.restart();

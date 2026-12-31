@@ -1,9 +1,6 @@
-const fs = require('node:fs')
 const vm = require('node:vm')
 const assert = require('node:assert/strict')
-
-const nav = {}
-vm.runInNewContext(fs.readFileSync('ui/settings/Navigation.js', 'utf8').replace(/^\.pragma library/, ''), nav)
+const nav = require('./qml-js.cjs')('ui/settings/Navigation.js')
 const {pages, order, account, umbrielOverview, umbrielAdvanced} =
     vm.runInNewContext('({pages, order, account, umbrielOverview, umbrielAdvanced})', nav)
 assert.equal(umbrielOverview, 34)

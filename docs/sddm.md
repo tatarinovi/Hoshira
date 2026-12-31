@@ -32,7 +32,11 @@ sudo tools/install-sddm --install "$(id -un)"
 Для замены формы и исправлений масштабирования при уже установленной теме из корня проекта выполните
 
 ```sh
-sudo install -m644 -t /usr/share/sddm/themes/hoshira integrations/sddm/Main.qml ui/auth/AuthView.qml
+theme=/usr/share/sddm/themes/hoshira
+sudo install -Dm644 ui/auth/AuthView.qml "$theme/auth/AuthView.qml"
+sudo install -Dm644 ui/i18n/ru/ui.js "$theme/i18n/ru/ui.js"
+sudo install -Dm644 ui/i18n/Tr.js "$theme/i18n/Tr.js"
+sudo install -m644 integrations/sddm/Main.qml "$theme/Main.qml"
 ```
 
-Команда не меняет диспетчер входа. Изменения появятся при следующем запуске greeter.
+Форма и каталог переводов должны сохранять ту же структуру каталогов, что и при установке. Изменения появятся при следующем запуске greeter.

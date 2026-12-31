@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
@@ -38,8 +39,8 @@ ColumnLayout {
                     }
                     if (job.command[4] === "filters" || job.command[2] === "get") filters.draft=null;
                     page.dataSet = reply;
-                    if (job.command[2] === "set") page.feedback = "Изменения сохранены";
-                } catch (e) { page.issue = "Не удалось получить настройки эффектов."; }
+                    if (job.command[2] === "set") page.feedback = Tr.t("common.changesSaved");
+                } catch (e) { page.issue = Tr.t("effects.failedGetSettings"); }
             }
         }
     }
@@ -50,7 +51,7 @@ ColumnLayout {
             text: page.issue || page.feedback || "cfg/animation.kdl"
             color: page.issue ? Tokens.warning : Tokens.muted
         }
-        ActionButton { text: "Обновить"; enabled: !job.running && !page.dirty; onClicked: page.run(["get"]) }
+        ActionButton { text: Tr.t("common.refresh"); enabled: !job.running && !page.dirty; onClicked: page.run(["get"]) }
     }
     ColumnLayout {
         visible: !!page.dataSet.revision
@@ -58,33 +59,33 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 16
         SettingsGroup {
-            heading: page.fork ? "Упругое движение окон" : "Размытие"
+            heading: page.fork ? Tr.t("common.springMotion") : Tr.t("common.blur")
             icon: page.fork ? "biri" : "effects"
-            description: page.fork ? "При перетаскивании края окна отстают от указателя" : "Только для поверхностей, запросивших размытие"
+            description: page.fork ? Tr.t("effects.windows") : Tr.t("effects.onlyBlur")
             SettingToggle {
                 visible: page.fork
-                text: "Деформировать окно при перетаскивании"
+                text: Tr.t("effects.window")
                 current: !!page.dataSet.elastic
                 onEdited: state => page.write("elastic", state ? 1 : 0)
             }
             Repeater {
-                model: page.fork ? [["Жёсткость","stiffness",10,150,1,36],["Затухание","damping",1,25,0.5,6.5],
-                    ["Связь точек","coupling",0,500,1,100]] : [["Сила размытия","blur",0,12,0.5,3]]
+                model: page.fork ? [[Tr.t("common.stiffness"),"stiffness",10,150,1,36],[Tr.t("common.damping"),"damping",1,25,0.5,6.5],
+                    [Tr.t("common.connectPoints"),"coupling",0,500,1,100]] : [[Tr.t("common.blurIntensity"),"blur",0,12,0.5,3]]
                 EffectRange { visible: !page.fork || !!page.dataSet.elastic }
             }
         }
         SettingsGroup {
             visible: page.fork && !!page.dataSet.elastic
-            heading: "Реакция на движение"
+            heading: Tr.t("effects.respondToMotion")
             icon: "mouse"
             Repeater {
-                model: [["Отклик указателя","pointer",0,10,0.1,2],["Тяга вниз","pull",0,50,0.5,0],
-                    ["Усиление движения","gain",0,32,0.1,8],["Спад колебаний","decay",0,30,0.1,2.8]]
+                model: [[Tr.t("effects.feedback"),"pointer",0,10,0.1,2],[Tr.t("effects.down"),"pull",0,50,0.5,0],
+                    [Tr.t("effects.motionStrength"),"gain",0,32,0.1,8],[Tr.t("effects.damping"),"decay",0,30,0.1,2.8]]
                 EffectRange {}
             }
         }
         SettingsGroup {
-            heading: "Цветовые фильтры"
+            heading: Tr.t("effects.filters")
             icon: "palette"
             visible: page.fork && !!page.dataSet.filters
             BiriFilters {

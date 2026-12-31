@@ -2,6 +2,7 @@
 mod actions;
 mod wayland;
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::io::{self, Write};
@@ -210,7 +211,7 @@ pub fn image(path: &str) -> Result<Value> {
     let file = File::options().read(true).custom_flags(0o4000).open(path)?; // Linux O_NONBLOCK for FIFOs
     let meta = file.metadata()?;
     if !meta.is_file() || meta.len() > MAX_PNG {
-        return Err(Error::new("invalid_value", "Нужен файл PNG до 128 МиБ"));
+        return Err(Error::new("invalid_value", tr::CLIPBOARD_PNG_REQUIRED));
     }
     let mut bytes = Vec::with_capacity(meta.len() as usize + 1);
     file.take(MAX_PNG + 1).read_to_end(&mut bytes)?;
@@ -219,7 +220,7 @@ pub fn image(path: &str) -> Result<Value> {
         || !bytes.starts_with(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR")
         || !bytes.ends_with(b"\0\0\0\0IEND\xae\x42\x60\x82")
     {
-        return Err(Error::new("invalid_value", "Нужен завершённый снимок PNG"));
+        return Err(Error::new("invalid_value", tr::CLIPBOARD_INCOMPLETE_PNG));
     }
     wayland::watch(Some(Data {
         kind: "image/png",
