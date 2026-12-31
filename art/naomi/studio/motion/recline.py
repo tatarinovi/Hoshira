@@ -54,6 +54,7 @@ def support(p, t, palm, a, b, c):
     shoulder = p.tip('Shoulder.R')
     # Высота цели до общей поправки ground на разворот каблука и подола.
     sink = .003*ease(t, 240, 245) + .005*ease(t, 247, 256) + .0035*ease(t, 261, 267)
+    sink += .0004*pulse(t, 258, 263, 265, 270)
     # Снимаем нагрузку до того, как кисть начнёт двигаться вдоль дока.
     lift = .029*pulse(t, 265, 282, 287, 302)
     wrist = WRIST + Vector((0, 0, lift-sink))
@@ -143,8 +144,8 @@ def arms(p, t, side, s, chest, phase, breath):
         b = b0.slerp(chain(fore, -70, 10, -1, 44), reach).slerp(low, settle)
         c = c0.slerp(chain(hand, -67, 15, -5, 65), reach).slerp(palm, settle)
         # Дальняя рука уравновешивает опорную и проходит над коленом.
-        reach_up = chest @ rotation(-35*pulse(t, 226, 241, 245, 264))
-        lift_off = rotation(-51*pulse(t, 226, 244, 253, 282))
+        reach_up = chest @ rotation(-16*pulse(t, 226, 241, 245, 264))
+        lift_off = rotation(-36*pulse(t, 226, 244, 253, 282))
         a, b, c = reach_up @ a, reach_up @ lift_off @ b, reach_up @ lift_off @ c
 
         curl += .08*settle-.19*ease(t, 304, 331)
@@ -188,19 +189,24 @@ def pose(rig, t):
     # При приседании таз уходит назад, затем переносим вес на правую ладонь.
     retreat = .46*ease(t, 195, 237) + .023*pulse(t, 204, 221, 221, 237)
     height = -.002-.798*down+.067*roll-.089*ease(t, 255, 312)
-    shift = Vector((-.037*lean, retreat, height-.015*pulse(t, 232, 244, 277, 317)))
-    # В момент посадки подкручиваем таз и компенсируем поворот грудью.
     seat = pulse(t, 225, 239, 241, 265)
-    tuck = 43*pulse(t, 203, 225, 246, 300) + 26*seat
+    shift = Vector((-.037*lean, retreat, height-.015*pulse(t, 232, 244, 277, 317)+.0012*seat))
+    # Подкручиваем таз, сохраняя высоту левой опорной стопы до посадки.
+    tuck = 43*pulse(t, 203, 225, 246, 300) + 25*seat
     twist = 13*seat + 91*roll*(1-ease(t, 255, 266)) + 3*pulse(t, 258, 274, 284, 315)
     pelvis = rotation(6*forward-tuck-36*ease(t, 202, 240)-54*roll, -6*lean) @ rotation(z=-twist)
     weight = pulse(t, 200, 221, 221, 243)
-    pitch = 29*forward+24*seat-23*pulse(t, 205, 223, 223, 254)-36*sit-59*lie+2*breath
+    # Уходим назад вместе с тазом. Встречный наклон раньше складывал
+    # грудную клетку над поясом до того, как локоть принимал нагрузку.
+    recline = pulse(t, 224, 241, 254, 292)
+    pitch = 29*forward-8*recline-23*pulse(t, 205, 223, 223, 254)-36*sit-59*lie+2*breath
     chest = rotation(pitch, -19*lean-46*weight) @ rotation(z=-80*ease(t, 237, 308)*(1-ease(t, 255, 302)))
     yaw = -87*ease(t, 232, 311)*(1-ease(t, 255, 308))-23*lie-39*glance
-    head = rotation(13*forward-24*sit-65*ease(t, 270, 330)-2*breath, -10*lean) @ rotation(z=yaw)
+    head = rotation(13*forward-24*sit-9*recline-65*ease(t, 270, 330)-2*breath, -10*lean) @ rotation(z=yaw)
     p.bone('Hips', pelvis, shift=shift)
-    spine = pelvis.slerp(chest, .48) @ rotation(5*breath)
+    # На боковой опоре основная часть сгиба приходится на поясницу.
+    lumbar = .48 + .37*pulse(t, 200, 219, 246, 279)
+    spine = pelvis.slerp(chest, lumbar) @ rotation(5*breath)
     p.bone('Spine', pelvis.inverted() @ spine)
     p.bone('Chest', spine.inverted() @ chest)
     final = chest.inverted() @ head
