@@ -96,7 +96,8 @@ class Pose:
         ankle = pivot + heel @ (self.bones[foot].head_local-pivot)
         ankle.z += height*sin(pi*step)**2
         if tuck:
-            ankle += heel @ Vector((0, .147*tuck, .112*tuck))
+            # Край подошвы остаётся перед стеной x=0,273 м при развороте стопы.
+            ankle += heel @ Vector((0, .138*tuck, .112*tuck))
             heel = heel @ rotation(37*tuck, 0, 6*tuck)
         hip = origin + q @ (self.bones[thigh].head_local-self.bones['Hips'].head_local)
         knee = rotation(z=90*(.65*step+.35*weight))
@@ -266,9 +267,9 @@ def pose(rig, name, t):
         step_r = -pulse(t,15,40,207,231)
         step_l = -pulse(t,40,65,182,207)
         turn = -pulse(t,9,67,179,236)
-        pitch,bend,twist = 13*back,bend-2.5*back,15*back
+        pitch, bend, twist = 25.5*back, bend*(1-back)-7.5*back, 17*back
         sway -= .044*pulse(t,66,99,157,183)
-        yaw = 22*back-15*pulse(t,3,24,38,67)+13*pulse(t,171,192,204,233)
+        yaw = 20*back-15*pulse(t,3,24,38,67)+13*pulse(t,171,192,204,233)
         bob = .020*back
         gx,smile,lids = .55*back,.43*back,blink(32,107,181)
     elif name == 'Edge.Lean':
@@ -302,7 +303,9 @@ def pose(rig, name, t):
     center = Vector((0, .059, 0))
     p.bone('Root', root, shift=center-root @ center)
     drop = .002 + .003*(1-cos(phase)) + 2*sway*sway + bob + .011*sin(pi*turn)**2
-    p.bone('Hips', rotation(), shift=Vector((sway, .005*breath+.159*back, -drop)))
+    # При опоре не смещаем таз в глубину на вдохе.
+    depth = .005*breath*(1-back) + .157*back
+    p.bone('Hips', rotation(), shift=Vector((sway, depth, -drop)))
     for bone, share in (('Spine', .58), ('Chest', .42)):
         p.bone(bone, rotation(share*bend, share*tilt, share*twist))
     for bone, share in (('Neck', .34), ('Head', .66)):
@@ -361,7 +364,7 @@ def pose(rig, name, t):
         if name=='Petting': touch(p,side,s,t)
         if name=='Idle.Lock' and s>0: tuck_lock(p,t)
         if name=='Edge.Back' and s>0:
-            reach_hand(p,side,s,(.121,-.146,-.419),(.84,.31,-1),
+            reach_hand(p,side,s,(.121,-.146,-.419),(.84,-.65,-1),
                        (-1,.07,-.36),(0,1,0),pulse(t,65,101,155,190),pulse(t,73,105,155,187))
         p.fingers(side, curl)
         if name=='Idle.Lock' and s>0:
