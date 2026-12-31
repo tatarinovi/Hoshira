@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -23,7 +24,7 @@ Popup {
         IslandLabel {
             Layout.leftMargin: 8
             Layout.topMargin: 3
-            text: "Исполнители"
+            text: Tr.t("yandexChoices.artists")
             font.pixelSize: Tokens.body
             font.weight: Font.DemiBold
         }

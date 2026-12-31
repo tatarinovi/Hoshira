@@ -26,8 +26,9 @@ ShellRoot {
             property bool pending: false
             property string query: ""
             property bool closed: false
-            readonly property var results: [{entry:{name:"Firefox", id:"firefox"}, icon:""}]
-            function launch(entry) { console.error("Unexpected launch") }
+            property var results: [{entry:{name:"Firefox", id:"firefox"}, icon:""}]
+            property string launched: ""
+            function launch(result) { launched = result.entry.id }
             function close() {closed = true}
         }
         Launcher { id: launcher; service: apps; atTop: true; anchors.fill: parent }
@@ -47,6 +48,30 @@ ShellRoot {
                 const field = findChild(launcher, "launcherQuery");
                 launcher.forceActiveFocus();
                 tryCompare(field, "activeFocus", true);
+                const appsBefore = apps.results;
+                apps.results = [];
+                const mode = findChild(launcher,"launcherMode");
+                const all = findChild(launcher,"launcherAll");
+                launcher.Window.window.width = 320;
+                tryVerify(() => mode.visible && all.visible);
+                compare(all.text,"Показать все приложения");
+                field.text = "editor";
+                compare(all.text,"Искать во всех приложениях");
+                keyClick(Qt.Key_Tab);
+                tryCompare(mode, "activeFocus", true);
+                keyClick(Qt.Key_Return);
+                verify(!apps.recentOnly && field.activeFocus && field.text === "editor");
+                keyClick(Qt.Key_Tab,Qt.ControlModifier);
+                verify(apps.recentOnly && all.visible);
+                all.click();
+                verify(!apps.recentOnly && field.activeFocus && field.text === "editor");
+                launcher.Window.window.width = 640;
+                mode.click();
+                apps.results = [...appsBefore,{entry:{name:"Editor",id:"editor"},icon:""}];
+                keyClick(Qt.Key_Down);
+                keyClick(Qt.Key_Return);
+                compare(apps.launched, "editor");
+                apps.results = appsBefore;
                 field.text = "ffx";
                 compare(Tools.calculate("0,1+0.2").copy, "0.3");
                 compare(Tools.calculate(" -(1+2) × 3 + 12 ÷ 4 ").copy, "-6");

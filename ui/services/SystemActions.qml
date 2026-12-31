@@ -1,3 +1,4 @@
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -40,7 +41,7 @@ Scope {
                 start(kind, ["niri", "msg", "action", "quit", "--skip-confirmation"]);
             else {
                 operation = kind;
-                errorText = "Не удалось определить текущий сеанс для выхода.";
+                errorText = Tr.t("systemActions.failedCurrentSession");
             }
         } else if (["suspend", "reboot", "poweroff"].includes(kind))
             start(kind, ["systemctl", kind]);
@@ -68,7 +69,7 @@ Scope {
         }
         onExited: code => {
             if (code !== 0)
-                root.errorText = root.operation === "profiles" ? "Профили питания недоступны" : "Команда не выполнена. Проверьте доступ к устройству или службе.";
+                root.errorText = root.operation === "profiles" ? Tr.t("systemActions.profilesUnavailable") : Tr.t("systemActions.commandCheckAccess");
             else
                 Qt.callLater(root.finish);
         }

@@ -1,6 +1,7 @@
 //! Read-only, one-shot checks. No timer, package installation, git fetch or core IPC.
 mod sources;
 use crate::config::{Error, Result, absolute};
+use crate::i18n as tr;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -134,12 +135,7 @@ fn save(path: &Path, cache: &Cache) -> Result<()> {
 
 /// Prefer the release source. Accept the legacy UI link for read-only checks. Never use the caller's working directory.
 pub(crate) fn project() -> Result<PathBuf> {
-    let missing = || {
-        Error::new(
-            "not_installed",
-            "Не найден связанный с установкой Hoshira репозиторий",
-        )
-    };
+    let missing = || Error::new("not_installed", tr::UPDATES_REPOSITORY_MISSING);
     let link = absolute("HOME")
         .ok_or_else(missing)?
         .join(".local/lib/hoshira/ui");
@@ -179,10 +175,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
             "12" => 2 * TTL,
             "24" => 4 * TTL,
             _ => {
-                return Err(Error::new(
-                    "usage",
-                    "Допустимые интервалы проверки в часах: 0, 6, 12, 24",
-                ));
+                return Err(Error::new("usage", tr::UPDATES_INVALID_INTERVAL));
             }
         },
         _ => TTL,
@@ -203,7 +196,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
     };
     let dir = absolute("XDG_CACHE_HOME")
         .or_else(|| absolute("HOME").map(|h| h.join(".cache")))
-        .ok_or_else(|| Error::new("cache", "Нет каталога кэша"))?
+        .ok_or_else(|| Error::new("cache", tr::UPDATES_MISSING_CACHE))?
         .join("hoshira/updates");
     let path = dir.join("v1.json");
     let _guard = if !requested.is_empty() {
@@ -213,7 +206,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
             .create(&dir)?;
         let lock = File::open(&dir)?;
         lock.try_lock()
-            .map_err(|_| Error::new("busy", "Уже идёт проверка обновлений"))?;
+            .map_err(|_| Error::new("busy", tr::UPDATES_BUSY))?;
         Some(lock)
     } else {
         None

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import "../design"
 import "../services"
@@ -34,7 +35,7 @@ Item {
             }
         }
         readonly property string description: icon === "mic"
-            ? "Микрофон используют · " + button.service.media.microphoneUsers.join(", ")
+            ? Tr.t("statusButton.microphone") + button.service.media.microphoneUsers.join(", ")
             : [modelData?.title, modelData?.value].filter(Boolean).join(" · ")
         objectName: icon === "sound" ? "panelSpeaker" : ""
         width: content.implicitWidth + 4

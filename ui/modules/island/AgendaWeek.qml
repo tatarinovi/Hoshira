@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -23,7 +24,7 @@ Item {
             id: title
             objectName: "calendarWeekTitle"
             text: CalendarDays.monthName(week.calendar.locale, week.anchorDay)
-            Accessible.name: "Открыть календарь, " + text
+            Accessible.name: Tr.t("agendaWeek.openCalendar") + text
             onClicked: week.openDate(week.anchorDay)
             contentItem: Row {
                 leftPadding: 8
@@ -47,7 +48,7 @@ Item {
             Layout.fillWidth: true
             color: Tokens.warning
             font.pixelSize: Tokens.caption
-            text: week.calendar.service?.error ? "Ошибка связи" : ""
+            text: week.calendar.service?.error ? Tr.t("common.errorConnection") : ""
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
         }
@@ -57,7 +58,7 @@ Item {
                 id: arrow
                 required property int index
                 objectName: index ? "calendarWeekNext" : "calendarWeekBack"
-                Accessible.name: index ? "Следующая неделя" : "Предыдущая неделя"
+                Accessible.name: index ? Tr.t("agendaWeek.nextWeek") : Tr.t("agendaWeek.previousWeek")
                 onClicked: week.offset += index ? 1 : -1
                 implicitWidth: 36
                 padding: 9
@@ -74,7 +75,7 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         Repeater {
-            model: ["пн", "вт", "ср", "чт", "пт", "сб", "вс"]
+            model: [Tr.t("common.monday"), Tr.t("common.tuesday"), Tr.t("common.wednesday"), Tr.t("common.thursday"), Tr.t("common.friday"), Tr.t("common.saturday"), Tr.t("common.sunday")]
             AbstractButton {
                 id: day
                 required property int index
@@ -91,7 +92,7 @@ Item {
                 height: 60
                 hoverEnabled: true
                 focusPolicy: Qt.StrongFocus
-                Accessible.name: week.calendar.locale.toString(date, "dddd, d MMMM") + ", событий: " + events
+                Accessible.name: week.calendar.locale.toString(date, "dddd, d MMMM") + Tr.t("common.eventCountSuffix") + events
                 onClicked: week.openDate(date)
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 contentItem: Item {

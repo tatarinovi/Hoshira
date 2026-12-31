@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import Quickshell
@@ -10,7 +11,13 @@ import "../../services/ShortcutInfo.js" as Info
 
 FocusScope {
     id: launcher
-    implicitHeight: Tokens.islandHeight + 10 + 54 * Math.max(1, Math.min(6, results.length))
+    readonly property bool recentEmpty: mode.visible && service.recentOnly && !service.pending && !results.length
+    implicitHeight: Tokens.islandHeight + 10 + (recentEmpty ? Math.max(72, empty.implicitHeight + 12)
+        : 54 * Math.max(1, Math.min(6, results.length)))
+    function switchMode(): void {
+        service.recentOnly = !service.recentOnly;
+        query.forceActiveFocus();
+    }
     required property var service
     required property bool atTop
     property bool shortcuts: false
@@ -26,7 +33,7 @@ FocusScope {
         if (prefix === "/") {
             return Nav.find(terms, service.link.biriDetected, service.link.umbriel).map(target => {
                 const page = Nav.pageInfo(target[0], service.link.umbriel);
-                return {target, title: target[1] || page[0], detail: target[1] ? page[0] : page[1] || "Настройки", glyph: page[2]};
+                return {target, title: target[1] || page[0], detail: target[1] ? page[0] : page[1] || Tr.t("common.settings"), glyph: page[2]};
             });
         }
         return service.results;
@@ -105,10 +112,13 @@ FocusScope {
                 if (event.key === Qt.Key_F1 && !launcher.service.link.umbriel) {
                     launcher.toggleShortcuts();
                     event.accepted = true;
+                } else if (mode.visible && event.key === Qt.Key_Tab && (event.modifiers & Qt.ControlModifier)) {
+                    launcher.switchMode();
+                    event.accepted = true;
                 }
             }
-            placeholderText: launcher.shortcuts ? "Найти сочетание или действие"
-                : width >= 400 ? "Приложения   / настройки   = расчёт   : эмодзи" : "Найти приложение"
+            placeholderText: launcher.shortcuts ? Tr.t("launcher.shortcutAction")
+                : width >= 400 ? Tr.t("launcher.appsSettings") : Tr.t("common.findApp")
             placeholderTextColor: Tokens.muted
             color: Tokens.text
             font.pixelSize: 16
@@ -126,7 +136,7 @@ FocusScope {
             x: mode.x - width - 4
             anchors.verticalCenter: parent.verticalCenter
             focusPolicy: Qt.NoFocus
-            Accessible.name: launcher.shortcuts ? "Вернуться к приложениям" : "Показать сочетания"
+            Accessible.name: launcher.shortcuts ? Tr.t("launcher.returnApps") : Tr.t("launcher.showShortcuts")
             Hint { showing: shortcutsButton.hovered; text: shortcutsButton.Accessible.name + " · F1" }
             onClicked: launcher.toggleShortcuts()
             HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -138,29 +148,42 @@ FocusScope {
                 Glyph { anchors.centerIn: parent; kind: launcher.shortcuts ? "back" : "keyboard"; ink: Tokens.accent }
             }
         }
-        AbstractButton {
+        ActionButton {
             id: mode
-            HoverHandler { enabled: mode.enabled; cursorShape: Qt.PointingHandCursor }
-            visible: !launcher.shortcuts && !launcher.prefix && launcher.service.link.ready && parent.width > 350
-            width: visible ? 92 : 0
+            objectName: "launcherMode"
+            visible: !launcher.shortcuts && !launcher.prefix && launcher.service.link.ready
+            width: visible ? (parent.width < 350 ? 32 : implicitWidth) : 0
             x: parent.width - width - 46
             anchors.verticalCenter: parent.verticalCenter
-            height: 28
-            focusPolicy: Qt.NoFocus
-            text: launcher.service.recentOnly ? "Все" : "Недавние"
-            Accessible.name: text
-            onClicked: launcher.service.recentOnly = !launcher.service.recentOnly
-            background: HoverFill {
-                radius: 14
-                targetColor: mode.hovered ? Tokens.hover : Tokens.selected
-            }
-            contentItem: Text {
-                font.family: Tokens.uiFont
-                text: mode.text
-                color: Tokens.accent
-                font.pixelSize: Tokens.caption
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
+            height: 30
+            text: Tr.t("common.recent")
+            selected: launcher.service.recentOnly
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: Tr.t("launcher.onlyRecentApps")
+            Accessible.description: (selected ? Tr.t("launcher.search") : Tr.t("launcher.showRecentApps")) + " · Ctrl+Tab"
+            onClicked: launcher.switchMode()
+            Keys.onReturnPressed: click()
+            Keys.onEnterPressed: click()
+            Hint { showing: mode.hovered || mode.visualFocus; text: mode.Accessible.description }
+            contentItem: Item {
+                implicitWidth: modeLabel.implicitWidth + 23
+                Glyph {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    kind: mode.selected ? "check" : "history"
+                    size: 15
+                    ink: mode.selected ? Tokens.text : Tokens.muted
+                }
+                Text {
+                    id: modeLabel
+                    visible: mode.width > 32
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: mode.text
+                    font.family: Tokens.uiFont
+                    color: Tokens.text
+                    font.pixelSize: Tokens.caption
+                }
             }
         }
         AbstractButton {
@@ -169,7 +192,7 @@ FocusScope {
             height: parent.height
             anchors.right: parent.right
             focusPolicy: Qt.NoFocus
-            Accessible.name: "Закрыть"
+            Accessible.name: Tr.t("common.close")
             onClicked: launcher.service.close()
             contentItem: Item {
                 Glyph { anchors.centerIn: parent; kind: "close"; ink: Tokens.muted }
@@ -188,22 +211,39 @@ FocusScope {
             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Tokens.launcherFade; easing.type: Easing.OutCubic }
         }
         boundsBehavior: Flickable.StopAtBounds
-        Text {
-            font.family: Tokens.uiFont
+        Column {
+            id: empty
             anchors.centerIn: parent
-            color: Tokens.muted
             width: parent.width - 12
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            textFormat: Text.PlainText
+            spacing: 6
             visible: !list.count && (launcher.shortcuts || !!launcher.prefix || !launcher.service.pending)
-            text: launcher.shortcuts ? (launcher.bindings?.busy ? "Читаем сочетания…" : launcher.bindings?.issue || "Сочетания не найдены")
-                : launcher.prefix === "=" ? launcher.calculation?.error ?? ""
-                : launcher.prefix === "/" ? "Настройки не найдены"
-                : launcher.prefix === ":" ? "Эмодзи не найдены"
-                : launcher.service.recentOnly ? "Нет недавних совпадений" : "Приложения не найдены"
+            Text {
+                width: parent.width
+                color: Tokens.muted
+                font.family: Tokens.uiFont
+                font.pixelSize: Tokens.label
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
+                text: launcher.shortcuts ? (launcher.bindings?.busy ? Tr.t("launcher.shortcuts") : launcher.bindings?.issue || Tr.t("launcher.shortcutsFound"))
+                    : launcher.prefix === "=" ? launcher.calculation?.error ?? ""
+                    : launcher.prefix === "/" ? Tr.t("launcher.settingsFound")
+                    : launcher.prefix === ":" ? Tr.t("launcher.found")
+                    : launcher.recentEmpty ? (query.text.trim() ? Tr.t("launcher.recentMatchesNo") : Tr.t("launcher.recentNo"))
+                    : Tr.t("launcher.appsFound")
+            }
+            ActionButton {
+                objectName: "launcherAll"
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(parent.width, implicitWidth)
+                visible: launcher.recentEmpty
+                text: query.text.trim() ? Tr.t("launcher.search") : Tr.t("launcher.showApps")
+                onClicked: launcher.switchMode()
+                Keys.onReturnPressed: click()
+                Keys.onEnterPressed: click()
+            }
         }
         delegate: AbstractButton {
             id: row
@@ -217,7 +257,7 @@ FocusScope {
             objectName: "launcherResult" + index
             readonly property bool bindingRow: !!modelData.key
             readonly property string label: bindingRow ? Info.title(modelData.action) : modelData.title ?? modelData.entry.name
-            Accessible.name: bindingRow ? "Изменить " + modelData.key + " · " + label : label
+            Accessible.name: bindingRow ? Tr.t("common.edit") + modelData.key + " · " + label : label
             onClicked: launcher.choose(modelData)
             background: HoverFill {
                 radius: Tokens.radius

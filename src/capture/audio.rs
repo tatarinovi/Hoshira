@@ -1,4 +1,5 @@
 use super::{Error, Result, Value, failure};
+use crate::i18n as tr;
 use std::process::Command;
 
 #[derive(Default)]
@@ -7,7 +8,7 @@ pub(super) struct Audio(Vec<u64>);
 fn pulse(args: &[&str]) -> Result<String> {
     let out = Command::new("pactl").args(args).output()?;
     if !out.status.success() {
-        return Err(failure("Нет подключения к PulseAudio или PipeWire Pulse"));
+        return Err(failure(tr::CAPTURE_PULSE_UNAVAILABLE));
     }
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
 }
@@ -19,10 +20,7 @@ impl Audio {
             ["system"] => (false, true),
             ["both"] => (true, true),
             _ => {
-                return Err(Error::new(
-                    "invalid_value",
-                    "Аудиорежим должен быть silent, mic, system или both",
-                ));
+                return Err(Error::new("invalid_value", tr::CAPTURE_INVALID_AUDIO_MODE));
             }
         };
         let list: Vec<Value> = serde_json::from_str(&pulse(&["--format=json", "list", "sources"])?)
@@ -35,9 +33,9 @@ impl Audio {
                 .and_then(|row| row["index"].as_u64())
                 .ok_or_else(|| {
                     failure(if monitor {
-                        "Нет источника звука системы"
+                        tr::CAPTURE_SYSTEM_AUDIO_MISSING
                     } else {
-                        "Не найден микрофон по умолчанию"
+                        tr::CAPTURE_MICROPHONE_MISSING
                     })
                 })?;
             ids.push(id);

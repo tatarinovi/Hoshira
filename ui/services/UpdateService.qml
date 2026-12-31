@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -18,13 +19,13 @@ Scope {
     property var progress: null
     readonly property bool busy: !!operation || installer.running || !!progress
     readonly property string subtitle: {
-        if (installer.running) return "Идёт обновление…";
-        if (operation === "status") return "Читаем сохранённые данные…";
-        if (operation) return "Проверяем обновления…";
+        if (installer.running) return Tr.t("updateService.updating");
+        if (operation === "status") return Tr.t("updateService.readingCache");
+        if (operation) return Tr.t("updateService.checkingUpdates");
         const times = [sources.hoshira, sources.pacman, aur ? sources.aur : null].map(s => s?.attempted_at || 0);
         const last = Math.max(...times);
-        return last ? "Последняя проверка · " + Qt.formatDateTime(new Date(last * 1000), "dd.MM.yyyy HH:mm")
-                    : "Проверок ещё не было";
+        return last ? Tr.t("updateService.check") + Qt.formatDateTime(new Date(last * 1000), "dd.MM.yyyy HH:mm")
+                    : Tr.t("updateService.checks");
     }
     property bool queued: false
     onScheduleChanged: {
@@ -77,10 +78,10 @@ Scope {
             try {
                 const data = JSON.parse(reply.text);
                 if (code || !data.ok || !["hoshira","pacman","aur"].every(key => Array.isArray(data.sources?.[key]?.items))) {
-                    service.issue = data.error?.message || "Не удалось прочитать список обновлений.";
+                    service.issue = data.error?.message || Tr.t("updateService.failedReadList");
                 } else service.sources = data.sources;
             } catch (_) {
-                service.issue = "Ошибка проверки обновлений. Проверьте версию Hoshira.";
+                service.issue = Tr.t("updateService.errorCheckHoshira");
             }
             service.operation = "";
             service.plan();
@@ -117,10 +118,10 @@ Scope {
         if (!canUpgrade(target) || (target === "all" && !allowAur)) return;
         const keys = target === "hoshira" ? ["hoshira"] : target === "all" ? ["pacman","aur"] : ["pacman"];
         if (keys.some(key => !sources[key]?.checked_at || Date.now() - sources[key].checked_at*1000 >= (hours || 6)*3600000)) {
-            issue = "Данные устарели. Повторите проверку перед установкой.";
+            issue = Tr.t("updateService.staleData");
             return;
         }
-        note = target === "hoshira" ? "Сборка Hoshira… При успехе интерфейс перезагрузится." : "";
+        note = target === "hoshira" ? Tr.t("updateService.hoshiraInterface") : "";
         progress = target === "hoshira" ? null : {phase:"prepare", name:"", current:0, total:0};
         const args = ["env","systemd-run","--user","--wait","--pipe","--quiet","--collect",
             "--unit=hoshira-upgrade","--expand-environment=no","--",link.executable,"upgrade",target,"--gui"];
@@ -135,10 +136,10 @@ Scope {
         onExited: code => {
             try {
                 const info = JSON.parse(result.text);
-                service.note = code || !info.ok ? info.error?.message || "Обновление прервано."
-                    : info.changed === false ? "Hoshira уже обновлена." : "Обновление завершено.";
+                service.note = code || !info.ok ? info.error?.message || Tr.t("updateService.interrupted")
+                    : info.changed === false ? Tr.t("updateService.hoshira") : Tr.t("updateService.complete");
             } catch (_) {
-                service.note = "Не удалось получить результат. Проверьте состояние hoshira-upgrade.service.";
+                service.note = Tr.t("updateService.failedGetCheckStateHoshira");
             }
             // A cancelled transaction may already have applied some packages.
             service.sources = {};

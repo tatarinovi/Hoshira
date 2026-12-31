@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import "../../design"
@@ -36,7 +37,7 @@ GridView {
         readonly property var trailing: modelData.trailing
         readonly property bool canUnpin: grid.section === "pins" && trailing?.op === "unpin" &&
             ["album", "artist", "playlist"].includes(trailing.type) && !!trailing.args?.length
-        readonly property string title: modelData.title || modelData.name || "Без названия"
+        readonly property string title: modelData.title || modelData.name || Tr.t("common.withoutNames")
         objectName: "musicTile-" + index
         width: grid.cellWidth - grid.columnGap
         height: grid.cellHeight - 8
@@ -100,7 +101,7 @@ GridView {
                 }
                 IslandLabel {
                     width: parent.width
-                    text: grid.playlists && tile.modelData.count != null ? "Треков: " + tile.modelData.count : tile.modelData.subtitle || ""
+                    text: grid.playlists && tile.modelData.count != null ? Tr.t("common.trackCount") + tile.modelData.count : tile.modelData.subtitle || ""
                     visible: !grid.overview && !!text
                     color: Tokens.muted
                     font.pixelSize: Tokens.label
@@ -118,7 +119,7 @@ GridView {
                 enabled: tile.canUnpin
                 opacity: enabled ? 1 : 0.55
                 flat: true
-                text: enabled ? "Открепить" : "Закреплено"
+                text: enabled ? Tr.t("common.unpin") : Tr.t("common.pinnedState")
                 symbol: "pin"
                 contentItem: YandexIcon { kind: "pin"; ink: Tokens.accent; size: 18 }
                 onClicked: grid.requestUnpin(tile.modelData)
@@ -127,7 +128,7 @@ GridView {
     }
     footer: ActionButton {
         visible: grid.more
-        text: "Загрузить ещё"
+        text: Tr.t("common.load")
         width: grid.width
         height: visible ? implicitHeight : 0
         onClicked: grid.loadMore()

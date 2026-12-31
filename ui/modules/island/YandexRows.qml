@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -6,7 +7,7 @@ import "../../design"
 
 ListView {
     id: list
-    property string emptyText: "Здесь пока пусто"
+    property string emptyText: Tr.t("common.empty")
     property bool more: false
     property bool queue: false
     property bool playing: false
@@ -25,6 +26,17 @@ ListView {
         if (queue && visible && playingIndex >= 0 && playingIndex < count)
             positionViewAtIndex(playingIndex, ListView.Contain);
     }
+    // Keep the playing row on screen when the mini player takes space.
+    // If the listener scrolled elsewhere, preserve that part of the queue.
+    property real previousHeight: 0
+    onHeightChanged: {
+        if (queue && visible && !moving && previousHeight > 0 && height < previousHeight) {
+            const row = itemAtIndex(playingIndex);
+            if (row && row.y < contentY + previousHeight && row.y + row.height > contentY)
+                Qt.callLater(revealCurrent);
+        }
+        previousHeight = height;
+    }
     onPlayingIndexChanged: Qt.callLater(revealCurrent)
     onCountChanged: Qt.callLater(revealCurrent)
     onVisibleChanged: if (visible) Qt.callLater(revealCurrent)
@@ -42,15 +54,15 @@ ListView {
         required property int index
         required property var modelData
         readonly property string category: modelData.category || modelData.entityType || ""
-        readonly property string titleLabel: modelData.title || modelData.name || "Без названия"
+        readonly property string titleLabel: modelData.title || modelData.name || Tr.t("common.withoutNames")
         readonly property string subtitle: {
             if (list.numbered) return "";
             const label = modelData.subtitle || modelData.artist || modelData.ownerName ||
                 (modelData.artists ?? []).map(a => a.name).join(", ") || modelData.album || "";
             if (!list.highlights) return label;
-            if (category === "artist") return ["Исполнитель", ...(modelData.genres ?? []).slice(0,2)].join(" · ");
-            return [category === "album" ? "Альбом" : "Плейлист", label || modelData.year,
-                modelData.trackCount ? "Треков: " + modelData.trackCount : ""].filter(Boolean).join(" · ");
+            if (category === "artist") return [Tr.t("common.artist"), ...(modelData.genres ?? []).slice(0,2)].join(" · ");
+            return [category === "album" ? Tr.t("common.album") : Tr.t("common.playlist"), label || modelData.year,
+                modelData.trackCount ? Tr.t("common.trackCount") + modelData.trackCount : ""].filter(Boolean).join(" · ");
         }
         readonly property bool current: list.queue && list.playingIndex === Number(modelData.index ?? index)
         readonly property int artSize: list.highlights ? 58 : list.queue ? 44 : list.compact ? 32 : 38
@@ -84,7 +96,7 @@ ListView {
                 horizontalAlignment: Text.AlignHCenter
                 visible: list.queue || list.numbered
                 text: entry.index + 1
-                color: entry.current ? Tokens.accent : Tokens.muted
+                color: entry.current ? Tokens.fgAccent : Tokens.muted
                 font.family: Tokens.numberFont
                 lineHeight: 1
                 wrapMode: Text.NoWrap
@@ -106,7 +118,7 @@ ListView {
                     text: entry.titleLabel
                     font.pixelSize: list.highlights ? Tokens.subtitle : Tokens.body
                     font.weight: list.numbered ? Font.Medium : Font.DemiBold
-                    color: entry.current ? Tokens.accent : Tokens.text
+                    color: entry.current ? Tokens.fgAccent : Tokens.text
                     lineHeight: 1
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
@@ -116,7 +128,7 @@ ListView {
                     text: entry.subtitle
                     visible: !!text
                     font.pixelSize: Tokens.caption
-                    color: Tokens.muted
+                    color: entry.current ? Tokens.onSelectionSecondary : Tokens.muted
                     lineHeight: 1
                     elide: Text.ElideRight
                     wrapMode: Text.NoWrap
@@ -130,11 +142,11 @@ ListView {
             }
             IslandLabel {
                 visible: entry.modelData.duration > 0
-                text: !visible ? "" : list.episodes ? Math.ceil(entry.modelData.duration / 60) + " мин"
+                text: !visible ? "" : list.episodes ? Math.ceil(entry.modelData.duration / 60) + Tr.t("common.minutes")
                     : Math.floor(entry.modelData.duration / 60) + ":" + String(Math.floor(entry.modelData.duration % 60)).padStart(2, "0")
                 font.family: Tokens.numberFont
                 font.pixelSize: Tokens.label
-                color: Tokens.muted
+                color: entry.current ? Tokens.onSelectionSecondary : Tokens.muted
                 lineHeight: 1
                 wrapMode: Text.NoWrap
             }
@@ -168,7 +180,7 @@ ListView {
         }
     }
     footer: ActionButton {
-        text: "Загрузить ещё"
+        text: Tr.t("common.load")
         width: list.width
         height: list.more ? implicitHeight : 0
         visible: list.more

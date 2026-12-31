@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -18,7 +19,7 @@ Scope {
         translated = "";
         translationIssue = "";
         if (Array.from(text).length > 8000) {
-            translationIssue = "Выделите до 8000 символов для перевода.";
+            translationIssue = Tr.t("shotOcrService.translationLengthLimit");
             return;
         }
         translator.command = [executable, "translate", direction];
@@ -36,7 +37,7 @@ Scope {
                 const reply = JSON.parse(modelsReply.text);
                 service.directions = reply.models.filter(m => m.installed && ["en_ru","ru_en"].includes(m.id)).map(m => m.id);
             } catch (_) {
-                service.translationIssue = "Не удалось проверить языковые модели.";
+                service.translationIssue = Tr.t("shotOcrService.failedCheckModels");
             }
         }
     }
@@ -54,9 +55,9 @@ Scope {
             try {
                 const reply = JSON.parse(translatedReply.text);
                 if (reply.ok && reply.text) service.translated = reply.text;
-                else service.translationIssue = reply.error?.message || "Пустой ответ переводчика.";
+                else service.translationIssue = reply.error?.message || Tr.t("shotOcrService.reply");
             } catch (_) {
-                service.translationIssue = "Локальный перевод недоступен.";
+                service.translationIssue = Tr.t("shotOcrService.localTranslationUnavailable");
             }
         }
     }
@@ -71,8 +72,8 @@ Scope {
     signal recognized(string text)
 
     function label(code: string): string {
-        return ({"rus+eng":"Русский + English",rus:"Русский",eng:"English",deu:"Deutsch",
-            spa:"Español",fra:"Français",ita:"Italiano",ukr:"Українська"})[code] ?? code;
+        return ({"rus+eng":Tr.t("shotOcrService.english"),rus:Tr.t("common.russian"),eng:"English",deu:"Deutsch",
+            spa:"Español",fra:"Français",ita:"Italiano",ukr:Tr.t("common.ukrainian")})[code] ?? code;
     }
     function addModels(list: string, dir: string): void {
         const names = list.split(/\r?\n/).map(s => s.trim()).filter(s =>
@@ -109,7 +110,7 @@ Scope {
         stdout: StdioCollector { id: installed }
         onExited: code => {
             if (code === 127 || code === 126) {
-                service.error = "Tesseract недоступен. Проверьте установку программы.";
+                service.error = Tr.t("shotOcrService.tesseractUnavailableCheckPrograms");
                 service.discovering = false;
                 return;
             }
@@ -126,7 +127,7 @@ Scope {
         onExited: code => {
             if (!code) service.addModels(localList.text, service.personal);
             if (service.models.length) service.recognize();
-            else service.error = "Языки не найдены. Установите языковые данные Tesseract.";
+            else service.error = Tr.t("shotOcrService.foundDataTesseract");
             service.discovering = false;
         }
     }
@@ -135,11 +136,11 @@ Scope {
         stdout: StdioCollector { id: output }
         onExited: code => {
             if (code === 124 || code === 137)
-                service.error = "Превышено время ожидания. Выделите меньшую область.";
+                service.error = Tr.t("shotOcrService.timeTimeout");
             else if (code !== 0)
-                service.error = "Не удалось распознать текст. Проверьте язык и повторите попытку.";
+                service.error = Tr.t("shotOcrService.failedRecognizeTextCheckLanguage");
             else if (!output.text.trim())
-                service.error = "Текст не найден. Попробуйте другой язык или измените выделение.";
+                service.error = Tr.t("shotOcrService.textTryLanguageSelection");
             else
                 service.recognized(output.text.replace(/\r?\n$/, ""));
             service.reading = false;

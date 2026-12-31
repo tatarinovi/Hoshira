@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -7,6 +8,7 @@ import "../design"
 ColumnLayout {
     id: page
     required property var service
+    signal configure(string section)
     readonly property var sakura: service.sakura
     readonly property var ng: service.ngate
     readonly property var wg: service.wireguard
@@ -43,6 +45,27 @@ ColumnLayout {
         font.pixelSize: Tokens.label
         color: Tokens.text
         elide: Text.ElideRight
+    }
+    component ConnectionHelp: RowLayout {
+        id: help
+        required property string message
+        required property string section
+        visible: !!message
+        Layout.fillWidth: true
+        LabelText {
+            text: help.message
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            color: Tokens.warning
+            wrapMode: Text.Wrap
+            font.pixelSize: Tokens.caption
+        }
+        ActionButton {
+            objectName: "configure-" + help.section
+            text: Tr.t("networkQuickPage.settingsNetwork")
+            Accessible.name: Tr.t("networkQuickPage.openSettingsNetwork") + help.section
+            onClicked: page.configure(help.section)
+        }
     }
     component Entry: QuickCard {
         id: entry
@@ -101,9 +124,9 @@ ColumnLayout {
                 objectName: entry.agent ? "sakuraToggle" : entry.vpn ? "tunToggle" : ""
                 visible: entry.hasChip
                 enabled: entry.agent ? !page.sakura.busy && !page.ng.busy : entry.allowed
-                text: entry.agent ? "Службы" : "TUN"
+                text: entry.agent ? Tr.t("networkQuickPage.services") : "TUN"
                 selected: entry.agent ? page.sakura.active : page.rawline.available && page.rawline.tunEnabled
-                Accessible.name: entry.agent ? page.sakura.names : "Режим TUN"
+                Accessible.name: entry.agent ? page.sakura.names : Tr.t("networkQuickPage.modeTun")
                 Accessible.role: Accessible.CheckBox
                 Accessible.checked: selected
                 implicitWidth: Math.max(entry.agent ? 90 : 62, contentItem.implicitWidth + 30)
@@ -121,13 +144,13 @@ ColumnLayout {
                 onClicked: {
                     if (!entry.agent) page.rawline.setTunEnabled(!page.rawline.tunEnabled);
                     else if ((page.ng.active || !page.ng.known) && (page.sakura.active || page.sakura.partial))
-                        page.sakura.error = "Сначала проверьте и отключите VPN в NGate.";
+                        page.sakura.error = Tr.t("networkQuickPage.firstCheckVpnNgate");
                     else page.sakura.toggle();
                 }
                 Hint {
                     showing: chip.hovered
-                    text: !entry.agent ? "Смена режима может перезапустить подключение Rawline"
-                        : (chip.selected || page.sakura.partial ? "Остановить " : "Запустить ") + page.sakura.names
+                    text: !entry.agent ? Tr.t("networkQuickPage.switchModeConnectionRawline")
+                        : (chip.selected || page.sakura.partial ? Tr.t("networkQuickPage.stop") : Tr.t("common.launchPrefix")) + page.sakura.names
                 }
             }
             Rectangle { visible: entry.hasChip || entry.wifi; implicitWidth: 1; implicitHeight: 20; color: Tokens.divider }
@@ -144,7 +167,7 @@ ColumnLayout {
         model: page.service.wired
         Entry {
             required property var modelData
-            title: "Ethernet"
+            title: Tr.t("display.ethernet")
             icon: "wired"
             detail: modelData.name
             checkedState: modelData.connected
@@ -158,12 +181,12 @@ ColumnLayout {
         spacing: 0
         Entry {
             wifi: true
-            title: "Wi-Fi"
+            title: Tr.t("display.wifi")
             icon: "wifi"
             toggleName: "wifiToggle"
             checkedState: page.wifiReady
             allowed: page.service.canWifi
-            detail: !allowed ? "Заблокирован" : !checkedState ? "Выключен" : page.current?.name || "Нет подключения"
+            detail: !allowed ? Tr.t("networkQuickPage.blocked") : !checkedState ? Tr.t("common.offMasculine") : page.current?.name || Tr.t("common.offline")
             onSwitched: page.service.toggleWifi()
             bottomLeftRadius: page.expanded ? 0 : radius
             bottomRightRadius: page.expanded ? 0 : radius
@@ -186,7 +209,7 @@ ColumnLayout {
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Tokens.divider }
                 LabelText {
                     visible: !points.count
-                    text: "Поиск сетей…"
+                    text: Tr.t("networkQuickPage.search")
                     color: Tokens.muted
                     Layout.preferredHeight: 32
                     verticalAlignment: Text.AlignVCenter
@@ -213,7 +236,7 @@ ColumnLayout {
                         height: points.rowSize
                         enabled: !modelData.stateChanging
                         selected: modelData.connected || page.selected === modelData
-                        text: modelData.name || "Скрытая сеть"
+                        text: modelData.name || Tr.t("networkQuickPage.network")
                         leftPadding: 4
                         rightPadding: 4
                         onClicked: {
@@ -234,7 +257,7 @@ ColumnLayout {
                             LabelText {
                                 color: Tokens.muted
                                 font.pixelSize: Tokens.caption
-                                text: ap.modelData.stateChanging ? "Ожидание…" : ap.modelData.connected ? "Отключить" : ap.modelData.known ? "Сохранена" : ""
+                                text: ap.modelData.stateChanging ? Tr.t("networkQuickPage.waiting") : ap.modelData.connected ? Tr.t("common.disable") : ap.modelData.known ? Tr.t("networkQuickPage.saved") : ""
                             }
                             Glyph { visible: page.service.securedWifi(ap.modelData); kind: "lock"; size: 15; muted: true }
                             Glyph { kind: ap.modelData.connected ? "check" : "next"; size: 15; muted: true }
@@ -250,12 +273,12 @@ ColumnLayout {
                         Layout.minimumWidth: 0
                         echoMode: TextInput.Password
                         passwordMaskDelay: 0
-                        placeholderText: "Пароль · " + (page.selected?.name ?? "")
+                        placeholderText: Tr.t("networkQuickPage.password") + (page.selected?.name ?? "")
                         onAccepted: page.connectSelected()
                         Keys.onEscapePressed: page.forgetPassword()
                     }
                     ActionButton {
-                        text: "Подключить"
+                        text: Tr.t("common.connect")
                         enabled: !!password.text.length
                         onClicked: page.connectSelected()
                     }
@@ -264,36 +287,45 @@ ColumnLayout {
         }
     }
     Entry {
-        title: "WireGuard"
+        title: Tr.t("display.wireGuard")
         icon: "lock"
         toggleName: "wireguardToggle"
         checkedState: page.wg.available && page.wg.active
         allowed: page.wg.canToggle
-        detail: page.wg.busy ? "Проверка…" : !page.wg.available ? "Недоступен" : page.wg.selectedName || "Выберите профиль"
+        detail: page.wg.busy ? Tr.t("common.check") : !page.wg.available ? Tr.t("networkQuickPage.unavailable") : page.wg.selectedName || (page.wg.profiles?.length ? Tr.t("networkQuickPage.notChosen") : Tr.t("networkQuickPage.noProfile"))
         onSwitched: page.wg.toggle()
     }
+    ConnectionHelp {
+        section: "WireGuard"
+        message: page.wg.error || (page.wg.available && !page.wg.busy && !page.wg.selectedName
+            ? (page.wg.profiles?.length ? Tr.t("networkQuickPage.selectProfileWireguard") : Tr.t("networkQuickPage.profileWireguard")) : "")
+    }
     Entry {
-        title: "Rawline"
+        title: Tr.t("display.rawline")
         icon: "shield"
         vpn: true
         toggleName: "rawlineToggle"
         checkedState: page.rawline.available && page.rawline.active
         allowed: page.rawline.available && !page.rawline.busy
-        detail: page.rawline.busy ? "Проверка…" : page.rawline.needsKey ? "Нужен ключ" : !page.rawline.available ? (page.rawline.installed && !page.rawline.background ? "Остановлен" : "Недоступен")
-            : checkedState ? page.rawline.profileName || "Подключён" : "Выключен"
+        detail: page.rawline.busy ? Tr.t("common.check") : page.rawline.needsKey ? Tr.t("networkQuickPage.needKey") : !page.rawline.available ? (page.rawline.installed && !page.rawline.background ? Tr.t("networkQuickPage.stopped") : Tr.t("networkQuickPage.unavailable"))
+            : checkedState ? page.rawline.profileName || Tr.t("common.connected") : Tr.t("common.offMasculine")
         onSwitched: page.rawline.toggle()
+    }
+    ConnectionHelp {
+        section: "Rawline"
+        message: page.rawline.error
     }
     ColumnLayout {
         visible: page.rawline.choices.length > 0
         Layout.fillWidth: true
         RowLayout {
-            LabelText { Layout.fillWidth: true; text: "Выберите профиль Rawline" }
-            ActionButton { text: "Отмена"; onClicked: page.rawline.choices = [] }
+            LabelText { Layout.fillWidth: true; text: Tr.t("networkQuickPage.selectProfileRawline") }
+            ActionButton { text: Tr.t("common.cancel"); onClicked: page.rawline.choices = [] }
         }
         Field {
             id: profileFilter
             Layout.fillWidth: true
-            placeholderText: "Поиск профиля"
+            placeholderText: Tr.t("networkQuickPage.searchProfile")
             onVisibleChanged: if (!visible) clear()
         }
         ListView {
@@ -318,25 +350,21 @@ ColumnLayout {
     }
     Entry {
         visible: page.ng.available
-        title: "NGate"
+        title: Tr.t("display.ngate")
         agent: page.sakura.available
         icon: "shield"
         toggleName: "ngateToggle"
         highlighted: checkedState
         checkedState: page.ng.active
         allowed: !page.ng.busy && !page.sakura.busy && (checkedState || !page.sakura.available || page.sakura.active)
-        detail: !checkedState && page.sakura.available && !page.sakura.active ? "Службы выкл." : page.ng.detail
+        detail: !checkedState && page.sakura.available && !page.sakura.active ? Tr.t("networkQuickPage.servicesOff") : page.ng.detail
         onSwitched: {
             page.sakura.error = "";
             page.ng.toggle();
         }
     }
-    LabelText {
-        text: [page.wg.error, page.rawline.error, page.ng.error, page.sakura.error].filter(Boolean).join("\n")
-        visible: !!text
-        Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        color: Tokens.warning
-        font.pixelSize: Tokens.caption
+    ConnectionHelp {
+        section: "CryptoPro NGate"
+        message: [page.ng.error, page.sakura.error].filter(Boolean).join("\n")
     }
 }

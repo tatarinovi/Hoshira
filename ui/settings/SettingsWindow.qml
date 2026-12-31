@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -12,7 +13,7 @@ Window {
     required property CoreLink link
     required property StatusService indicators
     property AssistantService assistant: null
-    title: "Настройки Hoshira"
+    title: Tr.t("settingsWindow.settingsHoshira")
     flags: Qt.Window | Qt.FramelessWindowHint
     readonly property bool compact: height < 705
     width: Math.min(1240, Math.max(800, Math.round(Screen.width * 0.58)))
@@ -155,8 +156,11 @@ Window {
         }
         Qt.callLater(ensureSelection);
     }
+    function currentMenuItem(): var {
+        return menu.itemAt(results.findIndex(row => row[0] === section && (section !== 0 || row[3] === stylePart)));
+    }
     function ensureSelection(): void {
-        const entry=menu.itemAt(results.findIndex(row => row[0] === section && (section !== 0 || row[3] === stylePart)));
+        const entry = currentMenuItem();
         if (entry && !search.text) navScroll.contentY=Math.max(0,Math.min(entry.y,Math.max(navScroll.contentY,entry.y+entry.height-navScroll.height)));
     }
     function movePage(direction: int): void {
@@ -218,7 +222,7 @@ Window {
             window.present(Nav.pages.findIndex(p => p[3] === "Shortcuts"), "", -1, key);
         }
         function onOpenKeyboardSettings() {
-            window.present(Nav.pages.findIndex(p => p[3] === "InputDevices"), "Раскладки XKB", 0);
+            window.present(Nav.pages.findIndex(p => p[3] === "InputDevices"), Tr.t("common.layoutsXkb"), 0);
         }
         function onOpenSettings() {window.present();}
     }
@@ -300,7 +304,7 @@ Window {
                 Layout.topMargin: window.compact ? 4 : 12
                 Layout.bottomMargin: window.compact ? 4 : 8
                 visible: !window.standalone
-                text: window.searching ? "Результаты" : Nav.categories[window.category]?.[0] ?? ""
+                text: window.searching ? Tr.t("settingsWindow.results") : Nav.categories[window.category]?.[0] ?? ""
                 heading: true
                 font.pixelSize: Tokens.title
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
@@ -311,12 +315,12 @@ Window {
                 leftPadding: 36
                 Glyph { x: 10; anchors.verticalCenter:parent.verticalCenter; kind:"search"; ink:Tokens.muted; size:17 }
                 Layout.fillWidth: true
-                placeholderText: "Поиск"
+                placeholderText: Tr.t("common.search")
                 rightPadding: text ? 32 : 9
                 PageText {
                     visible: !search.text && search.width > 155
                     anchors {right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter}
-                    text: "Ctrl+F"
+                    text: Tr.t("display.findShortcut")
                     color: Qt.alpha(Tokens.text, 0.67)
                     font.pixelSize: Tokens.caption
                 }
@@ -325,19 +329,23 @@ Window {
                     visible: !!search.text
                     implicitWidth: 30
                     implicitHeight: 30
-                    text: "Очистить поиск"
+                    text: Tr.t("settingsWindow.clearSearch")
                     contentItem: Item { Glyph {anchors.centerIn: parent; kind: "close"; size: 14} }
                     onClicked: {search.clear(); search.forceActiveFocus();}
                 }
-                Accessible.name: "Поиск настроек"
+                Accessible.name: Tr.t("settingsWindow.searchSettings")
                 onTextChanged: {
                     window.cursor=0;
                     navScroll.contentY=0;
                     if (!text) Qt.callLater(window.ensureSelection);
                 }
-                onAccepted: window.selectResult(window.cursor)
-                Keys.onDownPressed: window.cursor=Math.max(0, Math.min(window.results.length-1,window.cursor+1))
-                Keys.onUpPressed: window.cursor=Math.max(0,window.cursor-1)
+                onAccepted: if (window.searching) window.selectResult(window.cursor)
+                Keys.onDownPressed: {
+                    if (window.searching) window.cursor = Math.min(Math.max(0,window.results.length - 1), window.cursor + 1);
+                    else if (window.standalone) scroll.forceActiveFocus(Qt.TabFocusReason);
+                    else window.currentMenuItem()?.focusEntry();
+                }
+                Keys.onUpPressed: if (window.searching) window.cursor = Math.max(0,window.cursor - 1)
             }
             Flickable {
                 id: navScroll
@@ -391,7 +399,9 @@ Window {
                                 implicitHeight: 1
                                 color: Qt.alpha(Tokens.text, 0.12)
                             }
+                            function focusEntry(): void { entryButton.forceActiveFocus(Qt.TabFocusReason); }
                             NavItem {
+                                id: entryButton
                                 compact: window.narrow || window.compact
                                 showDetail: window.searching || !compact
                                 text: group.isStyle ? Nav.styleViews[group.part][0] : group.modelData[1] || group.info[0]
@@ -404,7 +414,7 @@ Window {
                             }
                         }
                     }
-                    PageText {visible: !window.results.length; text:"Ничего не найдено";Layout.topMargin:18}
+                    PageText {visible: !window.results.length; text:Tr.t("common.nothingFound");Layout.topMargin:18}
                 }
                 function reveal(item: Item): void {
                     if (!item) return;
@@ -428,13 +438,13 @@ Window {
             ActionButton {
                 id: backButton
                 objectName: "settingsBack"
-                text: "Назад"
+                text: Tr.t("common.back")
                 visible: window.history.length > 0
                 enabled: visible && !discard.visible
                 implicitWidth: implicitHeight
                 Layout.rightMargin: 4
                 contentItem: Item { Glyph { anchors.centerIn: parent; kind: "back" } }
-                Hint { showing: backButton.hovered || backButton.visualFocus; text: "Назад (Alt+←)" }
+                Hint { showing: backButton.hovered || backButton.visualFocus; text: Tr.t("settingsWindow.backAlt") }
                 onClicked: window.requestPage(window.history[window.history.length - 1])
             }
             PageText {
@@ -451,12 +461,12 @@ Window {
                 objectName: "checkUpdates"
                 visible: window.pages[window.section][3] === "Updates"
                 enabled: visible && window.link.updates.enabled && !window.link.updates.busy
-                text: "Проверить"
+                text: Tr.t("settingsWindow.check")
                 leadingGlyph: "reset"
                 onClicked: window.link.updates.check()
             }
             ActionButton {
-                text:"Закрыть настройки"
+                text:Tr.t("settingsWindow.closeSettings")
                 implicitWidth:36
                 contentItem: Item {Glyph {anchors.centerIn:parent; kind:"close"}}
                 onClicked:window.close()
@@ -472,7 +482,7 @@ Window {
             visible: window.link.needsUpdate || !!window.link.errorMessage || !window.link.ready
             Layout.fillWidth:true
             color: Tokens.warning
-            text: window.link.needsUpdate ? "Обновите ядро Hoshira командой hoshira rebuild" : window.link.ready ? "Не удалось применить изменение. " + window.link.errorMessage : "Нет связи с ядром. Ожидаем подключения…"
+            text: window.link.needsUpdate ? Tr.t("settingsWindow.coreHoshiraHoshiraRebuild") : window.link.ready ? Tr.t("settingsWindow.failedApply") + window.link.errorMessage : Tr.t("settingsWindow.noConnectionCore")
         }
         Loader {
             Layout.fillWidth: true
@@ -491,9 +501,8 @@ Window {
                 else if (y + control.height > contentY + height)
                     contentY = Math.min(maxY, y + control.height + 8 - height);
             }
-            // Clip vector icons to the viewport on software renderers. Avoid
-            // compositing nested wallpaper layers on the home and style pages.
-            layer.enabled: GraphicsInfo.api === GraphicsInfo.Software && window.section !== Nav.home && window.section !== 0
+            // Software Shape nodes otherwise escape the viewport during scrolling.
+            layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
             Layout.topMargin: 4
             Layout.fillWidth:true
             Layout.fillHeight:true
@@ -502,6 +511,16 @@ Window {
             boundsBehavior: Flickable.StopAtBounds
             clip: true
             ScrollBar.vertical: ScrollBar {}
+            // A software layer containing an opaque wallpaper can lose its alpha channel.
+            // Paint its base explicitly so translucent sections still blend with the panel.
+            Rectangle {
+                visible: scroll.layer.enabled
+                z: -1
+                y: scroll.contentY
+                width: scroll.width
+                height: scroll.height
+                color: Tokens.panel
+            }
             Loader {
                 id: pageLoader
                 readonly property var loadedPage: item
@@ -628,7 +647,7 @@ Window {
                     NumberAnimation {target:focusMark;property:"opacity";to:0;duration:Tokens.settingsFade}
                 }
             }
-            PageText {visible:pageLoader.status===Loader.Error; text:"Не удалось открыть раздел.";color:Tokens.warning}
+            PageText {visible:pageLoader.status===Loader.Error; text:Tr.t("settingsWindow.failedOpenSection");color:Tokens.warning}
         }
     }
     Popup {
@@ -646,11 +665,11 @@ Window {
         Overlay.modal: Rectangle {color:Tokens.scrim}
         contentItem: ColumnLayout {
             spacing: 16
-            PageText {heading:true;text:"Отменить несохранённые изменения?"}
+            PageText {heading:true;text:Tr.t("settingsWindow.cancel")}
             RowLayout {
-                ActionButton {id: stay; text:"Остаться";onClicked:discard.close()}
+                ActionButton {id: stay; text:Tr.t("settingsWindow.stay");onClicked:discard.close()}
                 ActionButton {
-                    text:"Отменить изменения"
+                    text:Tr.t("settingsWindow.discardChanges")
                     onClicked:{
                         const next = window.pending;
                         discard.close();

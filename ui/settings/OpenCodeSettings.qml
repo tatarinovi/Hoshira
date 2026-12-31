@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -16,24 +17,24 @@ ColumnLayout {
     spacing: 16
 
     SettingsGroup {
-        heading: "OpenCode в острове"
+        heading: Tr.t("common.opencodeIsland")
         icon: "code"
         SettingToggle {
-            text: "Показывать ход работы"
+            text: Tr.t("openCodeSettings.show")
             current: page.link.preferences.opencode_activity ?? true
             resetValue: true
             onEdited: state => page.link.setOption("opencode_activity", state)
         }
         PageText {
-            text: "Запросы подтверждения видны всегда"
+            text: Tr.t("openCodeSettings.confirmationAlways")
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
     }
     SettingsGroup {
-        heading: "Модель OpenCode"
+        heading: Tr.t("common.modelOpencode")
         icon: "chat"
-        description: "По умолчанию для новых диалогов"
+        description: Tr.t("openCodeSettings.default")
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -44,7 +45,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     color: Tokens.text
                     font.pixelSize: Tokens.body
-                    text: page.choice?.name || page.preferred || "Выбирает OpenCode"
+                    text: page.choice?.name || page.preferred || Tr.t("openCodeSettings.automatic")
                 }
                 PageText {
                     Layout.fillWidth: true
@@ -54,13 +55,13 @@ ColumnLayout {
             }
             ResetButton {
                 objectName: "resetDefaultModel"
-                field: "Модель по умолчанию"
+                field: Tr.t("openCodeSettings.modelDefault")
                 visible: !!page.preferred
                 onClicked: page.link.setOption("opencode_model", "")
             }
             ActionButton {
                 objectName: "selectDefaultModel"
-                text: page.choosing ? "Скрыть" : "Выбрать"
+                text: page.choosing ? Tr.t("common.hide") : Tr.t("common.choose")
                 trailingGlyph: page.choosing ? "up" : "down"
                 onClicked: {
                     page.choosing = !page.choosing;
@@ -70,7 +71,7 @@ ColumnLayout {
         }
         PageText {
             visible: !!page.preferred && !!page.assistant?.connected && !page.choice
-            text: "Модель недоступна в этом проекте. OpenCode выберет другую."
+            text: Tr.t("openCodeSettings.modelUnavailableOpencode")
             color: Tokens.warning
             Layout.fillWidth: true
             wrapMode: Text.Wrap
@@ -80,11 +81,11 @@ ColumnLayout {
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: page.assistant?.running ? "Подключаемся к OpenCode…"
-                    : page.assistant?.error || "Запустите OpenCode, чтобы получить список моделей."
+                text: page.assistant?.running ? Tr.t("openCodeSettings.connecting")
+                    : page.assistant?.error || Tr.t("openCodeSettings.opencodeGetList")
             }
             ActionButton {
-                text: "Запустить OpenCode"
+                text: Tr.t("openCodeSettings.startOpencode")
                 enabled: !!page.assistant && !page.assistant.running
                 onClicked: page.assistant.start()
             }
@@ -94,7 +95,7 @@ ColumnLayout {
             objectName: "defaultModelFilter"
             Layout.fillWidth: true
             visible: page.choosing && !!page.assistant?.connected
-            placeholderText: "Модель или провайдер"
+            placeholderText: Tr.t("common.modelOrProvider")
             Accessible.name: placeholderText
             onTextChanged: list.positionViewAtBeginning()
         }
@@ -166,7 +167,7 @@ ColumnLayout {
         }
         PageText {
             visible: search.visible && list.count === 0
-            text: page.models.length ? "Совпадений нет" : "OpenCode не передал список моделей"
+            text: page.models.length ? Tr.t("common.matchesNo") : Tr.t("openCodeSettings.opencodeList")
         }
     }
 }

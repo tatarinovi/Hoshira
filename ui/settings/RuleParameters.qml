@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -28,7 +29,7 @@ ColumnLayout {
     spacing: 16
 
     SettingsGroup {
-        heading: "Условия"
+        heading: Tr.t("common.conditions")
         icon: "rules"
         RowLayout {
             Layout.fillWidth: true
@@ -36,12 +37,12 @@ ColumnLayout {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: form.values.matches.length > 1 || form.values.excludes.length
-                    ? "Условия " + form.values.matches.length + "   ·   Исключения " + form.values.excludes.length
-                    : !form.values.app ? (form.values.title ? "Окна с подходящим заголовком" : "Любое приложение")
-                : (form.values.title ? "По заголовку · " : "Все окна · ") + (Info.literal(form.values.app) || form.values.app)
+                    ? Tr.t("common.conditionsPrefix") + form.values.matches.length + Tr.t("ruleParameters.exceptionsSuffix") + form.values.excludes.length
+                    : !form.values.app ? (form.values.title ? Tr.t("ruleParameters.matchingTitles") : Tr.t("ruleParameters.app"))
+                : (form.values.title ? Tr.t("ruleParameters.byTitle") : Tr.t("ruleParameters.allWindowsPrefix")) + (Info.literal(form.values.app) || form.values.app)
             }
             ActionButton {
-                text: "Уточнить"
+                text: Tr.t("ruleParameters.refine")
                 trailingGlyph: form.advanced ? "up" : "down"
                 onClicked: form.toggleAdvanced()
             }
@@ -49,7 +50,7 @@ ColumnLayout {
         SettingToggle {
             readonly property var chosen: form.values[form.pickerField][form.pickerIndex]
             visible: !!form.caption && !!chosen?.app
-            text: "Только с заголовком «" + form.caption + "»"
+            text: Tr.t("ruleParameters.only") + form.caption + "»"
             current: chosen?.title === Info.exact(form.caption)
             onEdited: state => form.toggleTitle(state)
         }
@@ -59,7 +60,7 @@ ColumnLayout {
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Достаточно одного условия со всеми совпавшими полями. Исключения важнее. Допустимы регулярные выражения."
+                text: Tr.t("ruleParameters.conditions")
             }
             ConditionGroup { field: "matches" }
             ConditionGroup { field: "excludes" }
@@ -81,31 +82,31 @@ ColumnLayout {
                     Layout.fillWidth: true
                     PageText {
                         Layout.fillWidth: true
-                        text: group.excluding ? "Исключить" : entry.index ? "Или" : "Если"
+                        text: group.excluding ? Tr.t("common.exclude") : entry.index ? Tr.t("common.or") : Tr.t("ruleParameters.condition")
                         color: Tokens.accent
                     }
                     ActionButton {
-                        text: "Выбрать окно"
+                        text: Tr.t("common.chooseWindow")
                         leadingGlyph: "shot_select"
                         onClicked: form.pick(group.field,entry.index)
                     }
                     ActionButton {
                         leadingGlyph: "trash"
                         objectName: "remove-" + group.field + entry.index
-                        Accessible.name: group.excluding ? "Удалить исключение" : "Удалить условие"
+                        Accessible.name: group.excluding ? Tr.t("ruleParameters.deleteException") : Tr.t("ruleParameters.deleteCondition")
                         onClicked: form.change(group.field,entry.index,null)
                     }
                 }
                 PresetText {
-                    title: "ID приложения"
+                    title: Tr.t("common.idApps")
                     hint: "^firefox$"
                     current: group.rows[entry.index]?.app ?? ""
                     original: form.original[group.field]?.[entry.index]?.app ?? ""
                     onEdited: value => form.change(group.field,entry.index,{app:value})
                 }
                 PresetText {
-                    title: "Заголовок"
-                    hint: "Фрагмент названия"
+                    title: Tr.t("common.title")
+                    hint: Tr.t("ruleParameters.names")
                     current: group.rows[entry.index]?.title ?? ""
                     original: form.original[group.field]?.[entry.index]?.title ?? ""
                     onEdited: value => form.change(group.field,entry.index,{title:value})
@@ -113,17 +114,17 @@ ColumnLayout {
             }
         }
         ActionButton {
-            text: group.excluding ? "Добавить исключение" : "Добавить условие"
+            text: group.excluding ? Tr.t("ruleParameters.addException") : Tr.t("ruleParameters.addCondition")
             leadingGlyph: "plus"
             onClicked: form.change(group.field,group.rows.length,{app:"",title:""})
         }
     }
     SettingsGroup {
-        heading: "Размещение"
+        heading: Tr.t("common.placement")
         icon: "monitor"
         SettingChoices {
-            title: "Рабочий стол"
-            options: [["","Автоматически"],...form.spaces.map(s => [s.name,s.name])]
+            title: Tr.t("common.desktop")
+            options: [["",Tr.t("common.automatic")],...form.spaces.map(s => [s.name,s.name])]
             current: form.values.workspace
             initial: form.original.workspace ?? ""
             onChosen: name => form.edited(name ? {workspace:name,output:""} : {workspace:""})
@@ -133,21 +134,21 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             readonly property var desk: form.spaces.find(s => s.name === form.values.workspace)
-            text: !form.values.workspace ? "Задайте имена в разделе «Рабочие столы»"
-                : !desk ? "Стол «" + form.values.workspace + "» отсутствует в конфигурации."
-                : desk.output ? "Монитор стола · " + desk.output : "Монитор выбирает композитор."
+            text: !form.values.workspace ? Tr.t("ruleParameters.workspaces")
+                : !desk ? Tr.t("ruleParameters.desktopPrefix") + form.values.workspace + Tr.t("ruleParameters.missingConfig")
+                : desk.output ? Tr.t("ruleParameters.workspaceMonitorPrefix") + desk.output : Tr.t("ruleParameters.automaticMonitor")
         }
         SettingChoices {
             visible: !form.values.workspace
-            title: "Монитор"
-            options: [["","Автоматически"],...form.monitors.map(name => [name,name])]
+            title: Tr.t("common.monitor")
+            options: [["",Tr.t("common.automatic")],...form.monitors.map(name => [name,name])]
             current: form.values.output
             initial: form.original.output ?? ""
             onChosen: name => form.edited(name ? {output:name,workspace:""} : {output:""})
         }
         SettingChoices {
-            title: "Режим открытия"
-            options: [["auto","Наследовать"],["column","В колонке"],["floating","Плавающее"],["maximized","Развернуть"],["fullscreen","Во весь экран"]]
+            title: Tr.t("ruleParameters.mode")
+            options: [["auto",Tr.t("common.inherit")],["column",Tr.t("common.column")],["floating",Tr.t("common.floating")],["maximized",Tr.t("common.maximized")],["fullscreen",Tr.t("common.entireScreen")]]
             current: Info.mode(form.values)
             initial: Info.mode(form.original)
             onChosen: name => form.edited(name === initial
@@ -190,28 +191,28 @@ ColumnLayout {
         }
         ActionButton {
             Layout.fillWidth: !level.active
-            text: level.active ? "Авто" : "Задать значение"
+            text: level.active ? Tr.t("common.auto") : Tr.t("ruleParameters.value")
             Accessible.name: level.title + " · " + text
             onClicked: form.edited({[level.field]:level.active ? null : form.original[level.field] ?? level.fallback})
         }
         ResetButton {
             field: level.title
             enabled: form.values[level.field] !== (form.original[level.field] ?? null)
-            hint: "Как в файле"
+            hint: Tr.t("common.asInFile")
             onClicked: form.edited({[level.field]:form.original[level.field] ?? null})
         }
     }
     SettingsGroup {
-        heading: "Оформление"
+        heading: Tr.t("common.appearance")
         icon: "palette"
-        Adjustment { title: "Скругление"; field: "radius"; factor: 1; limit: 48; unit: " px"; fallback: 12 }
+        Adjustment { title: Tr.t("ruleParameters.cornerRadius"); field: "radius"; factor: 1; limit: 48; unit: " px"; fallback: 12 }
         SettingChoices {
-            title: "Обрезать по форме"
-            options: [[null,"Наследовать"],[true,"Да"],[false,"Нет"]]
+            title: Tr.t("ruleParameters.clipToShape")
+            options: [[null,Tr.t("common.inherit")],[true,Tr.t("common.yes")],[false,Tr.t("common.no")]]
             current: form.values.clip
             initial: form.original.clip ?? null
             onChosen: value => form.edited({clip:value})
         }
-        Adjustment { title: "Непрозрачность"; field: "opacity"; factor: 100; limit: 100; unit: " %"; fallback: 1 }
+        Adjustment { title: Tr.t("common.opacity"); field: "opacity"; factor: 100; limit: 100; unit: " %"; fallback: 1 }
     }
 }

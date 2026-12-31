@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -92,20 +93,20 @@ ColumnLayout {
 
     SettingsGroup {
         visible: page.listing
-        heading: "Порядок правил"
+        heading: Tr.t("common.orderRules")
         icon: "rules"
-        description: "Сначала применяются подключённые правила, затем местные. Из совпадений действует последнее значение каждого параметра."
+        description: Tr.t("umbrielWindowRules.firstRulesMatches")
         RowLayout {
             Layout.fillWidth: true
             Field {
                 id: search
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                placeholderText: "Найти правило"
+                placeholderText: Tr.t("common.findRule")
                 Accessible.name: placeholderText
             }
             ActionButton {
-                text: "Добавить правило"
+                text: Tr.t("common.addRule")
                 leadingGlyph: "plus"
                 selected: true
                 onClicked: page.start("")
@@ -116,18 +117,18 @@ ColumnLayout {
             visible: page.cleared
             wrapMode: Text.Wrap
             color: Tokens.warning
-            text: "Пустой список в основном файле отключает подключённые правила."
+            text: Tr.t("umbrielWindowRules.listRules")
         }
         ActionButton {
             visible: page.cleared
-            text: "Вернуть подключённые правила"
+            text: Tr.t("umbrielWindowRules.restoreInherited")
             onClicked: page.source.reset("window_rule")
         }
         RuleList { rows: page.included; inherited: true }
         RuleList { rows: page.localRules; inherited: false }
         PageText {
             visible: !page.localRules.length
-            text: "В основном файле пока нет правил"
+            text: Tr.t("umbrielWindowRules.noRules")
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
@@ -138,18 +139,18 @@ ColumnLayout {
         required property var rows
         required property bool inherited
         readonly property var entries: rows.map((row,i) => ({
-            index:i, title:Rules.summary(row,true) || "Все окна", detail:Rules.summary(row,false) || "Без действий"
+            index:i, title:Rules.summary(row,true) || Tr.t("common.allWindows"), detail:Rules.summary(row,false) || Tr.t("umbrielWindowRules.withoutActions")
         })).filter(r => (r.title+" "+r.detail+" "+JSON.stringify(rows[r.index])).toLowerCase().includes(search.text.trim().toLowerCase()))
         Layout.fillWidth: true
         visible: rows.length > 0
         spacing: 6
         PageText {
             Layout.fillWidth: true
-            text: (list.inherited ? (page.cleared ? "Отключены" : "Из подключённых файлов") : "Основной файл") + "  ·  " + list.rows.length
+            text: (list.inherited ? (page.cleared ? Tr.t("umbrielWindowRules.disabled") : Tr.t("common.include")) : Tr.t("umbrielWindowRules.primaryFile")) + "  ·  " + list.rows.length
             color: Tokens.accent
             wrapMode: Text.Wrap
         }
-        PageText { visible: !list.entries.length; text: "Нет совпадений" }
+        PageText { visible: !list.entries.length; text: Tr.t("common.noMatches") }
         Repeater {
             model: page.listing ? list.entries : []
             ActionButton {
@@ -183,7 +184,7 @@ ColumnLayout {
                     }
                     ActionButton {
                         visible: entry.expanded && !page.cleared
-                        text: "Дополнить в основном файле"
+                        text: Tr.t("umbrielWindowRules.extendMainFile")
                         leadingGlyph: "plus"
                         onClicked: page.append(list.rows[entry.modelData.index].match ?? {}, {})
                     }
@@ -197,33 +198,33 @@ ColumnLayout {
         Layout.fillWidth: true
         ActionButton {
             leadingGlyph: "back"
-            Accessible.name: "К списку правил"
+            Accessible.name: Tr.t("umbrielWindowRules.backToRules")
             onClicked: page.edit(-1)
         }
         PageText {
             heading: true
             Layout.fillWidth: true
-            text: page.creating ? "Новое правило" : "Правило " + (page.editing + 1)
+            text: page.creating ? Tr.t("common.newRule") : Tr.t("umbrielWindowRules.rule") + (page.editing + 1)
         }
         ActionButton {
             visible: !page.creating
             leadingGlyph: "up"
-            Accessible.name: "Выше в списке"
+            Accessible.name: Tr.t("common.moveUp")
             enabled: page.editing > 0
             onClicked: page.move(-1)
         }
         ActionButton {
             visible: !page.creating
             leadingGlyph: "down"
-            Accessible.name: "Ниже в списке"
+            Accessible.name: Tr.t("common.moveDown")
             enabled: page.editing + 1 < page.localRules.length
             onClicked: page.move(1)
         }
         ActionButton {
             visible: !page.creating
             leadingGlyph: "trash"
-            Accessible.name: "Удалить правило"
-            text: page.removing ? "Удалить?" : ""
+            Accessible.name: Tr.t("common.deleteRule")
+            text: page.removing ? Tr.t("common.deleteQuestion") : ""
             onClicked: {
                 if (page.removing) page.remove();
                 else page.removing = true;
@@ -234,7 +235,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: !page.listing && !page.creating
         readonly property string title: Rules.summary(page.rule,true)
-        text: title || "Без условий правило действует на все окна."
+        text: title || Tr.t("umbrielWindowRules.withoutRuleWindows")
         color: title ? Tokens.accent : Tokens.warning
         wrapMode: Text.Wrap
     }
@@ -245,15 +246,15 @@ ColumnLayout {
         sourceComponent: SettingsGroup {
             id: picker
             property bool picking: false
-            heading: "Выбор окна"
+            heading: Tr.t("umbrielWindowRules.selectionWindows")
             icon: "shot_select"
-            description: page.creating ? "Введите ID приложения или заголовок окна"
-                : "Выбор заменит ID и заголовок в условиях. Остальные поля сохранятся."
+            description: page.creating ? Tr.t("umbrielWindowRules.enterIdAppsTitleWindows")
+                : Tr.t("umbrielWindowRules.selectionIdTitleFields")
             ActionButton {
-                text: picker.picking ? "Закрыть список" : "Открытые окна  ·  " + page.windows.length
+                text: picker.picking ? Tr.t("umbrielWindowRules.closeList") : Tr.t("umbrielWindowRules.windows") + page.windows.length
                 onClicked: picker.picking = !picker.picking
             }
-            PageText { visible: picker.picking && !page.windows.length; text: "Открытых окон нет" }
+            PageText { visible: picker.picking && !page.windows.length; text: Tr.t("umbrielWindowRules.windowsNo") }
             Repeater {
                 model: picker.picking ? page.windows : []
                 RowLayout {
@@ -276,37 +277,37 @@ ColumnLayout {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: [win.modelData.app_id,win.modelData.title].filter(Boolean).join(" · ")
-                        Accessible.description: win.modelData.app_id ? "Выбрать приложение" : "Выбрать заголовок"
+                        Accessible.description: win.modelData.app_id ? Tr.t("common.chooseApp") : Tr.t("umbrielWindowRules.chooseTitle")
                         onClicked: win.choose(!win.modelData.app_id)
                     }
                     ActionButton {
                         visible: !!win.modelData.app_id && !!win.modelData.title
-                        text: "С заголовком"
+                        text: Tr.t("umbrielWindowRules.withTitle")
                         onClicked: win.choose(true)
                     }
                 }
             }
             PresetText {
                 visible: page.creating
-                title: "ID приложения"
+                title: Tr.t("common.idApps")
                 current: page.app
                 original: ""
-                hint: "Например, org.gnome.TextEditor"
+                hint: Tr.t("umbrielWindowRules.exampleOrgGnomeTexteditor")
                 onEdited: value => page.app = value
             }
             PresetText {
                 visible: page.creating
-                title: "Заголовок"
+                title: Tr.t("common.title")
                 current: page.caption
                 original: ""
-                hint: "Любой"
+                hint: Tr.t("umbrielWindowRules.any")
                 onEdited: value => page.caption = value
             }
         }
     }
     SettingsGroup {
         visible: page.creating
-        heading: "Шаблоны"
+        heading: Tr.t("common.templates")
         icon: "modules"
         readonly property bool global: !page.app && !page.caption
         id: setup
@@ -327,17 +328,17 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: Rules.summary(Rules.templates[page.templateIndex][1],false) || "Задайте свойства вручную после добавления."
+            text: Rules.summary(Rules.templates[page.templateIndex][1],false) || Tr.t("umbrielWindowRules.manual")
         }
         PageText {
             visible: page.cleared
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: Tokens.warning
-            text: "При добавлении правила снова начнут действовать подключённые правила."
+            text: Tr.t("umbrielWindowRules.rulesAgainRules")
         }
         ActionButton {
-            text: setup.global ? "Добавить для всех окон" : "Добавить в список"
+            text: setup.global ? Tr.t("umbrielWindowRules.addWindows") : Tr.t("umbrielWindowRules.addList")
             selected: true
             onClicked: {
                 const match = {};

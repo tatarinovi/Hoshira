@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../services"
@@ -10,34 +11,34 @@ ColumnLayout {
     readonly property var prefs: link.preferences
     spacing: 16
     SettingsGroup {
-        heading: "Часы и дата"
+        heading: Tr.t("modules.clockDate")
         icon: "clock"
         SettingToggle {
-            text: "12-часовой формат"
+            text: Tr.t("common.value12Format")
             current: !!page.prefs.clock_12h
             onEdited: state => page.link.setOption("clock_12h",state)
         }
         SettingToggle {
-            text: "Показывать секунды"
+            text: Tr.t("common.showSeconds")
             current: page.link.showSeconds
             onEdited: state => page.link.send({v:1, op:"set", key:"show_seconds", value:state})
         }
         SettingChoices {
-            title: "Формат даты"
-            options: [["short","27 дек."],["weekday","вс, 27 дек."],["numeric","27.12"],["iso","2026-12-27"]]
+            title: Tr.t("common.dateFormat")
+            options: [["short",Tr.t("common.dateSample")],["weekday",Tr.t("modules.weekday")],["numeric","27.12"],["iso","2026-12-27"]]
             current: page.prefs.date_format ?? "short"
             onChosen: value => page.link.setOption("date_format",value)
         }
     }
     SettingsGroup {
-        heading: "Погода"
+        heading: Tr.t("common.weather")
         icon: "cloud"
-        description: "Open-Meteo получает название и координаты города. Очистите поле, чтобы отключить прогноз."
+        description: Tr.t("modules.openMeteoNameCityField")
         RowLayout {
             Field {
                 id: city
                 Layout.fillWidth:true
-                placeholderText: "Город"
+                placeholderText: Tr.t("common.city")
                 Accessible.name: placeholderText
                 maximumLength:80
                 text:page.prefs.weather_city ?? ""
@@ -45,12 +46,12 @@ ColumnLayout {
             }
             ActionButton {
                 id: save
-                text:"Применить"
+                text:Tr.t("common.apply")
                 enabled:city.text.trim() !== (page.prefs.weather_city ?? "")
                 onClicked:page.link.setOption("weather_city",city.text.trim())
             }
             ResetButton {
-                field:"Город"
+                field:Tr.t("common.city")
                 enabled:!!page.prefs.weather_city
                 onClicked:page.link.setOption("weather_city","")
             }

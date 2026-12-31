@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -23,22 +24,22 @@ ColumnLayout {
     spacing: 16
     enabled: link.ready && !link.needsUpdate
     SettingsGroup {
-        heading: "Игровой режим"
+        heading: Tr.t("common.gameMode")
         icon: "game"
         description: page.mode === "auto"
-            ? "При смене окна режим действует ещё 10 секунд. Закрытие игры отключает его сразу."
-            : page.mode === "on" ? "Режим действует на всех экранах" : ""
+            ? Tr.t("gameSettings.windowsMode10CloseGames")
+            : page.mode === "on" ? Tr.t("gameSettings.modeScreens") : ""
         SettingChoices {
-            title: "Включение"
+            title: Tr.t("gameSettings.enabling")
             current: page.mode
-            options: [["off", "Выключен"], ["auto", "Авто"], ["on", "Всегда включён"]]
+            options: [["off", Tr.t("common.offMasculine")], ["auto", Tr.t("common.auto")], ["on", Tr.t("gameSettings.on")]]
             onChosen: value => page.link.setOption("game_mode", value)
         }
         SettingChoices {
             visible: page.mode === "auto"
-            title: "Экраны в режиме «Авто»"
+            title: Tr.t("gameSettings.screensAuto")
             current: page.link.preferences.game_scope ?? "all"
-            options: [["all", "Все"], ["game", "Только экран игры"]]
+            options: [["all", Tr.t("common.all")], ["game", Tr.t("gameSettings.game")]]
             onChosen: value => page.link.setOption("game_scope", value)
         }
         PageText {
@@ -50,28 +51,28 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: "Во время игры"
+        heading: Tr.t("gameSettings.timeGames")
         icon: "quiet"
         SettingToggle {
-            text: "Скрывать баннеры уведомлений"
+            text: Tr.t("gameSettings.hideBannersNotifications")
             resetValue: true
             current: page.link.preferences.game_pause_notifications ?? true
             onEdited: state => page.link.setOption("game_pause_notifications", state)
         }
         SettingToggle {
-            text: "Отключать звук уведомлений на всех экранах"
+            text: Tr.t("gameSettings.disableSoundNotificationsScreens")
             resetValue: true
             current: page.link.preferences.game_pause_sound ?? true
             onEdited: state => page.link.setOption("game_pause_sound", state)
         }
         SettingToggle {
-            text: "Отключать анимации и шлейф курсора"
+            text: Tr.t("gameSettings.disableAnimationsCursor")
             resetValue: true
             current: page.link.preferences.game_pause_motion ?? true
             onEdited: state => page.link.setOption("game_pause_motion", state)
         }
         SettingToggle {
-            text: "Приостанавливать визуализаторы"
+            text: Tr.t("gameSettings.pauseVisualizers")
             resetValue: true
             current: page.link.preferences.game_pause_visualizers ?? true
             onEdited: state => page.link.setOption("game_pause_visualizers", state)
@@ -79,20 +80,20 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Для истории и критических уведомлений действуют общие правила"
+            text: Tr.t("gameSettings.notificationsGeneralRules")
         }
     }
     SettingsGroup {
-        heading: "Игры · " + page.ids.length + " / 64"
+        heading: Tr.t("gameSettings.games") + page.ids.length + " / 64"
         icon: "window"
-        description: "В режиме «Авто» Hoshira распознаёт игры по app_id вида steam_app_123. Остальные добавьте вручную. " +
-            "Чтобы исключить игру даже после повторного запуска, выберите «Никогда»."
+        description: Tr.t("gameSettings.autoHoshiraGamesAppId") +
+            Tr.t("gameSettings.launchSelect")
         RowLayout {
             Layout.fillWidth: true
             Field {
                 id: field
                 Layout.fillWidth: true
-                placeholderText: "app_id игры"
+                placeholderText: Tr.t("gameSettings.appIdGames")
                 Accessible.name: placeholderText
                 maximumLength: 256
                 enabled: !page.full
@@ -106,12 +107,12 @@ ColumnLayout {
             }
             ActionButton {
                 id: add
-                text: "Добавить"
+                text: Tr.t("common.add")
                 enabled: !page.full && !!field.text.trim() && !page.ids.includes(page.normalize(field.text))
                 onClicked: page.link.gameRule(field.text, "always")
             }
             ActionButton {
-                text: "Из открытых окон"
+                text: Tr.t("gameSettings.windows")
                 selected: page.choosing
                 enabled: !page.full || selected
                 onClicked: page.choosing = !page.choosing
@@ -121,7 +122,7 @@ ColumnLayout {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: page.full || (page.choosing && !page.candidates.length)
-            text: page.full ? "Список заполнен. Чтобы добавить игру, удалите одну запись." : "Нет новых окон с app_id."
+            text: page.full ? Tr.t("gameSettings.listAddRecording") : Tr.t("gameSettings.noWindowsAppId")
         }
         Flow {
             id: choices
@@ -135,7 +136,7 @@ ColumnLayout {
                     width: Math.min(implicitWidth, choices.width)
                     text: modelData
                     leadingGlyph: "plus"
-                    Accessible.name: "Добавить окно · " + modelData
+                    Accessible.name: Tr.t("gameSettings.addWindow") + modelData
                     onClicked: {
                         page.link.gameRule(modelData, "always");
                         page.choosing = false;
@@ -161,8 +162,8 @@ ColumnLayout {
                         wrapMode: Text.WrapAnywhere
                     }
                     ActionButton {
-                        text: "Забыть"
-                        Accessible.name: "Забыть · " + row.modelData
+                        text: Tr.t("common.forget")
+                        Accessible.name: Tr.t("gameSettings.accessibleName") + row.modelData
                         onClicked: page.link.gameRule(row.modelData, "forget")
                     }
                 }
@@ -170,7 +171,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 8
                     Repeater {
-                        model: [["auto","Авто"],["always","Всегда включать"],["never","Никогда"]]
+                        model: [["auto",Tr.t("common.auto")],["always",Tr.t("gameSettings.always")],["never",Tr.t("common.never")]]
                         ActionButton {
                             required property var modelData
                             text: modelData[1]

@@ -32,6 +32,8 @@ ShellRoot {
         IslandRegion { id: outline; surface: island; corner: island.radius }
         DynamicIsland {
             id: island
+            property string requestedField: ""
+            onOpenClockSettings: field => requestedField = field
             shelf: files
             weather: forecast
             outputName: "TEST-1"
@@ -211,9 +213,10 @@ ShellRoot {
                 clickButton("Очистить");
                 compare(files.entries.length, 0);
                 clickButton("Назад");
-                clickButton("Погода");
-                compare(island.pane, "weather");
-                clickButton("Назад");
+                clickButton("Выбрать город");
+                compare(island.requestedField, "Погода");
+                compare(island.expanded, false);
+                island.expanded = true;
                 compare(island.pane, "home");
                 island.pane = "yandex";
                 tryVerify(() => !!findChild(island,"musicFooter"));

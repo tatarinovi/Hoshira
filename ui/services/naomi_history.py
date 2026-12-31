@@ -4,6 +4,8 @@ from pathlib import Path
 import sqlite3
 import time
 
+from service_text import TEXT
+
 
 def database():
     root = Path(os.environ.get("XDG_STATE_HOME", ""))
@@ -27,9 +29,10 @@ class History:
                 time INTEGER, status TEXT, model TEXT, provider TEXT, error TEXT
             );
             CREATE TABLE IF NOT EXISTS draft (id INTEGER PRIMARY KEY, text TEXT);
-            UPDATE messages SET status='error', error='Генерация прервана'
-                WHERE status='pending';
         """)
+        with self.db:
+            self.db.execute("UPDATE messages SET status='error', error=? WHERE status='pending'",
+                            (TEXT["naomi.interrupted"],))
 
     def clear(self):
         if not self.save and database().exists():

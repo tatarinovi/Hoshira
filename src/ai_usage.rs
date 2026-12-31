@@ -1,4 +1,5 @@
 //! One-shot snapshots. Provider errors never contain subprocess output or account data.
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::{
     env,
@@ -8,9 +9,9 @@ use std::{
 };
 
 type Snapshot = Result<Value, &'static str>;
-const CODEX_FAILED: &str = "Нет ответа ChatGPT";
-const ROUTER_FAILED: &str = "Не удалось связаться с OpenRouter";
-const BAD_DATA: &str = "Неожиданный ответ сервиса";
+const CODEX_FAILED: &str = tr::USAGE_CHATGPT_TIMEOUT;
+const ROUTER_FAILED: &str = tr::USAGE_OPENROUTER_UNREACHABLE;
+const BAD_DATA: &str = tr::USAGE_UNEXPECTED_RESPONSE;
 
 pub enum Providers {
     Both,
@@ -40,14 +41,14 @@ fn codex() -> Snapshot {
         .map(PathBuf::from)
         .or_else(|| home.as_ref().map(|h| h.join(".codex")));
     if !config.is_some_and(|path| path.is_dir()) {
-        return Err("Войдите в ChatGPT");
+        return Err(tr::USAGE_CHATGPT_LOGIN);
     }
     let executable = env::split_paths(&env::var_os("PATH").unwrap_or_default())
         .filter(|dir| dir.is_absolute())
         .map(|dir| dir.join("codex"))
         .chain([PathBuf::from("/usr/lib/chatgpt/resources/codex")])
         .find(|path| path.is_file())
-        .ok_or("ChatGPT не найден")?;
+        .ok_or(tr::USAGE_CHATGPT_NOT_FOUND)?;
     // Do not inherit the shell's project directory or start a conversation.
     let mut child = Command::new("timeout")
         .args(["-k", "1", "8"])
@@ -94,7 +95,7 @@ fn exchange(mut input: impl Write, output: impl BufRead) -> Snapshot {
             continue;
         }
         if reply.get("error").is_some() {
-            return Err("Проверьте вход в ChatGPT и доступ к лимитам");
+            return Err(tr::USAGE_CHATGPT_UNAUTHORIZED);
         }
         let result = reply.get("result").ok_or(BAD_DATA)?;
         if expected == 2 {
@@ -104,7 +105,7 @@ fn exchange(mut input: impl Write, output: impl BufRead) -> Snapshot {
             let primary = window(&limits["primary"]);
             let secondary = window(&limits["secondary"]);
             if primary.is_none() && secondary.is_none() {
-                return Err("ChatGPT не вернул лимиты");
+                return Err(tr::USAGE_CHATGPT_LIMITS_UNAVAILABLE);
             }
             return Ok(json!({"primary":primary,"secondary":secondary}));
         }
@@ -162,7 +163,7 @@ fn key() -> Option<String> {
 }
 
 fn openrouter() -> Snapshot {
-    let token = key().ok_or("Укажите ключ OpenRouter")?;
+    let token = key().ok_or(tr::USAGE_OPENROUTER_KEY_REQUIRED)?;
     let mut data = usage(&request(&token, "https://openrouter.ai/api/v1/key")?)?;
     match request(&token, "https://openrouter.ai/api/v1/credits").and_then(|body| balance(&body)) {
         Ok(value) => data["balance"] = json!(value),
@@ -196,7 +197,7 @@ fn request(token: &str, endpoint: &'static str) -> Result<String, &'static str> 
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|_| "Не удалось запустить curl")?;
+        .map_err(|_| tr::USAGE_CURL_UNAVAILABLE)?;
     let sent = writeln!(child.stdin.take().unwrap(), "Authorization: Bearer {token}");
     let out = child.wait_with_output().map_err(|_| ROUTER_FAILED)?;
     if sent.is_err() || !out.status.success() {
@@ -209,8 +210,8 @@ fn balance(response: &str) -> Result<f64, &'static str> {
     let (body, status) = response.rsplit_once('\n').ok_or(BAD_DATA)?;
     match status {
         "200" => (),
-        "401" | "403" => return Err("Ключ без доступа к балансу"),
-        _ => return Err("Баланс временно недоступен"),
+        "401" | "403" => return Err(tr::USAGE_BALANCE_FORBIDDEN),
+        _ => return Err(tr::USAGE_BALANCE_UNAVAILABLE),
     }
     let reply: Value = serde_json::from_str(body).map_err(|_| BAD_DATA)?;
     let credits = reply["data"]["total_credits"].as_f64().ok_or(BAD_DATA)?;
@@ -222,8 +223,8 @@ fn usage(response: &str) -> Snapshot {
     let (body, status) = response.rsplit_once('\n').ok_or(BAD_DATA)?;
     match status {
         "200" => (),
-        "401" | "403" => return Err("Проверьте ключ OpenRouter"),
-        "429" => return Err("OpenRouter просит повторить запрос позже"),
+        "401" | "403" => return Err(tr::USAGE_INVALID_OPENROUTER_KEY),
+        "429" => return Err(tr::USAGE_OPENROUTER_RETRY_LATER),
         _ => return Err(ROUTER_FAILED),
     }
     let reply: Value = serde_json::from_str(body).map_err(|_| BAD_DATA)?;

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -238,7 +239,7 @@ Scope {
         if (!entry || entry.notice !== n) return;
         entry.received = Date.now();
         entry.expiry.reset(n.expireTimeout < 0 ? 8000 : n.expireTimeout);
-        const app = n.appName.slice(0, 80) || "Приложение";
+        const app = n.appName.slice(0, 80) || Tr.t("common.app");
         const rule = link.preferences.notice_rules?.[app];
         entry.sender = app;
         entry.tag = stackTag(n);

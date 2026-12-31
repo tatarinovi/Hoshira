@@ -1,4 +1,5 @@
 //! Terminal-only views. The machine protocol is emitted separately by main.
+use crate::i18n as tr;
 use serde_json::Value;
 use std::{
     env,
@@ -15,23 +16,29 @@ fn ai_usage(report: &Value) -> String {
     if let Some(err) = codex["error"].as_str() {
         view.push_str(&format!("\n  {err}"));
     }
-    for (key, title) in [("primary", "Основной"), ("secondary", "Дополнительный")]
-    {
+    for (key, title) in [
+        ("primary", tr::USAGE_PRIMARY),
+        ("secondary", tr::USAGE_SECONDARY),
+    ] {
         let window = &codex[key];
         if let Some(left) = window["remaining"].as_f64() {
             let period = match window["minutes"].as_u64() {
-                Some(10080) => "Неделя".into(),
-                Some(n) if n % 60 == 0 => format!("{} ч", n / 60),
-                Some(n) => format!("{n} мин"),
+                Some(10080) => tr::USAGE_WEEK.into(),
+                Some(n) if n % 60 == 0 => format!(tr::template!(usage_hours), n / 60),
+                Some(n) => format!(tr::template!(unit_minutes), n = n),
                 None => title.to_owned(),
             };
-            view.push_str(&format!("\n  {period} · осталось {left}%"));
+            view.push_str(&format!(
+                tr::template!(usage_remaining_percent),
+                period = period,
+                left = left
+            ));
             if let Some(reset) = window["reset"].as_u64()
                 && let Ok(now) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
             {
                 let minutes = reset.saturating_sub(now.as_secs()).div_ceil(60);
                 view.push_str(&format!(
-                    " · сброс через {} ч {} мин",
+                    tr::template!(usage_reset_duration),
                     minutes / 60,
                     minutes % 60
                 ));
@@ -42,7 +49,7 @@ fn ai_usage(report: &Value) -> String {
         if !view.is_empty() {
             view.push_str("\n\n");
         }
-        view.push_str("OpenRouter · ключ");
+        view.push_str(tr::USAGE_OPENROUTER_KEY);
         if let Some(err) = router["error"].as_str() {
             view.push_str(&format!("\n  {err}"));
         }
@@ -50,12 +57,12 @@ fn ai_usage(report: &Value) -> String {
             view.push_str(&format!("\n  {err}"));
         }
         for (key, title) in [
-            ("balance", "Баланс аккаунта"),
-            ("remaining", "Осталось"),
-            ("limit", "Лимит"),
-            ("daily", "Сегодня"),
-            ("weekly", "За неделю"),
-            ("monthly", "За месяц"),
+            ("balance", tr::USAGE_BALANCE),
+            ("remaining", tr::USAGE_REMAINING),
+            ("limit", tr::USAGE_LIMIT),
+            ("daily", tr::USAGE_DAILY),
+            ("weekly", tr::USAGE_WEEKLY),
+            ("monthly", tr::USAGE_MONTHLY),
         ] {
             if let Some(cost) = router[key].as_f64() {
                 view.push_str(&format!("\n  {title} · ${cost:.2}"));
@@ -68,17 +75,17 @@ fn ai_usage(report: &Value) -> String {
 fn local(args: &[&str], r: &Value) -> Option<String> {
     Some(match args {
         ["audio", ..] => {
-            let mut view = String::from("Звуковые устройства");
+            let mut view = String::from(tr::AUDIO_DEVICES);
             for row in r["devices"].as_array().into_iter().flatten() {
                 let kind = if row["direction"] == "input" {
-                    "Вход"
+                    tr::AUDIO_INPUT
                 } else {
-                    "Выход"
+                    tr::AUDIO_OUTPUT
                 };
                 let state = if row["enabled"] == true {
-                    "включён"
+                    tr::ENABLED
                 } else {
-                    "отключён"
+                    tr::DISABLED
                 };
                 view.push_str(&format!(
                     "\n  {kind} · {} · {state}\n    {}",
@@ -96,7 +103,7 @@ fn local(args: &[&str], r: &Value) -> Option<String> {
                 let detail = task["detail"].as_str().unwrap_or_default();
                 let progress = task["percent"]
                     .as_u64()
-                    .map_or_else(|| "в работе".to_owned(), |p| format!("{p}%"));
+                    .map_or_else(|| tr::PROGRESS_RUNNING.to_owned(), |p| format!("{p}%"));
                 rows.push(
                     format!("{id}  {title} · {progress}  {detail}")
                         .trim_end()
@@ -104,18 +111,18 @@ fn local(args: &[&str], r: &Value) -> Option<String> {
                 );
             }
             if rows.is_empty() {
-                "Нет операций от скриптов".into()
+                tr::PROGRESS_EMPTY.into()
             } else {
                 rows.join("\n")
             }
         }
-        ["progress", "remove", _] if r["changed"] == false => "Операция уже отсутствует".into(),
-        ["progress", "remove", _] => "Операция убрана".into(),
-        ["progress", "finish", ..] => "Операция завершена".into(),
-        ["progress", "set" | "update", ..] => "Прогресс принят".into(),
-        ["activity", "clear"] => "Статистика активности очищена".into(),
+        ["progress", "remove", _] if r["changed"] == false => tr::PROGRESS_ALREADY_REMOVED.into(),
+        ["progress", "remove", _] => tr::PROGRESS_REMOVED.into(),
+        ["progress", "finish", ..] => tr::PROGRESS_FINISHED.into(),
+        ["progress", "set" | "update", ..] => tr::PROGRESS_ACCEPTED.into(),
+        ["activity", "clear"] => tr::OUTPUT_ACTIVITY_CLEARED.into(),
         ["activity", "get"] => {
-            let mut view = "Активность приложений за 30 дней".to_string();
+            let mut view = tr::ACTIVITY_LAST_MONTH.to_string();
             for day in r["days"].as_array().into_iter().flatten().rev() {
                 view.push_str(&format!("\n{}", day["date"].as_str().unwrap_or_default()));
                 for (id, seconds) in day["apps"].as_object().into_iter().flatten() {
@@ -129,30 +136,30 @@ fn local(args: &[&str], r: &Value) -> Option<String> {
                 }
             }
             if r["days"].as_array().is_none_or(Vec::is_empty) {
-                view.push_str("\nПока нет данных");
+                view.push_str(tr::OUTPUT_NO_DATA);
             }
             view
         }
         ["ai-usage"] | ["ai-usage", "--codex-only" | "--openrouter-only"] => ai_usage(r),
         ["umbriel", ..] => format!(
-            "Настройки Umbriel · {}\nВерсия файлов · {}",
+            tr::template!(output_umbriel_settings),
             r["file"].as_str().unwrap_or_default(),
             r["revision"].as_str().unwrap_or_default()
         ),
-        ["settings"] => "Запрошено окно настроек Hoshira".into(),
-        ["lock"] => "Запрошена блокировка сеанса".into(),
-        ["assistant", "toggle"] => "Команда переключения передана Quake Console".into(),
-        ["core"] => "Ядро Hoshira остановлено".into(),
+        ["settings"] => tr::OUTPUT_SETTINGS_REQUESTED.into(),
+        ["lock"] => tr::OUTPUT_LOCK_REQUESTED.into(),
+        ["assistant", "toggle"] => tr::OUTPUT_ASSISTANT_REQUESTED.into(),
+        ["core"] => tr::OUTPUT_CORE_STOPPED.into(),
         ["assistant-context", "--paste"] => r["image"]["name"].as_str().map_or_else(
-            || "В буфере нет изображения".into(),
-            |name| format!("Изображение из буфера · {name}"),
+            || tr::OUTPUT_CLIPBOARD_EMPTY.into(),
+            |name| format!(tr::template!(output_clipboard_image), name = name),
         ),
         ["assistant-context", _, _] => {
             let rows = r["results"]
                 .as_array()
                 .map(Vec::as_slice)
                 .unwrap_or_default();
-            let mut view = format!("Контекст проекта · найдено {}", rows.len());
+            let mut view = format!(tr::template!(output_context_count), rows.len());
             for row in rows {
                 view.push_str("\n  ");
                 view.push_str(row["name"].as_str().unwrap_or_default());
@@ -173,18 +180,14 @@ fn error(e: &Value) -> String {
     let code = e["code"].as_str().unwrap_or("unknown");
     let message = e["message"].as_str().unwrap_or_default();
     let hint = match code {
-        "invalid_json" => {
-            "Введите корректное значение JSON. Например, hoshira config set show_seconds true"
-        }
-        "unknown_key" => {
-            "Неизвестный ключ настройки. Проверьте список через hoshira --json config get"
-        }
-        "invalid_value" => "Проверьте тип и допустимый диапазон значения.",
-        "disconnected" => "Соединение с ядром закрыто. Проверьте hoshira doctor",
-        "unavailable" => "Проверьте доступность службы через hoshira diagnostics",
+        "invalid_json" => tr::OUTPUT_INVALID_JSON,
+        "unknown_key" => tr::OUTPUT_UNKNOWN_SETTING,
+        "invalid_value" => tr::OUTPUT_INVALID_VALUE,
+        "disconnected" => tr::OUTPUT_DISCONNECTED,
+        "unavailable" => tr::OUTPUT_UNAVAILABLE,
         _ => "",
     };
-    let mut view = format!("Ошибка [{code}]");
+    let mut view = format!(tr::template!(output_error), code = code);
     for line in [message, hint] {
         if !line.is_empty() {
             view.push_str("\n  ");
@@ -217,9 +220,7 @@ pub fn write(out: &mut dyn Write, args: &[&str], r: &Value) -> io::Result<()> {
         if failed {
             view.push_str("\n\n");
         }
-        view.push_str(
-            &render(args, r).unwrap_or_else(|| "Ответ доступен через hoshira --json".to_owned()),
-        );
+        view.push_str(&render(args, r).unwrap_or_else(|| tr::OUTPUT_JSON_ONLY.to_owned()));
     }
     let color = io::stdout().is_terminal()
         && env::var_os("NO_COLOR").is_none()

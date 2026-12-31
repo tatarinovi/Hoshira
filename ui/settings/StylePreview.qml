@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import QtQuick.Layouts
@@ -56,6 +57,8 @@ Item {
         font.family: Tokens.numberFont
         font.weight: Font.Medium
         color: Tokens.text
+        style: Text.Outline
+        styleColor: Tokens.panel
     }
     Capsule {
         anchors {left: parent.left; top: parent.top; margins: 12}
@@ -64,7 +67,7 @@ Item {
             implicitWidth: 30
             radius: 12
             color: Tokens.panelSelection
-            Label {anchors.centerIn: parent; text: "1"; color: Tokens.accent}
+            Label {anchors.centerIn: parent; text: "1"; color: Tokens.fgAccent}
         }
         Label {text: "2"}
         Label {text: "3"}
@@ -73,11 +76,11 @@ Item {
         anchors {horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 12}
         Label {text: "18:42"}
         SettingsFox {}
-        Label {visible: preview.width > 525; text: "24 июн."; font.family: Tokens.uiFont}
+        Label {visible: preview.width > 525; text: Tr.t("stylePreview.dateSample"); font.family: Tokens.uiFont}
     }
     Capsule {
         anchors {right: parent.right; top: parent.top; margins: 12}
-        Label {visible: preview.width > 525; text: "RU"}
+        Label {visible: preview.width > 525; text: Tr.t("display.exampleLayout")}
         Glyph {kind: "wifi"; size: 16}
         Glyph {kind: "sound"; size: 16}
         Glyph {kind: "bell"; size: 16}

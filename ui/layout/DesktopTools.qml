@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -35,7 +36,7 @@ Scope {
         if(!widgetMenu || !link.ready)return;
         if(!widgets[widgetIndex] || JSON.stringify(widgets)!==originalLayout) {
             page="";
-            feedback.present("Раскладка изменилась. Откройте меню снова.");
+            feedback.present(Tr.t("desktopTools.layoutMenuAgain"));
             return;
         }
         if(!remove){page="widgets";return;}
@@ -87,8 +88,8 @@ Scope {
         if(editing || !["tools","widgets","clipboard","screenshot","record"].includes(name))return;
         locate.stop();
         if (name === "clipboard" && link.conceals("clipboard", target || activeOutput)) {
-            feedback.present(link.umbriel ? "Буфер обмена скрыт настройками приватности"
-                                         : "Буфер обмена скрыт на время демонстрации");
+            feedback.present(link.umbriel ? Tr.t("desktopTools.clipboardClipboard")
+                                         : Tr.t("desktopTools.clipboardClipboardTime"));
             return;
         }
         widgetIndex=-1;
@@ -180,18 +181,18 @@ Scope {
         function offer(path: string): void {
             const fileName = path.split("/").pop();
             if (!/\.(mkv|mp4|webm)$/.test(path) || recorder.compressing) {
-                present("Сохранено · " + fileName);
+                present(Tr.t("desktopTools.saved") + fileName);
                 return;
             }
             recordingPath = path;
             limitMb = tools.link.preferences.attachment_limit_mb ?? 20;
             const lowQuality = recorder.seconds * 650 > limitMb * 8000;
-            present(lowQuality ? "Видео сохранено. Копия может потерять детали." : "Сохранено · " + fileName,
-                "Копия до " + limitMb + " МБ");
+            present(lowQuality ? Tr.t("desktopTools.videoSavedDetails") : Tr.t("desktopTools.saved") + fileName,
+                Tr.t("desktopTools.until") + limitMb + Tr.t("desktopTools.megabytes"));
         }
         onActivated: {
             recorder.compress(recordingPath, limitMb);
-            present("Создаём копию…");
+            present(Tr.t("desktopTools.copying"));
         }
     }
     ClipboardService {
@@ -199,7 +200,7 @@ Scope {
         link: tools.link
         executable: tools.link.executable
         onReadyChanged: if (!ready) paste.stop()
-        onPasteSkipped: feedback.present("Автовставка отменена. Проверьте буфер обмена")
+        onPasteSkipped: feedback.present(Tr.t("desktopTools.checkClipboardClipboard"))
     }
     // Let the exclusive layer unmap before checking the actual compositor focus.
     Timer {
@@ -218,7 +219,7 @@ Scope {
         onCompressionResult: message => feedback.present(message)
         executable:tools.link.executable
         onDismiss:if(tools.selecting)tools.page=""
-        onCopyResult:success=>feedback.present(success?"Снимок сохранён и скопирован":"Снимок сохранён, но копирование не удалось")
+        onCopyResult:success=>feedback.present(success?Tr.t("desktopTools.screenshot"):Tr.t("desktopTools.screenshotFailed"))
         onFailed: {
             if (tools.selecting) tools.page = "";
             feedback.present(recorder.status);
@@ -355,11 +356,11 @@ Scope {
                     Layout.fillWidth:true
                     font.family:Tokens.headingFont;font.pixelSize:Tokens.title;font.weight:Font.DemiBold
                     color:Tokens.text
-                    text:tools.widgetMenu?"Виджет":tools.page==="clipboard"?"Буфер обмена":"Рабочий стол"
+                    text:tools.widgetMenu?Tr.t("desktopTools.widget"):tools.page==="clipboard"?Tr.t("common.clipboard"):Tr.t("common.desktop")
                 }
                 ActionButton {
                     leadingGlyph: tools.page==="clipboard" && clips.ready ? "more" : "close"
-                    Accessible.name: leadingGlyph==="more" ? "Действия с историей" : "Закрыть"
+                    Accessible.name: leadingGlyph==="more" ? Tr.t("desktopTools.actions") : Tr.t("common.close")
                     onClicked: {
                         if (leadingGlyph==="more") (cardLoader.item as ClipboardPanel)?.showActions();
                         else tools.page="";
@@ -387,7 +388,7 @@ Scope {
                     paste.targetWindow = clipPanel.targetWindow;
                     paste.source = source;
                     paste.restart();
-                } else feedback.present("Скопировано в буфер обмена");
+                } else feedback.present(Tr.t("desktopTools.copiedClipboardClipboard"));
             }
             shown: true
             previewLeft: card.x > overlay.width - card.x - card.width
@@ -400,13 +401,13 @@ Scope {
         ColumnLayout {
             enabled:tools.link.ready
             ActionButton {
-                text:"Редактировать виджет";leadingGlyph:"edit"
+                text:Tr.t("desktopTools.editWidget");leadingGlyph:"edit"
                 Layout.fillWidth:true;Layout.fillHeight:true
                 onClicked:tools.widgetAction(false)
             }
             ActionButton {
                 property bool confirm:false
-                text:confirm?"Подтвердить удаление":"Удалить виджет";leadingGlyph:"trash"
+                text:confirm?Tr.t("common.confirmDelete"):Tr.t("common.deleteWidget");leadingGlyph:"trash"
                 Layout.fillWidth:true;Layout.fillHeight:true
                 onClicked:{
                     if(!confirm && tools.widgets[tools.widgetIndex]?.kind==="note" && tools.widgets[tools.widgetIndex]?.text) confirm=true;
@@ -420,7 +421,7 @@ Scope {
         ColumnLayout {
             spacing:8
             Repeater {
-                model:[["widgets","Редактировать виджеты","modules"],["wallpapers","Обои","wallpaper"],["clipboard","Буфер обмена","clipboard"],["settings","Настройки","settings"]]
+                model:[["widgets",Tr.t("desktopTools.widgets"),"modules"],["wallpapers",Tr.t("common.wallpapers"),"wallpaper"],["clipboard",Tr.t("common.clipboard"),"clipboard"],["settings",Tr.t("common.settings"),"settings"]]
                 ActionButton {
                     required property var modelData
                     Layout.fillWidth:true;Layout.fillHeight:true

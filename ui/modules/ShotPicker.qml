@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -142,7 +143,7 @@ FocusScope {
             Text { text: tool.rgb; color: Tokens.text; font.family: Tokens.numberFont; font.pixelSize: Tokens.body }
             Text {
                 Layout.fillWidth: true
-                text: "Клик · HEX     Shift+клик · RGB\nСтрелки · 1 пиксель" + (tool.canApply ? "\nA · Выбрать как акцент" : "")
+                text: Tr.t("shotPicker.hexShiftRgbArrows1") + (tool.canApply ? Tr.t("shotPicker.aChooseAccent") : "")
                 color: Tokens.muted
                 font.family: Tokens.uiFont
                 font.pixelSize: Tokens.caption
@@ -163,20 +164,20 @@ FocusScope {
             spacing: 12
             RowLayout {
                 Rectangle { implicitWidth: 22; implicitHeight: 22; radius: 5; color: tool.hex || "transparent" }
-                Text { text: "Акцент " + tool.hex; font.family: Tokens.headingFont; font.pixelSize: Tokens.subtitle; color: Tokens.text }
+                Text { text: Tr.t("common.accentPrefix") + tool.hex; font.family: Tokens.headingFont; font.pixelSize: Tokens.subtitle; color: Tokens.text }
             }
             Text {
                 Layout.fillWidth: true
-                text: "Использовать этот цвет вручную? Автоподбор акцента из обоев отключится. Оттенок стекла сохранится."
+                text: Tr.t("shotPicker.colorManualWallpaperTint")
                 wrapMode: Text.Wrap
                 color: Tokens.text; font.family: Tokens.uiFont; font.pixelSize: Tokens.body
             }
             RowLayout {
                 Item { Layout.fillWidth: true }
-                ActionButton { text: "Отмена"; onClicked: tool.confirming = false }
+                ActionButton { text: Tr.t("common.cancel"); onClicked: tool.confirming = false }
                 ActionButton {
                     objectName: "applyShotAccent"
-                    text: "Применить"
+                    text: Tr.t("common.apply")
                     selected: true
                     enabled: tool.canApply
                     onClicked: tool.applyAccent(tool.hex)

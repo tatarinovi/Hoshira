@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -52,7 +53,7 @@ FocusScope {
     onSelectedChanged: if (visualizing && !edge) above = current.y >= 500
     readonly property bool dirty:JSON.stringify(initial)!==JSON.stringify(draft)
     readonly property bool conflict: !waiting && JSON.stringify(initial)!==JSON.stringify(saved)
-    readonly property var catalog:[["clock","Часы","clock"],["calendar","Дата","history"],["weather","Погода","brightness"],["music","Музыка","music"],["visualizer","Визуализатор","performance"],["note","Заметка","edit"]]
+    readonly property var catalog:[["clock",Tr.t("common.clock"),"clock"],["calendar",Tr.t("common.date"),"history"],["weather",Tr.t("common.weather"),"brightness"],["music",Tr.t("common.music"),"music"],["visualizer",Tr.t("widgetEditor.visualizer"),"performance"],["note",Tr.t("common.note"),"edit"]]
     function load():void {
         initial=saved;draft=saved;history=[];future=[];selected=-1;writing=-1;
     }
@@ -166,13 +167,30 @@ FocusScope {
         padding:8
         background:PopupSurface {}
         contentItem:ActionButton {
-            text:"Удалить виджет"
+            text:Tr.t("common.deleteWidget")
             leadingGlyph:"trash"
             onClicked:{actions.close();editor.removeSelected();}
         }
     }
     component Caption: Text {
         color:Tokens.text;font.family:Tokens.uiFont;font.pixelSize:Tokens.body
+    }
+    component HistoryButton: ActionButton {
+        id: historyButton
+        required property bool forward
+        text: forward ? Tr.t("widgetEditor.retry") : Tr.t("widgetEditor.cancel")
+        enabled: forward ? !!editor.future.length : !!editor.history.length
+        onClicked: forward ? editor.redo() : editor.undo()
+        contentItem: Item {
+            implicitWidth: 18
+            Glyph {
+                anchors.centerIn: parent
+                size: 18
+                kind: "shot_undo"
+                transform: Scale { origin.x: 9; xScale: historyButton.forward ? -1 : 1 }
+            }
+        }
+        Hint { showing: historyButton.hovered || historyButton.visualFocus; text: historyButton.text }
     }
     component Card: Rectangle {
         color:Qt.alpha(Tokens.tint,0.98);radius:Tokens.radius+6
@@ -186,18 +204,18 @@ FocusScope {
             id:tools
             anchors.centerIn:parent;width:parent.width-28;spacing:9
             RowLayout {
-                Caption {text:"Виджеты  ·  "+editor.output; font.weight:Font.DemiBold; Layout.fillWidth:true;elide:Text.ElideRight}
+                Caption {text:Tr.t("widgetEditor.widgets")+editor.output; font.weight:Font.DemiBold; Layout.fillWidth:true;elide:Text.ElideRight}
                 ActionButton {
                     objectName: "widgetLayers"
                     visible: !!editor.draft.length
-                    text: "Слои · " + editor.draft.length
+                    text: Tr.t("widgetEditor.layers") + editor.draft.length
                     onClicked: layers.open()
                 }
-                ActionButton {leadingGlyph:editor.above?"down":"up";Accessible.name:"Переместить панель";onClicked:editor.above=!editor.above}
-                ActionButton {text:"Назад";enabled:!!editor.history.length;onClicked:editor.undo()}
-                ActionButton {text:"Вперёд";enabled:!!editor.future.length;onClicked:editor.redo()}
-                ActionButton {text:"Отмена";onClicked:editor.dismiss()}
-                ActionButton {text:"Готово";selected:true;enabled:editor.link.ready && !editor.waiting && !editor.conflict;onClicked:editor.save()}
+                ActionButton {leadingGlyph:editor.above?"down":"up";Accessible.name:Tr.t("widgetEditor.panel");onClicked:editor.above=!editor.above}
+                HistoryButton { forward: false }
+                HistoryButton { forward: true }
+                ActionButton {text:Tr.t("common.cancel");onClicked:editor.dismiss()}
+                ActionButton {text:Tr.t("common.done");selected:true;enabled:editor.link.ready && !editor.waiting && !editor.conflict;onClicked:editor.save()}
             }
             Flow {
                 Layout.fillWidth:true;spacing:6
@@ -205,7 +223,8 @@ FocusScope {
                     model:editor.catalog
                     ActionButton {
                         required property var modelData
-                        text:modelData[1];leadingGlyph:modelData[2]
+                        text:"+ " + modelData[1];leadingGlyph:modelData[2]
+                        Accessible.name: Tr.t("widgetEditor.add") + modelData[1] + "»"
                         enabled:editor.draft.length<16
                         onClicked:editor.add(modelData[0])
                     }
@@ -234,7 +253,7 @@ FocusScope {
                 Layout.fillWidth:true
                 spacing:6
                 Repeater {
-                    model:[["show_date","Дата"],["show_weekday","День недели"],["show_seconds","Секунды"],["local_contrast","Контраст по месту"]]
+                    model:[["show_date",Tr.t("widgetEditor.showDate")],["show_weekday",Tr.t("widgetEditor.showWeekday")],["show_seconds",Tr.t("widgetEditor.showSeconds")],["local_contrast",Tr.t("widgetEditor.localContrast")]]
                     ActionButton {
                         required property var modelData
                         objectName:modelData[0]
@@ -250,7 +269,7 @@ FocusScope {
             RowLayout {
                 visible:!!editor.current
                 Caption {text:editor.shownWidth+" × "+editor.shownHeight}
-                Caption {text:"Фон · "+(editor.current?.opacity??0)+" %"}
+                Caption {text:Tr.t("widgetEditor.background")+(editor.current?.opacity??0)+" %"}
                 LevelSlider {
                     Layout.fillWidth:true
                     from:0;to:100;stepSize:1
@@ -261,15 +280,15 @@ FocusScope {
                 ActionButton {
                     objectName:"lockPosition"
                     leadingGlyph:"lock"
-                    text: selected ? "Закреплено" : "Закрепить"
+                    text: selected ? Tr.t("common.pinnedState") : Tr.t("common.pin")
                     selected: !!editor.current?.locked
                     Accessible.role: Accessible.CheckBox
                     Accessible.checked: selected
                     onClicked: editor.toggleLock(editor.selected)
                 }
-                ActionButton {text:"Текст";visible:editor.current?.kind==="note";enabled:!editor.hideNotes;onClicked:editor.editNote(editor.selected)}
+                ActionButton {text:Tr.t("common.text");visible:editor.current?.kind==="note";enabled:!editor.hideNotes;onClicked:editor.editNote(editor.selected)}
                 ActionButton {
-                    text:"Удалить";leadingGlyph:"trash"
+                    text:Tr.t("common.delete");leadingGlyph:"trash"
                     onClicked:editor.removeSelected()
                 }
             }
@@ -278,11 +297,11 @@ FocusScope {
                     Layout.fillWidth:true;wrapMode:Text.Wrap
                     color:editor.conflict || editor.link.errorMessage ? Tokens.warning : Tokens.muted
                     font.pixelSize:Tokens.caption
-                    text: editor.conflict ? "Раскладка изменена в другом окне" : editor.link.errorMessage
-                        || (editor.current?.locked ? "Положение и размер закреплены." : editor.edge ? "Рисунок следует краям экрана." : editor.visualizing ? "Во вкладке «Положение» можно растянуть рисунок на всю ширину и выбрать высоту."
-                            : "Перетащите виджет или потяните за угол. Shift отключает привязку к сетке.")
+                    text: editor.conflict ? Tr.t("widgetEditor.layout") : editor.link.errorMessage
+                        || (editor.current?.locked ? Tr.t("widgetEditor.positionSize") : editor.edge ? Tr.t("widgetEditor.screen") : editor.visualizing ? Tr.t("widgetEditor.positionWidth")
+                            : Tr.t("widgetEditor.dragShift"))
                 }
-                ActionButton {visible:editor.conflict;text:"Загрузить заново";onClicked:editor.load()}
+                ActionButton {visible:editor.conflict;text:Tr.t("widgetEditor.load");onClicked:editor.load()}
             }
         }
     }
@@ -292,7 +311,7 @@ FocusScope {
         Caption {
             anchors.centerIn: parent
             visible: editor.hideNotes
-            text: "Черновик скрыт до конца демонстрации. Esc — отменить."
+            text: Tr.t("widgetEditor.untilEscCancel")
         }
         Card {
             visible: !editor.hideNotes
@@ -301,22 +320,22 @@ FocusScope {
             width:Math.min(450,editor.width-32);height:282
             ColumnLayout {
                 anchors.fill:parent;anchors.margins:18
-                Caption {text:"Заметка";font.weight:Font.DemiBold}
+                Caption {text:Tr.t("common.note");font.weight:Font.DemiBold}
                 ScrollView {
                     Layout.fillHeight:true;Layout.fillWidth:true;clip:true
                     TextArea {
                         id:note
                         color:Tokens.text;wrapMode:TextEdit.Wrap
                         font.family:Tokens.uiFont;font.pixelSize:Tokens.body
-                        placeholderText:"Введите текст";placeholderTextColor:Tokens.muted
+                        placeholderText:Tr.t("widgetEditor.enterText");placeholderTextColor:Tokens.muted
                         background:Rectangle {radius:Tokens.radius;color:Tokens.surface}
                     }
                 }
                 RowLayout {
                     Caption {text:note.length+" / 512";Layout.fillWidth:true}
-                    ActionButton {text:"Отмена";onClicked:{editor.writing=-1;editor.forceActiveFocus();}}
+                    ActionButton {text:Tr.t("common.cancel");onClicked:{editor.writing=-1;editor.forceActiveFocus();}}
                     ActionButton {
-                        text:"Применить";selected:true;enabled:note.length<=512
+                        text:Tr.t("common.apply");selected:true;enabled:note.length<=512
                         onClicked:{editor.remember();editor.change(editor.writing,{text:note.text});editor.writing=-1;editor.forceActiveFocus();}
                     }
                 }

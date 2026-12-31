@@ -1,6 +1,7 @@
 //! Серый и резервная коррекция белого для выходов без гаммы. Переопределения
 //! Umbriel живут до config-unset или завершения композитора, в том числе
 //! после перезагрузки его config.toml. Сам файл не меняем.
+use crate::i18n as tr;
 use crate::{
     config::{Error, Result, absolute},
     umbriel::{query, request},
@@ -39,7 +40,7 @@ fn generated(source: &str) -> bool {
 }
 
 fn conflict() -> Error {
-    Error::new("conflict", "В Umbriel уже выбран другой экранный эффект")
+    Error::new("conflict", tr::NIGHT_LIGHT_EFFECT_CONFLICT)
 }
 
 fn get(key: &str) -> Result<Value> {
@@ -51,7 +52,7 @@ fn check(effects: &Value, active: bool) -> Result<()> {
     let preset = presets.iter().find(|p| p["name"] == NAME);
     if active {
         if !preset.is_some_and(|p| p["kind"] == "screen" && p["state"] == "compiled") {
-            return Err(Error::new("umbriel", "Umbriel не применил ночной свет"));
+            return Err(Error::new("umbriel", tr::NIGHT_LIGHT_UMBRIEL_FAILED));
         }
     } else if preset.is_some()
         || effects["pools"]
@@ -75,7 +76,7 @@ fn check(effects: &Value, active: bool) -> Result<()> {
         }
     }
     if !found {
-        return Err(Error::new("umbriel", "Нет подключённых мониторов"));
+        return Err(Error::new("umbriel", tr::NO_OUTPUTS));
     }
     Ok(())
 }
@@ -88,7 +89,7 @@ pub(super) struct ScreenLight {
 impl ScreenLight {
     pub(super) fn new() -> Result<Self> {
         let path = absolute("XDG_RUNTIME_DIR")
-            .ok_or_else(|| Error::new("environment", "Не задан XDG_RUNTIME_DIR"))?
+            .ok_or_else(|| Error::new("environment", tr::RUNTIME_DIR_UNSET))?
             .join("hoshira-night-light.glsl");
         Ok(Self {
             path,
@@ -118,7 +119,7 @@ impl ScreenLight {
         let path = self
             .path
             .to_str()
-            .ok_or_else(|| Error::new("environment", "Для шейдера нужен путь в UTF-8"))?;
+            .ok_or_else(|| Error::new("environment", tr::NIGHT_LIGHT_SHADER_PATH_UTF8))?;
         let preset = format!(r#"{{kind="screen",shader={}}}"#, json!(path));
         crate::preset::write_atomic(&self.path, &source)?;
         // Даже если ответ потеряется, при выходе проверим владельца и снимем наши изменения.

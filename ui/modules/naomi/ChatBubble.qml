@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import "../../services"
@@ -15,7 +16,7 @@ Rectangle {
     readonly property bool mine: row.role === "user"
     readonly property bool pending: row.status === "pending"
     readonly property string body: (pending ? chat.live || row.text : row.text) ?? ""
-    readonly property string failure: row.error || (row.status === "cancelled" ? "Остановлено" : "")
+    readonly property string failure: row.error || (row.status === "cancelled" ? Tr.t("common.stopped") : "")
     readonly property bool retry: chat.retryable && row.id === chat.tail?.id
     readonly property int pad: Tokens.gap + 4
     readonly property int corner: Tokens.radius + 5
@@ -53,7 +54,7 @@ Rectangle {
             ActionButton {
                 implicitHeight: 22; implicitWidth: 23
                 enabled: !!bubble.body
-                Accessible.name: "Копировать"
+                Accessible.name: Tr.t("common.copy")
                 contentItem: Item {
                     Glyph { anchors.centerIn: parent; kind: copied.running ? "check" : "shot_copy"; size: 14; ink: Tokens.muted }
                 }
@@ -69,7 +70,7 @@ Rectangle {
             width: stack.width
             visible: !!text
             text: bubble.compact && bubble.body.length > 1200 ? bubble.body.slice(0, 1200).replace(/[\uD800-\uDBFF]$/, "") + "…"
-                : bubble.body || (bubble.pending ? "Думаю…" : "")
+                : bubble.body || (bubble.pending ? Tr.t("chatBubble.thinking") : "")
             textFormat: Text.PlainText
             color: Tokens.text
             font.family: Tokens.uiFont; font.pixelSize: Tokens.body
@@ -96,7 +97,7 @@ Rectangle {
             visible: bubble.retry
             enabled: !bubble.chat.problem
             leadingGlyph: "reset"
-            text: "Повторить"
+            text: Tr.t("common.retry")
             onClicked: bubble.chat.send(true)
         }
     }

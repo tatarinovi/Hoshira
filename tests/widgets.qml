@@ -99,6 +99,17 @@ ShellRoot {
                 const smallDate=date.font.pixelSize, smallDay=day.font.pixelSize;
                 sample.width=520;sample.height=316;
                 verify(date.font.pixelSize>smallDate && day.font.pixelSize>smallDay);
+                sample.spec = {kind:"calendar",opacity:70};
+                compare(day.text, "");
+                sample.visible = true;
+                const month = sample.locale.standaloneMonthName(sample.clock.date.getMonth());
+                compare(day.text, month.charAt(0).toUpperCase() + month.slice(1) + " " + sample.clock.date.getFullYear());
+                sample.spec = {kind:"weather",opacity:70};
+                verify(sample.cityMissing);
+                verify(findChild(sample,"widgetChooseCity").visible);
+                sample.editing = true;
+                tryVerify(() => !findChild(sample,"widgetChooseCity"));
+                sample.visible = false;
                 editor.add("clock");
                 wait(75);
                 mouseClick(findChild(editor,"show_date"));

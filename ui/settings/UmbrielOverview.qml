@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -41,10 +42,10 @@ ColumnLayout {
     UmbrielOverviewCorners { source: page.source }
 
     SettingsGroup {
-        heading: "Обзор рабочих столов"
+        heading: Tr.t("common.overviewWorkspaces")
         icon: "workspace"
         SettingRange {
-            title: "Масштаб рабочих столов"
+            title: Tr.t("umbrielOverview.scaleWorkspaces")
             objectName: "overview.zoom"
             current: page.source.get(objectName, 0.5) * 100
             resetValue: page.source.inherited(objectName, 0.5) * 100
@@ -54,16 +55,16 @@ ColumnLayout {
             suffix: " %"
             onEdited: value => page.write(objectName, value / 100, 0.5)
         }
-        Flag { text: "Размывать фон"; configKey: "overview.background_blur" }
-        Flag { text: "Показывать обои на каждом столе"; configKey: "overview.workspace_wallpaper" }
-        Flag { text: "Заголовки окон"; configKey: "overview.titles" }
-        Flag { text: "Кнопки закрытия окон"; configKey: "overview.close_buttons" }
+        Flag { text: Tr.t("common.blurBackground"); configKey: "overview.background_blur" }
+        Flag { text: Tr.t("umbrielOverview.showWallpaper"); configKey: "overview.workspace_wallpaper" }
+        Flag { text: Tr.t("common.titlesWindows"); configKey: "overview.titles" }
+        Flag { text: Tr.t("umbrielOverview.buttonsWindows"); configKey: "overview.close_buttons" }
     }
 
     SettingsGroup {
-        heading: "Навигация в обзоре"
+        heading: Tr.t("umbrielOverview.overviewNavigation")
         icon: "input"
-        Flag { text: "Выбирать окна по меткам клавиш"; configKey: "overview.shortcuts"; id: badges }
+        Flag { text: Tr.t("umbrielOverview.windowsKeys"); configKey: "overview.shortcuts"; id: badges }
         PresetText {
             id: keys
             visible: badges.current
@@ -71,7 +72,7 @@ ColumnLayout {
             readonly property string standard: "1234567890"
             readonly property string normalized: current.toLowerCase()
             objectName: key
-            title: "Клавиши меток"
+            title: Tr.t("umbrielOverview.keys")
             current: page.source.get(key, standard)
             original: page.source.inherited(key, standard)
             hint: standard
@@ -82,39 +83,39 @@ ColumnLayout {
                 || keys.normalized.split("").some((key, index) => keys.normalized.indexOf(key) !== index))
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Введите хотя бы два символа ASCII без пробелов и повторов. Регистр не учитывается."
+            text: Tr.t("umbrielOverview.enterAsciiWithout")
             color: Tokens.warning
         }
-        Flag { text: "Перемещать обзор правой кнопкой мыши"; configKey: "overview.right_button_pan"; fallback: false }
-        Speed { title: "Прокрутка по горизонтали"; configKey: "overview.scroll_factor_horizontal" }
-        Speed { title: "Прокрутка по вертикали"; configKey: "overview.scroll_factor_vertical" }
+        Flag { text: Tr.t("umbrielOverview.overview"); configKey: "overview.right_button_pan"; fallback: false }
+        Speed { title: Tr.t("umbrielOverview.horizontalScroll"); configKey: "overview.scroll_factor_horizontal" }
+        Speed { title: Tr.t("umbrielOverview.verticalScroll"); configKey: "overview.scroll_factor_vertical" }
     }
 
     SettingsGroup {
-        heading: "Обзор окон"
+        heading: Tr.t("common.overviewSpread")
         icon: "window"
-        description: "Spread раскладывает окна рядом. Его можно назначить на горячий угол."
-        Flag { text: "Показывать окна со всех рабочих столов"; configKey: "overview.spread.all_workspaces" }
-        Flag { text: "Собирать окна всех мониторов на одном экране"; configKey: "overview.spread.all_outputs" }
-        Flag { text: "Показывать ленту рабочих столов"; configKey: "overview.spread.workspace_strip" }
+        description: Tr.t("umbrielOverview.spreadWindows")
+        Flag { text: Tr.t("umbrielOverview.showWindowsWorkspaces"); configKey: "overview.spread.all_workspaces" }
+        Flag { text: Tr.t("umbrielOverview.windowsScreen"); configKey: "overview.spread.all_outputs" }
+        Flag { text: Tr.t("umbrielOverview.showWorkspaces"); configKey: "overview.spread.workspace_strip" }
     }
 
     SettingsGroup {
-        heading: "Окна и запуск"
+        heading: Tr.t("common.windowsLaunch")
         icon: "home"
-        Flag { text: "Показывать сочетания клавиш при входе"; configKey: "general.show_cheatsheet" }
-        Flag { text: "Перемещать диалоги вместе с родительским окном"; configKey: "general.attach_modal_dialogs" }
-        Flag { text: "Восстанавливать развёрнутые окна по запросу приложения"; configKey: "general.honor_restored_maximize"; fallback: false }
-        Flag { text: "Разрешить приложениям перехватывать фокус без действия пользователя"; configKey: "general.focus_on_activate"; fallback: false }
+        Flag { text: Tr.t("umbrielOverview.showShortcutsKeys"); configKey: "general.show_cheatsheet" }
+        Flag { text: Tr.t("umbrielOverview.chats"); configKey: "general.attach_modal_dialogs" }
+        Flag { text: Tr.t("umbrielOverview.windowsApps"); configKey: "general.honor_restored_maximize"; fallback: false }
+        Flag { text: Tr.t("umbrielOverview.allowAppsFocusWithoutActions"); configKey: "general.focus_on_activate"; fallback: false }
     }
 
     SettingsGroup {
-        heading: "Демонстрация экрана"
+        heading: Tr.t("umbrielOverview.screen")
         icon: "shield"
-        description: "Только при первой смене окна или монитора в трансляции"
+        description: Tr.t("umbrielOverview.onlyWindowsMonitor")
         SettingToggle {
             objectName: "screencast.disable_dynamic_confirmation"
-            text: "Подтверждать смену источника при демонстрации"
+            text: Tr.t("common.confirmSourceSwitch")
             current: !page.source.get(objectName, false)
             resetValue: !page.source.inherited(objectName, false)
             onEdited: state => page.write(objectName, !state, false)
@@ -122,28 +123,28 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: "Приложения X11"
+        heading: Tr.t("common.appsX11")
         icon: "monitor"
-        description: "Монитор меняется сразу, остальные параметры XWayland — при следующем входе"
-        Flag { id: x11; text: "Запускать XWayland для приложений X11"; configKey: "general.xwayland" }
+        description: Tr.t("umbrielOverview.monitorParametersXwayland")
+        Flag { id: x11; text: Tr.t("umbrielOverview.xwaylandAppsX11"); configKey: "general.xwayland" }
         Flag {
             visible: x11.current
-            text: "Использовать физическое разрешение при масштабировании"
+            text: Tr.t("umbrielOverview.resolution")
             configKey: "general.xwayland_native_resolution"
             fallback: false
         }
         Flag {
             visible: x11.current
-            text: "Передавать масштаб и тему через XSETTINGS"
+            text: Tr.t("umbrielOverview.scaleXsettings")
             configKey: "general.xwayland_xsettings"
         }
         SettingChoices {
             visible: x11.current
             readonly property string key: "general.xwayland_primary_output"
             readonly property var names: Quickshell.screens.map(screen => screen.name).filter(name => !!name)
-            title: "Основной монитор для X11"
+            title: Tr.t("umbrielOverview.primaryMonitorX11")
             objectName: key
-            options: [["", "Автоматически"]].concat(names.map(name => [name, name]),
+            options: [["", Tr.t("common.automatic")]].concat(names.map(name => [name, name]),
                 current && !names.includes(current) ? [[current, current]] : [])
             current: page.source.get(key, "")
             initial: page.source.inherited(key, "")
@@ -152,13 +153,13 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: "Синхронизация NVIDIA"
+        heading: Tr.t("umbrielOverview.syncNvidia")
         icon: "monitor"
-        Flag { text: "Дожидаться отрисовки на NVIDIA"; configKey: "general.nvidia_sync_workaround" }
+        Flag { text: Tr.t("common.nvidia"); configKey: "general.nvidia_sync_workaround" }
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Для мониторов без явной синхронизации. При рывках попробуйте отключить."
+            text: Tr.t("umbrielOverview.withoutSyncTryDisable")
         }
     }
 }

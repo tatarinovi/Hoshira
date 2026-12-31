@@ -29,14 +29,14 @@ T.AbstractButton {
         radius: Tokens.radius
         targetColor: button.selected ? Tokens.panelSelection : button.hovered ? Tokens.hover : "transparent"
         border.width: button.visualFocus ? 1 : 0
-        border.color: Tokens.accent
+        border.color: Tokens.focusRing
     }
     contentItem: RowLayout {
         spacing: button.compact ? 8 : 12
         Glyph {
             kind: button.iconPath
             size: 18
-            ink: button.selected ? Tokens.accent : Tokens.muted
+            ink: button.selected ? Tokens.fgAccent : Tokens.muted
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -56,7 +56,7 @@ T.AbstractButton {
                 Layout.fillWidth: true
                 visible: button.showDetail && !!text
                 text: button.detail
-                color: Qt.alpha(Tokens.text, 0.74)
+                color: button.selected ? Tokens.onSelectionSecondary : Qt.alpha(Tokens.text, 0.74)
                 font.pixelSize: Tokens.caption
             }
         }

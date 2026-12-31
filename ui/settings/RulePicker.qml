@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -33,17 +34,17 @@ ColumnLayout {
                         return;
                     }
                 } catch (_) {}
-                picker.issue = "Окно не выбрано. Выберите его из списка открытых окон.";
+                picker.issue = Tr.t("rulePicker.windowSelectedSelectWindows");
             }
         }
-        onExited: (code,status) => { if (code !== 0) picker.issue = "Не удалось выбрать окно через Niri."; }
+        onExited: (code,status) => { if (code !== 0) picker.issue = Tr.t("rulePicker.failedChooseWindowNiri"); }
     }
     RowLayout {
         Layout.fillWidth: true
-        ActionButton { text: "Программы"; Layout.fillWidth: true; selected: !picker.sourceMode; onClicked: picker.sourceMode = 0 }
-        ActionButton { text: "Открытые"; Layout.fillWidth: true; selected: picker.sourceMode === 1; onClicked: picker.sourceMode = 1 }
+        ActionButton { text: Tr.t("common.programs"); Layout.fillWidth: true; selected: !picker.sourceMode; onClicked: picker.sourceMode = 0 }
+        ActionButton { text: Tr.t("rulePicker.openItems"); Layout.fillWidth: true; selected: picker.sourceMode === 1; onClicked: picker.sourceMode = 1 }
         ActionButton {
-            text: "Выбрать окно"
+            text: Tr.t("common.chooseWindow")
             leadingGlyph: "shot_select"
             enabled: !pick.running
             onClicked: { picker.issue = ""; pick.running = true; }
@@ -53,15 +54,15 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         visible: !!text
-        text: pick.running ? "Нажмите на нужное окно. Esc отменит выбор." : picker.issue
+        text: pick.running ? Tr.t("rulePicker.windowEscSelection") : picker.issue
         color: pick.running ? Tokens.accent : Tokens.warning
     }
     Field {
         id: search
         Layout.fillWidth: true
-        placeholderText: picker.sourceMode ? "Заголовок или ID окна" : "Название или ID приложения"
+        placeholderText: picker.sourceMode ? Tr.t("rulePicker.titleIdWindows") : Tr.t("common.nameIdApps")
     }
-    PageText { visible: !picker.matches.length; text: "Совпадений нет" }
+    PageText { visible: !picker.matches.length; text: Tr.t("common.matchesNo") }
     ListView {
         Layout.fillWidth: true
         Layout.preferredHeight: Math.min(contentHeight,206)

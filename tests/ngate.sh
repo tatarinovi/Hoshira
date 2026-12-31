@@ -11,10 +11,11 @@ export HOME=$tmp XDG_RUNTIME_DIR=$tmp XDG_CONFIG_HOME=$tmp/config XDG_CACHE_HOME
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software DBUS_SYSTEM_BUS_ADDRESS=unix:path=$tmp/missing
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET
 lib=$tmp/.local/lib/hoshira
-mkdir -p "$lib/ui" "$tmp/data/applications"
+mkdir -p "$lib/ui/services" "$tmp/data/applications"
 ln -s "$(command -v quickshell)" "$lib/quickshell"
-cp ui/services/{NGate,TrayMenuSource}.qml "$lib/ui/"
-printf 'import Quickshell\nShellRoot { NGate {} }\n' >"$lib/ui/shell.qml"
+cp -r ui/i18n "$lib/ui/"
+cp ui/services/{NGate,TrayMenuSource}.qml "$lib/ui/services/"
+printf 'import Quickshell\nimport "services"\nShellRoot { NGate {} }\n' >"$lib/ui/shell.qml"
 printf '[Desktop Entry]\nType=Application\nName=CryptoPro NGate\nExec=/usr/bin/touch %s/launched\n' "$tmp" >"$tmp/data/applications/ngateclient.desktop"
 "$lib/quickshell" -p "$lib/ui" >"$tmp/log" 2>&1 &
 expect() {

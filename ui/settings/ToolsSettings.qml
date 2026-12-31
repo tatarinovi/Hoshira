@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../services"
@@ -8,19 +9,29 @@ ColumnLayout {
     id: page
     required property CoreLink link
     readonly property var prefs: link.preferences
+    property bool confirmStop: false
+    onPrefsChanged: if (!prefs.clipboard_history) confirmStop = false
+    Keys.onEscapePressed: event => {
+        event.accepted = confirmStop;
+        if (confirmStop) {
+            confirmStop = false;
+            history.focusControl();
+        }
+    }
+    onVisibleChanged: if (!visible) confirmStop = false
     spacing: 16
     SettingsGroup {
-        heading: "Скриншотер"
+        heading: Tr.t("common.screenshots")
         icon: "capture"
-        description: page.prefs.shot_color ? "" : "По умолчанию разметка использует цвет акцента"
+        description: page.prefs.shot_color ? "" : Tr.t("toolsSettings.defaultMarkupColor")
         SettingChoices {
-            title: "Толщина разметки"
+            title: Tr.t("toolsSettings.thickness")
             current: page.prefs.shot_weight ?? 3
             options: [[3,"3 px"],[5,"5 px"],[8,"8 px"]]
             onChosen: value => page.link.setOption("shot_weight",value)
         }
         PaletteRow {
-            title: "Цвет разметки"
+            title: Tr.t("toolsSettings.color")
             current: page.prefs.shot_color || String(Tokens.accent)
             colors: ["#ffffff","#15151a","#ff565e","#ffc252","#47da94","#62aeff"]
             resetColor: ""
@@ -29,9 +40,9 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: "Запись экрана"
+        heading: Tr.t("common.recordingScreen")
         icon: "record"
-        description: "Сжатие сохраняет копию в MP4 и оставляет оригинал"
+        description: Tr.t("toolsSettings.mp4")
         GridLayout {
             Layout.fillWidth: true
             enabled: page.link.ready && !page.link.needsUpdate
@@ -39,13 +50,13 @@ ColumnLayout {
             columnSpacing: 24
             rowSpacing: Tokens.gap
             SettingChoices {
-                title: "Формат видео"
+                title: Tr.t("common.formatVideo")
                 current: page.prefs.recording?.format ?? "mkv"
                 options: [["mkv","MKV"],["mp4","MP4"],["webm","WebM"]]
                 onChosen: value => page.link.setOption("recording", {format: value})
             }
             SettingChoices {
-                title: "Частота кадров (FPS)"
+                title: Tr.t("common.frequencyFps")
                 current: page.prefs.recording?.fps ?? 30
                 initial: 30
                 options: [[24,"24"],[30,"30"],[60,"60"]]
@@ -54,10 +65,10 @@ ColumnLayout {
         }
         RowLayout {
             Layout.fillWidth: true
-            PageText { Layout.fillWidth: true; text: "Лимит вложения, МБ" }
+            PageText { Layout.fillWidth: true; text: Tr.t("toolsSettings.limit") }
             Field {
                 id: limit
-                Accessible.name: "Лимит вложения, МБ"
+                Accessible.name: Tr.t("toolsSettings.limit")
                 Layout.preferredWidth: 92
                 font.family: Tokens.numberFont
                 maximumLength: 4
@@ -71,7 +82,7 @@ ColumnLayout {
                 }
             }
             ResetButton {
-                field: "Лимит вложения"
+                field: Tr.t("common.limit")
                 enabled: (page.prefs.attachment_limit_mb ?? 20) !== 20
                 onClicked: page.link.setOption("attachment_limit_mb", 20)
             }
@@ -79,25 +90,25 @@ ColumnLayout {
     }
     SettingsGroup {
         objectName: "sharingPrivacy"
-        heading: page.link.umbriel ? "Приватность" : "Приватность при демонстрации"
+        heading: page.link.umbriel ? Tr.t("common.privacy") : Tr.t("common.sharingPrivacy")
         icon: "shield"
         enabled: page.link.ready && !page.link.needsUpdate
         description: page.link.umbriel
-            ? "В Umbriel Hoshira не определяет трансляции. Пока защита включена, данные скрыты на всех экранах. Настройки общие для всех сеансов."
-            : "При показе или записи одного экрана защищён только он. Во всех остальных случаях защита действует на всех экранах."
+            ? Tr.t("toolsSettings.umbrielHidingWithout")
+            : Tr.t("toolsSettings.singleScreenDataOnly")
         SettingToggle {
-            text: page.link.umbriel ? "Скрывать выбранные данные" : "Включать автоматически"
+            text: page.link.umbriel ? Tr.t("toolsSettings.hideSelectedData") : Tr.t("toolsSettings.autoEnable")
             current: page.prefs.privacy?.enabled ?? true
             resetValue: true
             onEdited: value => page.link.setOption("privacy", {enabled:value})
         }
         Repeater {
             model: [
-                ["notifications", "Скрывать уведомления и их прогресс"],
-                ["clipboard", "Скрывать историю буфера обмена"],
-                ["calendar", "Скрывать события и ссылки на встречи"],
-                ["notes", "Скрывать текст заметок"],
-                ["naomi", "Скрывать Наоми"]
+                ["notifications", Tr.t("toolsSettings.notifications")],
+                ["clipboard", Tr.t("toolsSettings.clipboard")],
+                ["calendar", Tr.t("toolsSettings.calendar")],
+                ["notes", Tr.t("toolsSettings.notes")],
+                ["naomi", Tr.t("toolsSettings.naomi")]
             ]
             SettingToggle {
                 required property var modelData
@@ -111,20 +122,56 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            visible: page.link.privacyActive
-            text: page.link.umbriel ? "Защита постоянно включена на всех экранах"
-                : page.link.castOutput ? "Защищён экран " + page.link.castOutput : "Защищены все экраны"
-            color: Tokens.accent
+            objectName: "privacySummary"
+            text: page.link.privacySummary
+            color: !page.link.privacyActive ? Tokens.muted : page.link.privacyConfigured ? Tokens.accent : Tokens.warning
         }
     }
     SettingsGroup {
-        heading: "Буфер обмена"
+        heading: Tr.t("common.clipboard")
         icon: "clipboard"
-        description: "До 50 записей в памяти. Перезапуск оболочки очищает историю."
+        description: Tr.t("toolsSettings.until50History")
+        enabled: page.link.ready && !page.link.needsUpdate
         SettingToggle {
-            text: "Записывать историю"
+            id: history
+            objectName: "recordClipboard"
+            text: Tr.t("common.recordHistory")
             current: !!page.prefs.clipboard_history
-            onEdited: state => page.link.setOption("clipboard_history", state)
+            onEdited: state => {
+                if (state) page.link.setOption("clipboard_history", true);
+                else {
+                    page.confirmStop = true;
+                    cancelStop.forceActiveFocus(Qt.TabFocusReason);
+                }
+            }
+        }
+        PageText {
+            visible: page.confirmStop
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            text: Tr.t("common.confirmDisableClipboard")
+        }
+        RowLayout {
+            visible: page.confirmStop
+            spacing: Tokens.gap
+            ActionButton {
+                id: cancelStop
+                objectName: "cancelStopClipboard"
+                text: Tr.t("common.cancel")
+                onClicked: {
+                    page.confirmStop = false;
+                    history.focusControl();
+                }
+            }
+            ActionButton {
+                objectName: "confirmStopClipboard"
+                text: Tr.t("common.disableAndDelete")
+                onClicked: {
+                    page.confirmStop = false;
+                    page.link.setOption("clipboard_history", false);
+                    history.focusControl();
+                }
+            }
         }
     }
 }

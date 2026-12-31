@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from Nayori for Hoshira on 2026-12-27. See LICENSES/Nayori.md.
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import "../../design"
 import QtQuick.Controls
@@ -93,7 +94,7 @@ Item {
             }
             IslandLabel {
                 objectName: "musicHeading"
-                text: root.playing ? "Сейчас играет" : root.player?.trackTitle ? "Пауза" : "Музыка"
+                text: root.playing ? Tr.t("musicCard.now") : root.player?.trackTitle ? Tr.t("common.pause") : Tr.t("common.music")
                 font.pixelSize: Tokens.label
                 color: root.playing ? Tokens.accent : Tokens.muted
                 Layout.fillWidth: true
@@ -106,14 +107,14 @@ Item {
                 HoverHandler { enabled: sourceButton.enabled; cursorShape: Qt.PointingHandCursor }
                 objectName: "musicSourceButton"
                 visible: root.sources.length > 0
-                text: root.player?.identity || "Источники"
+                text: root.player?.identity || Tr.t("musicCard.sources")
                 Layout.maximumWidth: header.width * 0.51
                 implicitWidth: Math.min(162, contentItem.implicitWidth)
                 implicitHeight: header.height
                 focusPolicy: Qt.StrongFocus
                 hoverEnabled: true
-                Accessible.name: "Источник музыки: " + text
-                Accessible.description: "Выбрать активный плеер"
+                Accessible.name: Tr.t("musicCard.sourceMusic") + text
+                Accessible.description: Tr.t("musicCard.chooseActivePlayer")
                 onClicked: sourceMenu.open()
                 background: Rectangle {
                     radius: Tokens.gap
@@ -188,7 +189,7 @@ Item {
                             HoverHandler { enabled: sourceItem.enabled; cursorShape: Qt.PointingHandCursor }
                             required property var modelData
                             objectName: modelData === root.yandex?.player ? "chooseYandex" : "chooseMpris"
-                            text: modelData.identity || "Плеер"
+                            text: modelData.identity || Tr.t("common.player")
                             checkable: true
                             checked: root.player === modelData
                             implicitHeight: modelData.trackTitle ? 54 : 36
@@ -312,7 +313,7 @@ Item {
                         objectName: "musicTrackTitle"
                         Layout.fillWidth: true
                         Layout.preferredHeight: font.pixelSize + 8
-                        text: root.player?.trackTitle || (root.usingYandex ? "Яндекс Музыка" : root.player ? "Без названия" : "Тихая пауза")
+                        text: root.player?.trackTitle || (root.usingYandex ? Tr.t("common.yandexMusic") : root.player ? Tr.t("common.withoutNames") : Tr.t("musicCard.pause"))
                         ink: Tokens.text
                         font.family: Tokens.headingFont
                         font.weight: Font.DemiBold
@@ -322,7 +323,7 @@ Item {
                     }
                     IslandLabel {
                         Layout.fillWidth: true
-                        text: root.usingYandex && !root.player?.trackTitle ? "Открыть медиатеку" : root.player ? root.player.trackArtist || "" : "Нет воспроизведения"
+                        text: root.usingYandex && !root.player?.trackTitle ? Tr.t("musicCard.open") : root.player ? root.player.trackArtist || "" : Tr.t("common.noPlayback")
                         visible: !!text
                         color: Tokens.muted
                         font.pixelSize: Math.round(root.interpolate(Tokens.label, Tokens.body))
@@ -382,7 +383,7 @@ Item {
                 opacity: root.positionKnown ? 1 : 0.4
                 to: Math.max(1, root.trackDuration)
                 value: root.positionKnown ? Math.min(to, Math.max(0, root.trackPosition)) : 0
-                Accessible.name: "Позиция в треке"
+                Accessible.name: Tr.t("common.trackPosition")
                 HoverHandler { enabled: seek.enabled; cursorShape: Qt.PointingHandCursor }
                 property bool seeking: false
                 function commit(): void {
@@ -467,7 +468,7 @@ Item {
                     visible: controls.rowOpacity > 0
                     opacity: controls.rowOpacity * (enabled ? 1 : 0.4)
                     flat: true
-                    text: "Предыдущий трек"
+                    text: Tr.t("common.previousTrack")
                     enabled: !!root.player?.canGoPrevious
                     onClicked: root.player.previous()
                 }
@@ -477,7 +478,7 @@ Item {
                     width: controls.height
                     height: width
                     symbol: root.playing ? "pause" : "play"
-                    text: root.playing ? "Приостановить" : "Воспроизвести"
+                    text: root.playing ? Tr.t("common.pauseAction") : Tr.t("common.play")
                     accent: true
                     enabled: !!root.player?.canTogglePlaying
                     onClicked: root.player.togglePlaying()
@@ -494,7 +495,7 @@ Item {
                     visible: controls.rowOpacity > 0
                     opacity: controls.rowOpacity * (enabled ? 1 : 0.4)
                     flat: true
-                    text: "Следующий трек"
+                    text: Tr.t("common.nextTrack")
                     enabled: !!root.player?.canGoNext
                     onClicked: root.player.next()
                 }
@@ -508,7 +509,7 @@ Item {
                 enabled: controls.rowOpacity > 0.5
                 flat: true
                 symbol: "heart"
-                text: root.track?.liked ? "Убрать из любимых" : "Мне нравится"
+                text: root.track?.liked ? Tr.t("common.removeFavorite") : Tr.t("common.liked")
                 accent: !!root.track?.liked
                 onClicked: root.yandex.send({command:"like"})
             }

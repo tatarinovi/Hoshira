@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import "../../design"
@@ -39,7 +40,7 @@ Item {
     ActionButton {
         id: history
         x: quick.onLeft ? parent.width - width : 0
-        text: "Вся история"
+        text: Tr.t("common.allHistory")
         leadingGlyph: "history"
         background: PopupSurface { color: history.hovered ? Qt.tint(Tokens.panel, Tokens.hover) : Tokens.panel }
         onClicked: quick.chat.show("history")

@@ -1,5 +1,6 @@
 //! Workspace presentation is stored with its declaration, never in a second profile.
 use super::{Node, Result, Value, conflict, invalid, json, options, parse, unsupported};
+use crate::i18n as tr;
 use std::ops::Range;
 
 const FOCUS: &str = r#"spawn-at-startup /*hoshira:focus*/ "niri" "msg" "action" "focus-workspace" "--skip-animation" "#;
@@ -151,7 +152,7 @@ pub(super) fn update(s: &str, patch: &Value) -> Result<String> {
             {
                 return Err(super::Error::new(
                     "invalid_value",
-                    "Для стартового стола укажите имя, не начинающееся с дефиса и не состоящее только из цифр.",
+                    tr::STARTUP_INVALID_WORKSPACE,
                 ));
             }
             Some(format!("{FOCUS}{name}"))

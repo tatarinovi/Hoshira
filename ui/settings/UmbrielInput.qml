@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -16,7 +17,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         Repeater {
-            model: ["Клавиатура", "Мышь", "Тачпад", "Жесты"]
+            model: [Tr.t("common.keyboard"), Tr.t("common.mouse"), Tr.t("common.touchpad"), Tr.t("common.gestures")]
             ActionButton {
                 required property string modelData
                 required property int index
@@ -70,15 +71,15 @@ ColumnLayout {
         ResetButton {
             field: row.resetTitle
             enabled: row.local
-            hint: row.individual ? "Использовать общую настройку" : "Снять локальную настройку"
+            hint: row.individual ? Tr.t("umbrielInput.useShared") : Tr.t("common.removeLocal")
             onClicked: row.edit(null)
         }
     }
 
     component Choice: Option {
         id: choice
-        property var options: [[true, "Вкл."], [false, "Выкл."]]
-        property string automatic: individual ? "Общие" : "Авто"
+        property var options: [[true, Tr.t("common.on")], [false, Tr.t("common.offShort")]]
+        property string automatic: individual ? Tr.t("common.general") : Tr.t("common.auto")
         property bool custom: false
         Flow {
             id: choices
@@ -102,7 +103,7 @@ ColumnLayout {
             }
             ActionButton {
                 visible: choice.custom
-                text: "Своя кривая"
+                text: Tr.t("umbrielInput.customCurve")
                 selected: String(choice.current).startsWith("custom")
                 onClicked: if (!selected) choice.edit("custom 0.2 0.0 0.5 1.0 2.0")
             }
@@ -116,7 +117,7 @@ ColumnLayout {
         Field {
             Layout.fillWidth: true
             Accessible.name: entry.title
-            placeholderText: entry.individual && entry.current === null ? "Общая настройка" : entry.hint
+            placeholderText: entry.individual && entry.current === null ? Tr.t("umbrielInput.generalSettings") : entry.hint
             text: entry.current ?? ""
             onTextEdited: entry.edit(text)
         }
@@ -150,10 +151,10 @@ ColumnLayout {
         required property real maximum
         property int decimals: 0
         property string suffix: ""
-        property string hint: individual ? "Общие" : "Авто"
+        property string hint: individual ? Tr.t("common.general") : Tr.t("common.auto")
         property string axis: ""
         readonly property var amount: axis ? (current?.[axis] ?? 1) : typeof current === "number" ? current : null
-        resetTitle: axis ? "Скорость прокрутки по обеим осям" : title
+        resetTitle: axis ? Tr.t("umbrielInput.scrollBothAxes") : title
         function update(amount: real): void {
             if (!axis) edit(amount);
             else edit(Object.assign({}, page.source.local(path, {}), {[axis]: amount}));
@@ -189,48 +190,48 @@ ColumnLayout {
     component KeyboardCodes: Section {
         property string prefix: "input.keyboard."
         id: codes
-        Entry { path: codes.prefix + "layout"; title: "Раскладки"; hint: "us,ru" }
-        Entry { path: codes.prefix + "variant"; title: "Варианты"; hint: "intl," }
-        Entry { path: codes.prefix + "model"; title: "Модель клавиатуры"; hint: "pc105" }
-        Note { text: "Укажите коды через запятую. Оставьте пустое место для раскладки без варианта." }
+        Entry { path: codes.prefix + "layout"; title: Tr.t("common.layouts"); hint: Tr.t("display.layoutExample") }
+        Entry { path: codes.prefix + "variant"; title: Tr.t("common.variants"); hint: Tr.t("display.variantExample") }
+        Entry { path: codes.prefix + "model"; title: Tr.t("common.modelKeyboard"); hint: Tr.t("display.keyboardModel") }
+        Note { text: Tr.t("umbrielInput.specifyPlaceLayoutsWithout") }
     }
     component RepeatKeys: Section {
         id: repeatKeys
         property string prefix: "input.keyboard."
-        Level { path: repeatKeys.prefix + "repeat_delay"; title: "Задержка"; maximum: 10000; fallback: 600; suffix: "мс" }
-        Level { path: repeatKeys.prefix + "repeat_rate"; title: "Повторов в секунду"; maximum: 1000; fallback: 25 }
+        Level { path: repeatKeys.prefix + "repeat_delay"; title: Tr.t("common.delay"); maximum: 10000; fallback: 600; suffix: Tr.t("common.milliseconds") }
+        Level { path: repeatKeys.prefix + "repeat_rate"; title: Tr.t("common.repeatRate"); maximum: 1000; fallback: 25 }
     }
 
     Section {
         spacing: 16
         visible: page.tab === 0
         SettingsGroup {
-            heading: "Раскладки XKB"
+            heading: Tr.t("common.layoutsXkb")
             icon: "keyboard"
             UmbrielInputLayouts { source: page.source; link: page.link }
             ActionButton {
                 id: advanced
-                text: "Коды XKB"
+                text: Tr.t("umbrielInput.xkb")
                 trailingGlyph: selected ? "up" : "down"
                 onClicked: selected = !selected
             }
             KeyboardCodes { visible: advanced.selected }
             Choice {
                 path: "input.keyboard.track_layout"
-                title: "Запоминать раскладку"
+                title: Tr.t("common.rememberLayout")
                 fallback: "global"
-                options: [["global", "Для всех окон"], ["window", "Для каждого окна"]]
+                options: [["global", Tr.t("common.global")], ["window", Tr.t("common.perWindow")]]
             }
         }
         SettingsGroup {
-            heading: "Переключение раскладок"
+            heading: Tr.t("common.switchLayouts")
             icon: "keyboard"
             Flow {
                 Layout.fillWidth: true
                 spacing: 6
                 Repeater {
                     model: [["win_space_toggle", "Super + Space"], ["alt_shift_toggle", "Alt + Shift"],
-                        ["ctrl_shift_toggle", "Ctrl + Shift"], ["caps_toggle", "Caps Lock"], ["shifts_toggle", "Оба Shift"]]
+                        ["ctrl_shift_toggle", "Ctrl + Shift"], ["caps_toggle", "Caps Lock"], ["shifts_toggle", Tr.t("umbrielInput.shiftsToggle")]]
                     ActionButton {
                         required property var modelData
                         readonly property string shortcut: "grp:" + modelData[0]
@@ -245,26 +246,26 @@ ColumnLayout {
                     }
                 }
             }
-            Entry { id: xkb; path: "input.keyboard.options"; title: "Опции XKB"; hint: "grp:win_space_toggle,compose:ralt" }
-            Note { text: "Нажмите снова, чтобы снять сочетание. Другие опции XKB укажите через запятую." }
+            Entry { id: xkb; path: "input.keyboard.options"; title: Tr.t("common.xkb"); hint: "grp:win_space_toggle,compose:ralt" }
+            Note { text: Tr.t("umbrielInput.againRemoveShortcutXkbSpecify") }
         }
         SettingsGroup {
-            heading: "Повтор при удержании"
+            heading: Tr.t("common.autoRepeat")
             icon: "history"
-            description: "Чтобы отключить повтор, укажите 0"
+            description: Tr.t("umbrielInput.disableSpecify0")
             RepeatKeys {}
         }
         SettingsGroup {
-            heading: "При запуске"
+            heading: Tr.t("common.startup")
             icon: "keyboard"
-            Choice { path: "input.keyboard.numlock_toggle"; title: "Включать NumLock при запуске"; fallback: false }
+            Choice { path: "input.keyboard.numlock_toggle"; title: Tr.t("common.enableNumlock"); fallback: false }
         }
         SettingsGroup {
-            heading: "Доступ приложений X11"
+            heading: Tr.t("common.accessAppsX11")
             icon: "shield"
-            Choice { id: x11; path: "input.x11_input_allow"; title: "Разрешить ввод без запроса"; fallback: false }
+            Choice { id: x11; path: "input.x11_input_allow"; title: Tr.t("umbrielInput.allowInputWithout"); fallback: false }
             Note {
-                text: "Любое приложение X11 сможет управлять клавиатурой и указателем без подтверждения."
+                text: Tr.t("umbrielInput.appX11WithoutConfirmation")
                 color: x11.current ? Tokens.warning : Tokens.muted
             }
         }
@@ -275,7 +276,7 @@ ColumnLayout {
         required property string prefix
         Level {
             path: pointer.prefix + "sensitivity"
-            title: "Чувствительность"
+            title: Tr.t("common.sensitivity")
             minimum: -1
             maximum: 1
             decimals: 4
@@ -284,18 +285,18 @@ ColumnLayout {
         Choice {
             id: accel
             path: pointer.prefix + "accel_profile"
-            title: "Ускорение"
-            options: [["flat", "Без ускорения"], ["adaptive", "Адаптивное"]]
+            title: Tr.t("umbrielInput.acceleration")
+            options: [["flat", Tr.t("common.flat")], ["adaptive", Tr.t("umbrielInput.adaptive")]]
             custom: true
         }
         Entry {
             visible: activeFocus || (!!accel.current && !["flat", "adaptive"].includes(accel.current))
             path: accel.path
-            title: "Кривая libinput"
-            hint: "custom 0.2 0.0 0.5 1.0 2.0"
+            title: Tr.t("umbrielInput.curveLibinput")
+            hint: Tr.t("display.customExample")
         }
-        Choice { path: pointer.prefix + "left_handed"; title: "Для левшей" }
-        Choice { path: pointer.prefix + "natural_scroll"; title: "Естественная прокрутка" }
+        Choice { path: pointer.prefix + "left_handed"; title: Tr.t("common.leftHanded") }
+        Choice { path: pointer.prefix + "natural_scroll"; title: Tr.t("common.naturalScroll") }
     }
 
     component Scrolling: Section {
@@ -306,14 +307,14 @@ ColumnLayout {
         readonly property bool separate: typeof factor === "object"
         RowLayout {
             Layout.fillWidth: true
-            PageText { Layout.fillWidth: true; text: "Скорость прокрутки"; font.pixelSize: Tokens.body; color: Tokens.text }
+            PageText { Layout.fillWidth: true; text: Tr.t("umbrielInput.scrollSpeed"); font.pixelSize: Tokens.body; color: Tokens.text }
             ActionButton {
-                text: "Общая"
+                text: Tr.t("umbrielInput.general")
                 selected: !scroll.separate
                 onClicked: if (!selected) page.source.set(scroll.path, scroll.factor.vertical ?? scroll.factor.horizontal ?? 1)
             }
             ActionButton {
-                text: "По осям"
+                text: Tr.t("umbrielInput.byAxis")
                 selected: scroll.separate
                 onClicked: if (!selected) page.source.set(scroll.path, {horizontal: scroll.factor, vertical: scroll.factor})
             }
@@ -321,14 +322,14 @@ ColumnLayout {
         Level {
             visible: !scroll.separate
             path: scroll.path
-            title: "Множитель"
+            title: Tr.t("umbrielInput.multiplier")
             minimum: 0.1
             maximum: 10
             decimals: 4
             fallback: 1
         }
         Repeater {
-            model: scroll.separate ? [["vertical", "По вертикали"], ["horizontal", "По горизонтали"]] : []
+            model: scroll.separate ? [["vertical", Tr.t("common.vertical")], ["horizontal", Tr.t("common.horizontal")]] : []
             Level {
                 required property var modelData
                 path: scroll.path
@@ -346,14 +347,14 @@ ColumnLayout {
         required property string prefix
         Choice {
             path: buttons.prefix + "scroll_button"
-            title: "Прокрутка при движении мыши"
-            automatic: individual ? "Общие" : "Без кнопки"
-            options: [["MouseMiddle", "Средняя"], ["MouseLeft", "Левая"], ["MouseRight", "Правая"],
-                      ["MouseBack", "Назад"], ["MouseForward", "Вперёд"]]
+            title: Tr.t("umbrielInput.scroll")
+            automatic: individual ? Tr.t("common.general") : Tr.t("umbrielInput.withoutButtons")
+            options: [["MouseMiddle", Tr.t("common.middle")], ["MouseLeft", Tr.t("common.left")], ["MouseRight", Tr.t("common.right")],
+                      ["MouseBack", Tr.t("common.back")], ["MouseForward", Tr.t("common.forward")]]
         }
         Choice {
             path: buttons.prefix + "scroll_button_lock"
-            title: "Включать нажатием без удержания"
+            title: Tr.t("umbrielInput.enableWithout")
             fallback: false
         }
     }
@@ -362,65 +363,65 @@ ColumnLayout {
         spacing: 16
         visible: page.tab === 1
         SettingsGroup {
-            heading: "Указатель"
+            heading: Tr.t("common.pointer")
             icon: "mouse"
             Pointer { prefix: "input.mouse." }
-            Choice { path: "input.middle_click_paste"; title: "Вставка выделения средней кнопкой и Shift + Insert"; fallback: true }
+            Choice { path: "input.middle_click_paste"; title: Tr.t("umbrielInput.shiftInsert"); fallback: true }
         }
         SettingsGroup {
-            heading: "Прокрутка мышью"
+            heading: Tr.t("common.mouseScroll")
             icon: "mouse"
             Scrolling { prefix: "input.mouse." }
             ScrollButton { prefix: "input.mouse." }
         }
         SettingsGroup {
-            heading: "Фокус окон"
+            heading: Tr.t("common.focusWindows")
             icon: "window"
             Choice {
                 path: "input.focus.follows_mouse"
-                title: "Фокус следует за указателем"
+                title: Tr.t("common.focus")
                 fallback: "off"
-                options: [["off", "Нет"], ["sloppy", "При наведении"], ["always", "Всегда"]]
+                options: [["off", Tr.t("common.no")], ["sloppy", Tr.t("common.hover")], ["always", Tr.t("common.always")]]
             }
             Level {
                 path: "input.focus.follows_mouse_max_scroll"
-                title: "Предел прокрутки в ширинах экрана"
+                title: Tr.t("umbrielInput.scrollScreen")
                 maximum: 100
                 decimals: 4
-                hint: "Без лимита"
+                hint: Tr.t("umbrielInput.without")
             }
-            Choice { path: "input.focus.hover_raises"; title: "Поднимать при наведении"; fallback: true }
-            Level { path: "input.focus.hover_raise_delay_ms"; title: "Задержка подъёма"; maximum: 10000; fallback: 0; suffix: "мс" }
-            Choice { path: "input.focus.refocus_raises"; title: "Поднимать при возврате фокуса"; fallback: true }
+            Choice { path: "input.focus.hover_raises"; title: Tr.t("common.raiseOnHover"); fallback: true }
+            Level { path: "input.focus.hover_raise_delay_ms"; title: Tr.t("umbrielInput.delay"); maximum: 10000; fallback: 0; suffix: Tr.t("common.milliseconds") }
+            Choice { path: "input.focus.refocus_raises"; title: Tr.t("common.raiseOnFocus"); fallback: true }
         }
         SettingsGroup {
-            heading: "Курсор Umbriel"
+            heading: Tr.t("common.cursorUmbriel")
             icon: "input"
-            Entry { path: "input.cursor.theme"; title: "Тема Xcursor"; hint: "Системная" }
-            Level { path: "input.cursor.size"; title: "Размер"; minimum: 1; maximum: 512; fallback: 24; suffix: "px" }
-            Choice { path: "input.cursor.hardware_cursor"; title: "Аппаратный курсор"; fallback: true }
-            Choice { path: "input.cursor.follows_focus"; title: "Перемещать при смене фокуса с клавиатуры"; fallback: false }
-            Choice { path: "input.cursor.warp_on_open"; title: "Перемещать в новое активное окно"; fallback: false }
-            Choice { path: "input.cursor.hide_on_touch"; title: "Скрывать при касании экрана"; fallback: true }
-            Choice { path: "input.cursor.hide_when_typing"; title: "Скрывать при наборе текста"; fallback: false }
-            Level { path: "input.cursor.hide_timeout_ms"; title: "Скрывать при простое (0 — никогда)"; maximum: 3600000; fallback: 0; suffix: "мс" }
+            Entry { path: "input.cursor.theme"; title: Tr.t("umbrielInput.themeXcursor"); hint: Tr.t("common.systemFeminine") }
+            Level { path: "input.cursor.size"; title: Tr.t("common.size"); minimum: 1; maximum: 512; fallback: 24; suffix: "px" }
+            Choice { path: "input.cursor.hardware_cursor"; title: Tr.t("common.hardwareCursor"); fallback: true }
+            Choice { path: "input.cursor.follows_focus"; title: Tr.t("umbrielInput.keyboard"); fallback: false }
+            Choice { path: "input.cursor.warp_on_open"; title: Tr.t("umbrielInput.newActiveWindow"); fallback: false }
+            Choice { path: "input.cursor.hide_on_touch"; title: Tr.t("umbrielInput.hideScreen"); fallback: true }
+            Choice { path: "input.cursor.hide_when_typing"; title: Tr.t("common.hideText"); fallback: false }
+            Level { path: "input.cursor.hide_timeout_ms"; title: Tr.t("umbrielInput.hide0"); maximum: 3600000; fallback: 0; suffix: Tr.t("common.milliseconds") }
         }
         SettingsGroup {
-            heading: "Управление окнами"
+            heading: Tr.t("common.controls")
             icon: "window"
-            Choice { path: "input.client_window_drag"; title: "Разрешить приложениям перемещать свои окна"; fallback: true }
-            Choice { path: "input.tiled_edge_resize"; title: "Менять размер плиток за края"; fallback: false }
+            Choice { path: "input.client_window_drag"; title: Tr.t("umbrielInput.allowAppsWindows"); fallback: true }
+            Choice { path: "input.tiled_edge_resize"; title: Tr.t("common.resizeTiles"); fallback: false }
             Choice {
                 path: "input.window_drag_toggle"
-                title: "Вторая кнопка при перетаскивании"
+                title: Tr.t("umbrielInput.button")
                 fallback: "none"
-                options: [["none", "Ничего"], ["floating", "Плавающий режим"], ["pinned", "Закрепление"]]
+                options: [["none", Tr.t("umbrielInput.none")], ["floating", Tr.t("common.floatingMode")], ["pinned", Tr.t("umbrielInput.pinned")]]
             }
             Choice {
                 path: "input.mod_right_double_click"
-                title: "Mod + двойной щелчок правой кнопкой"
+                title: Tr.t("umbrielInput.mod")
                 fallback: "none"
-                options: [["none", "Ничего"], ["maximize", "Развернуть"]]
+                options: [["none", Tr.t("umbrielInput.none")], ["maximize", Tr.t("common.maximized")]]
             }
         }
     }
@@ -428,65 +429,65 @@ ColumnLayout {
     component Taps: Section {
         id: taps
         required property string prefix
-        Choice { path: taps.prefix + "tap"; title: "Касание для нажатия"; fallback: true }
-        Choice { path: taps.prefix + "tap_and_drag"; title: "Перетаскивание после касания" }
+        Choice { path: taps.prefix + "tap"; title: Tr.t("common.tapToClick"); fallback: true }
+        Choice { path: taps.prefix + "tap_and_drag"; title: Tr.t("umbrielInput.drag") }
         Choice {
             path: taps.prefix + "drag_lock"
-            title: "Фиксация перетаскивания"
-            options: [["off", "Нет"], ["timeout", "На время"], ["sticky", "До касания"]]
+            title: Tr.t("common.dragLock")
+            options: [["off", Tr.t("common.no")], ["timeout", Tr.t("umbrielInput.timeout")], ["sticky", Tr.t("umbrielInput.sticky")]]
         }
         Choice {
             path: taps.prefix + "tap_button_map"
-            title: "Касание 1, 2 и 3 пальцами"
-            options: [["left_right_middle", "Левая, правая, средняя"], ["left_middle_right", "Левая, средняя, правая"]]
+            title: Tr.t("umbrielInput.value123")
+            options: [["left_right_middle", Tr.t("common.leftRightMiddle")], ["left_middle_right", Tr.t("common.leftMiddleRight")]]
         }
         Choice {
             path: taps.prefix + "click_method"
-            title: "Нажатие"
-            options: [["button_areas", "По зонам"], ["clickfinger", "По числу пальцев"]]
+            title: Tr.t("common.press")
+            options: [["button_areas", Tr.t("umbrielInput.buttonAreas")], ["clickfinger", Tr.t("common.clickfinger")]]
         }
-        Choice { path: taps.prefix + "disable_while_typing"; title: "Отключать при наборе текста" }
+        Choice { path: taps.prefix + "disable_while_typing"; title: Tr.t("common.disableText") }
         Choice {
             path: taps.prefix + "scroll_method"
-            title: "Способ прокрутки"
-            options: [["two_finger", "Два пальца"], ["edge", "У края"], ["none", "Выкл."]]
+            title: Tr.t("common.scrollMethod")
+            options: [["two_finger", Tr.t("common.twoFinger")], ["edge", Tr.t("common.edge")], ["none", Tr.t("common.offShort")]]
         }
     }
     Section {
         spacing: 16
         visible: page.tab === 2
         SettingsGroup {
-            heading: "Сенсорная панель"
+            heading: Tr.t("common.touchPanel")
             icon: "touchpad"
-            Choice { path: "input.touchpad.enabled"; title: "Включить тачпад"; fallback: true }
-            Choice { path: "input.touchpad.disable_on_external_mouse"; title: "Отключать при подключении мыши" }
+            Choice { path: "input.touchpad.enabled"; title: Tr.t("umbrielInput.enableTouchpad"); fallback: true }
+            Choice { path: "input.touchpad.disable_on_external_mouse"; title: Tr.t("common.disableOnConnect") }
             Pointer { prefix: "input.touchpad." }
         }
         SettingsGroup {
-            heading: "Касания и прокрутка"
+            heading: Tr.t("common.touchAndScroll")
             icon: "touchpad"
             Taps { prefix: "input.touchpad." }
             Scrolling { prefix: "input.touchpad." }
         }
         SettingsGroup {
-            heading: "Сенсорный экран"
+            heading: Tr.t("common.touchscreen")
             icon: "monitor"
-            Choice { path: "input.touch.enabled"; title: "Распознавать касания экрана"; fallback: true }
-            Entry { path: "input.touch.map_to_output"; title: "Монитор"; hint: "Например, eDP-1" }
+            Choice { path: "input.touch.enabled"; title: Tr.t("umbrielInput.screen"); fallback: true }
+            Entry { path: "input.touch.map_to_output"; title: Tr.t("common.monitor"); hint: Tr.t("umbrielInput.exampleEdp1") }
         }
         SettingsGroup {
-            heading: "Графический планшет"
+            heading: Tr.t("common.graphicsTablet")
             icon: "touchpad"
-            Choice { path: "input.tablet.enabled"; title: "Включить планшет"; fallback: true }
-            Choice { path: "input.tablet.left_handed"; title: "Для левшей"; fallback: false }
-            Choice { path: "input.tablet.map_to_focused_window"; title: "Область активного окна"; fallback: false }
-            Choice { path: "input.tablet.map_to_focused_output"; title: "Область активного монитора"; fallback: false }
-            Entry { path: "input.tablet.map_to_output"; title: "Монитор"; hint: "Например, DP-1" }
-            Note { text: "Активное окно имеет приоритет над активным монитором, а он — над указанным вручную." }
+            Choice { path: "input.tablet.enabled"; title: Tr.t("umbrielInput.enable"); fallback: true }
+            Choice { path: "input.tablet.left_handed"; title: Tr.t("common.leftHanded"); fallback: false }
+            Choice { path: "input.tablet.map_to_focused_window"; title: Tr.t("umbrielInput.windows"); fallback: false }
+            Choice { path: "input.tablet.map_to_focused_output"; title: Tr.t("umbrielInput.monitor"); fallback: false }
+            Entry { path: "input.tablet.map_to_output"; title: Tr.t("common.monitor"); hint: Tr.t("common.exampleDp1") }
+            Note { text: Tr.t("umbrielInput.activeWindow") }
             Option {
                 id: matrix
                 path: "input.tablet.calibration_matrix"
-                title: "Матрица калибровки"
+                title: Tr.t("common.calibrationMatrix")
                 fallback: [1, 0, 0, 0, 1, 0]
                 GridLayout {
                     Layout.fillWidth: true
@@ -514,42 +515,42 @@ ColumnLayout {
     Section {
         spacing: 16
         visible: page.tab === 3
-        Note { text: "Если все четыре действия выключены, жесты получит активное приложение" }
+        Note { text: Tr.t("umbrielInput.fourActionsGesturesActiveApp") }
         Repeater {
-            model: [["three_finger", "Три пальца", ["workspaces", "workspaces", "workspaces", "workspaces"]],
-                    ["four_finger", "Четыре пальца", ["overview", "overview_spread", "none", "none"]]]
+            model: [["three_finger", Tr.t("common.threeFinger"), ["workspaces", "workspaces", "workspaces", "workspaces"]],
+                    ["four_finger", Tr.t("common.fourFinger"), ["overview", "overview_spread", "none", "none"]]]
             SettingsGroup {
                 id: gesture
                 required property var modelData
                 heading: modelData[1]
                 icon: "touchpad"
                 Repeater {
-                    model: [["up", "Вверх"], ["down", "Вниз"], ["left", "Влево"], ["right", "Вправо"]]
+                    model: [["up", Tr.t("common.up")], ["down", Tr.t("common.down")], ["left", Tr.t("umbrielInput.left")], ["right", Tr.t("umbrielInput.right")]]
                     Choice {
                         required property var modelData
                         required property int index
                         path: "input.touchpad.gestures." + gesture.modelData[0] + "." + modelData[0]
                         title: modelData[1]
                         fallback: gesture.modelData[2][index]
-                        options: [["none", "Выкл."], ["workspaces", "Смена столов"], ["overview", "Обзор столов"], ["overview_spread", "Обзор окон"]]
+                        options: [["none", Tr.t("common.offShort")], ["workspaces", Tr.t("umbrielInput.workspaces")], ["overview", Tr.t("common.desktopOverview")], ["overview_spread", Tr.t("common.overviewSpread")]]
                     }
                 }
             }
         }
         SettingsGroup {
-            heading: "Перетаскивание у края экрана"
+            heading: Tr.t("common.dragScreen")
             icon: "workspace"
-            Choice { path: "input.drag_edge_scroll.enabled"; title: "Прокручивать у края"; fallback: true }
-            Level { path: "input.drag_edge_scroll.trigger_zone"; title: "Ширина зоны"; minimum: 1; maximum: 1000; fallback: 30; suffix: "px" }
-            Level { path: "input.drag_edge_scroll.delay_ms"; title: "Задержка"; maximum: 10000; fallback: 100; suffix: "мс" }
-            Level { path: "input.drag_edge_scroll.max_speed"; title: "Максимальная скорость"; minimum: 1; maximum: 100000; fallback: 1500; decimals: 4; suffix: "px/с" }
+            Choice { path: "input.drag_edge_scroll.enabled"; title: Tr.t("umbrielInput.edgeScroll"); fallback: true }
+            Level { path: "input.drag_edge_scroll.trigger_zone"; title: Tr.t("umbrielInput.width"); minimum: 1; maximum: 1000; fallback: 30; suffix: "px" }
+            Level { path: "input.drag_edge_scroll.delay_ms"; title: Tr.t("common.delay"); maximum: 10000; fallback: 100; suffix: Tr.t("common.milliseconds") }
+            Level { path: "input.drag_edge_scroll.max_speed"; title: Tr.t("common.maxSpeed"); minimum: 1; maximum: 100000; fallback: 1500; decimals: 4; suffix: Tr.t("umbrielInput.pixelsPerSecond") }
         }
     }
 
     SettingsGroup {
         id: devices
         visible: page.tab !== 3
-        heading: "Отдельные устройства"
+        heading: Tr.t("umbrielInput.devices")
         icon: "input"
         readonly property var local: page.source.local("input.device", [])
         readonly property var included: page.source.inherited("input.device", [])
@@ -570,10 +571,10 @@ ColumnLayout {
             rows[index] = copy;
             page.source.set("input.device", rows);
         }
-        description: "Введите имя из libinput list-devices. Здесь действуют параметры текущей вкладки."
+        description: Tr.t("umbrielInput.enterNameLibinputListDevices")
         Note {
             visible: devices.included.length > 0
-            text: "Правила из подключённых файлов доступны только для чтения. " + devices.included.map(item => item.name).join(", ")
+            text: Tr.t("umbrielInput.rulesFilesOnly") + devices.included.map(item => item.name).join(", ")
         }
         Flow {
             id: rules
@@ -596,13 +597,13 @@ ColumnLayout {
             Field {
                 id: nameField
                 Layout.fillWidth: true
-                placeholderText: "Имя устройства"
+                placeholderText: Tr.t("umbrielInput.nameDevices")
                 Accessible.name: placeholderText
                 onAccepted: if (add.enabled) add.click()
             }
             ActionButton {
                 id: add
-                text: "Добавить"
+                text: Tr.t("common.add")
                 leadingGlyph: "plus"
                 enabled: !!devices.candidate && !devices.duplicate
                 onClicked: {
@@ -612,7 +613,7 @@ ColumnLayout {
                 }
             }
         }
-        Note { visible: !!devices.candidate && devices.duplicate; text: "Устройство с таким именем уже настроено."; color: Tokens.warning }
+        Note { visible: !!devices.candidate && devices.duplicate; text: Tr.t("umbrielInput.deviceConfigured"); color: Tokens.warning }
         Loader {
             active: devices.index >= 0 && devices.visible
             Layout.fillWidth: true
@@ -621,7 +622,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Note { text: devices.selected; color: Tokens.accent }
                     ActionButton {
-                        text: "Удалить правило"
+                        text: Tr.t("common.deleteRule")
                         leadingGlyph: "trash"
                         onClicked: {
                             const rows = devices.local.slice();
@@ -632,9 +633,9 @@ ColumnLayout {
                         }
                     }
                 }
-                Choice { path: "device.enabled"; title: "Устройство включено" }
+                Choice { path: "device.enabled"; title: Tr.t("umbrielInput.deviceEnabled") }
                 KeyboardCodes { visible: page.tab === 0; prefix: "device." }
-                Entry { visible: page.tab === 0; path: "device.options"; title: "Опции XKB" }
+                Entry { visible: page.tab === 0; path: "device.options"; title: Tr.t("common.xkb") }
                 RepeatKeys { visible: page.tab === 0; prefix: "device." }
                 Pointer { visible: page.tab !== 0; prefix: "device." }
                 ScrollButton { visible: page.tab === 1; prefix: "device." }

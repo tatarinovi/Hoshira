@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -32,7 +33,7 @@ ColumnLayout {
             return {loading: !service.error, error: service.error};
         return current;
     }
-    readonly property var filters: [["all", "Все"], ["track", "Треки"], ["artist", "Артисты"], ["album", "Альбомы"], ["playlist", "Плейлисты"], ["podcasts", "Подкасты"]]
+    readonly property var filters: [["all", Tr.t("common.all")], ["track", Tr.t("yandexBrowse.track")], ["artist", Tr.t("yandexBrowse.artist")], ["album", Tr.t("common.albums")], ["playlist", Tr.t("yandexBrowse.playlist")], ["podcasts", Tr.t("yandexBrowse.podcasts")]]
     property string filter: "all"
     property var route: ({kind:"root"})
     property var previous: []
@@ -128,7 +129,7 @@ ColumnLayout {
         openEntity(kind,value);
     }
     function openFeature(spec: var): void {
-        push({kind:"feature", title:spec.title || "Обзор", request:{command:"feature_open", payload:spec}});
+        push({kind:"feature", title:spec.title || Tr.t("common.overview"), request:{command:"feature_open", payload:spec}});
     }
     function submit(): void {
         const q = queryText;
@@ -143,11 +144,11 @@ ColumnLayout {
     }
     function openCollection(index: int): void {
         if (index === 0)
-            push({kind:"library", title:"Мне нравится", request:{command:"likes"}});
+            push({kind:"library", title:Tr.t("common.liked"), request:{command:"likes"}});
         else if (index === 1)
-            push({kind:"playlists", title:"Плейлисты", request:{command:"library_home"}});
+            push({kind:"playlists", title:Tr.t("yandexBrowse.playlist"), request:{command:"library_home"}});
         else
-            openFeature({view:index === 2 ? "pins" : "overview", title:index === 2 ? "Закреплённое" : "Обзор"});
+            openFeature({view:index === 2 ? "pins" : "overview", title:index === 2 ? Tr.t("common.pinnedItem") : Tr.t("common.overview")});
     }
     function openEntity(kind: string, value: var): void {
         let request;
@@ -197,7 +198,7 @@ ColumnLayout {
             objectName: "musicWave"
             anchors.fill: parent
             hoverEnabled: true
-            Accessible.name: "Включить Мою волну"
+            Accessible.name: Tr.t("yandexBrowse.enable")
             enabled: !browser.busy && !browser.snapshot.loading
             onClicked: {
                 browser.service.send({command:"wave"});
@@ -212,7 +213,7 @@ ColumnLayout {
                 topPadding: Math.max(2, height - 88)
                 spacing: 6
                 IslandLabel {
-                    text: "Моя волна"
+                    text: Tr.t("common.myWave")
                     color: "white"
                     font.family: Tokens.headingFont
                     font.pixelSize: Tokens.title + 6
@@ -236,7 +237,7 @@ ColumnLayout {
         columnSpacing: 10
         rowSpacing: 8
         Repeater {
-            model: [["Мне нравится","likes"],["Плейлисты","mix"],["Закреплённое","pins"],["Обзор","discover"]]
+            model: [[Tr.t("common.liked"),"likes"],[Tr.t("yandexBrowse.playlist"),"mix"],[Tr.t("common.pinnedItem"),"pins"],[Tr.t("common.overview"),"discover"]]
             AbstractButton {
                 id: tile
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -284,7 +285,7 @@ ColumnLayout {
         objectName: "catalogQuery"
         visible: browser.searching && browser.route.kind === "root"
         Layout.fillWidth: true
-        placeholderText: "Артист, трек или альбом"
+        placeholderText: Tr.t("yandexBrowse.trackAlbum")
         maximumLength: 256
         onAccepted: browser.submit()
         leftPadding: 40
@@ -296,7 +297,7 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             flat: true
             symbol: "search"
-            text: "Найти"
+            text: Tr.t("yandexBrowse.find")
             enabled: !!browser.queryText && !browser.busy
             onClicked: browser.submit()
         }
@@ -307,7 +308,7 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             flat: true
             symbol: "close"
-            text: "Очистить"
+            text: Tr.t("common.clear")
             onClicked: { query.clear(); query.forceActiveFocus(); }
         }
     }
@@ -337,7 +338,7 @@ ColumnLayout {
         visible: browser.podcasts
         spacing: 3
         Repeater {
-            model: ["Шоу","Выпуски"]
+            model: [Tr.t("yandexBrowse.shows"),Tr.t("yandexBrowse.episodes")]
             YandexFilter {
                 required property int index
                 required property string modelData
@@ -354,7 +355,7 @@ ColumnLayout {
         spacing: 10
         IslandLabel {
             Layout.maximumWidth: Math.max(0,browser.width - (browser.likes ? 165 : 4))
-            text: browser.route.title || "Коллекция"
+            text: browser.route.title || Tr.t("yandexBrowse.collection")
             font.family: Tokens.headingFont
             font.pixelSize: Tokens.title + 4
             font.weight: Font.DemiBold
@@ -372,7 +373,7 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
         YandexFilter {
             objectName: "playLikes"
-            text: "Слушать"
+            text: Tr.t("yandexBrowse.listen")
             selected: true
             visible: browser.likes && results.count > 0
             enabled: !browser.busy
@@ -389,14 +390,14 @@ ColumnLayout {
         visible: !!action
         IslandLabel {
             Layout.fillWidth: true
-            text: confirmation.removing ? "Открепить «" + confirmation.title + "»?" : "Заменить текущую музыку потоком?"
+            text: confirmation.removing ? Tr.t("yandexBrowse.unpin") + confirmation.title + "»?" : Tr.t("yandexBrowse.replace")
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
         }
-        ActionButton { text: "Отмена"; onClicked: confirmation.action = null }
+        ActionButton { text: Tr.t("common.cancel"); onClicked: confirmation.action = null }
         ActionButton {
             objectName: "featureAccept"
-            text: confirmation.removing ? "Открепить" : "Включить"
+            text: confirmation.removing ? Tr.t("common.unpin") : Tr.t("common.enable")
             enabled: !browser.busy
             onClicked: {
                 browser.featureAction(confirmation.action);
@@ -422,8 +423,8 @@ ColumnLayout {
             anchors.centerIn: parent
             spacing: 9
             YandexIcon { anchors.horizontalCenter: parent.horizontalCenter; kind: "search"; size: 34; ink: Tokens.accent }
-            IslandLabel { anchors.horizontalCenter: parent.horizontalCenter; text: "Что послушаем?"; font.pixelSize: Tokens.subtitle }
-            IslandLabel { text: "Введите название трека, альбома или имя исполнителя"; width: prompt.width - 24; horizontalAlignment: Text.AlignHCenter; color: Tokens.muted }
+            IslandLabel { anchors.horizontalCenter: parent.horizontalCenter; text: Tr.t("yandexBrowse.prompt"); font.pixelSize: Tokens.subtitle }
+            IslandLabel { text: Tr.t("yandexBrowse.enterNameName"); width: prompt.width - 24; horizontalAlignment: Text.AlignHCenter; color: Tokens.muted }
         }
     }
     YandexCollection {
@@ -437,11 +438,11 @@ ColumnLayout {
         section: browser.gridSection
         enabled: !browser.busy && !confirmation.action
         onRequestUnpin: row => {
-            confirmation.title = row.title || row.name || "Без названия";
+            confirmation.title = row.title || row.name || Tr.t("common.withoutNames");
             confirmation.action = row.trailing;
         }
-        emptyText: browser.busy ? "Загрузка…" : section === "playlists" ? "Плейлистов пока нет"
-            : browser.feature.error || "Здесь пока пусто"
+        emptyText: browser.busy ? Tr.t("common.loading") : section === "playlists" ? Tr.t("yandexBrowse.noPlaylists")
+            : browser.feature.error || Tr.t("common.empty")
         more: section === "pins" && !!browser.feature.hasMore
         model: {
             if (!section) return [];
@@ -449,7 +450,7 @@ ColumnLayout {
             if (browser.feature.view !== section) return [];
             const rows = browser.feature.rows ?? [];
             if (section !== "overview" || !rows.length || rows.some(r => r.action?.view === "streams")) return rows;
-            return rows.concat([{title:"Музыка для занятий", action:{view:"streams"}}]);
+            return rows.concat([{title:Tr.t("yandexBrowse.music"), action:{view:"streams"}}]);
         }
         onChoose: (row,index) => browser.select(row,index)
         onLoadMore: browser.featureAction({op:"more"})
@@ -482,7 +483,7 @@ ColumnLayout {
                     spacing: 3
                     IslandLabel {
                         Layout.fillWidth: true
-                        text: browser.albumPage ? "Треки альбома" : browser.entity.name || browser.entity.title || browser.route.title || ""
+                        text: browser.albumPage ? Tr.t("yandexBrowse.albumTracks") : browser.entity.name || browser.entity.title || browser.route.title || ""
                         font.family: Tokens.headingFont
                         font.pixelSize: browser.narrow ? Tokens.subtitle : Tokens.title + 4
                         font.weight: Font.DemiBold
@@ -500,8 +501,8 @@ ColumnLayout {
                             const total = local ? browser.snapshot.libraryTotal : browser.entity.trackCount;
                             const duration = local ? browser.snapshot.libraryDuration : -1;
                             const hours = Math.floor(duration / 3600);
-                            return [total ? "Треков: " + total : "", duration > 0
-                                ? (hours ? hours + " ч " : "") + Math.floor(duration % 3600 / 60) + " мин" : ""].filter(Boolean).join(" · ");
+                            return [total ? Tr.t("common.trackCount") + total : "", duration > 0
+                                ? (hours ? hours + Tr.t("yandexBrowse.hours") : "") + Math.floor(duration % 3600 / 60) + Tr.t("common.minutes") : ""].filter(Boolean).join(" · ");
                         }
                         color: Tokens.muted
                         lineHeight: 1
@@ -512,7 +513,7 @@ ColumnLayout {
             }
             IslandLabel {
                 visible: browser.artistPage
-                text: "Популярные треки"
+                text: Tr.t("yandexBrowse.popularTracks")
                 font.weight: Font.DemiBold
                 Layout.fillWidth: true
                 Layout.preferredHeight: 23
@@ -540,10 +541,10 @@ ColumnLayout {
                     const tracks = browser.sections.tracks?.items ?? [];
                     return browser.splitSearch ? tracks : tracks.concat(browser.otherResults);
                 }
-                emptyText: browser.busy ? "Загрузка…" : browser.stale ? "Введите запрос и нажмите Enter" : browser.catalogRoot ? browser.search.error || "Ничего не найдено"
-                    : browser.route.kind === "library" ? browser.snapshot.libraryError || "Здесь пока пусто"
-                    : browser.route.kind === "entity" ? browser.entity.error || "Нет треков"
-                    : browser.feature.error || "Нет результатов"
+                emptyText: browser.busy ? Tr.t("common.loading") : browser.stale ? Tr.t("yandexBrowse.enterEnter") : browser.catalogRoot ? browser.search.error || Tr.t("common.nothingFound")
+                    : browser.route.kind === "library" ? browser.snapshot.libraryError || Tr.t("common.empty")
+                    : browser.route.kind === "entity" ? browser.entity.error || Tr.t("yandexBrowse.noTracks")
+                    : browser.feature.error || Tr.t("yandexBrowse.noResults")
                 more: browser.stale || browser.awaitingLibrary ? false : browser.route.kind === "library" ? !!browser.snapshot.libraryHasMore && !browser.snapshot.libraryLoadingMore
                     : browser.route.kind === "entity" ? !!browser.entity.hasMore && !browser.entity.loadingMore
                     : browser.catalogRoot ? Object.values(browser.sections).some(key => key.hasMore) && !browser.search.loadingMore

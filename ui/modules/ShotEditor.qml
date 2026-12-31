@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import "../design"
 import "ShotGeometry.js" as Geo
@@ -31,10 +32,10 @@ FocusScope {
     readonly property int pixelsWide: Math.floor(selection.right*sx)-leftPx
     readonly property int pixelsHigh: Math.floor(selection.bottom*sy)-topPx
     readonly property var tools: [
-        ["select","Выбор · V",Qt.Key_V,"м"],["arrow","Стрелка · A",Qt.Key_A,"ф"],
-        ["rect","Рамка · R",Qt.Key_R,"к"],["pen","Перо · P",Qt.Key_P,"з"],
-        ["number","Номер · N",Qt.Key_N,"т"],["text","Текст · T",Qt.Key_T,"е"],
-        ["blur","Размытие · B",Qt.Key_B,"и"]
+        ["select",Tr.t("shotEditor.select"),Qt.Key_V,"м"],["arrow",Tr.t("shotEditor.arrow"),Qt.Key_A,"ф"],
+        ["rect",Tr.t("shotEditor.rect"),Qt.Key_R,"к"],["pen",Tr.t("shotEditor.pen"),Qt.Key_P,"з"],
+        ["number",Tr.t("shotEditor.number"),Qt.Key_N,"т"],["text",Tr.t("shotEditor.text"),Qt.Key_T,"е"],
+        ["blur",Tr.t("shotEditor.blur"),Qt.Key_B,"и"]
     ]
     property var past: []
     property int selected: -1
@@ -143,7 +144,7 @@ FocusScope {
         if (saving || draw.pressed || recognition.active) return;
         finishText();
         if (frame.status !== Image.Ready) {
-            error="Кадр ещё не готов";
+            error=Tr.t("shotEditor.framePending");
             return;
         }
         error = "";
@@ -257,7 +258,7 @@ FocusScope {
             function exportImage(): void {
                 if (!editor.saving) return;
                 if (!save(editor.resultPath,canvasSize)) {
-                    editor.error = "Не удалось сохранить PNG";
+                    editor.error = Tr.t("shotEditor.failedSavePng");
                     editor.saving = false;
                 } else if (editor.recognizing) {
                     editor.saving = false;
@@ -395,12 +396,12 @@ FocusScope {
             ShotButton {
                 objectName: "shotStyle"
                 swatch: editor.ink
-                tip: "Цвет и толщина · "+editor.weight+" px"
+                tip: Tr.t("shotEditor.colorThickness")+editor.weight+" px"
                 highlighted: editor.menu==="style"
                 onClicked: editor.menu="style"
             }
-            ShotButton { symbol:"shot_undo"; tip:"Отменить · Ctrl+Z"; enabled:editor.past.length>0; onClicked: editor.undo() }
-            ShotButton { symbol:"more"; tip:"Правка"; onClicked:editor.menu="edit" }
+            ShotButton { symbol:"shot_undo"; tip:Tr.t("shotEditor.cancelCtrlZ"); enabled:editor.past.length>0; onClicked: editor.undo() }
+            ShotButton { symbol:"more"; tip:Tr.t("shotEditor.edit"); onClicked:editor.menu="edit" }
         }
     }
     PopupSurface {
@@ -422,12 +423,12 @@ FocusScope {
             id: actionList
             anchors.centerIn: parent
             spacing: 2
-            ShotButton { symbol:"shot_ocr"; text:"Распознать"; tip:"Распознать · O"; onClicked:editor.save(false,true) }
-            ShotButton { objectName:"shotMore"; symbol:"more"; tip:"Ещё"; onClicked:editor.menu="more" }
+            ShotButton { symbol:"shot_ocr"; text:Tr.t("shotEditor.recognize"); tip:Tr.t("shotEditor.recognizeO"); onClicked:editor.save(false,true) }
+            ShotButton { objectName:"shotMore"; symbol:"more"; tip:Tr.t("shotEditor.more"); onClicked:editor.menu="more" }
             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 1; height: 20; color: Qt.alpha(Tokens.text,0.15) }
-            ShotButton { symbol:"shot_save"; text:"Сохранить"; tip:"Сохранить · Ctrl+S"; onClicked:editor.save(false) }
-            ShotButton { symbol:"shot_copy"; text:"В буфер"; tip:"В буфер · Ctrl+C"; primary:true; onClicked:editor.save(true) }
-            ShotButton { symbol:"close"; tip:"Закрыть · Esc"; onClicked:editor.dismiss() }
+            ShotButton { symbol:"shot_save"; text:Tr.t("common.save"); tip:Tr.t("shotEditor.saveCtrlS"); onClicked:editor.save(false) }
+            ShotButton { symbol:"shot_copy"; text:Tr.t("shotEditor.clipboard"); tip:Tr.t("shotEditor.clipboardCtrlC"); primary:true; onClicked:editor.save(true) }
+            ShotButton { symbol:"close"; tip:Tr.t("shotEditor.closeEsc"); onClicked:editor.dismiss() }
         }
     }
     MouseArea {
@@ -452,14 +453,14 @@ FocusScope {
             anchors.centerIn: parent
             Column {
                 visible: editor.menu==="more"
-                ShotButton { objectName:"shotTranslate"; text:"Перевести"; width:192; onClicked:{ editor.menu=""; editor.save(false,true,true); } }
-                ShotButton { objectName:"openShotPicker"; text:"Пипетка · I"; width:192; onClicked:{editor.menu="";editor.finishText();editor.pickColor();} }
-                ShotButton { text:"Заново · Backspace"; width:192; onClicked:editor.reset() }
+                ShotButton { objectName:"shotTranslate"; text:Tr.t("shotEditor.translate"); width:192; onClicked:{ editor.menu=""; editor.save(false,true,true); } }
+                ShotButton { objectName:"openShotPicker"; text:Tr.t("common.eyedropper"); width:192; onClicked:{editor.menu="";editor.finishText();editor.pickColor();} }
+                ShotButton { text:Tr.t("shotEditor.backspace"); width:192; onClicked:editor.reset() }
             }
             Column {
                 visible: editor.menu==="edit"
-                ShotButton { text:"Повторить · Ctrl+Y"; enabled:editor.future.length>0; onClicked:{editor.menu="";editor.redo();} }
-                ShotButton { text:"Удалить · Del"; enabled:!!editor.current && !input.visible; onClicked:{editor.menu="";editor.remove();} }
+                ShotButton { text:Tr.t("shotEditor.retryCtrlY"); enabled:editor.future.length>0; onClicked:{editor.menu="";editor.redo();} }
+                ShotButton { text:Tr.t("shotEditor.deleteDel"); enabled:!!editor.current && !input.visible; onClicked:{editor.menu="";editor.remove();} }
             }
             Column {
                 visible: editor.menu==="style"

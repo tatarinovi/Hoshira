@@ -1,6 +1,7 @@
 //! Local, opt-in export of a finished recording. Never give ffmpeg the output path.
 use super::video::{probe, tool_error};
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use crate::preferences::RecordingFormat;
 use serde_json::{Value, json};
 use std::{
@@ -38,7 +39,7 @@ fn publish(tmp: &Path, source: &Path, mb: u64) -> Result<PathBuf> {
             Err(e) => return Err(e.into()),
         }
     }
-    Err(Error::new("conflict", "Нет свободного имени для копии."))
+    Err(Error::new("conflict", tr::COMPRESS_COPY_NAME_UNAVAILABLE))
 }
 
 fn encode(source: &Path, format: RecordingFormat, output: &File, rate: u64) -> Result<()> {
@@ -106,10 +107,7 @@ fn encode(source: &Path, format: RecordingFormat, output: &File, rate: u64) -> R
         .status()
         .map_err(|e| tool_error("ffmpeg", e))?;
     if !status.success() {
-        return Err(Error::new(
-            "encode_failed",
-            "Проверьте место на диске и поддержку libx264, AAC и fd в FFmpeg.",
-        ));
+        return Err(Error::new("encode_failed", tr::COMPRESS_FFMPEG_ERROR));
     }
     output.sync_all()?;
     Ok(())
@@ -120,15 +118,10 @@ pub(super) fn run(path: &str, limit: &str) -> Result<Value> {
         .parse::<u64>()
         .ok()
         .filter(|n| (1..=2000).contains(n))
-        .ok_or_else(|| Error::new("invalid_value", "Выберите лимит от 1 до 2000 МБ."))?;
+        .ok_or_else(|| Error::new("invalid_value", tr::COMPRESS_INVALID_LIMIT))?;
     let limit = mb * 1_000_000;
     let source = Path::new(path);
-    let invalid = || {
-        Error::new(
-            "invalid_value",
-            "Укажите полный путь к записи MKV, MP4 или WebM.",
-        )
-    };
+    let invalid = || Error::new("invalid_value", tr::COMPRESS_INVALID_PATH);
     let format = match source.extension().and_then(|ext| ext.to_str()) {
         Some("mkv") => RecordingFormat::Mkv,
         Some("mp4") => RecordingFormat::Mp4,
@@ -173,16 +166,10 @@ pub(super) fn run(path: &str, limit: &str) -> Result<Value> {
         if !copy.matches(RecordingFormat::Mp4, clip.has_audio())
             || (copy.duration - clip.duration).abs() > 0.5
         {
-            return Err(Error::new(
-                "invalid_video",
-                "Копия не прошла проверку. Оригинал сохранён.",
-            ));
+            return Err(Error::new("invalid_video", tr::COMPRESS_COPY_FAILED));
         }
         let path = publish(&tmp.0, source, mb)?;
         return Ok(json!({"v":1,"ok":true,"event":"compressed","path":path,"bytes":bytes}));
     }
-    Err(Error::new(
-        "limit_too_small",
-        "Увеличьте лимит вложения для этой записи.",
-    ))
+    Err(Error::new("limit_too_small", tr::COMPRESS_RAISE_LIMIT))
 }

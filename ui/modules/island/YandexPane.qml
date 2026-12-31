@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -62,7 +63,7 @@ ColumnLayout {
         retryLyrics.stop();
         lyricRetries = 0;
         lines = [];
-        lyricMessage = trackId ? "Загрузка…" : "Выберите трек";
+        lyricMessage = trackId ? Tr.t("common.loading") : Tr.t("common.selectTrack");
         if (lyrics && trackId)
             service.send({command:"lyrics"});
     }
@@ -116,7 +117,7 @@ ColumnLayout {
             }
             view.lines = reply.lines ?? [];
             view.timed = reply.synced !== false && view.lines.some(row => typeof row.time === "number" && row.time >= 0);
-            view.lyricMessage = reply.error || "Текст недоступен";
+            view.lyricMessage = reply.error || Tr.t("yandexPane.textUnavailable");
         }
     }
 
@@ -135,7 +136,7 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             flat: true
             symbol: "back"
-            text: view.settingsOpen || view.browser?.canGoBack || view.lyrics ? "Назад" : "Вернуться в остров"
+            text: view.settingsOpen || view.browser?.canGoBack || view.lyrics ? Tr.t("common.back") : Tr.t("yandexPane.returnIsland")
             onClicked: view.navigateBack()
         }
         IslandLabel {
@@ -143,7 +144,7 @@ ColumnLayout {
             anchors.left: backButton.right
             anchors.leftMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            text: "Яндекс Музыка"
+            text: Tr.t("common.yandexMusic")
             font.pixelSize: Tokens.subtitle
             font.weight: Font.DemiBold
         }
@@ -155,7 +156,7 @@ ColumnLayout {
             height: parent.height
             width: Math.max(0, Math.min(implicitWidth, parent.width - 80))
             Repeater {
-                model: ["Сейчас", "Медиатека", "Поиск"]
+                model: [Tr.t("yandexPane.now"), Tr.t("yandexPane.library"), Tr.t("common.search")]
                 AbstractButton {
                     id: item
                     required property string modelData
@@ -210,7 +211,7 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             flat: true
             symbol: "settings"
-            text: "Настройки плеера"
+            text: Tr.t("common.playerSettings")
             contentItem: YandexIcon {
                 kind: "settings"
                 size: 20
@@ -231,7 +232,7 @@ ColumnLayout {
         }
         ActionButton {
             objectName: "musicRetry"
-            text: "Повторить"
+            text: Tr.t("common.retry")
             visible: !!view.stateData.stopped && !!view.stateData.error && !view.stateData.playing && !!view.stateData.title
             enabled: !view.service.loading
             onClicked: view.service.player.togglePlaying()

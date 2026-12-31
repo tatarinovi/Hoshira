@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -40,7 +41,7 @@ RowLayout {
     }
     ResetButton {
         field: row.title
-        hint: "Как в файле"
+        hint: Tr.t("common.asInFile")
         enabled: row.current !== row.original
         onClicked: row.edited(row.original)
     }

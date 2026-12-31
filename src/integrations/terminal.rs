@@ -1,6 +1,7 @@
 //! Render from the saved original, never from an already tinted copy.
 use super::Palette;
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::{
     fmt::Write,
@@ -19,7 +20,7 @@ pub fn plan(
         "btop" => "btop/btop.conf",
         "starship" => "starship.toml",
         "fastfetch" => "fastfetch/config.jsonc",
-        _ => return Err(invalid("Неизвестная интеграция терминала")),
+        _ => return Err(invalid(tr::INTEGRATION_UNKNOWN_TERMINAL)),
     };
     let target = config.join(name);
     let original = read(&target)?.unwrap_or_default();
@@ -27,7 +28,7 @@ pub fn plan(
     let updated = match app {
         "kitty" => {
             if p.mono.chars().any(char::is_control) || p.mono.trim().is_empty() {
-                return Err(invalid("Неверное имя шрифта Kitty"));
+                return Err(invalid(tr::INTEGRATION_INVALID_KITTY_FONT));
             }
             files.push((config.join("kitty/hoshira.conf"), kitty(p)));
             let base = if original.trim().is_empty() {
@@ -225,13 +226,11 @@ fn starship(original: &str, p: &Palette) -> Result<String> {
             } else if let Some((key, value)) = code.split_once('=') {
                 let key = key.trim().trim_matches(['\'', '"']);
                 if key == "palettes" {
-                    return Err(invalid(
-                        "В Starship уже есть встроенная таблица palettes. Используйте отдельные секции палитр.",
-                    ));
+                    return Err(invalid(tr::INTEGRATION_STARSHIP_INLINE_PALETTES));
                 }
                 if key == "palette" {
                     if selected {
-                        return Err(invalid("Повторяющаяся настройка palette в Starship"));
+                        return Err(invalid(tr::INTEGRATION_STARSHIP_PALETTE_DUPLICATE));
                     }
                     selected = true;
                     result.push_str("palette = \"hoshira\"\n");
@@ -259,9 +258,7 @@ fn starship(original: &str, p: &Palette) -> Result<String> {
                 .starts_with("[palettes.hoshira]")
         })
     {
-        return Err(invalid(
-            "Проверьте конфигурацию Starship и освободите имя palettes.hoshira",
-        ));
+        return Err(invalid(tr::INTEGRATION_STARSHIP_PALETTE_CONFLICT));
     }
     if !selected {
         result.insert_str(0, "palette = \"hoshira\"\n");
@@ -291,7 +288,7 @@ fn starship(original: &str, p: &Palette) -> Result<String> {
 fn star_source(dir: &Path) -> Result<String> {
     let path = dir
         .to_str()
-        .ok_or_else(|| invalid("Fastfetch нужен путь в UTF-8"))?;
+        .ok_or_else(|| invalid(tr::INTEGRATION_FASTFETCH_PATH_UTF8))?;
     let quoted = path
         .replace('\\', "\\\\")
         .replace('\'', "'\\''")
@@ -415,7 +412,7 @@ fn fastfetch(original: &str, p: &Palette, dir: &Path) -> Result<String> {
 }
 
 fn bad_json() -> Error {
-    invalid("Проверьте формат JSONC в fastfetch/config.jsonc")
+    invalid(tr::INTEGRATION_INVALID_FASTFETCH_JSONC)
 }
 
 // Keep byte offsets stable so comments, custom modules and whitespace outside

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -23,22 +24,22 @@ ColumnLayout {
     readonly property string name: named ? label.text : ""
     readonly property string output: monitor.text.trim()
     readonly property var original: local[editing] ?? ({})
-    readonly property var layouts: [["", "Наследовать"], ["scrolling", "Прокрутка"],
-        ["dwindle", "Деление"], ["master", "Главное окно"], ["stacking", "Стопка"]]
+    readonly property var layouts: [["", Tr.t("common.inherit")], ["scrolling", Tr.t("common.scroll")],
+        ["dwindle", Tr.t("common.dwindle")], ["master", Tr.t("common.master")], ["stacking", Tr.t("common.stack")]]
     readonly property string problem: {
         if (!visible) return "";
-        if (named && !name.trim()) return "Введите имя стола.";
-        if (!named && position > limit) return "На этом мониторе доступно позиций: " + limit + ".";
+        if (named && !name.trim()) return Tr.t("umbrielStartupRule.enterName");
+        if (!named && position > limit) return Tr.t("umbrielStartupRule.available") + limit + ".";
         if (named && order.text && (!order.acceptableInput || !/^-?[0-9]+$/.test(order.text)))
-            return "Порядок от −100000 до 100000.";
-        if (gap.text && !gap.acceptableInput) return "Зазор от 0 до 500.";
+            return Tr.t("umbrielStartupRule.order100000Until100000");
+        if (gap.text && !gap.acceptableInput) return Tr.t("umbrielStartupRule.value0Until500");
         if (named && listedOutput && output && listedOutput.toLowerCase() !== output.toLowerCase())
-            return "Стол уже назначен монитору " + listedOutput + " в списке имён.";
+            return Tr.t("umbrielStartupRule.assignedToMonitor") + listedOutput + Tr.t("umbrielStartupRule.inListSuffix");
         const duplicate = row => named ? row.name === name
             : row.index === position && (row.output ?? "").toLowerCase() === output.toLowerCase();
-        if (inherited.some(duplicate)) return "Это правило уже задано в подключённом файле.";
+        if (inherited.some(duplicate)) return Tr.t("umbrielStartupRule.alreadySet");
         if (local.some((row, i) => i !== editing && duplicate(row)))
-            return named ? "Такое имя уже занято." : "Для этой позиции уже есть правило.";
+            return named ? Tr.t("umbrielStartupRule.name") : Tr.t("umbrielStartupRule.existsRule");
         return "";
     }
 
@@ -83,19 +84,19 @@ ColumnLayout {
 
     PageText {
         heading: true
-        text: rule.named ? "Именованный стол" : "Правило по номеру"
+        text: rule.named ? Tr.t("umbrielStartupRule.namedDesktop") : Tr.t("common.ruleByNumber")
     }
     Field {
         id: label
         objectName: "umbrielWorkspaceName"
         Layout.fillWidth: true
         visible: rule.named
-        placeholderText: "Имя стола"
+        placeholderText: Tr.t("common.desktopName")
         Accessible.name: placeholderText
     }
     SettingRange {
         visible: !rule.named
-        title: "Позиция"
+        title: Tr.t("umbrielStartupRule.position")
         minimum: 1
         maximum: 64
         current: rule.position
@@ -105,14 +106,14 @@ ColumnLayout {
     PageText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: rule.named ? "Домашний монитор" : "Ограничить правило монитором"
+        text: rule.named ? Tr.t("umbrielStartupRule.monitor") : Tr.t("umbrielStartupRule.limitToMonitor")
     }
     Field {
         id: monitor
         objectName: "umbrielRuleOutput"
         Layout.fillWidth: true
-        placeholderText: rule.named ? rule.listedOutput || "Автоматически" : "Все мониторы"
-        Accessible.name: rule.named ? "Домашний монитор" : "Монитор для правила"
+        placeholderText: rule.named ? rule.listedOutput || Tr.t("common.automatic") : Tr.t("common.allMonitors")
+        Accessible.name: rule.named ? Tr.t("umbrielStartupRule.monitor") : Tr.t("umbrielStartupRule.monitorRules")
     }
     Flow {
         id: list
@@ -123,7 +124,7 @@ ColumnLayout {
             ActionButton {
                 required property string modelData
                 width: Math.min(implicitWidth, list.width)
-                text: modelData || (rule.named ? "Без привязки" : "Все мониторы")
+                text: modelData || (rule.named ? Tr.t("umbrielStartupRule.without") : Tr.t("common.allMonitors"))
                 selected: modelData === rule.output
                 onClicked: monitor.text = modelData
             }
@@ -131,27 +132,27 @@ ColumnLayout {
     }
     SettingToggle {
         visible: rule.named
-        text: "Сохранять пустой стол"
+        text: Tr.t("common.keepEmptyDesktop")
         current: rule.persistent
         resetValue: rule.original.persistent ?? true
-        resetHint: "Исходное значение"
+        resetHint: Tr.t("umbrielStartupRule.originalValue")
         onEdited: state => rule.persistent = state
     }
     RowLayout {
         Layout.fillWidth: true
         visible: rule.named
-        PageText { text: "Порядок стола"; color: Tokens.text; font.pixelSize: Tokens.body }
+        PageText { text: Tr.t("umbrielStartupRule.order"); color: Tokens.text; font.pixelSize: Tokens.body }
         Field {
             id: order
             objectName: "umbrielRuleOrder"
             Layout.fillWidth: true
-            placeholderText: "Как в списке"
-            Accessible.name: "Порядок стола"
+            placeholderText: Tr.t("umbrielStartupRule.asListed")
+            Accessible.name: Tr.t("umbrielStartupRule.order")
             validator: IntValidator { bottom: -100000; top: 100000; locale: "C" }
         }
     }
     SettingChoices {
-        title: "Расположение окон"
+        title: Tr.t("common.windowPlacement")
         options: rule.layouts
         current: rule.mode
         initial: rule.original.layout?.mode ?? ""
@@ -159,13 +160,13 @@ ColumnLayout {
     }
     RowLayout {
         Layout.fillWidth: true
-        PageText { text: "Зазор между окнами"; color: Tokens.text; font.pixelSize: Tokens.body }
+        PageText { text: Tr.t("common.windowGap"); color: Tokens.text; font.pixelSize: Tokens.body }
         Field {
             id: gap
             objectName: "umbrielRuleGap"
             Layout.fillWidth: true
-            placeholderText: "Наследовать"
-            Accessible.name: "Зазор между окнами"
+            placeholderText: Tr.t("common.inherit")
+            Accessible.name: Tr.t("common.windowGap")
             validator: IntValidator { bottom: 0; top: 500; locale: "C" }
         }
     }
@@ -173,16 +174,16 @@ ColumnLayout {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
         text: rule.problem || (rule.named && rule.editing >= 0
-            ? "При переименовании отдельно проверьте список имён монитора, правила окон и сочетания клавиш." : "")
+            ? Tr.t("umbrielStartupRule.checkListMonitorRulesWindows") : "")
         visible: !!text
         color: rule.problem ? Tokens.warning : Tokens.muted
     }
     RowLayout {
         Layout.fillWidth: true
         Item { Layout.fillWidth: true }
-        ActionButton { text: "Отмена"; onClicked: rule.editing = -2 }
+        ActionButton { text: Tr.t("common.cancel"); onClicked: rule.editing = -2 }
         ActionButton {
-            text: rule.editing < 0 ? "В список" : "Готово"
+            text: rule.editing < 0 ? Tr.t("common.backToList") : Tr.t("common.done")
             selected: true
             enabled: !rule.problem
             onClicked: rule.accept()

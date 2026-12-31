@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import "../design"
@@ -22,6 +23,7 @@ PanelPopup {
     }
     onAboutToShow: if (!stack.depth)
         stack.push(page, { handle: handle }, StackView.Immediate)
+    onOpened: current?.restoreFocus()
     onClosed: stack.clear(StackView.Immediate)
     onHandleChanged: if (!handle)
         close()
@@ -33,8 +35,40 @@ PanelPopup {
         ListView {
             id: list
             interactive: contentHeight > height
+            layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
             boundsBehavior: Flickable.StopAtBounds
-            StackView.onActivated: if (popup.opened && !Tokens.reducedMotion) appear.restart()
+            keyNavigationEnabled: false
+            function moveFocus(step: int): void {
+                for (let n = 0; n < count; ++n) {
+                    const next = (currentIndex + step * (n + 1) + count) % count;
+                    const entry = source.entries[next];
+                    if (entry?.enabled && !entry.isSeparator) {
+                        currentIndex = next;
+                        positionViewAtIndex(next, ListView.Contain);
+                        currentItem?.forceActiveFocus(Qt.TabFocusReason);
+                        return;
+                    }
+                }
+                if (stack.depth > 1) headerItem.forceActiveFocus(Qt.TabFocusReason);
+                else forceActiveFocus();
+            }
+            function restoreFocus(): void {
+                if (stack.currentItem !== list || !popup.visible) return;
+                if (!currentItem?.enabled) currentIndex = -1;
+                moveFocus(currentIndex < 0 ? 1 : 0);
+            }
+            onCountChanged: Qt.callLater(restoreFocus)
+            StackView.onActivated: {
+                if (popup.opened && !Tokens.reducedMotion) appear.restart();
+                Qt.callLater(restoreFocus);
+            }
+            Keys.onDownPressed: moveFocus(1)
+            Keys.onUpPressed: moveFocus(-1)
+            Keys.onLeftPressed: if (stack.depth > 1) stack.pop(StackView.Immediate)
+            Keys.onEscapePressed: {
+                if (stack.depth > 1) stack.pop(StackView.Immediate);
+                else popup.close();
+            }
             NumberAnimation { id: appear; target: list; property: "opacity"; from: 0.1; to: 1; duration: Tokens.fade; easing.type: Easing.OutCubic }
             required property var handle
             readonly property int rowsHeight: source.entries.reduce((total,row) =>
@@ -49,19 +83,29 @@ PanelPopup {
                 visible: stack.depth > 1
                 height: visible ? Tokens.itemHeight : 0
                 width: list.width
-                text: "Назад"
+                text: Tr.t("common.back")
                 leadingGlyph: "back"
                 onClicked: stack.pop(StackView.Immediate)
+                Keys.onReturnPressed: click()
+                Keys.onEnterPressed: click()
             }
             delegate: AbstractButton {
                 id: action
+                required property int index
                 required property var modelData
                 width: list.width
                 height: modelData.isSeparator ? 8 : Tokens.itemHeight
                 enabled: modelData.enabled && !modelData.isSeparator
                 hoverEnabled: true
                 text: modelData.text
+                Keys.onRightPressed: if (modelData.hasChildren) click()
+                Keys.onReturnPressed: click()
+                Keys.onEnterPressed: click()
+                Accessible.role: Accessible.MenuItem
+                Accessible.name: text
+                onActiveFocusChanged: if (activeFocus) list.currentIndex = index
                 onClicked: {
+                    list.currentIndex = index;
                     if (modelData.hasChildren)
                         stack.push(page, {
                             handle: modelData
@@ -72,7 +116,9 @@ PanelPopup {
                     }
                 }
                 background: HoverFill {
-                    targetColor: action.hovered ? Tokens.hover : "transparent"
+                    targetColor: action.down ? Tokens.selected : action.hovered ? Tokens.hover : "transparent"
+                    border.width: action.activeFocus ? 1 : 0
+                    border.color: Tokens.focusRing
                     radius: Tokens.gap
                 }
                 contentItem: Item {

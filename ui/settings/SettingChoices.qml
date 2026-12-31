@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -17,11 +18,13 @@ ColumnLayout {
         ResetButton {
             field: row.title
             enabled: row.current !== row.initial
-            hint: row.options.find(o => o[0] === row.initial)?.[1] ?? "По умолчанию"
+            hint: row.options.find(o => o[0] === row.initial)?.[1] ?? Tr.t("common.defaultValue")
             onClicked: row.chosen(row.initial)
         }
     }
     Flow {
+        Accessible.role: Accessible.Grouping
+        Accessible.name: row.title
         Layout.fillWidth: true
         spacing: 8
         Repeater {
@@ -29,6 +32,7 @@ ColumnLayout {
             ActionButton {
                 required property var modelData
                 text: modelData[1]
+                Accessible.role: Accessible.RadioButton
                 selected: row.current === modelData[0]
                 onClicked: row.chosen(modelData[0])
             }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -10,9 +11,9 @@ SettingsGroup {
     required property CoreLink link
     readonly property var prefs: link.preferences.osd ?? ({})
     readonly property int position: prefs.position ?? 4
-    readonly property var positions: ["Слева вверху", "Сверху", "Справа вверху",
-        "Слева", "По центру", "Справа", "Слева внизу", "Снизу", "Справа внизу"]
-    heading: "Экранные индикаторы"
+    readonly property var positions: [Tr.t("common.leftTop"), Tr.t("common.top"), Tr.t("common.rightTop"),
+        Tr.t("common.onLeft"), Tr.t("common.center"), Tr.t("common.onRight"), Tr.t("common.leftBottom"), Tr.t("common.bottom"), Tr.t("common.rightBottom")]
+    heading: Tr.t("common.osd")
     icon: "sound"
     function set(field: string, value: var): void {
         const patch = {};
@@ -40,34 +41,34 @@ SettingsGroup {
         ColumnLayout {
             Layout.fillWidth: true
             RowLayout {
-                PageText { Layout.fillWidth: true; text: "Положение · " + group.positions[group.position] }
+                PageText { Layout.fillWidth: true; text: Tr.t("osdSettings.position") + group.positions[group.position] }
                 ResetButton {
-                    field: "Положение"
-                    hint: "По центру"
+                    field: Tr.t("common.position")
+                    hint: Tr.t("common.center")
                     enabled: group.position !== 4
                     onClicked: group.set("position", 4)
                 }
             }
             SettingChoices {
-                title: "Монитор"
+                title: Tr.t("common.monitor")
                 current: group.prefs.output ?? ""
-                options: [["", "Автоматически"]].concat(Quickshell.screens.map(s => [s.name, s.name]))
+                options: [["", Tr.t("common.automatic")]].concat(Quickshell.screens.map(s => [s.name, s.name]))
                 onChosen: value => group.set("output", value)
             }
         }
     }
     SettingRange {
-        title: "Длительность"
+        title: Tr.t("common.duration")
         minimum: 300
         maximum: 3000
         step: 50
         current: group.prefs.duration_ms ?? 950
         resetValue: 950
-        suffix: " мс"
+        suffix: Tr.t("common.millisecondsSuffix")
         onEdited: number => group.set("duration_ms", number)
     }
     Repeater {
-        model: [["sound", "Громкость"], ["mic","Микрофон"], ["brightness","Яркость"], ["keyboard","Раскладка"]]
+        model: [["sound", Tr.t("common.volume")], ["mic",Tr.t("common.microphone")], ["brightness",Tr.t("common.brightness")], ["keyboard",Tr.t("common.layout")]]
         RowLayout {
             id: row
             required property var modelData
@@ -78,7 +79,7 @@ SettingsGroup {
                 onEdited: state => group.set(row.modelData[0], state)
             }
             ActionButton {
-                text: "Предпросмотр"
+                text: Tr.t("common.preview")
                 Accessible.name: text + " · " + row.modelData[1]
                 onClicked: group.link.previewOsd(row.modelData[0])
             }

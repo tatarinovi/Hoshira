@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -10,7 +11,7 @@ Scope {
     property int code: 0
     property string elapsed: ""
     readonly property bool active: expiry.running
-    readonly property string label: code ? "Kitty · ошибка" : "Kitty · готово"
+    readonly property string label: code ? Tr.t("kittyFinish.kittyError") : Tr.t("kittyFinish.kittyDone")
     function dismiss(): void { expiry.stop(); }
     onEnabledChanged: if (!enabled) dismiss()
     Timer { id: expiry; interval: 5000 }

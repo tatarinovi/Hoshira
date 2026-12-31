@@ -1,3 +1,4 @@
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -59,6 +60,7 @@ PanelWindow { // qmllint disable uncreatable-type
         hideNotes: desktop.link.conceals("notes", desktop.outputName)
         items: desktop.link.preferences.widgets?.[desktop.outputName] ?? []
         weather: desktop.tools.weather
+        onChooseCity: desktop.link.openSettingField(3, Tr.t("common.weather"), -1)
         clock: desktop.tools.timeSource
         media: desktop.tools.media
     }

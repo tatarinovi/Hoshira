@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -10,7 +11,7 @@ Scope {
     readonly property bool available: units.length > 0
     readonly property bool active: available && units.every(u => u.ActiveState === "active")
     readonly property bool partial: !active && units.some(u => u.ActiveState === "active")
-    readonly property string names: units.map(u => u.Id === "sakura.service" ? "Sakura" : "NGate TUN").join(" и ")
+    readonly property string names: units.map(u => u.Id === "sakura.service" ? "Sakura" : "NGate TUN").join(Tr.t("sakura.shortcutB"))
     property string error: ""
     property string operation: ""
     readonly property bool busy: operation !== ""
@@ -38,7 +39,7 @@ Scope {
     }
     function finish(code: int, output: string): void {
         if (operation !== "show") {
-            if (code !== 0) error = "Проверьте подтверждение прав на управление службами.";
+            if (code !== 0) error = Tr.t("sakura.checkConfirmControls");
             Qt.callLater(readState);
             return;
         }
@@ -58,10 +59,10 @@ Scope {
                 settle.restart();
                 return;
             }
-            error = "Службы ещё меняют состояние. Откройте меню повторно.";
+            error = Tr.t("sakura.servicesStateMenu");
         }
-        if (partial) error = "Работает только часть служб. Нажмите «Службы», чтобы остановить их.";
-        else if (found.some(u => u.ActiveState === "failed")) error = "Не удалось запустить " + names;
+        if (partial) error = Tr.t("sakura.onlyServicesStop");
+        else if (found.some(u => u.ActiveState === "failed")) error = Tr.t("sakura.failedStart") + names;
         operation = "";
     }
     Timer { id: settle; interval: 500; onTriggered: root.readState() }

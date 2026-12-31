@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -11,7 +12,7 @@ Rectangle {
     readonly property bool waiting: pending && !!request.isResponseRequired
     readonly property var identity: request?.selectedIdentity ?? null
     readonly property var accounts: request?.identities ?? []
-    readonly property string hint: request?.supplementaryMessage || (request?.failed ? "Не удалось подтвердить действие. Повторите попытку." : "")
+    readonly property string hint: request?.supplementaryMessage || (request?.failed ? Tr.t("polkitDialog.failedConfirmAction") : "")
     radius: Tokens.radius + 8
     color: Tokens.panel
     implicitHeight: contents.implicitHeight + 44
@@ -52,7 +53,7 @@ Rectangle {
             spacing: 10
             Glyph { kind: "shield"; ink: Tokens.accent; size: 25 }
             LabelText {
-                text: "Подтверждение прав"
+                text: Tr.t("polkitDialog.confirm")
                 font.family: Tokens.headingFont
                 font.pixelSize: Tokens.title
                 font.weight: Font.DemiBold
@@ -82,12 +83,12 @@ Rectangle {
         RowLayout {
             Glyph { kind: "account"; size: 18; muted: true }
             LabelText {
-                text: (dialog.identity?.isGroup ? "Группа · " : "") + (dialog.identity?.string ?? "")
+                text: (dialog.identity?.isGroup ? Tr.t("polkitDialog.group") : "") + (dialog.identity?.string ?? "")
                 font.weight: Font.DemiBold
             }
             ActionButton {
                 visible: dialog.accounts.length > 1
-                text: "Сменить"
+                text: Tr.t("polkitDialog.change")
                 onClicked: {
                     const index = dialog.accounts.indexOf(dialog.identity);
                     dialog.request.selectedIdentity = dialog.accounts[(index + 1) % dialog.accounts.length];
@@ -107,7 +108,7 @@ Rectangle {
             Layout.fillWidth: true
             enabled: dialog.waiting
             focus: enabled
-            placeholderText: enabled ? (dialog.request?.inputPrompt || "Пароль") : "Ожидание подтверждения…"
+            placeholderText: enabled ? (dialog.request?.inputPrompt || Tr.t("common.password")) : Tr.t("polkitDialog.waitingConfirmation")
             echoMode: TextInput.Password
             passwordMaskDelay: 0
             inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
@@ -119,14 +120,14 @@ Rectangle {
             spacing: 10
             ActionButton {
                 Layout.fillWidth: true
-                text: "Отмена"
+                text: Tr.t("common.cancel")
                 onClicked: dialog.cancel()
             }
             ActionButton {
                 Layout.fillWidth: true
                 selected: true
                 enabled: dialog.waiting && response.text.length > 0
-                text: "Подтвердить"
+                text: Tr.t("common.confirm")
                 onClicked: dialog.submit()
             }
         }

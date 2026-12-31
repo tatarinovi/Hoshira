@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -109,7 +110,7 @@ Scope {
                             service.copied(reply.paste_source ?? 0, request?.owner ?? null);
                     }
                 } catch (e) {
-                    service.issue = "Не удалось получить историю";
+                    service.issue = Tr.t("clipboardService.failedGetHistory");
                 }
             }
         }
@@ -126,7 +127,7 @@ Scope {
             if (code === 0)
                 service.issue = "";
             else if (!service.issue)
-                service.issue = "Нет доступа к буферу обмена Wayland";
+                service.issue = Tr.t("clipboardService.noAccessClipboardWayland");
         }
     }
 }

@@ -15,6 +15,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from naomi_history import History
 from naomi_persona import DEFAULT, conversation
+from service_text import TEXT
 
 
 def emit(event, **fields):
@@ -64,7 +65,7 @@ class Session:
         ai, persona = job["ai"], job["persona"]
         if not (ai["enabled"] and ai["model"] and persona["enabled"]
                 and persona["integration"] == "system"):
-            emit("error", error="Настройте AI-интеграцию и включите диалоги")
+            emit("error", error=TEXT["naomi.disabled"])
             return
         retry = job["op"] == "retry"
         user, self.reply = self.history.begin(ai, None if retry else job["text"])
@@ -87,7 +88,7 @@ class Session:
 
     def receive(self, data):
         if not data or "error" in data:
-            self.finish("error", (data or {}).get("error", "Поток прерван"))
+            self.finish("error", (data or {}).get("error", TEXT["naomi.stream_ended"]))
         elif "done" in data:
             self.finish("ok")
         elif "delta" in data:
@@ -143,6 +144,6 @@ if __name__ == "__main__":
     try:
         session.run()
     except Exception:
-        emit("error", error="Не удалось открыть или сохранить историю")
+        emit("error", error=TEXT["naomi.history_error"])
     finally:
         session.finish("cancelled")

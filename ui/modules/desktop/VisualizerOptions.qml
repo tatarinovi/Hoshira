@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -19,10 +20,10 @@ ColumnLayout {
     readonly property bool edge: style === "aura" || style === "frame"
     readonly property int current: indices.indexOf(selected)
     readonly property var styles: [
-        ["curtain","Занавес"], ["wave","Волна"], ["ribbon","Лента"], ["line","Линия"],
-        ["bars","Столбики"], ["split","Зеркало"], ["segments","Сегменты"],
-        ["dots","Точки"], ["radial","Лучевая"], ["orb","Сфера"], ["spiral","Спираль"],
-        ["frame","Рамка"], ["aura","Аура"]
+        ["curtain",Tr.t("visualizerOptions.curtain")], ["wave",Tr.t("visualizerOptions.wave")], ["ribbon",Tr.t("visualizerOptions.ribbon")], ["line",Tr.t("visualizerOptions.line")],
+        ["bars",Tr.t("visualizerOptions.bars")], ["split",Tr.t("visualizerOptions.split")], ["segments",Tr.t("visualizerOptions.segments")],
+        ["dots",Tr.t("visualizerOptions.dots")], ["radial",Tr.t("visualizerOptions.radial")], ["orb",Tr.t("visualizerOptions.orb")], ["spiral",Tr.t("visualizerOptions.spiral")],
+        ["frame",Tr.t("common.frame")], ["aura",Tr.t("visualizerOptions.aura")]
     ]
     spacing: 8
 
@@ -89,7 +90,7 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Repeater {
-            model: ["Стиль", "Положение", "Реакция"]
+            model: [Tr.t("common.style"), Tr.t("common.position"), Tr.t("visualizerOptions.reaction")]
             ActionButton {
                 required property string modelData
                 required property int index
@@ -100,19 +101,19 @@ ColumnLayout {
             }
         }
         Item { Layout.fillWidth: true }
-        SwitchButton { key: "gradient"; text: "Градиент" }
+        SwitchButton { key: "gradient"; text: Tr.t("visualizerOptions.gradient") }
         RowLayout {
             visible: options.indices.length > 1
             ActionButton {
                 leadingGlyph: "back"
-                Accessible.name: "Предыдущий визуализатор"
+                Accessible.name: Tr.t("visualizerOptions.previous")
                 enabled: options.current > 0
                 onClicked: options.pick(options.indices[options.current - 1])
             }
             LabelText { text: (options.current + 1) + " / " + options.indices.length }
             ActionButton {
                 leadingGlyph: "next"
-                Accessible.name: "Следующий визуализатор"
+                Accessible.name: Tr.t("visualizerOptions.next")
                 enabled: options.current + 1 < options.indices.length
                 onClicked: options.pick(options.indices[options.current + 1])
             }
@@ -180,10 +181,10 @@ ColumnLayout {
         spacing: 10
         RowLayout {
             Layout.fillWidth: true
-            SwitchButton { key: "full_width"; text: "На всю ширину" }
+            SwitchButton { key: "full_width"; text: Tr.t("visualizerOptions.width") }
             Item { Layout.fillWidth: true }
             Repeater {
-                model: [["top","Сверху",0],["center","Посередине",500],["bottom","Снизу",1000]]
+                model: [["top",Tr.t("common.top"),0],["center",Tr.t("visualizerOptions.center"),500],["bottom",Tr.t("common.bottom"),1000]]
                 ActionButton {
                     required property var modelData
                     objectName: "visualizer_" + modelData[0]
@@ -196,13 +197,13 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: 16
-            Scale { visible: !options.spec?.full_width; key: "width"; caption: "Ширина"; minimum: 180; maximum: Math.min(16384, options.screenWidth); suffix: " px" }
-            Scale { key: "height"; caption: "Высота"; minimum: 112; maximum: Math.min(16384, options.screenHeight); suffix: " px" }
-            Scale { key: "angle"; caption: "Поворот"; minimum: -180; maximum: 180; suffix: "°" }
+            Scale { visible: !options.spec?.full_width; key: "width"; caption: Tr.t("common.width"); minimum: 180; maximum: Math.min(16384, options.screenWidth); suffix: " px" }
+            Scale { key: "height"; caption: Tr.t("common.height"); minimum: 112; maximum: Math.min(16384, options.screenHeight); suffix: " px" }
+            Scale { key: "angle"; caption: Tr.t("common.rotationPrefix"); minimum: -180; maximum: 180; suffix: "°" }
             ActionButton {
                 leadingGlyph: "reset"
                 enabled: !!options.spec?.angle
-                Accessible.name: "Сбросить поворот"
+                Accessible.name: Tr.t("visualizerOptions.reset")
                 onClicked: options.setOption("angle", 0)
             }
         }
@@ -210,7 +211,7 @@ ColumnLayout {
     LabelText {
         Layout.fillWidth: true
         visible: options.tab === 1 && (options.edge || !!options.spec?.locked)
-        text: options.spec?.locked ? "Положение закреплено. Снимите закрепление, чтобы изменить размеры и поворот." : "Этот стиль следует краям экрана. Размер и положение определяет монитор."
+        text: options.spec?.locked ? Tr.t("visualizerOptions.positionEditSizes") : Tr.t("visualizerOptions.screenSizePositionMonitor")
         wrapMode: Text.Wrap
         color: Tokens.muted
     }
@@ -221,11 +222,11 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             spacing: 16
-            Scale { key: "gain"; caption: "Чувствительность"; maximum: 300; fallback: 100 }
-            Scale { key: "smoothing"; caption: "Сглаживание"; maximum: 100; fallback: 50 }
+            Scale { key: "gain"; caption: Tr.t("common.sensitivity"); maximum: 300; fallback: 100 }
+            Scale { key: "smoothing"; caption: Tr.t("visualizerOptions.smoothing"); maximum: 100; fallback: 50 }
         }
         RowLayout {
-            SwitchButton { key: "idle_wave"; text: "Движение в тишине"; fallback: true }
+            SwitchButton { key: "idle_wave"; text: Tr.t("visualizerOptions.motion"); fallback: true }
         }
     }
 }

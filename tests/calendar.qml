@@ -16,6 +16,8 @@ ShellRoot {
         CalendarControls { id: controls; width: 560; link: core }
         CalendarPane {
             id: pane
+            property bool requested: false
+            onRequestConnection: requested = true
             x: 585
             width: 290
             height: 325
@@ -64,11 +66,11 @@ ShellRoot {
                 compare(pane.meeting.event.title, "Встреча");
                 Tokens.prefs = {island:{meeting_minutes:60}};
                 pane.now = time(-11);
-                compare(meeting.unit, "минуту");
+                compare(meeting.countdownText, "Через 21 минуту");
                 pane.now = time(-12);
-                compare(meeting.unit, "минуты");
+                compare(meeting.countdownText, "Через 22 минуты");
                 pane.now = time(-2);
-                compare(meeting.unit, "минут");
+                compare(meeting.countdownText, "Через 12 минут");
                 pane.now = day;
                 Tokens.prefs = {island:{meeting_minutes:0}};
                 compare(pane.meeting, null);
@@ -102,6 +104,8 @@ ShellRoot {
                 compare(agenda.count, 2);
                 core.desktop = {active_casts:1};
                 compare(agenda.count, 0);
+                compare(pane.emptyMessage, "События скрыты");
+                verify(!findChild(pane,"calendarConnect").visible);
                 compare(pane.meeting, null);
                 verify(!findChild(meeting, "calendarJoin").visible);
                 compare(friday.events, 0);
@@ -152,6 +156,13 @@ ShellRoot {
                 const first = Quickshell.env("FIRST") === "yes";
                 if (first) {
                     compare(calendar.url, "");
+                    compare(pane.emptyMessage, "Календарь не подключён");
+                    pane.openDay(pane.today);
+                    const connect = findChild(pane,"calendarConnect");
+                    tryVerify(() => connect.visible);
+                    connect.click();
+                    verify(pane.requested);
+                    pane.back();
                     calendar.sync("https://calendar.invalid/", "demo", "fixture-password");
                 }
                 tryVerify(() => !calendar.busy && calendar.events.length === 3);
@@ -165,6 +176,9 @@ ShellRoot {
                 compare(pane.eventsOn(offset(1)).length, 1);
                 compare(pane.eventsOn(offset(2)).length, 1);
                 compare(pane.eventsOn(offset(3)).length, 0);
+                pane.openDay(offset(3));
+                compare(pane.emptyMessage, "На этот день событий нет");
+                verify(!findChild(pane,"calendarConnect").visible);
                 pane.openDay(date);
                 wait(350);
                 verify(pane.details);
@@ -177,8 +191,10 @@ ShellRoot {
                 compare(pane.meeting.event.title, "Встреча");
                 checkWeek();
                 calendar.sync("https://other.invalid/", "demo", "invalid");
+                compare(pane.syncStatus, "Обновляем…");
                 tryCompare(calendar, "busy", false);
                 verify(!!calendar.error);
+                compare(pane.syncStatus, calendar.error);
                 compare(calendar.events.length, 3);
                 compare(calendar.url, "https://calendar.invalid/");
                 if (!first) {

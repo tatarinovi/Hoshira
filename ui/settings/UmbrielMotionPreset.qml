@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 
 UmbrielMotionChoices {
@@ -23,7 +24,7 @@ UmbrielMotionChoices {
     }
 
     options: {
-        const entries = [["", kind === "animation" ? "Стандартный" : "Нет"]];
+        const entries = [["", kind === "animation" ? Tr.t("umbrielMotionPreset.standard") : Tr.t("common.no")]];
         for (const [name, label] of bundled) {
             if (!defined(name) || presets[name]?.kind === kind) entries.push([name, label]);
         }
@@ -34,7 +35,7 @@ UmbrielMotionChoices {
             entries.push([name, name]);
         }
         for (const name of Object.keys(pools)) {
-            if (pools[name].kind === kind) entries.push([name, "Набор · " + name]);
+            if (pools[name].kind === kind) entries.push([name, Tr.t("umbrielMotionPreset.presetPrefix") + name]);
         }
         if (!entries.some(item => item[0] === current)) entries.push([current, current]);
         return entries;

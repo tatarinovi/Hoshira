@@ -52,6 +52,16 @@ ShellRoot {
                 click("Чат");
                 tryCompare(inbox, "count", 2);
                 click("Удалить найденные · Чат");
+                compare(inbox.pendingRemoval.entries.length,2);
+                click("Отмена");
+                compare(inbox.total,4);
+                click("Удалить найденные · Чат");
+                core.send({v:1,op:"notify",key:"e",app:"Чат",summary:"Сборка",body:"Полёт сегодня"});
+                tryCompare(inbox,"count",3);
+                click("Удалить");
+                tryCompare(inbox,"count",1);
+                compare(inbox.groups[0].entries[0].key,"e");
+                click("Удалить уведомление");
                 tryCompare(inbox, "total", 2);
                 compare(inbox.count, 0);
                 verify(!!find(inbox, obj => obj.text === "Совпадений нет"));
@@ -101,6 +111,8 @@ ShellRoot {
                 tryCompare(inbox, "count", 190);
                 tryVerify(() => !!find(inbox, obj => obj.text === "Очистить группу · Архив"));
                 click("Очистить группу · Архив");
+                compare(inbox.pendingRemoval.entries.length, 190);
+                click("Удалить");
                 tryCompare(inbox, "count", 0);
                 compare(core.ready, true);
                 // Keep this stress case local to the model, independent of socket throughput.

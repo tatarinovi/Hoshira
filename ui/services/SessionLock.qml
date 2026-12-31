@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -15,6 +16,7 @@ Scope {
     readonly property bool secured: guard.locked && guard.secure
     readonly property bool accepting: secured && pam.active && pam.responseRequired && !pam.responseVisible && !submitted
     property bool submitted: false
+    property bool unsupportedPrompt: false
     property string problem: ""
     property var loginWatcher: null
     signal resetForms()
@@ -28,7 +30,8 @@ Scope {
     function begin(): void {
         if (!secured || pam.active) return;
         submitted = false;
-        if (!pam.start()) problem = "Не удалось запустить PAM";
+        unsupportedPrompt = false;
+        if (!pam.start()) problem = Tr.t("sessionLock.serviceUnavailable");
     }
     onSecuredChanged: {
         if (secured) Qt.callLater(begin);
@@ -56,19 +59,20 @@ Scope {
                 root.submitted = false;
                 root.resetForms();
             } else if (responseRequired) {
-                root.problem = "Не поддерживается открытый запрос PAM";
+                root.unsupportedPrompt = true;
+                root.problem = Tr.t("sessionLock.screenLockSupportsLogin");
                 abort();
             }
         }
-        onError: root.problem = "Служба аутентификации недоступна"
+        onError: if (!root.unsupportedPrompt) root.problem = Tr.t("sessionLock.serviceUnavailable")
         onCompleted: result => {
-            if (!root.secured) return;
+            if (!root.secured || root.unsupportedPrompt) return;
             if (root.submitted && result === PamResult.Success) {
                 root.submitted = false;
                 guard.locked = false;
                 return;
             }
-            root.problem = result === PamResult.Failed ? "Проверьте пароль и раскладку" : "Не удалось подтвердить вход";
+            root.problem = result === PamResult.Failed ? Tr.t("sessionLock.checkPassword") : Tr.t("sessionLock.failedConfirmInput");
             if (root.submitted) retry.restart();
             root.submitted = false;
         }
@@ -91,7 +95,7 @@ Scope {
                 accent: Tokens.accent
                 tint: Tokens.tint
                 readonly property bool canRetry: root.secured && !!root.problem && !pam.active && !retry.running
-                statusText: canRetry ? root.problem + ". Нажмите для повтора" : root.problem
+                statusText: canRetry ? root.problem + Tr.t("sessionLock.enterScreenRetry") : root.problem
                 TapHandler {
                     enabled: form.canRetry
                     onTapped: root.begin()

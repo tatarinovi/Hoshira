@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from Nayori for Hoshira. See LICENSES/Nayori.md.
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -66,13 +67,13 @@ Scope {
             return;
         }
         if (code !== 0) {
-            error = "Не удалось запустить календарь. Проверьте Python и зависимости";
+            error = Tr.t("calendarService.failedStartCalendarCheckPython");
             return;
         }
         try {
             const reply = JSON.parse(output);
             if (!reply.connected || !Array.isArray(reply.events)) {
-                error = reply.error || "Не удалось прочитать календарь";
+                error = reply.error || Tr.t("calendarService.failedReadCalendar");
             } else if (target === account) {
                 publish(reply.events);
             } else if (link.ready && !link.needsUpdate) {
@@ -82,9 +83,9 @@ Scope {
                 confirmation.start();
                 link.setOption("calendar", {url:address, user:login});
             } else {
-                error = "Ядро недоступно. Повторите подключение";
+                error = Tr.t("calendarService.coreUnavailableConnection");
             }
-        } catch (e) { error = "Некорректный ответ календаря"; }
+        } catch (e) { error = Tr.t("calendarService.replyCalendar"); }
     }
     Timer { interval: 900000; repeat: true; running: !!service.url; onTriggered: service.refresh() }
     Timer {
@@ -92,7 +93,7 @@ Scope {
         interval: 5000
         onTriggered: {
             service.staged = [];
-            service.error = "Ядро не подтвердило сохранение календаря";
+            service.error = Tr.t("calendarService.coreCalendar");
         }
     }
     Timer {
@@ -101,7 +102,7 @@ Scope {
         onTriggered: {
             worker.running = false;
             service.pending = "";
-            service.error = "Календарь не ответил вовремя";
+            service.error = Tr.t("calendarService.calendar");
         }
     }
     Process {

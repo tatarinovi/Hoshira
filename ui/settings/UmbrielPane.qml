@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../services"
@@ -57,7 +58,7 @@ ColumnLayout {
     }
     PageText {
         visible: editor.status === Loader.Error
-        text: "Не удалось открыть раздел Umbriel."
+        text: Tr.t("umbrielPane.failedOpenSectionUmbriel")
         color: Tokens.warning
     }
     Loader {

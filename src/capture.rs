@@ -6,6 +6,7 @@ mod region;
 mod umbriel;
 mod video;
 use crate::config::{Error, Result, absolute};
+use crate::i18n as tr;
 use crate::preferences::RecordingOptions;
 use audio::Audio;
 use region::Region;
@@ -36,23 +37,23 @@ fn screenshot(target: &str, pointer: &str) -> Result<Value> {
                     .as_array()
                     .and_then(|rows| rows.iter().find(|o| o["focused"] == true))
                     .and_then(|o| o["name"].as_str())
-                    .ok_or_else(|| failure("Нет активного экрана"))?;
+                    .ok_or_else(|| failure(tr::CAPTURE_NO_ACTIVE_OUTPUT))?;
                 return capture(name, pointer, None, true, Audio::default());
             }
             "window" => return Err(window_error()),
-            _ => return Err(Error::new("invalid_value", "Неизвестный режим снимка")),
+            _ => return Err(Error::new("invalid_value", tr::CAPTURE_UNKNOWN_MODE)),
         }
     }
     let action = match target {
         "screen" => "screenshot-screen",
         "window" => "screenshot-window",
         "area" => "screenshot",
-        _ => return Err(Error::new("invalid_value", "Неизвестный режим снимка")),
+        _ => return Err(Error::new("invalid_value", tr::CAPTURE_UNKNOWN_MODE)),
     };
     let socket = absolute("NIRI_SOCKET")
-        .ok_or_else(|| Error::new("unavailable", "Нет подключения к Niri"))?;
+        .ok_or_else(|| Error::new("unavailable", tr::CAPTURE_NIRI_DISCONNECTED))?;
     if !socket.exists() {
-        return Err(Error::new("unavailable", "Нет подключения к Niri"));
+        return Err(Error::new("unavailable", tr::CAPTURE_NIRI_DISCONNECTED));
     }
     let out = Command::new("niri")
         .args(["msg", "action", action, "--show-pointer", pointer])
@@ -94,7 +95,7 @@ fn object(reply: Value, kind: &str) -> Result<(String, u64)> {
     let number = path
         .strip_prefix(&format!("{ROOT}/{kind}/u"))
         .and_then(|id| id.parse().ok())
-        .ok_or_else(|| failure("Неизвестный ответ ScreenCast"))?;
+        .ok_or_else(|| failure(tr::CAPTURE_SCREENCAST_INVALID_RESPONSE))?;
     Ok((path.to_owned(), number))
 }
 
@@ -150,19 +151,17 @@ impl Cast {
                 name,
             ])
         };
-        let name = dbus("GetNameOwner", CAST)
-            .map_err(|_| failure("В этой сессии Niri недоступен ScreenCast"))?;
+        let name =
+            dbus("GetNameOwner", CAST).map_err(|_| failure(tr::CAPTURE_SCREENCAST_UNAVAILABLE))?;
         let owner = name
             .as_str()
-            .ok_or_else(|| failure("Нет владельца ScreenCast"))?;
+            .ok_or_else(|| failure(tr::CAPTURE_SCREENCAST_NO_OWNER))?;
         let pid = dbus("GetConnectionUnixProcessID", owner)?;
         let pid = pid
             .as_u64()
-            .ok_or_else(|| failure("Нет процесса ScreenCast"))?;
+            .ok_or_else(|| failure(tr::CAPTURE_SCREENCAST_NO_PROCESS))?;
         if !socket.to_string_lossy().ends_with(&format!(".{pid}.sock")) {
-            return Err(failure(
-                "ScreenCast и сокет Niri принадлежат разным сессиям",
-            ));
+            return Err(failure(tr::CAPTURE_SCREENCAST_SESSION_MISMATCH));
         }
         let (path, id) = object(
             bus(&[owner, ROOT, CAST, "CreateSession", "a{sv}", "0"])?,
@@ -187,7 +186,7 @@ impl Cast {
             let window: Value = serde_json::from_slice(&focus.stdout).map_err(failure)?;
             id = window["id"]
                 .as_u64()
-                .ok_or_else(|| failure("Выберите окно перед записью"))?
+                .ok_or_else(|| failure(tr::CAPTURE_SELECT_WINDOW))?
                 .to_string();
             args.extend(["RecordWindow", "a{sv}", "3", "window-id", "t", &id]);
         } else {
@@ -249,9 +248,7 @@ fn node(socket: &Path, session: u64, stream: u64) -> Result<u32> {
             return Ok(id);
         }
     }
-    Err(failure(
-        "Нет потока от Niri. Проверьте PipeWire и источник записи.",
-    ))
+    Err(failure(tr::CAPTURE_MISSING_STREAM))
 }
 
 fn destination(encoding: &Encoding) -> Result<PathBuf> {
@@ -271,7 +268,7 @@ fn destination(encoding: &Encoding) -> Result<PathBuf> {
                 && (matches!(encoding, Encoding::Video(..)) || absolute("HOME").as_ref() != Some(p))
         })
         .or_else(|| absolute("HOME").map(|p| p.join(fallback)))
-        .ok_or_else(|| failure("Не найдена папка для сохранения"))?
+        .ok_or_else(|| failure(tr::CAPTURE_FOLDER_MISSING))?
         .join(folder);
     std::fs::create_dir_all(&dir)?;
     let timestamp = SystemTime::now()
@@ -288,10 +285,7 @@ enum Encoding {
 }
 
 fn window_error() -> Error {
-    Error::new(
-        "unsupported",
-        "В Umbriel выберите экран или область для захвата",
-    )
+    Error::new("unsupported", tr::CAPTURE_UMBRIEL_SELECT_OUTPUT)
 }
 
 enum Source {
@@ -303,10 +297,10 @@ fn source(target: &str, pointer: &str, crop: Option<&Region>, picture: bool) -> 
         return Ok(Source::Wayland(umbriel::Stream::open(
             target,
             pointer,
-            crop.ok_or_else(|| failure("Нет размеров экрана"))?,
+            crop.ok_or_else(|| failure(tr::CAPTURE_OUTPUT_SIZE_MISSING))?,
         )?));
     }
-    let socket = absolute("NIRI_SOCKET").ok_or_else(|| failure("Нет подключения к Niri"))?;
+    let socket = absolute("NIRI_SOCKET").ok_or_else(|| failure(tr::CAPTURE_NIRI_DISCONNECTED))?;
     let mut cast = Cast::create(&socket)?;
     let stream = cast.start(target, pointer, picture.then_some(&socket))?;
     let node = node(&socket, cast.id, stream)?;
@@ -378,9 +372,7 @@ fn encode(
         let status = child.wait()?;
         sent?;
         if !status.success() || !path.metadata().is_ok_and(|f| f.len() > 32) {
-            return Err(failure(
-                "Не удалось получить PNG. Проверьте источник и GStreamer.",
-            ));
+            return Err(failure(tr::CAPTURE_PNG_FAILED));
         }
         return Ok(());
     };
@@ -389,7 +381,7 @@ fn encode(
         .stdout(file)
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|_| failure("Не удалось запустить GStreamer через setpriv"))?;
+        .map_err(|_| failure(tr::CAPTURE_GSTREAMER_FAILED))?;
     let (tx, rx) = mpsc::channel();
     let finish = tx.clone();
 
@@ -436,9 +428,7 @@ fn encode(
     result?;
     let clip = video::probe(path, options.format).map_err(|e| failure(e.message))?;
     if !clip.matches(options.format, audio.enabled()) {
-        return Err(failure(
-            "Не удалось проверить видео и звуковую дорожку записи",
-        ));
+        return Err(failure(tr::CAPTURE_INVALID_TRACKS));
     }
     Ok(())
 }
@@ -476,8 +466,10 @@ fn capture(
         if picture || path.metadata().is_ok_and(|meta| meta.len() < 1024) {
             let _ = std::fs::remove_file(&path);
         } else {
-            err.message
-                .push_str(&format!(" Файл для восстановления — {}", path.display()));
+            err.message.push_str(&format!(
+                tr::template!(capture_recovery_path),
+                path.display()
+            ));
         }
         return Err(err);
     }

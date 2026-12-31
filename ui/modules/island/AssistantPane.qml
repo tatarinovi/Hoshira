@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -100,6 +101,8 @@ FocusScope {
     }
     PathPicker {
         id: picker
+        directoryTitle: Tr.t("assistantPane.projectFolder")
+        previewImages: false
         extensions: []
         onChosen: location => pane.service.change({command:"new",directory:picker.pathOf(location)})
         onClosed: pane.focusInput()
@@ -120,7 +123,7 @@ FocusScope {
                 IslandLabel {
                     lineHeight: 1
                     visible: !pane.narrow || badge.x >= implicitWidth + 62
-                    text: "OpenCode"
+                    text: Tr.t("display.openCode")
                     font.family: Tokens.headingFont
                     font.weight: Font.DemiBold
                     font.pixelSize: Tokens.subtitle
@@ -133,11 +136,11 @@ FocusScope {
                     Layout.minimumWidth: 32
                     Layout.maximumWidth: 184
                     leadingGlyph: "folder"
-                    text: pane.service.directory ? pane.service.directory.split("/").pop() || "/" : "Без проекта"
-                    Accessible.name: "Выбрать папку проекта"
+                    text: pane.service.directory ? pane.service.directory.split("/").pop() || "/" : Tr.t("common.withoutProject")
+                    Accessible.name: Tr.t("assistantPane.chooseFolderProject")
                     enabled: pane.service.idle
                     onClicked: pane.openFolder()
-                    Hint { showing: folderButton.hovered; text: pane.service.directory || "Выбрать папку проекта" }
+                    Hint { showing: folderButton.hovered; text: pane.service.directory || Tr.t("assistantPane.chooseFolderProject") }
                 }
                 Item { Layout.fillWidth:true; Layout.preferredWidth:0 }
             }
@@ -159,7 +162,7 @@ FocusScope {
                 PanelIcon {
                     objectName: "assistantNew"
                     glyph: "plus"
-                    text: "Новый диалог"
+                    text: Tr.t("assistantPane.newChat")
                     enabled: pane.service.idle || !pane.service.running
                     onClicked: {
                         if (pane.service.running) pane.service.change({command:"new",directory:pane.service.directory});
@@ -169,7 +172,7 @@ FocusScope {
                 PanelIcon {
                     objectName: "assistantHistory"
                     glyph: "history"
-                    text: "История"
+                    text: Tr.t("assistantPane.history")
                     visible: pane.service.hasHistory
                     enabled: pane.service.idle
                     onClicked: menu.present("history")
@@ -188,7 +191,7 @@ FocusScope {
                 IslandLabel {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: pane.service.connected ? "Что будем делать?" : pane.service.pending ? "Подключаем OpenCode…" : "Нет подключения"
+                    text: pane.service.connected ? Tr.t("assistantPane.welcome") : pane.service.pending ? Tr.t("assistantPane.connecting") : Tr.t("common.offline")
                     font.family: Tokens.headingFont
                     font.weight: Font.DemiBold
                     font.pixelSize: Tokens.title
@@ -196,7 +199,7 @@ FocusScope {
                 IslandLabel {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: pane.service.directory || "Выберите папку проекта или задайте вопрос"
+                    text: pane.service.directory || Tr.t("assistantPane.selectFolderProjectQuestion")
                     visible: pane.service.connected
                     color: Tokens.muted
                     maximumLineCount: 2
@@ -268,8 +271,8 @@ FocusScope {
                                 Glyph { kind:message.shell ? "command" : "code"; size:18; ink:message.phase === "failed" ? Tokens.warning : Tokens.accent }
                                 IslandLabel {
                                     lineHeight: 1
-                                    text: message.shell ? (message.phase === "failed" ? "Ошибка команды" : "Терминал") :
-                                        message.role === "local" ? "Справка" : "OpenCode"
+                                    text: message.shell ? (message.phase === "failed" ? Tr.t("assistantPane.errorCommands") : Tr.t("common.terminal")) :
+                                        message.role === "local" ? Tr.t("assistantPane.help") : "OpenCode"
                                     font.weight: Font.DemiBold
                                     font.pixelSize: Tokens.subtitle
                                 }
@@ -294,7 +297,7 @@ FocusScope {
                 anchors.bottom: parent.bottom
                 anchors.horizontalCenter: parent.horizontalCenter
                 glyph: "down"
-                text: "К последнему ответу"
+                text: Tr.t("assistantPane.latestResponse")
                 onClicked: { pane.following = true; pane.follow(); }
             }
         }
@@ -306,13 +309,13 @@ FocusScope {
                 maximumLineCount: 3
                 elide: Text.ElideRight
                 color: pane.service.error ? Tokens.warning : Tokens.muted
-                text: pane.service.error || (pane.service.stopping ? "Останавливаю…" : pane.permission ? "Требуется разрешение" :
-                    pane.service.terminal.running ? "Выполняется команда…" : pane.service.answering ? "OpenCode работает…" : "Обновление…")
+                text: pane.service.error || (pane.service.stopping ? Tr.t("assistantPane.stopping") : pane.permission ? Tr.t("assistantPane.resolution") :
+                    pane.service.terminal.running ? Tr.t("assistantPane.command") : pane.service.answering ? Tr.t("assistantPane.running") : Tr.t("common.updating"))
             }
             ActionButton {
                 visible: !pane.service.running
                 objectName: "assistantReconnect"
-                text: "Повторить"
+                text: Tr.t("common.retry")
                 onClicked: pane.service.start()
             }
         }
@@ -394,7 +397,7 @@ FocusScope {
                         text: modelData.name
                         leadingGlyph: modelData.kind === "directory" ? "folder" : "file"
                         trailingGlyph: "close"
-                        Accessible.name: "Убрать " + text
+                        Accessible.name: Tr.t("assistantPane.remove") + text
                         Hint { showing: chip.hovered; text: chip.Accessible.name }
                         onClicked: {
                             const reference = "@" + modelData.name;
@@ -433,7 +436,7 @@ FocusScope {
                         font.family: Tokens.uiFont
                         font.pixelSize: Tokens.subtitle
                         color: Tokens.text
-                        placeholderText: pane.service.directory ? "Спроси о проекте…" : "Напиши сообщение…"
+                        placeholderText: pane.service.directory ? Tr.t("assistantPane.askProject") : Tr.t("assistantPane.typeMessage")
                         placeholderTextColor: Tokens.muted
                         selectByMouse: true
                         selectionColor: Tokens.accent
@@ -469,7 +472,7 @@ FocusScope {
                 implicitWidth: 32
                 implicitHeight: 32
                 objectName: "assistantSend"
-                text: pane.working ? "Остановить" : hints.shell ? "Проверить команду" : "Отправить"
+                text: pane.working ? Tr.t("common.stop") : hints.shell ? Tr.t("assistantPane.checkCommand") : Tr.t("common.send")
                 glyph: pane.working ? "close" : hints.shell ? "command" : "send"
                 enabled: pane.working ? !pane.service.stopping : pane.canSend
                 contentItem: Item { Glyph { anchors.centerIn:parent; kind:send.glyph; ink:Tokens.accentInk; size:19 } }
@@ -485,7 +488,7 @@ FocusScope {
                 implicitHeight: 32
                 objectName: "assistantMode"
                 Layout.maximumWidth: pane.narrow ? 94 : 170
-                text: pane.optionName(pane.service.modes,pane.service.modeId,"Режим")
+                text: pane.optionName(pane.service.modes,pane.service.modeId,Tr.t("common.mode"))
                 trailingGlyph: "down"
                 enabled: pane.service.idle && pane.service.modes.length > 0
                 onClicked: menu.present("mode")
@@ -497,7 +500,7 @@ FocusScope {
                 Layout.preferredWidth: Math.min(312,implicitWidth)
                 Layout.maximumWidth: 312
                 Layout.minimumWidth: 52
-                text: pane.optionName(pane.service.models,pane.service.modelId,"Модель")
+                text: pane.optionName(pane.service.models,pane.service.modelId,Tr.t("common.model"))
                 trailingGlyph: "down"
                 enabled: pane.service.idle && pane.service.models.length > 0
                 onClicked: menu.present("model")

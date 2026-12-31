@@ -1,5 +1,6 @@
 //! One WirePlumber fragment owns the disabled endpoints, even when unplugged.
 use crate::config::{self, Error, Result};
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, io::ErrorKind, process::Command};
 
@@ -21,10 +22,10 @@ fn direction(name: &str) -> Option<&'static str> {
 
 fn devices() -> Result<Devices> {
     let result = Command::new("pw-dump").arg("Node").output()?;
-    let nodes: Vec<Value> = serde_json::from_slice(&result.stdout)
-        .map_err(|_| error("Не удалось получить устройства PipeWire"))?;
+    let nodes: Vec<Value> =
+        serde_json::from_slice(&result.stdout).map_err(|_| error(tr::AUDIO_DEVICE_QUERY_FAILED))?;
     if !result.status.success() {
-        return Err(error("PipeWire недоступен"));
+        return Err(error(tr::AUDIO_PIPEWIRE_UNAVAILABLE));
     }
     let mut found = Devices::new();
     for node in nodes {
@@ -66,8 +67,7 @@ fn fragment(disabled: &Devices) -> String {
 }
 
 fn parse(raw: &str) -> Result<Devices> {
-    let invalid =
-        || error("Файл 90-hoshira-audio.conf изменён вручную. Проверьте его перед сохранением.");
+    let invalid = || error(tr::AUDIO_FILE_MODIFIED);
     let disabled: Devices = raw
         .lines()
         .next()
@@ -97,28 +97,26 @@ pub fn run(args: &[&str]) -> Result<Value> {
     let changes = match args {
         ["list"] => None,
         ["apply", data] => Some(
-            serde_json::from_str::<BTreeMap<String, bool>>(data).map_err(|_| {
-                error("Нужен JSON-объект с именами устройств и логическими значениями")
-            })?,
+            serde_json::from_str::<BTreeMap<String, bool>>(data)
+                .map_err(|_| error(tr::AUDIO_INVALID_RULES))?,
         ),
         _ => return Err(Error::new("usage", "audio list | audio apply JSON")),
     };
     let base = config::absolute("XDG_CONFIG_HOME")
         .or_else(|| config::absolute("HOME").map(|h| h.join(".config")))
-        .ok_or_else(|| error("Не найден каталог настроек"))?;
+        .ok_or_else(|| error(tr::MISSING_CONFIG_DIRECTORY))?;
     let dir = base.join("wireplumber/wireplumber.conf.d");
     let path = dir.join("90-hoshira-audio.conf");
     let _lock = if changes.is_some() {
         fs::create_dir_all(&dir)?;
         let lock = fs::File::open(&dir)?;
-        lock.try_lock()
-            .map_err(|_| error("Уже применяется другая настройка звука"))?;
+        lock.try_lock().map_err(|_| error(tr::AUDIO_BUSY))?;
         Some(lock)
     } else {
         None
     };
     if path.is_symlink() {
-        return Err(error("Файл настроек звука является ссылкой"));
+        return Err(error(tr::AUDIO_CONFIG_IS_SYMLINK));
     }
     let previous = match fs::read_to_string(&path) {
         Ok(raw) => Some(raw),
@@ -137,7 +135,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         for (id, enabled) in changes {
             let label = known
                 .get(&id)
-                .ok_or_else(|| error("Устройство недоступно. Обновите список."))?;
+                .ok_or_else(|| error(tr::AUDIO_DEVICE_UNAVAILABLE))?;
             if enabled {
                 changed |= disabled.remove(&id).is_some();
             } else {
@@ -151,7 +149,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
             .status()?
             .success()
         {
-            return Err(error("Служба WirePlumber не запущена"));
+            return Err(error(tr::AUDIO_WIREPLUMBER_STOPPED));
         }
         config::replace(&path, fragment(&disabled).as_bytes())?;
         if !restart() || !applied(&disabled) {
@@ -161,9 +159,9 @@ pub fn run(args: &[&str]) -> Result<Value> {
                 fs::remove_file(&path)?
             }
             return Err(error(if restart() {
-                "Не удалось применить настройки. Возвращены прежние правила."
+                tr::AUDIO_ROLLED_BACK
             } else {
-                "Правила восстановлены. Проверьте службу WirePlumber."
+                tr::AUDIO_CHECK_WIREPLUMBER
             }));
         }
     }

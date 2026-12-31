@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
@@ -79,7 +80,7 @@ FocusScope {
             anchors.horizontalCenter: parent.horizontalCenter
             font.pixelSize: 29 * view.unit
             text: {
-                const d = Qt.locale("ru_RU").toString(view.now, "dddd, d MMMM");
+                const d = Qt.locale(Tr.localeName).toString(view.now, "dddd, d MMMM");
                 return d.charAt(0).toUpperCase()+d.slice(1);
             }
         }
@@ -148,11 +149,11 @@ FocusScope {
         }
         Caption {
             width: parent.width
-            text: view.username || (view.changeUser ? "Выбрать пользователя" : "")
+            text: view.username || (view.changeUser ? Tr.t("authView.chooseUser") : "")
             font.weight: Font.DemiBold
             font.letterSpacing: 0.1 * view.unit
             Accessible.role: view.changeUser ? Accessible.Button : Accessible.StaticText
-            Accessible.name: view.changeUser ? view.username + ", сменить пользователя" : view.username
+            Accessible.name: view.changeUser ? view.username + Tr.t("authView.changeUser") : view.username
             Accessible.onPressAction: if (view.changeUser) view.chooseUser()
             HoverHandler { enabled: view.changeUser; cursorShape: Qt.PointingHandCursor }
             elide: Text.ElideRight
@@ -183,7 +184,7 @@ FocusScope {
                 clip: true
                 readOnly: view.busy || !view.canSubmit
                 inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
-                Accessible.name: "Пароль"
+                Accessible.name: Tr.t("common.password")
                 onAccepted: view.submit()
                 Keys.onEscapePressed: clear()
                 Caption {
@@ -192,7 +193,7 @@ FocusScope {
                     visible: !password.length
                     font: password.font
                     color: "#c5ffffff"
-                    text: view.busy ? "Проверка…" : "Пароль"
+                    text: view.busy ? Tr.t("common.check") : Tr.t("common.password")
                 }
             }
             Rectangle {
@@ -205,7 +206,7 @@ FocusScope {
                 radius: width/2
                 color: view.accent
                 Accessible.role: Accessible.Button
-                Accessible.name: "Войти"
+                Accessible.name: Tr.t("common.signIn")
                 Accessible.onPressAction: view.submit()
                 Shape {
                     width: 24

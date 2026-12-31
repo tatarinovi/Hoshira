@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -59,6 +60,10 @@ ColumnLayout {
             anchors.fill: parent
             gradient: Gradient {
                 GradientStop { position: 0; color: "transparent" }
+                GradientStop {
+                    position: Math.max(0, (profile.y + identity.y - 6) / Math.max(1, banner.height))
+                    color: Tokens.overlayScrim
+                }
                 GradientStop { position: 1; color: Qt.alpha("black", 0.62) }
             }
         }
@@ -73,6 +78,7 @@ ColumnLayout {
             border.color: Tokens.panel
         }
         RowLayout {
+            id: profile
             objectName: "profileInfo"
             anchors.left: parent.left
             anchors.bottom: parent.bottom
@@ -135,6 +141,7 @@ ColumnLayout {
                 }
             }
             ColumnLayout {
+                id: identity
                 Layout.minimumWidth: 0
                 Layout.fillWidth: true
                 spacing: 4
@@ -158,7 +165,7 @@ ColumnLayout {
         ActionButton {
             id: wallpaperButton
             anchors { right: parent.right; bottom: parent.bottom; margins: 16 }
-            text: "Обои"
+            text: Tr.t("common.wallpapers")
             onClicked: page.navigate(2, "", -1)
             contentItem: RowLayout {
                 spacing: 8
@@ -186,17 +193,18 @@ ColumnLayout {
         rowSpacing: 12
         uniformCellWidths: true
         SettingsGroup {
-            heading: "Тема"
+            heading: Tr.t("common.theme")
             icon: "brightness"
             RowLayout {
                 spacing: 4
                 Repeater {
-                    model: [["light", "Светлая"], ["dark", "Тёмная"]]
+                    model: [["light", Tr.t("common.light")], ["dark", Tr.t("common.dark")]]
                     ActionButton {
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         text: modelData[1]
+                        Accessible.role: Accessible.RadioButton
                         selected: Tokens.light === (modelData[0] === "light")
                         onClicked: page.link.send({v:1,op:"set",key:"preferences",value:{theme:modelData[0],theme_mode:"manual"}})
                     }
@@ -204,15 +212,15 @@ ColumnLayout {
             }
         }
         SettingsGroup {
-            heading: "Акцент"
+            heading: Tr.t("common.accent")
             icon: "palette"
             ActionButton {
                 Layout.fillWidth: true
                 visible: page.automatic
-                text: "Из обоев"
+                text: Tr.t("common.fromWallpaper")
                 trailingGlyph: "next"
                 leadingGlyph: "wallpaper"
-                onClicked: page.navigate(0, "Источник цветов", -1)
+                onClicked: page.navigate(0, Tr.t("common.colorSource"), -1)
             }
             RowLayout {
                 visible: !page.automatic
@@ -224,8 +232,9 @@ ColumnLayout {
                         required property string modelData
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        text: "Акцент " + modelData
+                        text: Tr.t("common.accentPrefix") + modelData
                         contentItem: Item {}
+                        Accessible.role: Accessible.RadioButton
                         selected: Tokens.sourceAccent.toString() === modelData
                         onClicked: if (!page.automatic) page.link.setOption("accent", modelData)
                         background: Rectangle {
@@ -241,7 +250,7 @@ ColumnLayout {
         }
     }
 
-    Section { visible: page.recent.length > 0; text: "Недавние" }
+    Section { visible: page.recent.length > 0; text: Tr.t("common.recent") }
     RowLayout {
         visible: page.recent.length > 0
         Layout.fillWidth: true
@@ -267,12 +276,12 @@ ColumnLayout {
         }
     }
 
-    Section { text: "Быстрый доступ" }
+    Section { text: Tr.t("home.quickAccess") }
     component ShortcutRow: ActionButton {
         id: shortcut
         required property string glyph
         required property string detail
-        implicitHeight: 60 + 2 * Tokens.delta
+        implicitHeight: Math.max(60 + 2 * Tokens.delta, contentItem.implicitHeight + 12)
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         leftPadding: 16
@@ -295,6 +304,8 @@ ColumnLayout {
                     id: value
                     Layout.fillWidth: true
                     color: Qt.alpha(Tokens.text, 0.74)
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
                     text: shortcut.detail
                 }
             }
@@ -308,44 +319,42 @@ ColumnLayout {
         columnSpacing: 12
         rowSpacing: 8
         ShortcutRow {
-            text: "Мониторы"
+            text: Tr.t("common.monitors")
             glyph: "monitor"
             readonly property int count: Quickshell.screens.length
-            detail: count + (count === 1 ? " экран" : count >= 2 && count <= 4 ? " экрана" : " экранов")
+            detail: Tr.count("home.screenCount", count)
             onClicked: page.navigate(4, "", -1)
         }
         ShortcutRow {
-            text: "Звук"
+            text: Tr.t("common.sound")
             glyph: "sound"
-            detail: page.indicators.rows.find(r => r.icon === "sound")?.value || "Выходы и микрофоны"
+            detail: page.indicators.rows.find(r => r.icon === "sound")?.value || Tr.t("common.outputsAndMics")
             onClicked: page.navigate(Nav.audio, "", -1)
         }
         ShortcutRow {
-            text: "Сеть"
+            text: Tr.t("common.network")
             glyph: page.network?.icon ?? "wifi"
-            detail: page.network?.icon === "wired" ? page.network.title : page.network?.value ?? "Профили VPN"
+            detail: page.network?.icon === "wired" ? page.network.title : page.network?.value ?? Tr.t("home.profilesVpn")
             onClicked: page.navigate(16, "", -1)
         }
         ShortcutRow {
-            text: "Раскладки"
+            text: Tr.t("common.layouts")
             glyph: "keyboard"
-            detail: page.keyboards.map(name => page.indicators.layoutLabel(name)).join(" · ") || page.indicators.layoutLabel(page.indicators.keyboard) || "Клавиатура"
-            onClicked: page.navigate(11, "Раскладки XKB", 0)
+            detail: page.keyboards.map(name => page.indicators.layoutLabel(name)).join(" · ") || page.indicators.layoutLabel(page.indicators.keyboard) || Tr.t("common.keyboard")
+            onClicked: page.navigate(11, Tr.t("common.layoutsXkb"), 0)
         }
         ShortcutRow {
-            text: "Уведомления"
+            text: Tr.t("common.notifications")
             readonly property bool quiet: page.link.quiet || page.indicators.rows.some(r => r.icon === "quiet")
             glyph: quiet ? "quiet" : "bell"
-            detail: quiet ? "Не беспокоить" : "Баннеры и звуки"
+            detail: quiet ? Tr.t("common.doNotDisturb") : Tr.t("common.bannersSounds")
             onClicked: page.navigate(9, "", -1)
         }
         ShortcutRow {
-            text: "Приватность"
+            text: Tr.t("common.privacy")
             glyph: "shield"
-            detail: page.link.umbriel ? (page.link.privacyActive ? "Всегда на всех экранах" : "Скрытие выключено")
-                : page.link.privacyActive ? "Скрытие включено"
-                : (page.link.preferences.privacy?.enabled ?? true) ? "При демонстрации" : "Скрытие выключено"
-            onClicked: page.navigate(26, page.link.umbriel ? "Приватность" : "Приватность при демонстрации", -1)
+            detail: page.link.privacySummary
+            onClicked: page.navigate(26, page.link.umbriel ? Tr.t("common.privacy") : Tr.t("common.sharingPrivacy"), -1)
         }
     }
 }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import QtQuick.Controls
@@ -14,6 +15,15 @@ ColumnLayout {
     property var openGroups: ({})
     property var expanded: ({})
     property string sender: ""
+    property var pendingRemoval: null
+    function askRemoval(app: string, entries: var): void {
+        pendingRemoval = { app, entries: entries.slice() };
+    }
+    function removeConfirmed(): void {
+        const request = pendingRemoval;
+        pendingRemoval = null;
+        if (request) notices.dismissGroup(request.entries);
+    }
     property string snoozeKey: ""
     property bool chooseQuiet: false
     property bool later: false
@@ -39,12 +49,13 @@ ColumnLayout {
         return value.trim().toLowerCase().replace(/ё/g,"е");
     }
     function resetFilters(): void {
+        pendingRemoval = null;
         search.clear();
         sender = "";
         senders.positionViewAtBeginning();
     }
-    onSenderChanged: scroll.positionViewAtBeginning()
-    onQueryChanged: scroll.positionViewAtBeginning()
+    onSenderChanged: { pendingRemoval = null; scroll.positionViewAtBeginning(); }
+    onQueryChanged: { pendingRemoval = null; scroll.positionViewAtBeginning(); }
     onVisibleChanged: if (!visible) {
         resetFilters();
         openGroups = {};
@@ -69,7 +80,7 @@ ColumnLayout {
         const byApp = new Map();
         if (!later) entries.sort((a,b) => b.received_ms - a.received_ms);
         for (const entry of entries) {
-            const app = entry.app || "Приложение";
+            const app = entry.app || Tr.t("common.app");
             let group = byApp.get(app);
             if (!group) {
                 group = {app, entries: []};
@@ -81,6 +92,7 @@ ColumnLayout {
         return result;
     }
     onAllGroupsChanged: {
+        if (pendingRemoval && !allGroups.some(g => g.app === pendingRemoval.app)) pendingRemoval = null;
         if (sender && !allGroups.some(g => g.app === sender))
             sender = "";
     }
@@ -104,7 +116,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
         Repeater {
-            model: [["15m","15 мин"], ["1h","1 час"], ["tomorrow","Завтра в 09:00"]]
+            model: [["15m",Tr.t("common.value15Min")], ["1h",Tr.t("aiUsageSettings.oneHour")], ["tomorrow",Tr.t("common.tomorrowMorning")]]
             ActionButton {
                 required property var modelData
                 Layout.fillWidth: true
@@ -137,7 +149,7 @@ ColumnLayout {
             font.family: Tokens.headingFont
             font.pixelSize: Tokens.title
             font.weight: Font.DemiBold
-            text: "Уведомления"
+            text: Tr.t("common.notifications")
         }
         LabelText {
             font.family: Tokens.numberFont
@@ -150,8 +162,8 @@ ColumnLayout {
             enabled: inbox.link.ready && !inbox.link.needsUpdate
             leadingGlyph: "clock"
             selected: inbox.chooseQuiet || inbox.notices.temporary
-            text: inbox.notices.temporary ? "Завершить" : "Тишина на…"
-            Accessible.name: inbox.notices.temporary ? "Завершить временную тишину" : "Включить тишину на время"
+            text: inbox.notices.temporary ? Tr.t("common.finish") : Tr.t("notificationCenter.quietFor")
+            Accessible.name: inbox.notices.temporary ? Tr.t("notificationCenter.endQuiet") : Tr.t("notificationCenter.startQuiet")
             Hint { showing: timedQuiet.hovered; text: timedQuiet.Accessible.name }
             onClicked: {
                 if (inbox.notices.temporary) inbox.link.temporaryQuiet("off");
@@ -163,21 +175,21 @@ ColumnLayout {
             glyph: "quiet"
             enabled: inbox.notices.own && inbox.link.ready && !inbox.notices.scheduled
             selected: inbox.link.quiet || inbox.notices.scheduled
-            text: inbox.notices.scheduled ? "Тишина по расписанию"
-                : selected ? "Выключить ручной режим тишины" : "Не беспокоить"
+            text: inbox.notices.scheduled ? Tr.t("notificationCenter.scheduled")
+                : selected ? Tr.t("notificationCenter.disableManual") : Tr.t("common.doNotDisturb")
             onClicked: inbox.link.send({v:1, op:"set", key:"do_not_disturb", value:!inbox.link.quiet})
         }
-        Icon { glyph: "close"; text: "Закрыть"; onClicked: inbox.closePanel() }
+        Icon { glyph: "close"; text: Tr.t("common.close"); onClicked: inbox.closePanel() }
     }
     LabelText {
         Layout.fillWidth: true
         visible: inbox.notices.quiet || inbox.chooseQuiet
         color: Tokens.accent
         font.pixelSize: Tokens.label
-        text: inbox.chooseQuiet ? "Не беспокоить"
-            : inbox.notices.temporary ? "Тишина до " + inbox.notices.quietEnd
-                + (inbox.notices.scheduled ? " · также по расписанию" : inbox.link.quiet ? " · также вручную" : "")
-            : inbox.notices.scheduled ? "Не беспокоить · по расписанию" : "Не беспокоить · баннеры скрыты"
+        text: inbox.chooseQuiet ? Tr.t("common.doNotDisturb")
+            : inbox.notices.temporary ? Tr.t("common.quietUntilPrefix") + inbox.notices.quietEnd
+                + (inbox.notices.scheduled ? Tr.t("notificationCenter.alsoScheduled") : inbox.link.quiet ? Tr.t("notificationCenter.alsoManual") : "")
+            : inbox.notices.scheduled ? Tr.t("notificationCenter.scheduledDnd") : Tr.t("notificationCenter.banners")
     }
     Durations {
         visible: inbox.chooseQuiet
@@ -192,20 +204,20 @@ ColumnLayout {
         wrapMode: Text.Wrap
         color: Tokens.warning
         font.pixelSize: Tokens.label
-        text: "Ошибка истории на диске. Проверьте настройки уведомлений."
+        text: Tr.t("notificationCenter.storageError")
     }
     RowLayout {
         visible: inbox.laterCount > 0
         ActionButton {
             Layout.fillWidth: true
             selected: !inbox.later
-            text: "Входящие"
+            text: Tr.t("notificationCenter.inbox")
             onClicked: inbox.later = false
         }
         ActionButton {
             Layout.fillWidth: true
             selected: inbox.later
-            text: "Отложенные · " + inbox.laterCount
+            text: Tr.t("notificationCenter.snoozedPrefix") + inbox.laterCount
             onClicked: inbox.later = true
         }
     }
@@ -214,7 +226,7 @@ ColumnLayout {
         Field {
             id: search
             Layout.fillWidth: true
-            placeholderText: "Поиск по уведомлениям"
+            placeholderText: Tr.t("notificationCenter.search")
             Accessible.name: placeholderText
             maximumLength: 128
             leftPadding: 36
@@ -234,7 +246,7 @@ ColumnLayout {
         Icon {
             visible: inbox.filtering || !!search.text
             glyph: "reset"
-            text: "Сбросить фильтры"
+            text: Tr.t("common.resetFilters")
             onClicked: inbox.resetFilters()
         }
     }
@@ -253,7 +265,7 @@ ColumnLayout {
             required property string modelData
             width: Math.min(164, implicitWidth)
             height: 30
-            text: modelData || "Все"
+            text: modelData || Tr.t("common.all")
             selected: inbox.sender === modelData
             Hint { showing: senderPill.hovered && senderPill.implicitWidth > senderPill.width; text: senderPill.text }
             onClicked: inbox.sender = selected ? "" : modelData
@@ -270,6 +282,7 @@ ColumnLayout {
     // when a single sender has thousands of matching messages.
     ListView {
         id: scroll
+        layer.enabled: GraphicsInfo.api === GraphicsInfo.Software
         objectName: "notificationList"
         Layout.fillHeight: true
         Layout.fillWidth: true
@@ -297,11 +310,12 @@ ColumnLayout {
             readonly property var section: modelData.group
             readonly property string app: section.app
             readonly property bool opened: inbox.openGroups[app] === true
+            readonly property bool confirming: modelData.first && inbox.pendingRemoval?.app === app
             width: scroll.width - (scroll.interactive ? 9 : 0)
             spacing: 5
             Item { visible: group.index > 0 && group.modelData.first; implicitHeight: 2 }
             RowLayout {
-                visible: group.modelData.first
+                visible: group.modelData.first && !group.confirming
                 Item {
                     Layout.preferredWidth: 22
                     Layout.preferredHeight: 22
@@ -339,19 +353,38 @@ ColumnLayout {
                     font.weight: Font.DemiBold
                     font.pixelSize: Tokens.label
                 }
-                Icon {
-                    visible: group.section.entries.length > 1
-                    glyph: "trash"
-                    implicitWidth: 26
-                    implicitHeight: 26
-                    text: (inbox.query ? "Удалить найденные" : "Очистить группу") + " · " + group.app
-                    onClicked: inbox.notices.dismissGroup(group.section.entries)
-                }
                 ActionButton {
                     visible: group.section.entries.length > 1
                     implicitHeight: 26
-                    text: group.opened ? "Свернуть" : "Ещё " + (group.section.entries.length - 1)
+                    text: group.opened ? Tr.t("common.collapse") : Tr.t("notificationCenter.more") + (group.section.entries.length - 1)
                     onClicked: inbox.openGroups = inbox.flipped(inbox.openGroups, group.app)
+                }
+                Icon {
+                    visible: group.section.entries.length > 1
+                    glyph: "trash"
+                    implicitWidth: 32
+                    implicitHeight: 32
+                    Layout.leftMargin: 10
+                    text: (inbox.query ? Tr.t("notificationCenter.delete") : Tr.t("notificationCenter.clearGroup")) + " · " + group.app
+                    onClicked: inbox.askRemoval(group.app, group.section.entries)
+                }
+            }
+            RowLayout {
+                visible: group.confirming
+                LabelText {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    maximumLineCount: 3
+                    wrapMode: Text.Wrap
+                    text: group.confirming ? Tr.t("notificationCenter.deleteGroupQuestion").arg(group.app).arg(inbox.pendingRemoval?.entries.length ?? 0) : ""
+                }
+                ActionButton {
+                    text: Tr.t("common.cancel")
+                    onClicked: inbox.pendingRemoval = null
+                }
+                ActionButton {
+                    text: Tr.t("common.delete")
+                    onClicked: inbox.removeConfirmed()
                 }
             }
             Rectangle {
@@ -390,7 +423,7 @@ ColumnLayout {
                             visible: !card.modelData.liveOnly && !inbox.later
                             enabled: inbox.link.ready && !inbox.link.needsUpdate
                             glyph: "clock"
-                            text: "Отложить уведомление"
+                            text: Tr.t("notificationCenter.snooze")
                             selected: inbox.snoozeKey === card.modelData.key
                             implicitWidth: 26
                             implicitHeight: 26
@@ -398,7 +431,7 @@ ColumnLayout {
                         }
                         Icon {
                             glyph: "close"
-                            text: "Удалить уведомление"
+                            text: Tr.t("notificationCenter.deleteNotification")
                             implicitWidth: 26
                             implicitHeight: 26
                             onClicked: inbox.notices.dismiss(card.modelData.key)
@@ -433,7 +466,7 @@ ColumnLayout {
                         }
                         ActionButton {
                             enabled: inbox.link.ready && !inbox.link.needsUpdate
-                            text: "Вернуть сейчас"
+                            text: Tr.t("notificationCenter.showNow")
                             implicitHeight: 30
                             onClicked: inbox.notices.snooze(card.modelData.key, "off")
                         }
@@ -444,7 +477,7 @@ ColumnLayout {
                             required property var modelData
                             Layout.topMargin: 5
                             Layout.fillWidth: true
-                            text: modelData.text || "Открыть"
+                            text: modelData.text || Tr.t("common.open")
                             onClicked: inbox.notices.invoke(card.modelData.key,modelData)
                         }
                     }
@@ -459,20 +492,20 @@ ColumnLayout {
         Glyph { Layout.alignment: Qt.AlignHCenter; kind: "bell"; muted: false; scale: 1.4 }
         LabelText {
             Layout.alignment: Qt.AlignHCenter
-            text: inbox.filtering ? "Совпадений нет" : inbox.laterCount ? "Нет новых уведомлений" : "Нет уведомлений"
+            text: inbox.filtering ? Tr.t("common.matchesNo") : inbox.laterCount ? Tr.t("notificationCenter.noNew") : Tr.t("notificationCenter.noNotifications")
         }
         LabelText {
             Layout.alignment: Qt.AlignHCenter
             color: Tokens.muted
             font.pixelSize: Tokens.label
-            text: inbox.filtering ? "Измените запрос или сбросьте фильтры" : "Здесь появятся новые сообщения"
+            text: inbox.filtering ? Tr.t("notificationCenter.filters") : Tr.t("notificationCenter.messages")
         }
     }
     Item { visible: !inbox.groups.length; Layout.fillHeight: true }
     ActionButton {
         visible: inbox.groups.length > 0 && !inbox.filtering
         Layout.fillWidth: true
-        text: inbox.later ? "Удалить отложенные" : inbox.laterCount ? "Очистить входящие" : "Очистить все"
+        text: inbox.later ? Tr.t("notificationCenter.clearSnoozed") : inbox.laterCount ? Tr.t("notificationCenter.clearInbox") : Tr.t("notificationCenter.clearAll")
         onClicked: {
             if (inbox.laterCount) {
                 const entries = [];

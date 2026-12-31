@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -135,7 +136,7 @@ Scope {
             });
         }
         if (keyboard)
-            add("", "Раскладка", keyboard, layoutLabel(keyboard));
+            add("", Tr.t("common.layout"), keyboard, layoutLabel(keyboard));
         for (const device of networks) {
             if (device.type === DeviceType.Wifi) {
                 const access = device.networks.values.find(n => n.connected);
@@ -144,24 +145,24 @@ Scope {
                 add("wired", "Ethernet", device.name);
         }
         if (!networks.length && Networking.backend !== NetworkBackendType.None)
-            add("offline", "Сеть", "Нет подключения", "", true);
+            add("offline", Tr.t("common.network"), Tr.t("common.offline"), "", true);
         if (adapter) {
             const names = (devices?.values ?? []).filter(d => d.connected).map(d => d.name);
-            add("bluetooth", "Bluetooth", adapter.enabled ? names.join(", ") || "Включён" : "Выключен", "", !adapter.enabled);
+            add("bluetooth", "Bluetooth", adapter.enabled ? names.join(", ") || Tr.t("common.enabledMasculine") : Tr.t("common.offMasculine"), "", !adapter.enabled);
         }
         const casts = notices.link.desktop?.active_casts ?? 0;
         if (casts > 0)
-            add("monitor", "Идёт захват экрана", "Активных потоков: " + casts);
+            add("monitor", Tr.t("statusService.captureScreen"), Tr.t("statusService.activeStreams") + casts);
         if (media.inputAvailable)
-            add("mic", "Микрофон", media.inputMuted ? "Выключен" : "Включён", "", media.inputMuted);
+            add("mic", Tr.t("common.microphone"), media.inputMuted ? Tr.t("common.offMasculine") : Tr.t("common.enabledMasculine"), "", media.inputMuted);
         if (media.available)
-            add("sound", "Звук", media.muted ? "Выключен" : Math.round(media.volume * 100) + " %", "", media.muted);
+            add("sound", Tr.t("common.sound"), media.muted ? Tr.t("common.offMasculine") : Math.round(media.volume * 100) + " %", "", media.muted);
         if (present)
-            add(charging ? "charge" : "battery", "Батарея", percent + " %" + (charging ? " · зарядка" : ""), percent + "%");
+            add(charging ? "charge" : "battery", Tr.t("common.battery"), percent + " %" + (charging ? Tr.t("common.charging") : ""), percent + "%");
         if (notices.link.unread)
-            add("bell", "Уведомления", "Есть непрочитанные");
+            add("bell", Tr.t("common.notifications"), Tr.t("statusService.exists"));
         if (notices.own ? notices.quiet : inhibited === true)
-            add("quiet", "Не беспокоить", "Включён");
+            add("quiet", Tr.t("common.doNotDisturb"), Tr.t("common.enabledMasculine"));
         return list;
     }
 }

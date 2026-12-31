@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -31,7 +32,7 @@ PanelPopup {
             Text {
                 Layout.fillWidth: true
                 Layout.leftMargin: 8
-                text: "Раскладка"
+                text: Tr.t("common.layout")
                 color: Tokens.text
                 font.family: Tokens.headingFont
                 font.pixelSize: Tokens.subtitle
@@ -40,7 +41,7 @@ PanelPopup {
             PanelIcon {
                 visible: !menu.link.umbriel
                 glyph: "settings"
-                text: "Настроить раскладки"
+                text: Tr.t("keyboardMenu.configureLayouts")
                 onClicked: menu.settings()
             }
         }
@@ -52,7 +53,7 @@ PanelPopup {
                 Layout.fillWidth: true
                 visible: !menu.nextOnly || selected || index === menu.nextIndex
                 enabled: menu.link.ready && !menu.link.needsUpdate && menu.nextIndex >= 0
-                text: menu.nextOnly && index === menu.nextIndex ? "Следующая · " + modelData : modelData
+                text: menu.nextOnly && index === menu.nextIndex ? Tr.t("keyboardMenu.next") + modelData : modelData
                 selected: menu.link.desktop?.keyboard_index === index
                 trailingGlyph: selected ? "check" : ""
                 onClicked: menu.choose(index)

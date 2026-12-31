@@ -1,5 +1,6 @@
 //! В Biri аппаратный фильтр управляется командой toggle. Запоминаем, какому
 //! экземпляру композитора уже отправили команду, на случай перезапуска Core.
+use crate::i18n as tr;
 use crate::{
     config::{Error, Result, absolute},
     niri, preset,
@@ -8,12 +9,7 @@ use serde_json::json;
 use std::{fs, os::unix::fs::MetadataExt};
 
 pub(super) fn set_mono(enabled: bool) -> Result<()> {
-    let unsupported = || {
-        Error::new(
-            "unsupported",
-            "Для оттенков серого нужен Umbriel или Biri с поддержкой аппаратного фильтра CTM",
-        )
-    };
+    let unsupported = || Error::new("unsupported", tr::NIGHT_LIGHT_GRAYSCALE_UNSUPPORTED);
     let marker = absolute("XDG_RUNTIME_DIR")
         .ok_or_else(unsupported)?
         .join("hoshira-night-biri");

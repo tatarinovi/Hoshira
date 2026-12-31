@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -46,7 +47,7 @@ Scope {
     function importProfile(path: string): void {
         if (!canChoose) return;
         if (!path.startsWith("/") || !/^[a-zA-Z0-9_=+.-]{1,15}\.conf$/.test(path.split("/").pop())) {
-            error = "Дайте файлу короткое имя латиницей, например wg0.conf (до 15 символов перед .conf).";
+            error = Tr.t("wireGuard.nameExampleWg0ConfUntil15");
             return;
         }
         error = "";
@@ -71,7 +72,7 @@ Scope {
                            changing: match[2] === "activating" || match[2] === "deactivating"});
             }
             profiles = next;
-            if (!available) error = "NetworkManager недоступен. Проверьте службу и наличие nmcli.";
+            if (!available) error = Tr.t("wireGuard.networkmanagerUnavailableCheckPresentNmcli");
             operation = "";
             return;
         }
@@ -80,17 +81,17 @@ Scope {
             if (code === 0 && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(uuid)) {
                 if (link.ready) link.setOption("wireguard_uuid", uuid);
             } else if (code === 10 || code === 127) {
-                error = "Для импорта нужны Python 3, PyGObject и libnm 1.40 или новее.";
+                error = Tr.t("wireGuard.needPython3PygobjectLibnm140");
             } else if (code === 11) {
-                error = "Проверьте доступ к .conf, закрытый ключ и наличие раздела Peer.";
+                error = Tr.t("wireGuard.checkAccessConfKeyPresent");
             } else if (code === 12) {
-                error = "Это имя профиля или интерфейса уже занято. Переименуйте файл.";
+                error = Tr.t("wireGuard.nameProfileFile");
             } else {
-                error = "Не удалось сохранить профиль. Проверьте права в NetworkManager.";
+                error = Tr.t("wireGuard.failedSaveProfileCheckNetworkmanager");
             }
         } else if (code !== 0) {
-            error = operation === "up" ? "Не удалось подключить WireGuard. Проверьте профиль и права."
-                                       : "Не удалось отключить WireGuard. Проверьте права.";
+            error = operation === "up" ? Tr.t("wireGuard.failedConnectWireguardCheckProfile")
+                                       : Tr.t("wireGuard.failedDisableWireguardCheck");
         }
         Qt.callLater(readProfiles);
     }

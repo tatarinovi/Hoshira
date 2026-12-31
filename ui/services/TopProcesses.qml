@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -48,7 +49,7 @@ Scope {
                 service.issue = "";
             } catch (_) {
                 service.rows = [];
-                service.issue = "Не удалось получить список процессов";
+                service.issue = Tr.t("topProcesses.failedGetList");
             }
         }
     }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from Nayori for Hoshira on 2026-12-27. See LICENSES/Nayori.md.
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import "../../design"
 import "../../services"
@@ -18,6 +19,11 @@ Item {
     property Notices notifications: null
     property var packageProgress: null
     signal openUpdates()
+    signal openClockSettings(string field)
+    function configureClock(field: string): void {
+        close();
+        openClockSettings(field);
+    }
     LiveActivities {
         id: live
         recorder: island.recorder
@@ -137,9 +143,9 @@ Item {
     readonly property int activityWidth: {
         let content = 0;
         if (live.keys.includes("record"))
-            content = 16 + activityFont.advanceWidth("Запись") + 12 + numberFont.advanceWidth("00:00");
+            content = 16 + activityFont.advanceWidth(Tr.t("common.recording")) + 12 + numberFont.advanceWidth("00:00");
         if (live.keys.includes("assistant"))
-            content = Math.max(content, live.decision ? activityFont.advanceWidth("Подтверждение") : 24 + activityFont.advanceWidth("OpenCode"));
+            content = Math.max(content, live.decision ? activityFont.advanceWidth(Tr.t("common.confirmation")) : 24 + activityFont.advanceWidth("OpenCode"));
         if (live.keys.includes("kitty") && live.kitty)
             content = Math.max(content, activityFont.advanceWidth(live.kitty.label) + 12 + numberFont.advanceWidth(live.kitty.elapsed));
         if (live.keys.includes("update")) {
@@ -393,10 +399,10 @@ Item {
             height: parent.height
             width: Math.max(0, clockLabel.width - 20)
             ink: island.errorMessage ? Tokens.warning : Tokens.muted
-            text: island.errorMessage || (!island.online ? "Нет связи"
+            text: island.errorMessage || (!island.online ? Tr.t("dynamicIsland.noConnection")
                 : forecast ? island.weather.temperature + "°" + (island.weather.summary ? " · " + island.weather.summary : "")
                 : live.current === "track" && !island.busy ? island.heldTitle
-                : Qt.locale("ru_RU").toString(island.now, ({"short":"dd MMM","weekday":"ddd, d MMM","numeric":"dd.MM","iso":"yyyy-MM-dd"})[Tokens.prefs.date_format] ?? "dd MMM"))
+                : Qt.locale(Tr.localeName).toString(island.now, ({"short":"dd MMM","weekday":"ddd, d MMM","numeric":"dd.MM","iso":"yyyy-MM-dd"})[Tokens.prefs.date_format] ?? "dd MMM"))
         }
         ActionButton {
             id: stopRecording
@@ -406,7 +412,7 @@ Item {
             anchors.rightMargin: 14
             anchors.verticalCenter: parent.verticalCenter
             height: Math.min(28, parent.height)
-            text: "Остановить запись"
+            text: Tr.t("common.stopRecording")
             leadingGlyph: "record"
             onClicked: island.recorder.stop()
         }
@@ -498,7 +504,11 @@ Item {
             now: island.now
             weather: island.weather
             onShowYandex: island.pane = "yandex"
-            onShowWeather: island.pane = "weather"
+            onShowWeather: {
+                if (island.weather.city) island.pane = "weather";
+                else island.configureClock(Tr.t("common.weather"));
+            }
+            onConnectCalendar: island.configureClock(Tr.t("common.calendarCaldav"))
         }
     }
     Component {
@@ -512,6 +522,7 @@ Item {
         id: weatherPage
         WeatherPane {
             weather: island.weather
+            onChooseCity: island.configureClock(Tr.t("common.weather"))
             onBack: island.pane = "home"
         }
     }

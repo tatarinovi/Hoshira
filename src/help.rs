@@ -1,346 +1,379 @@
+use crate::i18n as tr;
 use serde_json::{Value, json};
 
 const COMMANDS: &[(&str, &str, &str)] = &[
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "upgrade hoshira|system|all",
-        "В терминале обновить Hoshira, систему или систему вместе с AUR",
+        tr::HELP_UPGRADE_HOSHIRA_SYSTEM_ALL,
     ),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "upgrade hoshira|system --gui",
-        "После подтверждения в настройках. Для системных пакетов используется polkit",
+        tr::HELP_UPGRADE_HOSHIRA_SYSTEM_GUI,
     ),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "upgrade all --gui --allow-aur-builds",
-        "Полное обновление через paru с разрешением сборки AUR без просмотра PKGBUILD",
+        tr::HELP_UPGRADE_AUR_GUI,
     ),
-    ("Общее", "help [--json]", "Все команды. Также -h и --help"),
+    (tr::HEADING_GENERAL, "help [--json]", tr::HELP_ALL_COMMANDS),
+    (tr::HEADING_GENERAL, "ai-usage", tr::HELP_AI_USAGE),
     (
-        "Общее",
-        "ai-usage",
-        "Лимиты ChatGPT и расходы ключа OpenRouter",
-    ),
-    (
-        "Общее",
+        tr::HEADING_GENERAL,
         "ai-usage --openrouter-only",
-        "Проверить только расходы ключа OpenRouter",
+        tr::HELP_AI_USAGE_OPENROUTER_ONLY,
     ),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "ai-usage --codex-only",
-        "Проверить только лимиты ChatGPT",
+        tr::HELP_AI_USAGE_CODEX_ONLY,
     ),
-    ("Общее", "doctor", "Диагностика ядра и окружения"),
+    (tr::HEADING_GENERAL, "doctor", tr::HELP_DOCTOR),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "updates status [0|6|12|24]",
-        "Локальный кэш обновлений",
+        tr::HELP_UPDATES_STATUS,
     ),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "updates due [0|6|12|24 [all]]",
-        "С учётом кэша. 0 отключает, all также передаёт имена сторонних пакетов в AUR",
+        tr::HELP_UPDATES_DUE,
     ),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "updates check [hoshira|pacman|aur|all]",
-        "Без аргумента Hoshira и pacman. aur и all отправляют названия сторонних пакетов в AUR",
+        tr::HELP_UPDATES_CHECK,
     ),
+    (tr::HEADING_GENERAL, "diagnostics", tr::HELP_DIAGNOSTICS),
     (
-        "Общее",
-        "diagnostics",
-        "Состояние пользовательских служб Hoshira",
-    ),
-    (
-        "Общее",
+        tr::HEADING_GENERAL,
         "performance top cpu|ram",
-        "Пять самых ресурсоёмких групп процессов",
+        tr::HELP_PERFORMANCE_TOP_CPU_RAM,
     ),
+    (tr::HEADING_GENERAL, "performance", tr::HELP_PERFORMANCE),
     (
-        "Общее",
-        "performance",
-        "CPU, RAM и VRAM за последнюю минуту",
-    ),
-    (
-        "Общее",
+        tr::HEADING_GENERAL,
         "game [off|auto|on]",
-        "Проверить или изменить игровой режим",
+        tr::HELP_GAME_OFF_AUTO_ON,
     ),
-    ("Общее", "models list", "Модели распознавания и перевода"),
+    (tr::HEADING_GENERAL, "models list", tr::HELP_MODELS_LIST),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "models install|remove ID",
-        "Управление моделями rus, eng, ru_en, en_ru",
+        tr::HELP_MODELS_INSTALL_REMOVE_ID,
     ),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "translate en_ru|ru_en",
-        "Локально перевести текст из stdin",
+        tr::HELP_TRANSLATE_EN_RU_RU_EN,
     ),
-    ("Общее", "settings", "Открыть настройки"),
+    (tr::HEADING_GENERAL, "settings", tr::HELP_OPEN_SETTINGS),
     (
-        "Оформление",
+        tr::HEADING_APPEARANCE,
         "integrations list|preview <app>|sync",
-        "Интеграции, план файлов и синхронизация",
+        tr::HELP_INTEGRATIONS,
     ),
+    (tr::HEADING_NETWORK, "rawline key", tr::HELP_RAWLINE_KEY),
     (
-        "Сеть",
-        "rawline key",
-        "Сохранить ключ API Rawline из стандартного ввода",
-    ),
-    (
-        "Сеть",
+        tr::HEADING_NETWORK,
         "ngate status|open|connect|disconnect",
-        "Управление графическим клиентом NGate через трей",
+        tr::HELP_NGATE,
     ),
-    ("Общее", "lock", "Запросить блокировку сеанса Hoshira"),
+    (tr::HEADING_GENERAL, "lock", tr::HELP_LOCK),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "login-sync PATH ACCENT TINT",
-        "Обновить обои и цвета установленной темы SDDM",
+        tr::HELP_LOGIN_SYNC_PATH_ACCENT_TINT,
     ),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "assistant toggle",
-        "Открыть или скрыть OpenCode в острове",
+        tr::HELP_ASSISTANT_TOGGLE,
     ),
-    ("Общее", "assistant", "Поток JSONL для OpenCode через ACP"),
+    (tr::HEADING_GENERAL, "assistant", tr::HELP_ASSISTANT),
+    (tr::HEADING_GENERAL, "umbriel get", tr::HELP_UMBRIEL_GET),
     (
-        "Общее",
-        "umbriel get",
-        "Прочитать настройки Umbriel и версию файлов",
-    ),
-    (
-        "Общее",
+        tr::HEADING_GENERAL,
         "umbriel apply REV",
-        "Проверить и сохранить изменения Umbriel из строки JSON на stdin",
+        tr::HELP_UMBRIEL_APPLY_REV,
     ),
-    ("Общее", "config get", "Прочитать настройки"),
+    (tr::HEADING_GENERAL, "config get", tr::HELP_CONFIG_GET),
     (
-        "Общее",
+        tr::HEADING_GENERAL,
         "config set KEY JSON",
-        "Изменить настройку, например show_seconds true",
-    ),
-    ("Службы", "status [core|ui]", "Состояние служб"),
-    ("Службы", "start [core|ui]", "Запустить"),
-    ("Службы", "stop [core|ui]", "Остановить"),
-    ("Службы", "restart [core|ui]", "Перезапустить без сборки"),
-    ("Службы", "reload [ui]", "Перечитать QML"),
-    ("Службы", "logs [core|ui]", "Последние строки журнала"),
-    (
-        "Службы",
-        "rebuild",
-        "Обновить ядро и интерфейс из одного коммита",
-    ),
-    ("Службы", "core", "Запустить ядро в текущем терминале"),
-    (
-        "Рабочий стол",
-        "desktop get",
-        "Мониторы, рабочие столы и окна",
+        tr::HELP_CONFIG_SET_KEY_JSON,
     ),
     (
-        "Рабочий стол",
-        "activity get",
-        "Активность приложений за 30 дней",
+        tr::HEADING_SERVICES,
+        "status [core|ui]",
+        tr::HELP_STATUS_CORE_UI,
     ),
     (
-        "Рабочий стол",
+        tr::HEADING_SERVICES,
+        "start [core|ui]",
+        tr::HELP_START_CORE_UI,
+    ),
+    (
+        tr::HEADING_SERVICES,
+        "stop [core|ui]",
+        tr::HELP_STOP_CORE_UI,
+    ),
+    (
+        tr::HEADING_SERVICES,
+        "restart [core|ui]",
+        tr::HELP_RESTART_CORE_UI,
+    ),
+    (tr::HEADING_SERVICES, "reload [ui]", tr::HELP_RELOAD_UI),
+    (
+        tr::HEADING_SERVICES,
+        "logs [core|ui]",
+        tr::HELP_LOGS_CORE_UI,
+    ),
+    (tr::HEADING_SERVICES, "rebuild", tr::HELP_REBUILD),
+    (tr::HEADING_SERVICES, "core", tr::HELP_CORE),
+    (tr::HEADING_DESKTOP, "desktop get", tr::HELP_DESKTOP_GET),
+    (tr::HEADING_DESKTOP, "activity get", tr::ACTIVITY_LAST_MONTH),
+    (
+        tr::HEADING_DESKTOP,
         "activity clear",
-        "Очистить статистику активности",
+        tr::HELP_ACTIVITY_CLEAR,
     ),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
         "progress set ID TITLE [0..100|busy] [DETAIL]",
-        "Показать операцию в острове. Обновляйте её чаще раза в 5 минут",
+        tr::HELP_PROGRESS_SET,
     ),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
         "progress update ID 0..100|busy [DETAIL]",
-        "Изменить прогресс или продлить показ. busy скрывает процент",
+        tr::HELP_PROGRESS_UPDATE,
     ),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
         "progress finish ID [DETAIL]",
-        "Показать итог на 5 секунд",
+        tr::HELP_PROGRESS_FINISH,
     ),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
         "progress remove ID",
-        "Убрать операцию из острова",
+        tr::HELP_PROGRESS_REMOVE,
     ),
-    ("Рабочий стол", "progress list", "Текущие операции скриптов"),
-    ("Рабочий стол", "desktop open", "Меню рабочего стола"),
+    (tr::HEADING_DESKTOP, "progress list", tr::HELP_PROGRESS_LIST),
+    (tr::HEADING_DESKTOP, "desktop open", tr::HELP_DESKTOP_OPEN),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
         "magnifier toggle|on|off|tap|zoom-in|zoom-out|grow|shrink",
-        "Лупа Umbriel. Два вызова tap за 350 мс переключают лупу",
+        tr::HELP_MAGNIFIER,
     ),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
         "open-app DESKTOP_ID [--focus] [--workspace NAME]",
-        "Открыть приложение или перейти к его окну",
+        tr::HELP_OPEN_APP,
     ),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
         "wallpaper list PATH",
-        "Изображения в папке галереи и её подпапках",
+        tr::HELP_WALLPAPER_LIST_PATH,
     ),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
         "wallpaper thumbnails PATH...",
-        "Миниатюры до восьми локальных изображений",
+        tr::HELP_WALLPAPER_THUMBNAILS_PATH,
     ),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
         "shelf preview PATH",
-        "Предпросмотр локального файла",
+        tr::HELP_SHELF_PREVIEW_PATH,
     ),
-    ("Рабочий стол", "desktop widgets", "Редактор виджетов"),
-    ("Рабочий стол", "desktop clipboard", "Панель буфера обмена"),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
+        "desktop widgets",
+        tr::HELP_DESKTOP_WIDGETS,
+    ),
+    (
+        tr::HEADING_DESKTOP,
+        "desktop clipboard",
+        tr::HELP_DESKTOP_CLIPBOARD,
+    ),
+    (
+        tr::HEADING_DESKTOP,
         "desktop capture",
-        "Выделить область для снимка",
+        tr::HELP_DESKTOP_CAPTURE,
     ),
-    ("Рабочий стол", "desktop screenshot", "Выбор области снимка"),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
+        "desktop screenshot",
+        tr::HELP_DESKTOP_SCREENSHOT,
+    ),
+    (
+        tr::HEADING_DESKTOP,
         "desktop record",
-        "Выбор области записи или остановка активной записи",
+        tr::HELP_DESKTOP_RECORD,
     ),
     (
-        "Рабочий стол",
+        tr::HEADING_DESKTOP,
         "focus workspace|window ID",
-        "Перейти на рабочий стол или к окну",
+        tr::HELP_FOCUS_WORKSPACE_WINDOW_ID,
     ),
-    ("История", "launcher history", "История запусков"),
-    ("История", "launcher forget ID", "Забыть приложение"),
-    ("История", "launcher clear", "Очистить историю запусков"),
-    ("История", "notifications list", "Список уведомлений"),
-    ("История", "notifications clear", "Очистить уведомления"),
-    ("Звук", "audio list", "Физические аудиовходы и выходы"),
     (
-        "Звук",
+        tr::HEADING_HISTORY,
+        "launcher history",
+        tr::HEADING_LAUNCHES,
+    ),
+    (
+        tr::HEADING_HISTORY,
+        "launcher forget ID",
+        tr::HELP_LAUNCHER_FORGET_ID,
+    ),
+    (
+        tr::HEADING_HISTORY,
+        "launcher clear",
+        tr::HELP_LAUNCHER_CLEAR,
+    ),
+    (
+        tr::HEADING_HISTORY,
+        "notifications list",
+        tr::HELP_NOTIFICATIONS_LIST,
+    ),
+    (
+        tr::HEADING_HISTORY,
+        "notifications clear",
+        tr::HELP_NOTIFICATIONS_CLEAR,
+    ),
+    (tr::HEADING_AUDIO, "audio list", tr::HELP_AUDIO_LIST),
+    (
+        tr::HEADING_AUDIO,
         "audio apply JSON",
-        "Включить или отключить устройства по имени узла, перезапустив WirePlumber",
+        tr::HELP_AUDIO_APPLY_JSON,
     ),
-    ("Мониторы", "brightness", "Список устройств и яркость"),
-    ("Мониторы", "brightness up|down", "Изменить на один шаг"),
+    (tr::HEADING_DISPLAYS, "brightness", tr::HELP_BRIGHTNESS),
     (
-        "Мониторы",
+        tr::HEADING_DISPLAYS,
+        "brightness up|down",
+        tr::HELP_BRIGHTNESS_UP_DOWN,
+    ),
+    (
+        tr::HEADING_DISPLAYS,
         "brightness ID LEVEL",
-        "Установить яркость в процентах",
+        tr::HELP_BRIGHTNESS_ID_LEVEL,
     ),
-    ("Мониторы", "displays list", "Выходы и режимы"),
     (
-        "Мониторы",
+        tr::HEADING_DISPLAYS,
+        "displays list",
+        tr::HELP_DISPLAYS_LIST,
+    ),
+    (
+        tr::HEADING_DISPLAYS,
         "displays preview JSON",
-        "Примерить раскладку, подтвердить через stdin",
+        tr::HELP_DISPLAYS_PREVIEW_JSON,
     ),
-    ("Мониторы", "displays profiles", "Список профилей"),
     (
-        "Мониторы",
+        tr::HEADING_DISPLAYS,
+        "displays profiles",
+        tr::HELP_DISPLAYS_PROFILES,
+    ),
+    (
+        tr::HEADING_DISPLAYS,
         "displays profiles save NAME JSON",
-        "Сохранить профиль",
+        tr::HELP_PROFILE_SAVE,
     ),
     (
-        "Мониторы",
+        tr::HEADING_DISPLAYS,
         "displays profiles delete NAME",
-        "Удалить профиль",
+        tr::HELP_PROFILE_DELETE,
     ),
     (
-        "Niri и Biri",
+        tr::HEADING_NIRI_BIRI,
         "preset SECTION [REVISION PATCH_JSON]",
-        "Прочитать или изменить shortcuts, geometry, input, autostart, workspaces или rules",
+        tr::HELP_PRESET,
     ),
     (
-        "Niri и Biri",
+        tr::HEADING_NIRI_BIRI,
         "preset migrate-rules",
-        "Перенести правила окон в cfg/window-rules.kdl",
+        tr::HELP_PRESET_MIGRATE_RULES,
     ),
-    ("Niri и Biri", "effects detect", "Определить Biri"),
-    ("Niri и Biri", "effects get", "Параметры эффектов"),
     (
-        "Niri и Biri",
+        tr::HEADING_NIRI_BIRI,
+        "effects detect",
+        tr::HELP_EFFECTS_DETECT,
+    ),
+    (tr::HEADING_NIRI_BIRI, "effects get", tr::HELP_EFFECTS_GET),
+    (
+        tr::HEADING_NIRI_BIRI,
         "effects set REVISION KEY VALUE",
-        "Изменить эффект",
+        tr::HELP_EFFECTS_SET,
     ),
     (
-        "Захват и буфер",
+        tr::HEADING_CAPTURE_CLIPBOARD,
         "clipboard watch",
-        "Следить за буфером обмена",
+        tr::HELP_CLIPBOARD_WATCH,
     ),
     (
-        "Захват и буфер",
+        tr::HEADING_CAPTURE_CLIPBOARD,
         "clipboard image PATH",
-        "Передать PNG в буфер обмена",
+        tr::HELP_CLIPBOARD_IMAGE_PATH,
     ),
     (
-        "Захват и буфер",
+        tr::HEADING_CAPTURE_CLIPBOARD,
         "capture compress PATH LIMIT_MB",
-        "Создать копию записи в пределах лимита от 1 до 2000 МБ",
+        tr::HELP_CAPTURE_COMPRESS,
     ),
     (
-        "Захват и буфер",
+        tr::HEADING_CAPTURE_CLIPBOARD,
         "capture shot screen|window|area POINTER",
-        "Снимок через Niri. POINTER равен true или false",
+        tr::HELP_CAPTURE_SHOT,
     ),
     (
-        "Захват и буфер",
+        tr::HEADING_CAPTURE_CLIPBOARD,
         "capture record OUTPUT|@window POINTER",
-        "Запись экрана или окна",
+        tr::HELP_CAPTURE_RECORD,
     ),
     (
-        "Захват и буфер",
+        tr::HEADING_CAPTURE_CLIPBOARD,
         "capture freeze OUTPUT POINTER",
-        "Кадр редактора до команды save или закрытия ввода",
+        tr::HELP_CAPTURE_FREEZE,
     ),
     (
-        "Захват и буфер",
+        tr::HEADING_CAPTURE_CLIPBOARD,
         "capture shot-region OUTPUT POINTER X Y WIDTH HEIGHT CANVAS_WIDTH CANVAS_HEIGHT",
-        "Снимок области",
+        tr::HELP_CAPTURE_SHOT_REGION,
     ),
     (
-        "Захват и буфер",
+        tr::HEADING_CAPTURE_CLIPBOARD,
         "capture record-region OUTPUT POINTER X Y WIDTH HEIGHT CANVAS_WIDTH CANVAS_HEIGHT",
-        "Запись области",
+        tr::HELP_CAPTURE_RECORD_REGION,
     ),
+    (tr::HEADING_INTERNAL, "startup JSON", tr::HELP_STARTUP_JSON),
     (
-        "Служебное",
-        "startup JSON",
-        "Однократный запуск приложения из настроек автозапуска Niri",
-    ),
-    (
-        "Служебное",
+        tr::HEADING_INTERNAL,
         "spectrum [SINK]",
-        "Поток спектра или аудиоданных PipeWire",
+        tr::HELP_SPECTRUM_SINK,
     ),
     (
-        "Служебное",
+        tr::HEADING_INTERNAL,
         "assistant resume",
-        "Возобновление диалога OpenCode через JSONL",
+        tr::HELP_ASSISTANT_RESUME,
     ),
     (
-        "Служебное",
+        tr::HEADING_INTERNAL,
         "assistant-shell [guard]",
-        "Выполнение команды помощника из stdin",
+        tr::HELP_ASSISTANT_SHELL_GUARD,
     ),
     (
-        "Служебное",
+        tr::HEADING_INTERNAL,
         "assistant-context DIR QUERY",
-        "Поиск файлов проекта",
+        tr::HELP_ASSISTANT_CONTEXT_DIR_QUERY,
     ),
     (
-        "Служебное",
+        tr::HEADING_INTERNAL,
         "assistant-context --paste",
-        "Изображение из буфера обмена",
+        tr::HELP_ASSISTANT_CONTEXT_PASTE,
     ),
     (
-        "Служебное",
+        tr::HEADING_INTERNAL,
         "displays guard JSON",
-        "Внутренний процесс отката для displays preview",
+        tr::HELP_DISPLAYS_GUARD_JSON,
     ),
 ];
 
@@ -348,24 +381,24 @@ const COMMANDS: &[(&str, &str, &str)] = &[
 // Split the broad "Общее" group by task for interactive navigation.
 fn section(group: &'static str, command: &str) -> (u8, &'static str) {
     match command {
-        "help" | "doctor" | "diagnostics" | "performance" | "game" => (1, "Диагностика и нагрузка"),
+        "help" | "doctor" | "diagnostics" | "performance" | "game" => (1, tr::HEADING_DIAGNOSTICS),
         "settings" | "config" | "audio" | "integrations" | "login-sync" => {
-            (2, "Настройки и оформление")
+            (2, tr::HEADING_SETTINGS)
         }
         "activity" | "desktop" | "open-app" | "focus" | "wallpaper" | "shelf" | "lock" => {
-            (3, "Рабочий стол")
+            (3, tr::HEADING_DESKTOP)
         }
-        "launcher" | "notifications" => (4, "История и уведомления"),
-        "brightness" | "displays" if group != "Служебное" => (5, "Мониторы"),
-        "preset" | "effects" => (6, "Niri и Biri"),
-        "capture" | "clipboard" => (7, "Захват и буфер"),
-        "ngate" | "rawline" => (8, "Сеть"),
-        "ai-usage" | "assistant" | "models" | "translate" if group != "Служебное" => {
-            (9, "ИИ и языки")
+        "launcher" | "notifications" => (4, tr::HEADING_NOTIFICATIONS),
+        "brightness" | "displays" if group != tr::HEADING_INTERNAL => (5, tr::HEADING_DISPLAYS),
+        "preset" | "effects" => (6, tr::HEADING_NIRI_BIRI),
+        "capture" | "clipboard" => (7, tr::HEADING_CAPTURE_CLIPBOARD),
+        "ngate" | "rawline" => (8, tr::HEADING_NETWORK),
+        "ai-usage" | "assistant" | "models" | "translate" if group != tr::HEADING_INTERNAL => {
+            (9, tr::HEADING_AI)
         }
-        "updates" | "upgrade" => (10, "Обновления"),
-        _ if group == "Службы" => (11, "Службы"),
-        _ => (12, "Служебные команды"),
+        "updates" | "upgrade" => (10, tr::HEADING_UPDATES),
+        _ if group == tr::HEADING_SERVICES => (11, tr::HEADING_SERVICES),
+        _ => (12, tr::HEADING_INTERNAL_COMMANDS),
     }
 }
 
@@ -424,33 +457,35 @@ pub fn print(mut out: impl std::io::Write) -> std::io::Result<()> {
     }
     writeln!(
         out,
-        "{heading}Hoshira Shell{reset}  ·  {} команд",
-        commands.len()
+        tr::template!(help_title),
+        commands.len(),
+        heading = heading,
+        reset = reset
     )?;
-    wrap(
-        &mut out,
-        "hoshira [--human | --json] КОМАНДА [АРГУМЕНТЫ]",
-        0,
-        width,
-    )?;
+    wrap(&mut out, tr::HELP_USAGE, 0, width)?;
     writeln!(out)?;
-    wrap(
-        &mut out,
-        "В терминале — текст. В файле и канале — JSON. Потоки сохраняют свой формат.",
-        0,
-        width,
+    wrap(&mut out, tr::HELP_OUTPUT_FORMAT, 0, width)?;
+    writeln!(
+        out,
+        tr::template!(help_quick_start),
+        heading = heading,
+        reset = reset
     )?;
-    writeln!(out, "\n\n{heading}Быстрый старт{reset}")?;
     for (cmd, desc) in [
-        ("doctor", "Проверить окружение"),
-        ("settings", "Открыть настройки"),
-        ("updates status", "Показать кэш обновлений"),
+        ("doctor", tr::HELP_CHECK_ENVIRONMENT),
+        ("settings", tr::HELP_OPEN_SETTINGS),
+        ("updates status", tr::HELP_READ_UPDATES),
     ] {
         write!(out, "  {bold}hoshira {cmd:14}{reset}  ")?;
         wrap(&mut out, desc, 24, width)?;
         writeln!(out)?;
     }
-    writeln!(out, "\n{heading}Разделы{reset}")?;
+    writeln!(
+        out,
+        tr::template!(help_sections),
+        heading = heading,
+        reset = reset
+    )?;
     let columns = (width / 28).clamp(1, 3);
     for (i, (num, label)) in sections.keys().enumerate() {
         if (i + 1) % columns == 0 || i + 1 == sections.len() {

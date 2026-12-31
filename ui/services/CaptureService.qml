@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -25,10 +26,10 @@ Scope {
             try {
                 const reply = JSON.parse(report.text);
                 message = !reply.ok ? reply.error.message : reply.event === "fits"
-                    ? "Оригинал уже укладывается в лимит"
-                    : "Копия · " + reply.path.split("/").pop();
+                    ? Tr.t("captureService.limit")
+                    : Tr.t("captureService.copyPrefix") + reply.path.split("/").pop();
             } catch (_) {
-                message = "Не удалось создать копию. Оригинал сохранён.";
+                message = Tr.t("captureService.failedCreate");
             }
             service.compressionResult(message);
         }
@@ -51,7 +52,7 @@ Scope {
     function finishImage(path:string,copy:bool):void {
         copyRequested=copy;
         savedPath=path;
-        status="Снимок сохранён";
+        status=Tr.t("captureService.screenshot");
         if(copy){
             queued=path;
             if(imageOwner.running)imageOwner.stdinEnabled=false;
@@ -74,7 +75,7 @@ Scope {
         warning = false;
         stopping = false;
         seconds = 0;
-        status = "Подготовка…";
+        status = Tr.t("captureService.prepare");
         process.command = command;
         // Let the surface disappear before asking Niri for its focused window.
         countdown = delay;
@@ -86,10 +87,10 @@ Scope {
         if (wait.running) {
             wait.stop();
             countdown = 0;
-            status = "Захват отменён";
+            status = Tr.t("captureService.capture");
         } else if (process.running && !stopping) {
             stopping = true;
-            status = "Сохранение…";
+            status = Tr.t("common.saving");
             process.write("stop\n");
         }
     }
@@ -125,23 +126,23 @@ Scope {
                 try {
                     response = JSON.parse(data);
                 } catch (e) {
-                    service.problem("Не удалось прочитать ответ службы захвата");
+                    service.problem(Tr.t("captureService.failedReadReplyServices"));
                     return;
                 }
                 if (!response.ok) {
                     service.problem(response.error.message);
                 } else if (response.event === "recording") {
                     service.recording = true;
-                    service.status = "Идёт запись";
+                    service.status = Tr.t("common.recordingActive");
                 } else if (response.event === "saved") {
                     service.recording = false;
                     if(response.path.endsWith(".png")) service.finishImage(response.path,service.copyRequested);
                     else {
                         service.savedPath=response.path;
-                        service.status="Видео сохранено";
+                        service.status=Tr.t("captureService.videoSaved");
                     }
                 } else if (response.event === "requested") {
-                    service.status = response.target === "area" ? "Выбор области передан Niri" : "Запрос снимка отправлен Niri";
+                    service.status = response.target === "area" ? Tr.t("captureService.selectionAreaNiri") : Tr.t("captureService.niri");
                 }
             }
         }
@@ -149,7 +150,7 @@ Scope {
             service.recording = false;
             service.stopping = false;
             if (code !== 0 && !service.warning)
-                service.problem("Захват прерван. Проверьте подключение к Niri.");
+                service.problem(Tr.t("captureService.captureCheckConnectionNiri"));
         }
     }
     function claimImage():void {

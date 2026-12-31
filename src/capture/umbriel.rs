@@ -1,5 +1,6 @@
 //! zwlr_screencopy_manager_v1 v1. Один выход и один переиспользуемый wl_buffer.
 use super::{Region, Result, failure};
+use crate::i18n as tr;
 use crate::wayland::{self, packet, string, word};
 use std::{
     fs::File,
@@ -19,7 +20,7 @@ const FIRST_OUTPUT: u32 = 6;
 
 fn event(conn: &mut UnixStream) -> Result<(u32, u32, Vec<u8>)> {
     wayland::event(conn).map_err(|err| match err.code {
-        "wayland_protocol" => failure("Ошибка протокола Wayland"),
+        "wayland_protocol" => failure(tr::CAPTURE_WAYLAND_ERROR),
         _ => err,
     })
 }
@@ -52,7 +53,7 @@ fn bind(conn: &mut UnixStream, target: &str) -> Result<(u32, u32)> {
     }
     bindings.sort();
     if bindings.first().map(|b| b.0) != Some(SHM) || bindings.get(1).map(|b| b.0) != Some(MANAGER) {
-        return Err(failure("Нет доступа к захвату экрана Umbriel"));
+        return Err(failure(tr::CAPTURE_UMBRIEL_DENIED));
     }
     for (object, version, global, name) in bindings {
         conn.write_all(&packet(
@@ -67,7 +68,7 @@ fn bind(conn: &mut UnixStream, target: &str) -> Result<(u32, u32)> {
     loop {
         let (id, op, data) = event(conn)?;
         if id == next {
-            return Err(failure("Монитор не найден в Wayland"));
+            return Err(failure(tr::CAPTURE_OUTPUT_MISSING));
         }
         if (FIRST_OUTPUT..next).contains(&id) && op == 4 && string(&data)? == target {
             return Ok((id, next + 1));
@@ -96,7 +97,7 @@ impl Stream {
         let [w, h] = region.size;
         let bytes = w * h * 4;
         if bytes > 256 * 1024 * 1024 {
-            return Err(failure("Слишком большой кадр"));
+            return Err(failure(tr::CAPTURE_FRAME_TOO_LARGE));
         }
         let file = wayland::memory_file(c"hoshira-frame")?;
         file.set_len(bytes)?;
@@ -149,7 +150,8 @@ impl Stream {
                         || self.format.is_some_and(|f| f != fmt)
                     {
                         return Err(failure(format!(
-                            "Изменился размер или формат кадра Umbriel ({fmt:#x})"
+                            tr::template!(capture_frame_format_changed),
+                            fmt = fmt
                         )));
                     }
                     if self.format.is_none() {
@@ -171,7 +173,7 @@ impl Stream {
                     self.file.read_exact_at(&mut self.pixels, 0)?;
                     return Ok(());
                 }
-                _ => return Err(failure("Umbriel не смог передать кадр выбранного экрана")),
+                _ => return Err(failure(tr::CAPTURE_FRAME_FAILED)),
             }
         }
     }

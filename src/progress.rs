@@ -1,5 +1,6 @@
 //! Transient, session-local progress published by scripts. No commands or history.
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
@@ -26,10 +27,7 @@ fn check_id(id: &str) -> Result<()> {
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || "._:-".contains(c))
     {
-        return Err(Error::new(
-            "invalid_value",
-            "ID операции должен содержать от 1 до 64 символов A–Z, a–z, 0–9, . _ : -",
-        ));
+        return Err(Error::new("invalid_value", tr::PROGRESS_INVALID_ID));
     }
     Ok(())
 }
@@ -72,21 +70,16 @@ impl Tasks {
     ) -> Result<bool> {
         check_id(&id)?;
         if percent.is_some_and(|p| p > 100) {
-            return Err(Error::new("invalid_value", "Укажите процент от 0 до 100"));
+            return Err(Error::new("invalid_value", tr::PROGRESS_PERCENT_RANGE));
         }
         let old = self.0.iter_mut().find(|(task, _)| task.id == id);
         let title = title
             .or_else(|| old.as_ref().map(|(t, _)| t.title.clone()))
-            .ok_or_else(|| {
-                Error::new(
-                    "not_found",
-                    "Операция не найдена. Создайте её через hoshira progress set",
-                )
-            })?;
+            .ok_or_else(|| Error::new("not_found", tr::PROGRESS_NOT_FOUND))?;
         let done = percent == Some(100);
         let detail = detail.unwrap_or_else(|| {
             if done {
-                "Готово".into()
+                tr::PROGRESS_DONE.into()
             } else {
                 old.as_ref()
                     .filter(|(t, _)| t.percent != Some(100))
@@ -95,10 +88,7 @@ impl Tasks {
             }
         });
         if title.trim().is_empty() || !plain(&title, 120) || !plain(&detail, 240) {
-            return Err(Error::new(
-                "invalid_value",
-                "Нужны однострочные поля без управляющих символов. Заголовок от 1 до 120 знаков, описание до 240",
-            ));
+            return Err(Error::new("invalid_value", tr::PROGRESS_INVALID_TEXT));
         }
         let task = Task {
             id,
@@ -115,7 +105,7 @@ impl Tasks {
             *previous = task;
         } else {
             if self.0.len() >= CAPACITY {
-                return Err(Error::new("limit", "В острове уже 16 операций от скриптов"));
+                return Err(Error::new("limit", tr::PROGRESS_LIMIT));
             }
             self.0.insert(0, (task, end));
         }
@@ -131,7 +121,7 @@ pub fn request(args: &[&str]) -> Result<Value> {
             .ok()
             .filter(|p| *p <= 100)
             .map(Some)
-            .ok_or_else(|| Error::new("invalid_value", "Укажите целое число от 0 до 100 или busy")),
+            .ok_or_else(|| Error::new("invalid_value", tr::PROGRESS_EXPECTED_PERCENT)),
     };
     Ok(match args {
         ["list"] => json!({"v":1, "op":"progress_list"}),
@@ -147,10 +137,7 @@ pub fn request(args: &[&str]) -> Result<Value> {
             json!({"v":1, "op":"progress_set", "id":id, "percent":percent(value)?, "detail":detail.first()})
         }
         _ => {
-            return Err(Error::new(
-                "usage",
-                "Проверьте аргументы hoshira progress в hoshira help",
-            ));
+            return Err(Error::new("usage", tr::PROGRESS_USAGE));
         }
     })
 }

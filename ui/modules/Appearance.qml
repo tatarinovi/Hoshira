@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -12,26 +13,26 @@ ColumnLayout {
     property string editing: ""
     readonly property bool fontsChanged: !matches(combinations[0].fonts)
     readonly property var roles: [
-        {key: "ui", initial: "Onest", title: "Основной текст", sample: "Съешь ещё этих булочек", family: Tokens.uiFont},
-        {key: "heading", initial: "", title: "Заголовки", sample: "Рабочий стол", family: Tokens.headingFont},
-        {key: "numbers", initial: "Inter", title: "Цифры", sample: "18:42  ·  86 %", family: Tokens.numberFont},
-        {key: "mono", initial: "", title: "Моноширинный", sample: "let id = 0x1F;", family: Tokens.monoFont}
+        {key: "ui", initial: "Onest", title: Tr.t("common.body"), sample: Tr.t("appearance.typeSample"), family: Tokens.uiFont},
+        {key: "heading", initial: "", title: Tr.t("common.titles"), sample: Tr.t("common.desktop"), family: Tokens.headingFont},
+        {key: "numbers", initial: "Inter", title: Tr.t("common.digits"), sample: "18:42  ·  86 %", family: Tokens.numberFont},
+        {key: "mono", initial: "", title: Tr.t("common.monospace"), sample: "let id = 0x1F;", family: Tokens.monoFont}
     ]
     readonly property var combinations: {
         const mono = ["JetBrains Mono", "Hack", "DejaVu Sans Mono"].find(name => Tokens.families.includes(name)) ?? null;
         const serif = ["Noto Serif", "Liberation Serif", "DejaVu Serif"].find(name => Tokens.families.includes(name));
         const items = [
-            {title: "Hoshira", fonts: {ui: "Onest", numbers: "Inter"}},
-            {title: "Компактное", fonts: {ui: "Inter", heading: "Onest", numbers: "Inter", mono: mono}}
+            {title: Tr.t("display.hoshira"), fonts: {ui: "Onest", numbers: "Inter"}},
+            {title: Tr.t("appearance.compact"), fonts: {ui: "Inter", heading: "Onest", numbers: "Inter", mono: mono}}
         ];
         if (serif)
-            items.push({title: "Книжное", fonts: {ui: "Onest", heading: serif, numbers: "Onest", mono: mono}});
+            items.push({title: Tr.t("appearance.portrait"), fonts: {ui: "Onest", heading: serif, numbers: "Onest", mono: mono}});
         return items;
     }
     property var monoFamilies: []
     FontInfo { id: probe }
     function fallback(key: string): string {
-        return key === "mono" ? "Системный" : "Как основной";
+        return key === "mono" ? Tr.t("common.systemMasculine") : Tr.t("appearance.primary");
     }
     function matches(fonts: var): bool {
         return roles.every(role => (link.fonts[role.key] ?? "") === (fonts[role.key] ?? ""));
@@ -74,7 +75,7 @@ ColumnLayout {
         spacing: Tokens.gap
         RowLayout {
             Sample {
-                text: "Шрифты"
+                text: Tr.t("common.fonts")
                 font.family: Tokens.headingFont
                 font.pixelSize: Tokens.subtitle
                 font.weight: Font.DemiBold
@@ -91,7 +92,7 @@ ColumnLayout {
                     Hint {
                         showing: combo.hovered || combo.visualFocus
                         text: [combo.modelData.fonts.ui, combo.modelData.fonts.heading || combo.modelData.fonts.ui,
-                            combo.modelData.fonts.numbers, combo.modelData.fonts.mono || "Системный"].join("  ·  ")
+                            combo.modelData.fonts.numbers, combo.modelData.fonts.mono || Tr.t("common.systemMasculine")].join("  ·  ")
                     }
                 }
             }
@@ -134,14 +135,14 @@ ColumnLayout {
     RowLayout {
         visible: !!appearance.editing
         ActionButton {
-            text: "Назад"
+            text: Tr.t("common.back")
             leadingGlyph: "back"
             onClicked: appearance.editing = ""
         }
         Field {
             id: search
             Layout.fillWidth: true
-            placeholderText: "Поиск шрифта"
+            placeholderText: Tr.t("appearance.searchFont")
             Keys.onEscapePressed: appearance.editing = ""
         }
     }
@@ -178,6 +179,6 @@ ColumnLayout {
                 verticalAlignment: Text.AlignVCenter
             }
         }
-        Sample { visible: list.count === 0; text: "Шрифты не найдены" }
+        Sample { visible: list.count === 0; text: Tr.t("appearance.fontsFound") }
     }
 }

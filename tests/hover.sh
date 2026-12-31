@@ -9,7 +9,7 @@ mkdir -m700 "$XDG_RUNTIME_DIR"
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET SESSION_MANAGER QT_QPA_PLATFORMTHEME KDE_FULL_SESSION DBUS_SESSION_BUS_ADDRESS
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 mkdir -p "$home/ui/assets"
-cp -a ui/design "$home/ui/"
+cp -a ui/design ui/i18n "$home/ui/"
 mkdir -p "$home/ui/settings"
 cp ui/settings/{NavItem,PageText}.qml "$home/ui/settings/"
 cp -a ui/assets/fonts "$home/ui/assets/"

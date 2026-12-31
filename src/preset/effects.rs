@@ -3,6 +3,7 @@ mod filters;
 mod motion;
 use super::{Node, commit, conflict, parse, revision, root, snapshot, unsupported};
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::process::Command;
 
@@ -170,7 +171,7 @@ fn update(text: &str, key: &str, value: &str, biri: bool) -> Result<String> {
     if key == "filters" && biri {
         return filters::update(text, value);
     }
-    let invalid = || Error::new("invalid_value", "Недопустимый параметр эффекта");
+    let invalid = || Error::new("invalid_value", tr::EFFECTS_INVALID_PARAMETER);
     let &OptionSpec(_, path, _, min, max) = OPTIONS[..if biri { OPTIONS.len() } else { 2 }]
         .iter()
         .find(|x| x.0 == key)

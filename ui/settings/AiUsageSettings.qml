@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
@@ -14,36 +15,36 @@ ColumnLayout {
     readonly property bool router: link.preferences.ai_openrouter ?? true
     spacing: 16
     SettingsGroup {
-        heading: "Лимиты ИИ на панели"
+        heading: Tr.t("common.limitsPanels")
         icon: "panels"
         SettingToggle {
             objectName: "aiUsageEnabled"
-            text: "Показывать модуль на панели"
+            text: Tr.t("aiUsageSettings.showPanels")
             current: group.master
             resetValue: true
             onEdited: state => group.link.setOption("ai_usage_enabled",state)
         }
         PageText {
             visible: group.master && !group.chat && !group.router
-            text: "Включите ChatGPT или OpenRouter, чтобы показать значок"
+            text: Tr.t("aiUsageSettings.chatgptOpenrouterShowIcon")
             Layout.fillWidth: true
             wrapMode: Text.Wrap
         }
         SettingChoices {
             objectName: "aiUsageInterval"
-            title: "Частота обновления"
+            title: Tr.t("common.frequencyUpdates")
             current: group.link.aiUsageMinutes
             initial: 5
-            options: [[1,"1 мин"],[5,"5 мин"],[15,"15 мин"],[30,"30 мин"],[60,"1 час"],[0,"Вручную"]]
+            options: [[1,Tr.t("aiUsageSettings.value1Min")],[5,Tr.t("aiUsageSettings.value5Min")],[15,Tr.t("common.value15Min")],[30,Tr.t("aiUsageSettings.value30Min")],[60,Tr.t("aiUsageSettings.oneHour")],[0,Tr.t("common.manual")]]
             onChosen: value => group.link.send({v: 1, op: "set", key: "ai_usage_minutes", value})
         }
     }
     SettingsGroup {
-        heading: "ChatGPT"
+        heading: Tr.t("display.chatGpt")
         icon: "code"
         SettingToggle {
             objectName: "aiChat"
-            text: "Показывать лимиты"
+            text: Tr.t("aiUsageSettings.showLimits")
             current: group.chat
             resetValue: true
             onEdited: state => group.link.setOption("ai_chatgpt",state)
@@ -51,18 +52,18 @@ ColumnLayout {
         SettingToggle {
             objectName: "aiUsagePercent"
             visible: group.chat
-            text: "Показывать процент рядом со значком"
+            text: Tr.t("aiUsageSettings.show")
             current: group.link.aiUsagePercent
             resetValue: true
             onEdited: state => group.link.send({v: 1, op: "set", key: "ai_usage_percent", value: state})
         }
     }
     SettingsGroup {
-        heading: "OpenRouter"
+        heading: Tr.t("display.openRouter")
         icon: "openrouter"
         SettingToggle {
             objectName: "aiRouter"
-            text: "Показывать баланс и расходы"
+            text: Tr.t("aiUsageSettings.showBalance")
             current: group.router
             resetValue: true
             onEdited: state => group.link.setOption("ai_openrouter",state)
@@ -73,7 +74,7 @@ ColumnLayout {
                 id: keyField
                 objectName: "openRouterKey"
                 Layout.fillWidth: true
-                placeholderText: "Ключ API OpenRouter"
+                placeholderText: Tr.t("aiUsageSettings.keyApiOpenrouter")
                 Accessible.name: placeholderText
                 echoMode: TextInput.Password
                 passwordMaskDelay: 0
@@ -85,11 +86,11 @@ ColumnLayout {
             }
             ActionButton {
                 id: save
-                text: "Сохранить ключ"
+                text: Tr.t("common.saveKey")
                 enabled: keyField.enabled && !!keyField.text.trim()
                 onClicked: {
                     if (!/^[!-~]{1,1024}$/.test(keyField.text.trim())) {
-                        writer.notice = "Проверьте ключ. Введите его без пробелов и переноса строк.";
+                        writer.notice = Tr.t("aiUsageSettings.checkKeyEnterWithout");
                         return;
                     }
                     writer.stdinEnabled = true;
@@ -101,7 +102,7 @@ ColumnLayout {
             visible: group.router
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: writer.notice || "Ключ хранится в связке паролей. OPENROUTER_API_KEY имеет приоритет."
+            text: writer.notice || Tr.t("aiUsageSettings.keyOpenrouterApiKey")
             color: Tokens.muted
         }
     }
@@ -118,7 +119,7 @@ ColumnLayout {
         stdout: StdioCollector {}
         stderr: StdioCollector {}
         onExited: code => {
-            notice = code === 0 ? "Ключ сохранён. Нажмите «Обновить» в меню лимитов." : "Не удалось сохранить ключ. Проверьте secret-tool и разблокируйте хранилище паролей.";
+            notice = code === 0 ? Tr.t("aiUsageSettings.keyRefreshMenu") : Tr.t("aiUsageSettings.failedSaveKeyCheckSecret");
         }
     }
     OpenCodeSettings { link: group.link; assistant: group.assistant; Layout.fillWidth: true }

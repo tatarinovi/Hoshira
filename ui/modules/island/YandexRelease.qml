@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
@@ -23,7 +24,7 @@ ColumnLayout {
         visible: !panel.album && !panel.playlist
         spacing: 4
         Repeater {
-            model: [["albums","Альбомы"],["singles","Синглы"]]
+            model: [["albums",Tr.t("common.albums")],["singles",Tr.t("yandexRelease.singles")]]
             YandexFilter {
                 required property var modelData
                 Layout.fillWidth: true
@@ -46,7 +47,7 @@ ColumnLayout {
         Layout.fillHeight: true
         enabled: !panel.busy && !panel.entity.releaseLoading?.[panel.section]
         model: (panel.entity[panel.section] ?? []).map(item => Object.assign({},item,{subtitle:item.year || item.artist}))
-        emptyText: panel.busy ? "Загрузка…" : panel.entity.releaseErrors?.[panel.section] || "Нет релизов"
+        emptyText: panel.busy ? Tr.t("common.loading") : panel.entity.releaseErrors?.[panel.section] || Tr.t("yandexRelease.noReleases")
         more: !!panel.entity.releaseHasMore?.[panel.section]
         onChoose: row => panel.openAlbum(row)
         onLoadMore: panel.more(panel.section)
@@ -78,7 +79,7 @@ ColumnLayout {
                 enabled: !panel.busy && panel.canPlay
                 anchors.centerIn: parent
                 symbol: "play"
-                text: "Включить плейлист"
+                text: Tr.t("yandexRelease.enable")
                 width: Math.min(48, Math.round(parent.width / 3))
                 height: width
                 accent: true

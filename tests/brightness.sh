@@ -6,7 +6,8 @@ trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp XDG_CONFIG_HOME=$tmp XDG_CACHE_HOME=$tmp
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 unset DISPLAY WAYLAND_DISPLAY NIRI_SOCKET DBUS_SESSION_BUS_ADDRESS
-sed 's/readonly property string topology:.*/readonly property string topology: "DP-3\\nDP-4"/' ui/services/DisplayLevels.qml > "$tmp/DisplayLevels.qml"
+cp -r ui "$tmp/ui"
+sed 's/readonly property string topology:.*/readonly property string topology: "DP-3\\nDP-4"/' ui/services/DisplayLevels.qml > "$tmp/ui/services/DisplayLevels.qml"
 mkdir "$tmp/hoshira"
 echo '[{"id":"card2-DP-3","level":51},{"id":"card2-DP-4","level":72},{"id":"card2-DP-5","level":10}]' > "$tmp/hoshira/brightness.json"
 cat >"$tmp/fake" <<'STUB'
@@ -37,6 +38,7 @@ chmod +x "$tmp/fake"
 cat >"$tmp/shell.qml" <<'QML'
 import QtQuick
 import Quickshell
+import "ui/services"
 ShellRoot {
     DisplayLevels { id: levels; executable: Quickshell.env("HOME")+"/fake" }
     Timer {
@@ -119,8 +121,6 @@ awk -v first="$(head -1 "$tmp/start")" '/SLIDER_START/ {printf "Slider to helper
 # Exercise the actual reusable slider, including a cold wheel burst, a
 # simultaneous absolute write on the other output and direct pointer input.
 mv "$tmp/requests" "$tmp/cold-requests"
-cp -r ui "$tmp/ui"
-cp "$tmp/DisplayLevels.qml" "$tmp/ui/services/"
 cat > "$tmp/ui/slider.qml" <<'QML'
 import QtQuick
 import QtTest

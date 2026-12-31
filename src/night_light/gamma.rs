@@ -1,4 +1,5 @@
 //! zwlr_gamma_control_v1. Настройки монитора живут только до закрытия соединения.
+use crate::i18n as tr;
 use crate::{
     config::{Error, Result},
     wayland::{self, Poll, packet, string, word},
@@ -59,9 +60,9 @@ impl Gamma {
     }
 
     fn manager(&self) -> Result<u32> {
-        self.manager.map(|(_, id)| id).ok_or_else(|| {
-            unavailable("Композитор не предоставляет управление гаммой (wlr-gamma-control)")
-        })
+        self.manager
+            .map(|(_, id)| id)
+            .ok_or_else(|| unavailable(tr::NIGHT_LIGHT_GAMMA_UNAVAILABLE))
     }
 
     fn id(&mut self) -> u32 {
@@ -78,7 +79,7 @@ impl Gamma {
         let deadline = Instant::now() + TIMEOUT;
         while self.event()? != callback {
             if Instant::now() >= deadline {
-                return Err(unavailable("Композитор не ответил вовремя"));
+                return Err(unavailable(tr::NIGHT_LIGHT_COMPOSITOR_TIMEOUT));
             }
         }
         Ok(())
@@ -158,7 +159,7 @@ impl Gamma {
             }
             self.event()?;
             if Instant::now() >= deadline {
-                return Err(unavailable("Не удалось прочитать события Wayland"));
+                return Err(unavailable(tr::NIGHT_LIGHT_WAYLAND_READ_FAILED));
             }
         }
         if self
@@ -171,7 +172,7 @@ impl Gamma {
         loop {
             let manager = self.manager()?;
             if self.outputs.is_empty() {
-                return Err(unavailable("Нет подключённых мониторов"));
+                return Err(unavailable(tr::NO_OUTPUTS));
             }
             let mut changed = false;
             for i in 0..self.outputs.len() {
@@ -194,9 +195,7 @@ impl Gamma {
                 continue;
             }
             if self.outputs.iter().any(|o| !(2..=65536).contains(&o.size)) {
-                return Err(unavailable(
-                    "Монитор не поддерживает управление гаммой или его уже использует другая программа",
-                ));
+                return Err(unavailable(tr::NIGHT_LIGHT_GAMMA_BUSY));
             }
             for out in &mut self.outputs {
                 if out.applied == Some(rgb) {
@@ -228,7 +227,7 @@ impl Drop for Gamma {
 
 fn connection_error(err: Error) -> Error {
     if err.code == "io" {
-        unavailable("Не удалось изменить гамму через Wayland")
+        unavailable(tr::NIGHT_LIGHT_GAMMA_FAILED)
     } else {
         err
     }

@@ -8,6 +8,9 @@ Rectangle {
     required property string heading
     required property string icon
     property string description: ""
+    Accessible.role: Accessible.Grouping
+    Accessible.name: group.heading
+    Accessible.description: group.description
     default property alias fields: controls.data
     readonly property int inset: Math.max(16, Tokens.gap + 8)
     Layout.fillWidth: true

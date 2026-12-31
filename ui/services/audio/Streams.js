@@ -1,3 +1,4 @@
+.import "../../i18n/Tr.js" as Tr
 // Streams are identified by their direction in the graph. A sink monitor
 // (screen recording, visualizer, peak meter) is not a microphone.
 function activeStreams(links, active, capture) {
@@ -20,7 +21,7 @@ function groupStreams(nodes, lookup, iconPath) {
         const app = props["application.name"];
         const binary = props["application.process.binary"]?.split("/").pop();
         const entry = (id && lookup(id)) || (app && lookup(app)) || (binary && lookup(binary));
-        const name = entry?.name || app || binary || node.description || node.name || id || "Поток " + node.id;
+        const name = entry?.name || app || binary || node.description || node.name || id || Tr.t("streams.stream") + node.id;
         const key = (entry?.id || id || name).toLowerCase();
         if (!groups.has(key))
             groups.set(key, {key, name, icon: "", nodes: []});

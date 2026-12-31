@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -9,16 +10,30 @@ import "../modules/naomi"
 Window {
     id: window
     required property NaomiChat chat
-    title: "Наоми · Hoshira"
+    title: Tr.t("naomiHistory.naomiHoshira")
     width: Math.min(820, Math.round(Screen.width * 0.7))
     height: Math.min(880, Math.round(Screen.height * 0.78))
     minimumWidth: 440
     minimumHeight: 340
     color: Tokens.panel
     visible: chat.full && !chat.masked
+    property bool sentWhileFiltered: false
+    function dateLabel(iso: string): string {
+        return iso ? iso.split("-").reverse().join(".") : Tr.t("naomiHistory.allDates");
+    }
+    function showDialog(): void {
+        delay.stop();
+        search.clear();
+        chat.query = chat.date = "";
+        sentWhileFiltered = false;
+        feed.follow = true;
+        chat.page(false);
+        composer.focusEditor();
+    }
     onClosing: event => { event.accepted = false; chat.close(); }
     onVisibleChanged: {
         if (visible) {
+            sentWhileFiltered = false;
             search.clear();
             feed.follow = true;
             Qt.callLater(composer.focusEditor);
@@ -28,6 +43,8 @@ Window {
     Shortcut { sequence: "Ctrl+F"; onActivated: search.forceActiveFocus() }
     Connections {
         target: window.chat
+        function onSentWhileFiltered() { window.sentWhileFiltered = true; }
+        function onCleared() { window.sentWhileFiltered = false; search.clear(); }
         function onOpened() {
             if (window.chat.full) { window.raise(); window.requestActivate(); }
         }
@@ -42,6 +59,7 @@ Window {
         onTriggered: {
             feed.follow = true;
             window.chat.query = search.text.trim();
+            if (!window.chat.query && !window.chat.date) window.sentWhileFiltered = false;
             window.chat.page(false);
         }
     }
@@ -52,19 +70,19 @@ Window {
         RowLayout {
             Layout.fillWidth: true
             Text {
-                text: "Вся история"
+                text: Tr.t("common.allHistory")
                 color: Tokens.text; font.family: Tokens.headingFont
                 font.weight: Font.DemiBold; font.pixelSize: Tokens.title
             }
             Item { Layout.fillWidth: true }
-            ActionButton { text: "Настройки"; leadingGlyph: "settings"; onClicked: window.chat.settings(false) }
-            ActionButton { text: "Закрыть"; leadingGlyph: "close"; onClicked: window.chat.close() }
+            ActionButton { text: Tr.t("common.settings"); leadingGlyph: "settings"; onClicked: window.chat.settings(false) }
+            ActionButton { text: Tr.t("common.close"); leadingGlyph: "close"; onClicked: window.chat.close() }
         }
         RowLayout {
             Field {
                 id: search
-                Accessible.name: "Поиск по сообщениям"
-                placeholderText: "Поиск по сообщениям"
+                Accessible.name: Tr.t("naomiHistory.search")
+                placeholderText: Tr.t("naomiHistory.search")
                 Layout.fillWidth: true
                 Layout.minimumWidth: 80
                 onTextEdited: delay.restart()
@@ -72,7 +90,7 @@ Window {
             }
             ActionButton {
                 id: dates
-                text: window.chat.date || "Все даты"
+                text: window.dateLabel(window.chat.date)
                 leadingGlyph: "clock"
                 trailingGlyph: "down"
                 onClicked: picker.open()
@@ -91,7 +109,7 @@ Window {
                         delegate: ActionButton {
                             required property string modelData
                             width: days.width
-                            text: modelData || "Все даты"
+                            text: window.dateLabel(modelData)
                             selected: window.chat.date === modelData
                             onClicked: {
                                 window.chat.date = modelData;
@@ -125,7 +143,7 @@ Window {
                 ActionButton {
                     id: earlier
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Раньше"
+                    text: Tr.t("naomiHistory.earlier")
                     enabled: !window.chat.paging
                     onClicked: { feed.follow = false; window.chat.page(true); }
                 }
@@ -156,8 +174,25 @@ Window {
             Text {
                 anchors.centerIn: parent
                 visible: !feed.count && window.chat.loaded && !window.chat.paging
-                text: window.chat.query || window.chat.date ? "Ничего не найдено" : "Сообщений пока нет"
+                text: window.chat.query || window.chat.date ? Tr.t("common.nothingFound") : Tr.t("naomiHistory.noMessages")
                 color: Tokens.muted; font.family: Tokens.uiFont; font.pixelSize: Tokens.body
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            visible: window.sentWhileFiltered
+            Text {
+                Layout.fillWidth: true
+                text: Tr.t("naomiHistory.messageSent")
+                color: Tokens.muted
+                font.family: Tokens.uiFont
+                font.pixelSize: Tokens.body
+                wrapMode: Text.Wrap
+            }
+            ActionButton {
+                objectName: "naomiReturnToDialog"
+                text: Tr.t("naomiHistory.backToChat")
+                onClicked: window.showDialog()
             }
         }
         ChatComposer { id: composer; Layout.fillWidth: true; chat: window.chat }

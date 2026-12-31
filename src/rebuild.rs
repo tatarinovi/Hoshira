@@ -1,4 +1,5 @@
 //! Only publish a complete Git snapshot through the installed transaction manager.
+use crate::i18n as tr;
 use crate::{
     config::{Error, Result, absolute},
     updates,
@@ -19,12 +20,7 @@ fn current() -> Result<PathBuf> {
     absolute("HOME")
         .and_then(|home| home.join(".local/lib/hoshira/current").canonicalize().ok())
         .filter(|path| path.join("install-session").is_file())
-        .ok_or_else(|| {
-            Error::new(
-                "session",
-                "Сначала выполните миграцию через tools/install-session",
-            )
-        })
+        .ok_or_else(|| Error::new("session", tr::REBUILD_MIGRATION_REQUIRED))
 }
 
 pub(crate) fn build(revision: &str) -> Result<Candidate> {
@@ -44,7 +40,7 @@ pub(crate) fn build(revision: &str) -> Result<Candidate> {
     if directory.parent() != previous.parent()
         || fs::read_to_string(directory.join("revision"))?.trim() != revision
     {
-        return Err(Error::new("build", "Не подтверждён коммит выпуска"));
+        return Err(Error::new("build", tr::REBUILD_UNVERIFIED_RELEASE));
     }
     Ok(Candidate {
         previous,
@@ -55,10 +51,7 @@ pub(crate) fn build(revision: &str) -> Result<Candidate> {
 impl Candidate {
     pub(crate) fn publish(self) -> Result<Value> {
         if current()? != self.previous {
-            return Err(Error::new(
-                "conflict",
-                "Установка изменилась во время сборки",
-            ));
+            return Err(Error::new("conflict", tr::REBUILD_INSTALLATION_CHANGED));
         }
         let output = Command::new(self.previous.join("install-session"))
             .arg("--apply")
@@ -92,7 +85,7 @@ fn head(project: &Path) -> Result<String> {
         .args(["rev-parse", "--verify", "HEAD"])
         .output()?;
     if !output.status.success() {
-        return Err(Error::new("build", "Не найден коммит Hoshira"));
+        return Err(Error::new("build", tr::REBUILD_COMMIT_MISSING));
     }
     Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
@@ -102,10 +95,7 @@ pub fn run() -> Result<Value> {
     let revision = head(&project)?;
     let candidate = build(&revision)?;
     if head(&project)? != revision || project != updates::project()? {
-        return Err(Error::new(
-            "conflict",
-            "Исходный коммит сменился во время сборки",
-        ));
+        return Err(Error::new("conflict", tr::REBUILD_COMMIT_CHANGED));
     }
     candidate.publish()
 }

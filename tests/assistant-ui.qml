@@ -686,6 +686,7 @@ ShellRoot {
                 narrow.clear();
                 click("assistantFolder");
                 tryCompare(island,"assistantModal",true);
+                tryCompare(get("pathPickerTitle"), "text", "Папка проекта");
                 capture("assistant-folder");
                 apps.output="second";
                 compare(service.output,"");

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -26,16 +27,16 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: "Движение Hoshira"
+        heading: Tr.t("common.motionHoshira")
         icon: "effects"
-        description: "Наведите курсор для предпросмотра. Выбор скорости сохраняет настройки отдельных переходов."
+        description: Tr.t("motionPage.cursorSelectionSettings")
         MotionPresets {
             current: page.percent
             onChosen: percent => page.link.setOption("motion", percent)
         }
         MotionValue {
             objectName: "motion"
-            title: "Общая длительность"
+            title: Tr.t("motionPage.generalDuration")
             maximum: 200
             suffix: " %"
             current: page.percent
@@ -45,15 +46,15 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: Tokens.gamePauseMotion ? "Игровой режим приостановил анимации."
-                : Tokens.reducedMotion && page.percent > 0 ? "Системная настройка доступности ограничивает движение."
-                : "Длительность указана для 100 %. Ноль отключает переход."
+            text: Tokens.gamePauseMotion ? Tr.t("motionPage.gameModeAnimations")
+                : Tokens.reducedMotion && page.percent > 0 ? Tr.t("motionPage.systemSettingsMotion")
+                : Tr.t("motionPage.duration100Go")
         }
         ActionButton {
             objectName: "reset-shell-motion"
             Layout.alignment: Qt.AlignRight
             visible: page.percent !== 100 || Object.keys(page.durations).length > 0
-            text: "Сбросить все анимации Hoshira"
+            text: Tr.t("motionPage.resetAnimationsHoshira")
             onClicked: page.link.send({v:1, op:"set", key:"preferences", value:{motion:100, motion_durations:{}}})
         }
     }
@@ -71,21 +72,21 @@ ColumnLayout {
                 spacing: 8
                 ActionButton {
                     objectName: "expand-" + block.items[0].key
-                    text: block.expanded ? "Свернуть" : "Настроить · " + block.items.length
+                    text: block.expanded ? Tr.t("common.collapse") : Tr.t("motionPage.configure") + block.items.length
                     selected: block.expanded
                     onClicked: block.expanded = !block.expanded
                 }
-                ActionButton { text: "Быстро"; onClicked: page.adjust(block.items, 0.65) }
-                ActionButton { text: "Плавно"; onClicked: page.adjust(block.items, 1.45) }
+                ActionButton { text: Tr.t("common.fast"); onClicked: page.adjust(block.items, 0.65) }
+                ActionButton { text: Tr.t("common.smooth"); onClicked: page.adjust(block.items, 1.45) }
                 ActionButton {
                     objectName: "disable-" + block.items[0].key
-                    text: "Выключить"
+                    text: Tr.t("common.poweroff")
                     onClicked: page.adjust(block.items, 0)
                 }
                 ActionButton {
                     objectName: "reset-" + block.items[0].key
                     visible: block.items.some(item => page.durations[item.key] !== undefined)
-                    text: "Сбросить"
+                    text: Tr.t("common.reset")
                     onClicked: page.adjust(block.items, 1)
                 }
             }

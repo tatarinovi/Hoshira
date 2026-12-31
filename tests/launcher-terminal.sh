@@ -71,5 +71,5 @@ timeout 6 quickshell -p "$tmp/test.qml"
 sed -i 's/Terminal=true/Terminal=false/' "$tmp/data/applications/probe.desktop"
 timeout 6 quickshell -p "$tmp/test.qml"
 printf '%s\n' kitty gtk-launch | diff - "$tmp/scopes"
-[[ $(cat "$tmp/desktop") == probe ]]
+[[ $(cat "$tmp/desktop") == probe.desktop ]]
 echo LAUNCHER_SCOPE_PASS

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -9,12 +10,12 @@ SettingsGroup {
     required property CoreLink link
     readonly property var profile: link.preferences.naomi_3d
     readonly property var accents: [
-        ["#d592e2", "Сирень"], ["#ffa6b9", "Роза"], ["#97ded1", "Мята"],
-        ["#92bfff", "Небо"], ["#ffd68d", "Мёд"]
+        ["#d592e2", Tr.t("naomiWardrobe.lilac")], ["#ffa6b9", Tr.t("naomiWardrobe.rose")], ["#97ded1", Tr.t("naomiWardrobe.mint")],
+        ["#92bfff", Tr.t("naomiWardrobe.sky")], ["#ffd68d", Tr.t("naomiWardrobe.honey")]
     ]
-    heading: "Гардероб 3D"
+    heading: Tr.t("common.wardrobe3d")
     icon: "palette"
-    description: "Подготовьте образ для 3D. Наоми 2.5D на рабочем столе не изменится."
+    description: Tr.t("naomiWardrobe.value3dNaomi25dDesktop")
     enabled: !!profile
 
     GridLayout {
@@ -78,7 +79,7 @@ SettingsGroup {
         Layout.fillWidth: true
         spacing: 10
         ActionButton {
-            text: "По расписанию"
+            text: Tr.t("common.scheduled")
             leadingGlyph: selected ? "check" : "clock"
             selected: wardrobe.profile?.outfit === "auto"
             Accessible.role: Accessible.RadioButton
@@ -90,11 +91,11 @@ SettingsGroup {
             id: schedule
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Eclipse с 07:00 до 22:00, Afterglow с 22:00 до 07:00"
+            text: Tr.t("naomiWardrobe.eclipse0700Until2200Afterglow22")
         }
         ResetButton {
-            field: "Комплект 3D"
-            hint: "Eclipse"
+            field: Tr.t("naomiWardrobe.outfit3D")
+            hint: Tr.t("display.exampleStyle")
             enabled: wardrobe.profile?.outfit !== "eclipse"
             onClicked: wardrobe.link.setOption("naomi_3d", {outfit: "eclipse"})
         }
@@ -104,7 +105,7 @@ SettingsGroup {
         PageText {
             id: accentTitle
             Layout.fillWidth: true
-            text: "Акцент 3D"
+            text: Tr.t("common.accent3d")
             color: Tokens.text
             font.pixelSize: Tokens.body
         }
@@ -153,8 +154,8 @@ SettingsGroup {
         columnSpacing: 20
         rowSpacing: 4
         Repeater {
-            model: [["ears", "Ушки", false], ["clips", "Заколки", false],
-                    ["headphones", "Наушники", false], ["ornaments", "Украшения костюма", true]]
+            model: [["ears", Tr.t("common.ears"), false], ["clips", Tr.t("naomiWardrobe.clips"), false],
+                    ["headphones", Tr.t("common.headphones"), false], ["ornaments", Tr.t("naomiWardrobe.ornaments"), true]]
             SettingToggle {
                 required property var modelData
                 Layout.preferredWidth: 1

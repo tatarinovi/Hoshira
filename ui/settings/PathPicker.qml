@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -12,7 +13,8 @@ Popup {
     required property var extensions
     property bool directories: false
     property bool previewImages: true
-    property string imageTitle: "Выберите обои"
+    property string directoryTitle: Tr.t("common.folderGallery")
+    property string imageTitle: Tr.t("pathPicker.selectWallpaper")
     property string directory: ""
     property string selection: ""
     property string problem: ""
@@ -110,7 +112,7 @@ Popup {
                 else picker.visit(path);
             } else if (!picker.directories && picker.extensions.some(glob => path.toLowerCase().endsWith(glob.slice(1)))) {
                 picker.accept(path);
-            } else picker.problem = picker.directories ? "Папка недоступна" : "Укажите папку или путь к файлу";
+            } else picker.problem = picker.directories ? Tr.t("pathPicker.folderUnavailable") : Tr.t("pathPicker.specifyFolderPath");
         }
     }
 
@@ -118,19 +120,20 @@ Popup {
         spacing: 12
         RowLayout {
             PageText {
+                objectName: "pathPickerTitle"
                 heading: true
                 Layout.fillWidth: true
-                text: picker.directories ? "Папка галереи" : picker.imageTitle
+                text: picker.directories ? picker.directoryTitle : picker.imageTitle
             }
             ActionButton {
-                text: "Скрытые"
+                text: Tr.t("pathPicker.hidden")
                 selected: picker.hiddenFiles
                 onClicked: picker.hiddenFiles = !picker.hiddenFiles
             }
         }
         RowLayout {
             ActionButton {
-                text: "Выше"
+                text: Tr.t("common.higher")
                 leadingGlyph: "up"
                 enabled: picker.directory !== "/"
                 onClicked: picker.visit(picker.directory + "/..")
@@ -138,17 +141,17 @@ Popup {
             Field {
                 id: address
                 Layout.fillWidth: true
-                Accessible.name: "Путь к файлу или папке"
+                Accessible.name: Tr.t("pathPicker.path")
                 selectByMouse: true
                 onAccepted: picker.typed()
                 onTextEdited: {picker.selection = ""; picker.problem = "";}
                 Keys.onDownPressed: entries.forceActiveFocus()
             }
-            ActionButton { text: "Перейти"; enabled: !!address.text && !probe.running; onClicked: picker.typed() }
+            ActionButton { text: Tr.t("pathPicker.go"); enabled: !!address.text && !probe.running; onClicked: picker.typed() }
         }
         RowLayout {
-            ActionButton { text: "Домашняя"; leadingGlyph: "folder"; onClicked: picker.visit(picker.home) }
-            ActionButton { visible: picker.previewImages; text: "Изображения"; leadingGlyph: "wallpaper"; onClicked: picker.inspect(picker.pictures,false) }
+            ActionButton { text: Tr.t("pathPicker.home"); leadingGlyph: "folder"; onClicked: picker.visit(picker.home) }
+            ActionButton { visible: picker.previewImages; text: Tr.t("common.images"); leadingGlyph: "wallpaper"; onClicked: picker.inspect(picker.pictures,false) }
         }
         ListView {
             id: entries
@@ -178,6 +181,7 @@ Popup {
                     showOnlyReadable: true
                     nameFilters: picker.extensions
                     showDirsFirst: true
+                    showFiles: !picker.directories
                     showHidden: picker.hiddenFiles
                     caseSensitive: false
                     sortCaseSensitive: false
@@ -240,7 +244,7 @@ Popup {
             PageText {
                 anchors.centerIn: parent
                 visible: entries.count === 0
-                text: "Нет папок и поддерживаемых файлов"
+                text: picker.directories ? Tr.t("pathPicker.noSubfolders") : Tr.t("pathPicker.noFiles")
             }
         }
         RowLayout {
@@ -250,10 +254,10 @@ Popup {
                 text: picker.problem || (picker.directories ? picker.directory : picker.selection.split("/").pop() || picker.extensions.map(ext => ext.slice(2).toUpperCase()).join(" · "))
                 color: picker.problem ? Tokens.warning : Tokens.muted
             }
-            ActionButton { text: "Отмена"; onClicked: picker.close() }
+            ActionButton { text: Tr.t("common.cancel"); onClicked: picker.close() }
             ActionButton {
                 selected: true
-                text: picker.directories ? "Выбрать папку" : picker.previewImages ? "Установить" : "Импортировать"
+                text: picker.directories ? Tr.t("pathPicker.chooseFolder") : picker.previewImages ? Tr.t("common.install") : Tr.t("pathPicker.importData")
                 enabled: !probe.running && (picker.directories || !!picker.selection || address.text !== picker.directory)
                 onClicked: {
                     if (address.text !== picker.directory) picker.typed(picker.directories);

@@ -1,4 +1,5 @@
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use crate::magnifier_options::MagnifierOptions;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -561,10 +562,7 @@ impl Preferences {
             || self.night_end >= 1440
             || self.night_start == self.night_end
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Ночной свет требует 2500–6500 К, переход до 60 минут и разное время начала и конца",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_NIGHT_LIGHT));
         }
         self.integrations.validate()?;
         if self.osd.position > 8
@@ -572,29 +570,17 @@ impl Preferences {
             || self.osd.output.len() > 320
             || self.osd.output.chars().any(char::is_control)
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверьте параметры экранных индикаторов",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_INDICATORS));
         }
         crate::game::validate(&self.game_apps)?;
         if !self.island.valid() {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверьте порядок карточек и интервалы острова",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_ISLAND));
         }
         if !matches!(self.switcher.thumbnail_scale, 75 | 100 | 125) {
-            return Err(Error::new(
-                "invalid_value",
-                "Размер миниатюр Alt+Tab должен быть 75, 100 или 125 %",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_SWITCHER));
         }
         if !self.magnifier.valid() {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверьте масштаб и размер лупы",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_MAGNIFIER));
         }
         if self
             .hidden_indicators
@@ -603,7 +589,7 @@ impl Preferences {
             .len()
             != self.hidden_indicators.len()
         {
-            return Err(Error::new("invalid_value", "Повтор индикатора"));
+            return Err(Error::new("invalid_value", tr::INVALID_DUPLICATE_INDICATOR));
         }
         let ordered = self
             .indicator_order
@@ -615,7 +601,7 @@ impl Preferences {
                 .iter()
                 .any(|i| matches!(i, Indicator::Keyboard | Indicator::Hex | Indicator::Network))
         {
-            return Err(Error::new("invalid_value", "Некорректный порядок значков"));
+            return Err(Error::new("invalid_value", tr::INVALID_ICON_ORDER));
         }
         let color = |s: &str| {
             s.len() == 7 && s.starts_with('#') && s[1..].bytes().all(|c| c.is_ascii_hexdigit())
@@ -628,52 +614,34 @@ impl Preferences {
             self.naomi_3d.outfit.as_str(),
             "eclipse" | "nova" | "lunaria" | "afterglow" | "auto"
         ) {
-            return Err(Error::new("invalid_value", "Неизвестный комплект Наоми 3D"));
+            return Err(Error::new("invalid_value", tr::INVALID_NAOMI_3D_OUTFIT));
         }
         if !matches!(
             self.naomi_3d.accent.as_str(),
             "#d592e2" | "#ffa6b9" | "#97ded1" | "#92bfff" | "#ffd68d"
         ) {
-            return Err(Error::new(
-                "invalid_value",
-                "Выберите акцент из палитры Наоми 3D",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_NAOMI_3D_ACCENT));
         }
         if !(-1..=253402300799).contains(&self.naomi_hidden_until) {
-            return Err(Error::new(
-                "invalid_value",
-                "Некорректный срок скрытия Наоми",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_NAOMI_TIMEOUT));
         }
         if !self.naomi_output.is_empty() && !valid_name(&self.naomi_output) {
-            return Err(Error::new("invalid_value", "Проверьте имя монитора Наоми"));
+            return Err(Error::new("invalid_value", tr::INVALID_NAOMI_OUTPUT));
         }
         if !(60..=150).contains(&self.naomi_scale) {
-            return Err(Error::new(
-                "invalid_value",
-                "Масштаб Наоми должен быть от 60 до 150 %",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_NAOMI_SCALE));
         }
         if !matches!(self.naomi_outfit.as_str(), "cargo" | "iris") {
-            return Err(Error::new(
-                "invalid_value",
-                "Выберите для Наоми комплект «Карго» (cargo) или «Ирис» (iris)",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_NAOMI_OUTFIT));
         }
         if !matches!(self.naomi_upper.as_str(), "top" | "tank") {
-            return Err(Error::new(
-                "invalid_value",
-                "Выберите для Наоми топ (top) или майку (tank)",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_NAOMI_TOP));
         }
         if !self.opencode_model.is_empty()
             && (!valid_name(&self.opencode_model)
                 || self.opencode_model.trim() != self.opencode_model)
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверьте идентификатор модели OpenCode",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_OPENCODE_MODEL));
         }
         for (ids, limit) in [
             (&self.pinned_models, 64),
@@ -684,10 +652,7 @@ impl Preferences {
                 || ids.iter().any(|id| !valid_name(id))
                 || ids.iter().collect::<std::collections::BTreeSet<_>>().len() != ids.len()
             {
-                return Err(Error::new(
-                    "invalid_value",
-                    "Проверьте список моделей или диалогов OpenCode",
-                ));
+                return Err(Error::new("invalid_value", tr::INVALID_OPENCODE_LISTS));
             }
         }
         if let Some(account) = &self.calendar {
@@ -707,10 +672,7 @@ impl Preferences {
                 || account.user.trim() != account.user
                 || account.user.contains(':')
             {
-                return Err(Error::new(
-                    "invalid_value",
-                    "Проверьте HTTPS-адрес CalDAV и логин",
-                ));
+                return Err(Error::new("invalid_value", tr::INVALID_CALDAV));
             }
         }
         let uuid = &self.wireguard_uuid;
@@ -721,51 +683,33 @@ impl Preferences {
                     _ => b.is_ascii_hexdigit(),
                 }))
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверьте UUID профиля WireGuard",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_WIREGUARD_PROFILE));
         }
         if self.weather_city.len() > 160
             || self.weather_city.trim() != self.weather_city
             || self.weather_city.chars().any(char::is_control)
         {
-            return Err(Error::new("invalid_value", "Проверьте название города"));
+            return Err(Error::new("invalid_value", tr::INVALID_CITY));
         }
         if self.idle_lock_minutes > 1440
             || self.idle_screen_minutes > 1440
             || self.idle_sleep_minutes > 1440
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Интервал бездействия должен быть от 0 до 1440 минут",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_IDLE_TIMEOUT));
         }
         if !matches!(self.update_interval_hours, 0 | 6 | 12 | 24) {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверка обновлений доступна вручную или каждые 6, 12, 24 часа",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_UPDATE_INTERVAL));
         }
         if !matches!(self.shot_weight, 3 | 5 | 8)
             || (!self.shot_color.is_empty() && !color(&self.shot_color))
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Для разметки снимков выберите толщину 3, 5 или 8 и цвет #RRGGBB или пустую строку",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_SCREENSHOT_OPTIONS));
         }
         if !matches!(self.recording.fps, 24 | 30 | 60) {
-            return Err(Error::new(
-                "invalid_value",
-                "Выберите частоту записи 24, 30 или 60 кадров/с",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_RECORDING_FPS));
         }
         if !(1..=2000).contains(&self.attachment_limit_mb) {
-            return Err(Error::new(
-                "invalid_value",
-                "Лимит вложения должен быть от 1 до 2000 МБ",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_ATTACHMENT_LIMIT));
         }
         if self.widgets.len() > 16
             || self.widgets.iter().any(|(output, items)| {
@@ -790,10 +734,7 @@ impl Preferences {
             })
             || serde_json::to_vec(&self.widgets).map_or(true, |v| v.len() > 32768)
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверьте размеры виджетов и длину заметок (до 32 КиБ на раскладку)",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_WIDGET_LAYOUT));
         }
         if (!self.primary_output.is_empty() && !valid_name(&self.primary_output))
             || !matches!(
@@ -821,7 +762,7 @@ impl Preferences {
         {
             return Err(Error::new(
                 "invalid_value",
-                "Проверьте время, формат даты и список приложений",
+                tr::INVALID_CALENDAR_PREFERENCES,
             ));
         }
         if !color(&self.accent)
@@ -877,10 +818,7 @@ impl Preferences {
                         || !folder.is_empty() && !std::path::Path::new(folder).is_absolute()
                 })
         {
-            return Err(Error::new(
-                "invalid_value",
-                "Проверьте диапазон значений, цвет и путь к папке обоев",
-            ));
+            return Err(Error::new("invalid_value", tr::INVALID_APPEARANCE));
         }
         Ok(())
     }
@@ -892,16 +830,10 @@ impl Preferences {
             .ok_or_else(|| Error::new("invalid_value", "Expected preferences object"))?;
         for (k, v) in entries {
             if k == "naomi_3d" && !v.is_object() {
-                return Err(Error::new(
-                    "invalid_value",
-                    "Гардероб Наоми 3D должен быть объектом",
-                ));
+                return Err(Error::new("invalid_value", tr::INVALID_NAOMI_3D));
             }
             if k == "recording" && !v.is_object() {
-                return Err(Error::new(
-                    "invalid_value",
-                    "Настройки записи должны быть объектом",
-                ));
+                return Err(Error::new("invalid_value", tr::INVALID_RECORDING_OPTIONS));
             }
             if matches!(
                 k.as_str(),
@@ -943,14 +875,17 @@ impl Preferences {
             && !next.gallery_folder.is_empty()
             && !std::path::Path::new(&next.gallery_folder).is_dir()
         {
-            return Err(Error::new("invalid_value", "Нет доступа к папке галереи"));
+            return Err(Error::new("invalid_value", tr::PREFERENCES_GALLERY_DENIED));
         }
         if (next.rotation_minutes != self.rotation_minutes
             || next.rotation_folder != self.rotation_folder)
             && !next.rotation_folder.is_empty()
             && !std::path::Path::new(&next.rotation_folder).is_dir()
         {
-            return Err(Error::new("invalid_value", "Нет доступа к папке обоев"));
+            return Err(Error::new(
+                "invalid_value",
+                tr::PREFERENCES_WALLPAPER_DENIED,
+            ));
         }
         Ok(next)
     }

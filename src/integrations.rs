@@ -7,6 +7,7 @@ mod system;
 mod terminal;
 mod zed;
 use crate::config::{self, Config, Error, Result};
+use crate::i18n as tr;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -87,7 +88,7 @@ impl Options {
         {
             return Err(Error::new(
                 "invalid_value",
-                "Проверьте параметры интеграций",
+                tr::INTEGRATION_INVALID_SETTINGS,
             ));
         }
         Ok(())
@@ -157,7 +158,7 @@ fn palette(c: &Config, colors: Option<&str>) -> Result<Palette> {
             || !s.starts_with('#')
             || !s.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
         {
-            return Err(Error::new("invalid_value", "Нужны цвета #rrggbb"));
+            return Err(Error::new("invalid_value", tr::INTEGRATION_INVALID_COLORS));
         }
     }
     Ok(Palette {
@@ -193,7 +194,7 @@ fn read(path: &Path) -> Result<Option<String>> {
         Err(e) => Err(e.into()),
         Ok(m) if !m.is_file() || m.len() > 8 * 1024 * 1024 => Err(Error::new(
             "unsupported",
-            format!("Нужен обычный файл до 8 МиБ: {}", path.display()),
+            format!(tr::template!(integration_invalid_file), path.display()),
         )),
         Ok(_) => Ok(Some(fs::read_to_string(path)?)),
     }
@@ -202,17 +203,17 @@ fn safe(config: &Path, path: &Path) -> Result<()> {
     let mut current = config.to_owned();
     for component in path
         .strip_prefix(config)
-        .map_err(|_| Error::new("unsafe_path", "Вне каталога настроек"))?
+        .map_err(|_| Error::new("unsafe_path", tr::INTEGRATION_OUTSIDE_CONFIG))?
         .components()
     {
         if !matches!(component, Component::Normal(_)) {
-            return Err(Error::new("unsafe_path", "Недопустимый путь"));
+            return Err(Error::new("unsafe_path", tr::INTEGRATION_INVALID_PATH));
         }
         current.push(component);
         if current.is_symlink() {
             return Err(Error::new(
                 "unsafe_path",
-                format!("Символическая ссылка: {}", current.display()),
+                format!(tr::template!(integration_symlink), current.display()),
             ));
         }
     }
@@ -265,7 +266,7 @@ fn sync_app(
     }
     let mut journal: Journal = match fs::read(&manifest) {
         Ok(body) => serde_json::from_slice(&body)
-            .map_err(|_| Error::new("backup", "Повреждена резервная копия"))?,
+            .map_err(|_| Error::new("backup", tr::INTEGRATION_DAMAGED_BACKUP))?,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Journal::new(),
         Err(e) => return Err(e.into()),
     };
@@ -290,12 +291,12 @@ fn sync_app(
         if crate::preset::root()? != root {
             return Err(Error::new(
                 "unsupported",
-                "Для рамки нужен стандартный каталог niri",
+                tr::INTEGRATION_NIRI_DIRECTORY_REQUIRED,
             ));
         }
         let path = root.join(frame::FILE);
         if journal.keys().any(|key| key != &path) {
-            return Err(Error::new("backup", "Изменился путь к макету Niri"));
+            return Err(Error::new("backup", tr::INTEGRATION_LAYOUT_PATH_CHANGED));
         }
         // Keep the exact base used for rendering through validation and commit.
         if journal.is_empty() && p.is_some() {
@@ -343,8 +344,8 @@ fn sync_app(
     let files = match p {
         None => vec![],
         Some(p) if app == "frame" => {
-            let base =
-                original(&kdl)?.ok_or_else(|| Error::new("missing", "Не найден cfg/layout.kdl"))?;
+            let base = original(&kdl)?
+                .ok_or_else(|| Error::new("missing", tr::INTEGRATION_LAYOUT_MISSING))?;
             let next = frame::plan(&root, &base, p)?;
             if preview {
                 crate::preset::validate(&root, frame::FILE, &next)?;
@@ -383,10 +384,7 @@ fn sync_app(
         {
             return Err(Error::new(
                 "conflict",
-                format!(
-                    "Файл изменён вручную: {}. Восстановите согласованную версию перед повтором.",
-                    path.display()
-                ),
+                format!(tr::template!(integration_manual_changes), path.display()),
             ));
         }
         if current != next {
@@ -414,14 +412,11 @@ fn sync_app(
     let result = (|| -> Result<()> {
         for (path, old) in &changes {
             if &read(path)? != old {
-                return Err(Error::new(
-                    "conflict",
-                    "Настройки изменены во время применения",
-                ));
+                return Err(Error::new("conflict", tr::INTEGRATION_SETTINGS_CHANGED));
             }
             if app == "frame" {
                 let (Some(old), Some(next)) = (old, &journal[path].pending) else {
-                    return Err(Error::new("backup", "Нет исходного макета Niri"));
+                    return Err(Error::new("backup", tr::INTEGRATION_ORIGINAL_MISSING));
                 };
                 crate::preset::commit(&root, frame::FILE, old, next)?;
             } else {
@@ -496,7 +491,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
     if preview.is_some_and(skip) {
         return Err(Error::new(
             "unsupported",
-            "Интеграция с KDL недоступна в Umbriel",
+            tr::INTEGRATION_UMBRIEL_UNSUPPORTED,
         ));
     }
     let config = config::config_path()?
@@ -507,7 +502,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         .to_owned();
     let state = config::absolute("XDG_STATE_HOME")
         .or_else(|| config::absolute("HOME").map(|p| p.join(".local/state")))
-        .ok_or_else(|| Error::new("environment", "Нет HOME"))?
+        .ok_or_else(|| Error::new("environment", tr::MISSING_HOME))?
         .join("hoshira/integrations");
     let _lock = if preview.is_none() {
         fs::DirBuilder::new()
@@ -549,7 +544,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         }
         let on = flags[app] == true;
         if on && !installed(app) {
-            issues.insert(app, "Приложение не найдено".to_owned());
+            issues.insert(app, tr::APPLICATION_MISSING.to_owned());
             continue;
         }
         if let Err(e) = sync_app(app, &config, &state, on.then_some(&p), false) {

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -26,8 +27,8 @@ ColumnLayout {
         if (!value) return "";
         const others = commands.filter((_, i) => i !== editing);
         if (isHoshira(value) && others.some(isHoshira))
-            return "Hoshira уже есть в списке. Измените существующую запись.";
-        if (others.some(c => c.trim() === value)) return "Такая команда уже есть в списке.";
+            return Tr.t("umbrielAutostart.hoshiraExistsListRecording");
+        if (others.some(c => c.trim() === value)) return Tr.t("umbrielAutostart.commandExistsList");
         return "";
     }
 
@@ -61,29 +62,29 @@ ColumnLayout {
     onEnabledChanged: if (!enabled) closeEntry()
 
     SettingsGroup {
-        heading: "При входе в Umbriel"
+        heading: Tr.t("common.umbriel")
         icon: "autostart"
-        description: page.commands.length > 1 ? "Команды запускаются по порядку, без ожидания загрузки приложений" : ""
+        description: page.commands.length > 1 ? Tr.t("umbrielAutostart.commandsWithoutTimeoutLoadingApps") : ""
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: page.shellCount > 1 || page.shellHidden ? Tokens.warning : Tokens.muted
-            text: page.shellCount > 1 ? "Оставьте только один запуск Hoshira"
-                : page.shellHidden ? "Локальный список отменяет запуск Hoshira из подключённого файла. Проверьте запуск оболочки."
-                : page.shellCount ? "Hoshira уже в списке. Не запускайте её повторно через XDG или службу сеанса."
-                : "Не добавляйте Hoshira повторно, если она уже запускается при входе"
+            text: page.shellCount > 1 ? Tr.t("umbrielAutostart.onlySingleLaunchHoshira")
+                : page.shellHidden ? Tr.t("umbrielAutostart.localListLaunchHoshiraCheck")
+                : page.shellCount ? Tr.t("umbrielAutostart.hoshiraListXdg")
+                : Tr.t("umbrielAutostart.hoshira")
         }
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             visible: !page.local && page.inherited.length > 0
-            text: "Команды из подключённого файла. Первое изменение создаст локальную копию всего списка."
+            text: Tr.t("umbrielAutostart.commands")
         }
         ColumnLayout {
             visible: !page.opened
             Layout.fillWidth: true
             spacing: 8
-            PageText { visible: !page.commands.length; text: "Команд пока нет" }
+            PageText { visible: !page.commands.length; text: Tr.t("umbrielAutostart.commandsNo") }
             Repeater {
                 model: page.commands
                 UmbrielStartupRow {
@@ -100,14 +101,14 @@ ColumnLayout {
                 spacing: 8
                 ActionButton {
                     leadingGlyph: "plus"
-                    text: "Выбрать приложение"
+                    text: Tr.t("common.chooseApp")
                     selected: true
                     onClicked: page.openEntry(-1, true)
                 }
-                ActionButton { text: "Своя команда"; leadingGlyph: "code"; onClicked: page.openEntry(-1, false) }
+                ActionButton { text: Tr.t("common.customCommand"); leadingGlyph: "code"; onClicked: page.openEntry(-1, false) }
                 ActionButton {
                     visible: page.local
-                    text: page.inherited.length ? "Вернуть из подключённого файла" : "Убрать локальный список"
+                    text: page.inherited.length ? Tr.t("umbrielAutostart.restoreInherited") : Tr.t("umbrielAutostart.removeLocalList")
                     onClicked: page.source.reset(page.path)
                 }
             }
@@ -115,7 +116,7 @@ ColumnLayout {
     }
     SettingsGroup {
         visible: page.opened
-        heading: page.editing < 0 ? "Новая команда" : "Изменить команду"
+        heading: page.editing < 0 ? Tr.t("common.newCommand") : Tr.t("common.editCommand")
         icon: "code"
         RowLayout {
             Layout.fillWidth: true
@@ -123,12 +124,12 @@ ColumnLayout {
                 id: command
                 objectName: "umbrielCommand"
                 Layout.fillWidth: true
-                placeholderText: "firefox --private-window"
-                Accessible.name: "Команда"
+                placeholderText: Tr.t("display.privateWindow")
+                Accessible.name: Tr.t("common.command")
                 onAccepted: page.accept()
             }
             ActionButton {
-                text: page.picking ? "Скрыть список" : "Приложения"
+                text: page.picking ? Tr.t("umbrielAutostart.hideList") : Tr.t("common.apps")
                 onClicked: {
                     page.picking = !page.picking;
                     if (page.picking) search.forceActiveFocus();
@@ -138,17 +139,17 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: page.problem || "Вводите только доверенные команды для /bin/sh. Приложения открывает gtk-launch."
+            text: page.problem || Tr.t("umbrielAutostart.onlyCommandsBinShApps")
             color: page.problem ? Tokens.warning : Tokens.muted
         }
         Field {
             id: search
             visible: page.picking
             Layout.fillWidth: true
-            placeholderText: "Название или ID приложения"
+            placeholderText: Tr.t("common.nameIdApps")
             Accessible.name: placeholderText
         }
-        PageText { visible: page.picking && !apps.count; text: "Совпадений нет" }
+        PageText { visible: page.picking && !apps.count; text: Tr.t("common.matchesNo") }
         ListView {
             id: apps
             visible: page.picking
@@ -190,9 +191,9 @@ ColumnLayout {
         RowLayout {
             Layout.fillWidth: true
             Item { Layout.fillWidth: true }
-                ActionButton { text: "Отмена"; onClicked: page.closeEntry() }
+                ActionButton { text: Tr.t("common.cancel"); onClicked: page.closeEntry() }
             ActionButton {
-                text: page.editing < 0 ? "В список" : "Готово"
+                text: page.editing < 0 ? Tr.t("common.backToList") : Tr.t("common.done")
                 selected: true
                 enabled: !!command.text.trim() && !page.problem && page.commands[page.editing] !== command.text
                 onClicked: page.accept()

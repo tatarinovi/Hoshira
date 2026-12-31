@@ -8,19 +8,23 @@ QtObject {
     property int minuteOfDay: 0
     property real wallpaperLuma: -1
     readonly property bool light: Tone.isLight(prefs, minuteOfDay, wallpaperLuma)
-    // Test relative luminance, since even at equal HSL lightness yellow and blue
-    // have very different contrast on a pale selection. Only recompute on changes.
-    function readableAccent(pigment: color): color {
-        if (!light || brightness(pigment) <= 0.083) return pigment;
+    // Bound relative luminance without changing hue or the saved source colour.
+    function boundedColor(pigment: color, limit: real, brighter: bool): color {
+        if (brighter ? brightness(pigment) >= limit : brightness(pigment) <= limit) return pigment;
         const hue = Math.max(0, pigment.hslHue);
-        let low = 0, high = pigment.hslLightness;
-        for (let i = 0; i < 9; i++) {
+        let low = brighter ? pigment.hslLightness : 0;
+        let high = brighter ? 1 : pigment.hslLightness;
+        for (let i = 0; i < 10; i++) {
             const mid = (low + high) / 2;
-            if (brightness(Qt.hsla(hue, pigment.hslSaturation, mid, 1)) <= 0.083)
+            if (brightness(Qt.hsla(hue, pigment.hslSaturation, mid, 1)) < limit)
                 low = mid;
             else high = mid;
         }
-        return Qt.hsla(hue, pigment.hslSaturation, low, 1);
+        return Qt.hsla(hue, pigment.hslSaturation, brighter ? high : low, 1);
+    }
+    function readableAccent(pigment: color): color {
+        // In dark mode even the brightest allowed tint needs a legible accent.
+        return boundedColor(pigment, light ? 0.083 : 0.42, !light);
     }
     property color wallpaperAccent: "#a8e6d2"
     property color wallpaperSecondary: "transparent"
@@ -35,7 +39,7 @@ QtObject {
     }
     property color wallpaperTint: "#242d3b"
     readonly property color tint: light ? Qt.hsla(Math.max(0, sourceTint.hslHue),
-        Math.min(0.65, sourceTint.hslSaturation * 1.4), 0.935, 1) : sourceTint
+        Math.min(0.65, sourceTint.hslSaturation * 1.4), 0.935, 1) : boundedColor(sourceTint, 0.05, false)
     readonly property color sourceTint: prefs.auto_tint ? wallpaperTint : (prefs.tint ?? "#242d3b")
     readonly property int delta: (prefs.text_size ?? 14) - 14
     property bool gamePauseMotion: false
@@ -78,6 +82,7 @@ QtObject {
     readonly property int caption: 12 + delta
     readonly property int panelHeight: 38
     readonly property int itemHeight: 32
+    readonly property int fieldPaddingX: 12
     readonly property int taskWidth: prefs.task_width ?? 174
     function duration(key: string): int {
         return reducedMotion ? 0 : Math.round((prefs.motion_durations?.[key] ?? Motion.defaults[key]) * timing);
@@ -124,7 +129,14 @@ QtObject {
     readonly property color sidebar: Qt.tint(panel, Qt.alpha(accent, 0.09))
     readonly property color scrim: Qt.alpha(Qt.darker(panel, 2.4), 0.45)
     readonly property color selected: light ? Qt.tint(tint, Qt.alpha(accent, 0.14)) : Qt.alpha(Qt.darker(accent, 2.4), 0.68)
-    readonly property color panelSelection: light ? Qt.tint(panel, Qt.alpha(accent, 0.18)) : Qt.alpha(Qt.darker(accent, 2), 0.76)
+    readonly property color panelSelection: light ? Qt.tint(panel, Qt.alpha(accent, 0.18))
+        : Qt.alpha(boundedColor(Qt.darker(accent, 2), 0.145, false), 0.76)
+    readonly property color onSelectionSecondary: text
+    // A selection overlays the sidebar. Its ink needs more contrast than a solid accent fill.
+    readonly property color fgAccent: light ? accent
+        : boundedColor(accent, (brightness(Qt.tint(sidebar, panelSelection)) + 0.05) * 4.55 - 0.05, true)
+    readonly property color focusRing: fgAccent
+    readonly property color overlayScrim: Qt.alpha("black", 0.60)
     readonly property color panel: light ? Qt.tint(tint, Qt.rgba(1,1,1,0.54)) : Qt.tint(Qt.darker(tint, 1.6), Qt.alpha(accent, 0.055))
     readonly property var style: Qt.styleHints
     readonly property bool userReducedMotion: (prefs.motion ?? 100) === 0 || style.accessibility?.motionPreference === Qt.ReducedMotion

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -23,7 +24,7 @@ Scope {
         // Do not display invisible control characters in a confirmation prompt.
         const unsafe = /[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]/;
         if (!directory.startsWith("/") || unsafe.test(input) || unsafe.test(directory)) {
-            finished("Проверьте путь проекта и управляющие символы команды", false);
+            finished(Tr.t("assistantShell.checkPathProjectCommands"), false);
             return;
         }
         command = input;
@@ -64,7 +65,7 @@ Scope {
             terminal.command = "";
             terminal.directory = "";
             terminal.running = false;
-            terminal.finished(runner.reply?.text || "Не удалось выполнить команду", !!runner.reply?.success);
+            terminal.finished(runner.reply?.text || Tr.t("assistantShell.failedRunCommand"), !!runner.reply?.success);
         }
     }
 }

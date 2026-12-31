@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import QtTest
 import "modules"
+import "design"
 
 ShellRoot {
     Window {
@@ -43,6 +44,19 @@ ShellRoot {
                 compare(hold.count, 1);
                 mouseRelease(hold, 10, 10);
                 compare(hold.count, 1);
+                Tokens.prefs = {motion: 0};
+                hold.forceActiveFocus(Qt.TabFocusReason);
+                keyPress(Qt.Key_Space);
+                wait(100);
+                verify(hold.down);
+                compare(hold.progress, 0);
+                keyRelease(Qt.Key_Space);
+                wait(550);
+                compare(hold.count, 1);
+                keyPress(Qt.Key_Space);
+                wait(700);
+                keyRelease(Qt.Key_Space);
+                compare(hold.count, 2);
                 console.log("HOLD_PASS");
                 Qt.quit();
             }

@@ -1,5 +1,6 @@
 //! The archive contains only text and theme icon names. D-Bus objects never leave the UI.
 use super::{Command, Core};
+use crate::i18n as tr;
 use crate::{
     config::{self, Error, Result, absolute},
     preferences::Preferences,
@@ -45,7 +46,7 @@ impl Delay {
             Self::Quarter => now + 15 * MINUTE,
             Self::Hour => now + 60 * MINUTE,
             Self::Tomorrow => tomorrow(now)
-                .ok_or_else(|| Error::new("invalid_value", "Не удалось вычислить местное время"))?,
+                .ok_or_else(|| Error::new("invalid_value", tr::NOTICES_LOCAL_TIME_FAILED))?,
             Self::Off => 0,
         })
     }
@@ -147,7 +148,7 @@ fn private_dir(dir: &Path, create: bool) -> Result<bool> {
     match fs::symlink_metadata(dir) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(false),
         Ok(m) if m.is_dir() && m.permissions().mode() & 0o077 == 0 => Ok(true),
-        _ => Err(Error::new("io", "Недоступен закрытый каталог уведомлений")),
+        _ => Err(Error::new("io", tr::NOTICES_ARCHIVE_INACCESSIBLE)),
     }
 }
 
@@ -162,10 +163,7 @@ impl Inbox {
             other => other?,
         };
         if !meta.is_file() || meta.permissions().mode() & 0o077 != 0 || meta.len() > ARCHIVE_BYTES {
-            return Err(Error::new(
-                "invalid_history",
-                "Некорректный файл уведомлений",
-            ));
+            return Err(Error::new("invalid_history", tr::NOTICES_INVALID_FILE));
         }
         serde_json::from_slice(&fs::read(path)?).map_err(|e| Error::new("invalid_history", e))
     }
@@ -183,10 +181,7 @@ impl Inbox {
         }
         let data = serde_json::to_vec(self).unwrap();
         let result = if data.len() as u64 > ARCHIVE_BYTES {
-            Err(Error::new(
-                "invalid_history",
-                "Архив уведомлений превышает допустимый размер",
-            ))
+            Err(Error::new("invalid_history", tr::NOTICES_ARCHIVE_TOO_LARGE))
         } else {
             config::replace(&path, &data)
         };
@@ -251,7 +246,7 @@ impl Inbox {
 
     fn snooze(&mut self, key: &str, delay: Delay, now: u64) -> Result<()> {
         let deadline = delay.deadline(now)?;
-        let missing = || Error::new("invalid_value", "Уведомление больше недоступно");
+        let missing = || Error::new("invalid_value", tr::NOTICES_UNAVAILABLE);
         if deadline == 0 {
             let index = self
                 .snoozed

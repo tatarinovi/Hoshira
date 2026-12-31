@@ -12,6 +12,7 @@ import time
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1] / "ui/services"
+TEXT = json.loads((ROOT.parent / "i18n/ru/services.json").read_text(encoding="utf-8"))
 AI = dict(enabled=True, provider="openai", model="local", use_key=False,
           context=2048, max_tokens=96, stream=True, timeout=4, temperature=0.4, top_p=0.9)
 PERSONA = dict(enabled=True, integration="system", name="Наоми", user="Маша", prompt="Друг")
@@ -128,9 +129,9 @@ class Chat(unittest.TestCase):
         self.assertEqual(self.provider("/v1")["thinking"], {"local":"toggle"})
         self.assertEqual(self.provider("/empty")["models"], [])
         self.assertIn("ключ", self.provider("/auth")["error"])
-        self.assertIn("400", self.provider("/bad")["error"])
+        self.assertEqual(self.provider("/bad")["error"], TEXT["ai.http_error"].format(status=400))
         self.assertIn("503", self.provider("/fail")["error"])
-        self.assertIn("Включите", self.provider("/v1", enabled=False)["error"])
+        self.assertEqual(self.provider("/v1", enabled=False)["error"], TEXT["ai.disabled"])
         self.assertIn("адрес", self.provider("/?key=x")["error"])
         self.server.shutdown()
         self.server.server_close()
@@ -170,6 +171,7 @@ class Chat(unittest.TestCase):
         db.close()
         restored = self.open()
         self.assertEqual(restored["rows"][-1]["status"], "error")
+        self.assertEqual(restored["rows"][-1]["error"], TEXT["naomi.interrupted"])
         self.send(op="retry", thinking="low")
         self.assertEqual(self.result()["status"], "ok")
         self.assertEqual(self.server.requests[-1]["reasoning_effort"], "low")
@@ -182,6 +184,8 @@ class Chat(unittest.TestCase):
         msg = self.result()
         self.assertFalse(self.server.requests[-1]["chat_template_kwargs"]["enable_thinking"])
         self.assertEqual(msg["text"], "Привет, 🌙! Как прошёл твой день?")
+        self.assertEqual(self.server.requests[-1]["messages"][0]["content"],
+                         TEXT["naomi.participants"].format(**PERSONA) + PERSONA["prompt"])
         self.write("draft", text="черновик\n続き")
         self.close(self.proc)
         restored = self.open()

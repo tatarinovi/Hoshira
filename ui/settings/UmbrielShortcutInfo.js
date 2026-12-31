@@ -1,4 +1,5 @@
 .pragma library
+.import "../i18n/Tr.js" as Tr
 
 // Umbriel передаёт остаток spawn оболочке. Аргументы из DesktopEntries и пути
 // экранируем по отдельности. Текст пользовательской команды оставляем как есть.
@@ -19,103 +20,103 @@ function catalog(executable, home, shell) {
     const cli = "spawn " + quote(executable) + " ";
     const ipc = "spawn " + quote(home + "/.local/lib/hoshira/quickshell") + " ipc -p " + quote(shell) + " call ";
     group("Hoshira", "modules", {
-        [ipc + "launcher toggle"]: "Открыть лаунчер",
-        [cli + "desktop clipboard"]: "Открыть буфер обмена",
-        [cli + "desktop widgets"]: "Настроить виджеты",
-        [cli + "magnifier tap"]: "Лупа · двойное нажатие",
-        [cli + "magnifier toggle"]: "Переключить лупу",
-        [cli + "settings"]: "Открыть настройки Hoshira",
-        [cli + "lock"]: "Заблокировать сеанс",
-        [cli + "assistant toggle"]: "Открыть консоль OpenCode",
-        [cli + "brightness up"]: "Увеличить яркость",
-        [cli + "brightness down"]: "Уменьшить яркость",
-        [ipc + "media toggle"]: "Пуск или пауза",
-        [ipc + "media previous"]: "Предыдущий трек",
-        [ipc + "media next"]: "Следующий трек",
-        "spawn wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+": "Громче",
-        "spawn wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-": "Тише",
-        "spawn wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle": "Включить или выключить звук",
-        "spawn wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle": "Включить или выключить микрофон"
+        [ipc + "launcher toggle"]: Tr.t("common.openLauncher"),
+        [cli + "desktop clipboard"]: Tr.t("umbrielShortcutInfo.openClipboardClipboard"),
+        [cli + "desktop widgets"]: Tr.t("umbrielShortcutInfo.configureWidgets"),
+        [cli + "magnifier tap"]: Tr.t("umbrielShortcutInfo.magnifierPress"),
+        [cli + "magnifier toggle"]: Tr.t("umbrielShortcutInfo.toggle"),
+        [cli + "settings"]: Tr.t("common.openSettingsHoshira"),
+        [cli + "lock"]: Tr.t("umbrielShortcutInfo.session"),
+        [cli + "assistant toggle"]: Tr.t("common.toggleOpenCode"),
+        [cli + "brightness up"]: Tr.t("common.increaseBrightness"),
+        [cli + "brightness down"]: Tr.t("common.decreaseBrightness"),
+        [ipc + "media toggle"]: Tr.t("common.playPause"),
+        [ipc + "media previous"]: Tr.t("common.previousTrack"),
+        [ipc + "media next"]: Tr.t("common.nextTrack"),
+        "spawn wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+": Tr.t("common.louder"),
+        "spawn wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-": Tr.t("common.quieter"),
+        "spawn wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle": Tr.t("umbrielShortcutInfo.enablePoweroffSound"),
+        "spawn wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle": Tr.t("umbrielShortcutInfo.enablePoweroffMicrophone")
     });
-    group("Окна", "window", {
-        "window-close": "Закрыть окно",
-        "window-minimize": "Свернуть окно",
-        "window-restore-minimized": "Восстановить свёрнутое окно",
-        "window-toggle-fullscreen": "Полноэкранный режим",
-        "window-toggle-maximize": "Развернуть или восстановить окно",
-        "window-toggle-maximize-to-edges": "Развернуть до краёв экрана",
-        "window-toggle-windowed-fullscreen": "Полноэкранный режим в окне",
-        "window-toggle-pinned": "Закрепить поверх других окон",
-        "window-toggle-floating": "Плавающий режим",
-        "window-focus-switch-floating": "Перейти между плавающими окнами и плитками",
-        "window-focus-next": "Следующее окно",
-        "window-focus-previous": "Предыдущее окно",
-        "window-focus-last": "Последнее активное окно",
-        "window-center": "Центрировать окно",
-        "column-center": "Центрировать колонку",
-        "column-toggle-tabbed": "Переключить режим вкладок",
-        "column-focus-tab-next": "Следующая вкладка",
-        "column-focus-tab-previous": "Предыдущая вкладка",
-        "window-cycle-primary-extent": "Следующий размер по основной оси",
-        "window-cycle-primary-extent-back": "Предыдущий размер по основной оси",
-        "window-modify-primary-extent +0.02": "Увеличить основной размер на 2 %",
-        "window-modify-primary-extent -0.02": "Уменьшить основной размер на 2 %",
-        "window-modify-secondary-extent +0.02": "Увеличить поперечный размер на 2 %",
-        "window-modify-secondary-extent -0.02": "Уменьшить поперечный размер на 2 %",
-        "window-consume-left": "Добавить окно в левую колонку",
-        "window-consume-right": "Добавить окно в правую колонку",
-        "window-consume-from-left": "Забрать окно из левой колонки",
-        "window-consume-from-right": "Забрать окно из правой колонки",
-        "column-move-left": "Сдвинуть колонку влево",
-        "column-move-right": "Сдвинуть колонку вправо",
-        "layout-toggle-split": "Изменить направление разделения",
-        "scratchpad-toggle": "Показать или скрыть окна на полке",
-        "scratchpad-focus-next": "Следующее окно на полке",
-        "window-move-to-scratchpad": "Убрать окно на полку",
-        "window-restore-from-scratchpad": "Вернуть окно с полки"
+    group(Tr.t("common.windows"), "window", {
+        "window-close": Tr.t("common.closeWindow"),
+        "window-minimize": Tr.t("umbrielShortcutInfo.windowMinimize"),
+        "window-restore-minimized": Tr.t("umbrielShortcutInfo.windowRestoreMinimized"),
+        "window-toggle-fullscreen": Tr.t("common.fullscreenMode"),
+        "window-toggle-maximize": Tr.t("umbrielShortcutInfo.windowToggleMaximize"),
+        "window-toggle-maximize-to-edges": Tr.t("umbrielShortcutInfo.windowToggleMaximizeToEdges"),
+        "window-toggle-windowed-fullscreen": Tr.t("umbriel.windowedFullscreen"),
+        "window-toggle-pinned": Tr.t("umbrielShortcutInfo.windowTogglePinned"),
+        "window-toggle-floating": Tr.t("common.floatingMode"),
+        "window-focus-switch-floating": Tr.t("umbrielShortcutInfo.windowFocusSwitchFloating"),
+        "window-focus-next": Tr.t("common.nextWindow"),
+        "window-focus-previous": Tr.t("common.previousWindow"),
+        "window-focus-last": Tr.t("umbrielShortcutInfo.windowFocusLast"),
+        "window-center": Tr.t("umbrielShortcutInfo.windowCenter"),
+        "column-center": Tr.t("common.centerColumn"),
+        "column-toggle-tabbed": Tr.t("umbrielShortcutInfo.columnToggleTabbed"),
+        "column-focus-tab-next": Tr.t("umbrielShortcutInfo.columnFocusTabNext"),
+        "column-focus-tab-previous": Tr.t("umbrielShortcutInfo.columnFocusTabPrevious"),
+        "window-cycle-primary-extent": Tr.t("umbrielShortcutInfo.windowCyclePrimaryExtent"),
+        "window-cycle-primary-extent-back": Tr.t("umbrielShortcutInfo.windowCyclePrimaryExtentBack"),
+        "window-modify-primary-extent +0.02": Tr.t("umbrielShortcutInfo.primarySize2"),
+        "window-modify-primary-extent -0.02": Tr.t("umbrielShortcutInfo.primarySize22"),
+        "window-modify-secondary-extent +0.02": Tr.t("umbrielShortcutInfo.size2"),
+        "window-modify-secondary-extent -0.02": Tr.t("umbrielShortcutInfo.size22"),
+        "window-consume-left": Tr.t("umbrielShortcutInfo.windowConsumeLeft"),
+        "window-consume-right": Tr.t("umbrielShortcutInfo.windowConsumeRight"),
+        "window-consume-from-left": Tr.t("umbrielShortcutInfo.windowConsumeFromLeft"),
+        "window-consume-from-right": Tr.t("umbrielShortcutInfo.windowConsumeFromRight"),
+        "column-move-left": Tr.t("common.moveColumnLeft"),
+        "column-move-right": Tr.t("common.moveColumnRight"),
+        "layout-toggle-split": Tr.t("umbrielShortcutInfo.layoutToggleSplit"),
+        "scratchpad-toggle": Tr.t("umbrielShortcutInfo.scratchpadToggle"),
+        "scratchpad-focus-next": Tr.t("umbrielShortcutInfo.scratchpadFocusNext"),
+        "window-move-to-scratchpad": Tr.t("umbrielShortcutInfo.windowMoveToScratchpad"),
+        "window-restore-from-scratchpad": Tr.t("umbrielShortcutInfo.windowRestoreFromScratchpad")
     });
-    for (const [dir, where, to] of [["left","слева","влево"],["right","справа","вправо"],
-                                    ["up","сверху","вверх"],["down","снизу","вниз"]]) {
-        group("Окна", "window", {
-            ["window-focus-" + dir]: "Выбрать окно " + where,
-            ["window-move-" + dir]: "Переместить окно " + to
+    for (const [dir, where, to] of [["left",Tr.t("umbrielShortcutInfo.onLeft"),Tr.t("umbrielShortcutInfo.leftward")],["right",Tr.t("umbrielShortcutInfo.onRight"),Tr.t("umbrielShortcutInfo.rightward")],
+                                    ["up",Tr.t("umbrielShortcutInfo.up"),Tr.t("umbrielShortcutInfo.upward")],["down",Tr.t("umbrielShortcutInfo.below"),Tr.t("umbrielShortcutInfo.downward")]]) {
+        group(Tr.t("common.windows"), "window", {
+            ["window-focus-" + dir]: Tr.t("umbrielShortcutInfo.chooseWindow") + where,
+            ["window-move-" + dir]: Tr.t("umbrielShortcutInfo.moveWindowPrefix") + to
         });
-        group("Мониторы", "monitor", {
-            ["output-focus-" + dir]: "Выбрать монитор " + where,
-            ["window-move-to-output-" + dir]: "Перенести окно на монитор " + where
+        group(Tr.t("common.monitors"), "monitor", {
+            ["output-focus-" + dir]: Tr.t("umbrielShortcutInfo.chooseMonitor") + where,
+            ["window-move-to-output-" + dir]: Tr.t("umbrielShortcutInfo.windowMonitor") + where
         });
     }
-    group("Рабочие столы", "workspace", {
-        "overview-toggle": "Обзор рабочих столов",
-        "overview-toggle spread": "Обзор окон",
-        "overview-open": "Открыть обзор",
-        "overview-close": "Закрыть обзор",
-        "workspace-next": "Следующий рабочий стол",
-        "workspace-previous": "Предыдущий рабочий стол",
-        "workspace-focus-last": "Последний активный стол",
-        "workspace-toggle-show-desktop": "Показать рабочий стол",
-        "window-move-to-workspace-next": "Перенести окно на следующий стол",
-        "window-move-to-workspace-previous": "Перенести окно на предыдущий стол",
-        "workspace-set-layout toggle": "Сменить раскладку окон"
+    group(Tr.t("common.workspaces"), "workspace", {
+        "overview-toggle": Tr.t("common.overviewWorkspaces"),
+        "overview-toggle spread": Tr.t("common.overviewSpread"),
+        "overview-open": Tr.t("umbrielShortcutInfo.overviewOpen"),
+        "overview-close": Tr.t("umbrielShortcutInfo.overviewClose"),
+        "workspace-next": Tr.t("common.focusWorkspaceDown"),
+        "workspace-previous": Tr.t("common.focusWorkspaceUp"),
+        "workspace-focus-last": Tr.t("umbrielShortcutInfo.workspaceFocusLast"),
+        "workspace-toggle-show-desktop": Tr.t("umbrielShortcutInfo.workspaceToggleShowDesktop"),
+        "window-move-to-workspace-next": Tr.t("umbrielShortcutInfo.windowMoveToWorkspaceNext"),
+        "window-move-to-workspace-previous": Tr.t("umbrielShortcutInfo.windowMoveToWorkspacePrevious"),
+        "workspace-set-layout toggle": Tr.t("umbrielShortcutInfo.changeWindows")
     });
     for (let i = 1; i <= 9; ++i) {
-        group("Рабочие столы", "workspace", {
-            ["workspace-switch --index " + i]: "Перейти на рабочий стол " + i,
-            ["window-move-to-workspace --index " + i]: "Перенести окно на стол " + i
+        group(Tr.t("common.workspaces"), "workspace", {
+            ["workspace-switch --index " + i]: Tr.t("umbrielShortcutInfo.goDesktop") + i,
+            ["window-move-to-workspace --index " + i]: Tr.t("umbrielShortcutInfo.moveWindowToWorkspace") + i
         });
     }
-    group("Система", "settings", {
-        "keyboard-layout-next": "Сменить раскладку клавиатуры",
-        "cheatsheet-toggle": "Показать или скрыть подсказки клавиш",
-        "shortcuts-inhibit-toggle": "Переключить передачу сочетаний приложению",
-        "zoom-in": "Приблизить экран",
-        "zoom-out": "Отдалить экран",
-        "zoom-reset": "Сбросить масштаб экрана",
-        "dpms-off": "Погасить мониторы",
-        "dpms-on": "Включить мониторы",
-        "config-reload": "Перечитать настройки Umbriel",
-        "session-quit": "Завершить сеанс",
-        "submap reset": "Выйти из режима сочетаний"
+    group(Tr.t("common.system"), "settings", {
+        "keyboard-layout-next": Tr.t("umbrielShortcutInfo.keyboardLayoutNext"),
+        "cheatsheet-toggle": Tr.t("umbrielShortcutInfo.cheatsheetToggle"),
+        "shortcuts-inhibit-toggle": Tr.t("umbrielShortcutInfo.shortcutsInhibitToggle"),
+        "zoom-in": Tr.t("umbrielShortcutInfo.zoomIn"),
+        "zoom-out": Tr.t("umbrielShortcutInfo.zoomOut"),
+        "zoom-reset": Tr.t("umbrielShortcutInfo.zoomReset"),
+        "dpms-off": Tr.t("common.powerOffMonitors"),
+        "dpms-on": Tr.t("umbrielShortcutInfo.dpmsOn"),
+        "config-reload": Tr.t("umbrielShortcutInfo.configReload"),
+        "session-quit": Tr.t("common.quit"),
+        "submap reset": Tr.t("umbrielShortcutInfo.mode")
     });
     return items;
 }
@@ -147,14 +148,14 @@ function problem(key, release, global) {
     const mouse = /^mouse(left|middle|right|back|forward)$/i.test(last);
     if (!last || !/^[a-zA-Z0-9_]+$/.test(last) || (parts.length && modifier.test(last))
             || parts.some(s => !modifier.test(s)))
-        return "Укажите клавишу в формате Umbriel, например Mod+Shift+T или XF86AudioMute.";
-    if (/^(esc|enter)$/i.test(last)) return "Для Esc укажите Escape, для Enter — Return.";
+        return Tr.t("umbrielShortcutInfo.specifyKeyUmbrielExampleMod");
+    if (/^(esc|enter)$/i.test(last)) return Tr.t("umbrielShortcutInfo.escSpecifyEscapeEnterReturn");
     if (global && (mouse || wheel || modifier.test(last)))
-        return "Для приложения нужно сочетание с клавишей клавиатуры.";
+        return Tr.t("umbrielShortcutInfo.appsNeedShortcutKeyboard");
     if ((mouse || wheel) && !parts.length)
-        return "Для мыши и колеса нужен модификатор, например Mod.";
+        return Tr.t("umbrielShortcutInfo.needExampleMod");
     if (release && (wheel || modifier.test(last)))
-        return "Действие при отпускании доступно для обычной клавиши или кнопки мыши.";
+        return Tr.t("umbrielShortcutInfo.actionAvailableKeysButtons");
     return "";
 }
 
@@ -162,17 +163,17 @@ function describe(action, catalog) {
     const item = catalog.find(a => a.action === action);
     if (item) return item;
     const noctalia = {
-        "panel-toggle launcher": "Открыть лаунчер", "volume-up": "Громче", "volume-down": "Тише",
-        "volume-mute": "Включить или выключить звук", "media toggle": "Пуск или пауза",
-        "media next": "Следующий трек", "media previous": "Предыдущий трек",
-        "brightness-up": "Увеличить яркость", "brightness-down": "Уменьшить яркость"
+        "panel-toggle launcher": Tr.t("common.openLauncher"), "volume-up": Tr.t("common.louder"), "volume-down": Tr.t("common.quieter"),
+        "volume-mute": Tr.t("umbrielShortcutInfo.enablePoweroffSound"), "media toggle": Tr.t("common.playPause"),
+        "media next": Tr.t("common.nextTrack"), "media previous": Tr.t("common.previousTrack"),
+        "brightness-up": Tr.t("common.increaseBrightness"), "brightness-down": Tr.t("common.decreaseBrightness")
     };
     if (action.startsWith("spawn noctalia msg ") && noctalia[action.slice(19)])
         return {name: noctalia[action.slice(19)] + " · Noctalia", group: "Noctalia", icon: "modules"};
     if (/^spawn(-floating)? /.test(action)) {
         const command = action.replace(/^spawn(-floating)?\s+/, "");
         const app = command.match(/^(?:.* open-app )?([a-zA-Z0-9_.+-]+)(?: --focus)?$/);
-        return {name: app ? "Открыть " + app[1] : command, group: "Запуск", icon: "command"};
+        return {name: app ? Tr.t("common.openPrefix") + app[1] : command, group: Tr.t("common.launch"), icon: "command"};
     }
     return {name: action, group: "Umbriel", icon: "keyboard"};
 }
@@ -184,7 +185,7 @@ function entries(source, modifier, catalog, applications) {
         const local = source.has(path);
         const inherited = source.inherited(path, null);
         const entry = Object.assign({}, info, {path, key, value, local, inherited, global,
-            origin: !local ? "Из include" : inherited !== null ? "Переопределено" : "Локально",
+            origin: !local ? Tr.t("common.include") : inherited !== null ? Tr.t("umbrielShortcutInfo.overridden") : Tr.t("umbrielShortcutInfo.local"),
             canonical: key ? canonical(key, modifier) : ""});
         result.push(entry);
     }
@@ -192,15 +193,15 @@ function entries(source, modifier, catalog, applications) {
         const bind = unpack(value);
         const action = bind.action || bind.release || "";
         const app = applications.get(action);
-        const info = app ? {name: "Открыть " + app.name, group: "Программы", icon: "modules"}
+        const info = app ? {name: Tr.t("common.openPrefix") + app.name, group: Tr.t("common.programs"), icon: "modules"}
             : describe(action, catalog);
-        const name = bind.action ? info.name : "При отпускании · " + info.name;
+        const name = bind.action ? info.name : Tr.t("umbrielShortcutInfo.onRelease") + info.name;
         add(["keybinds", key], key, value, Object.assign({}, info, {name}), false);
     }
     for (const [app, shortcuts] of Object.entries(source.get("global_shortcuts", {})))
         for (const [id, key] of Object.entries(shortcuts))
             add(["global_shortcuts", app, id], key, key,
-                {name: app + " · " + id, icon: "modules", group: "Приложения"}, true);
+                {name: app + " · " + id, icon: "modules", group: Tr.t("common.apps")}, true);
 
     const used = new Set();
     const conflicts = new Set();
@@ -209,7 +210,7 @@ function entries(source, modifier, catalog, applications) {
         used.add(row.canonical);
     }
     for (const row of result) row.conflict = conflicts.has(row.canonical);
-    return result.sort((a,b) => a.key.localeCompare(b.key, "ru", {numeric: true}));
+    return result.sort((a,b) => a.key.localeCompare(b.key, Tr.language, {numeric: true}));
 }
 
 function matches(row, filter, words, modifier) {

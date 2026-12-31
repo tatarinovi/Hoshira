@@ -1,8 +1,5 @@
 const assert = require("node:assert/strict")
-const fs = require("node:fs")
-const vm = require("node:vm")
-const stream = {}
-vm.runInNewContext(fs.readFileSync("ui/services/audio/Streams.js", "utf8"), stream)
+const stream = require('./qml-js.cjs')('ui/services/audio/Streams.js')
 
 const mic = {audio: {}, isSink: false}
 const out = {audio: {}, isSink: true}

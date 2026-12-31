@@ -1,6 +1,7 @@
 //! Publish only images to a pre-provisioned SDDM directory. No theme code,
 //! accounts, event history or configuration file crosses this boundary.
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read};
@@ -9,7 +10,7 @@ use std::path::Path;
 
 fn color(hex: &str) -> Result<[u8; 3]> {
     if hex.len() != 7 || !hex.starts_with('#') || !hex[1..].bytes().all(|c| c.is_ascii_hexdigit()) {
-        return Err(Error::new("invalid_value", "Нужен цвет #RRGGBB"));
+        return Err(Error::new("invalid_value", tr::LOGIN_INVALID_COLOR));
     }
     let bits = u32::from_str_radix(&hex[1..], 16).unwrap().to_be_bytes();
     Ok([bits[1], bits[2], bits[3]])
@@ -25,7 +26,7 @@ fn write_asset(root: &Path, name: &str, data: impl Read) -> Result<()> {
     let publish = || -> Result<()> {
         const LIMIT: u64 = 128 * 1024 * 1024;
         if io::copy(&mut data.take(LIMIT + 1), &mut file)? > LIMIT {
-            return Err(Error::new("invalid_value", "Обои больше 128 МиБ"));
+            return Err(Error::new("invalid_value", tr::LOGIN_WALLPAPER_TOO_LARGE));
         }
         file.set_permissions(fs::Permissions::from_mode(0o640))?;
         file.sync_all()?;
@@ -46,13 +47,13 @@ fn publish(root: &Path, path: &Path, accent: &str, tint: &str) -> Result<Value> 
     let meta = fs::symlink_metadata(root)?;
     if !meta.is_dir() || meta.uid() != fs::metadata("/proc/self")?.uid() || meta.mode() & 0o027 != 0
     {
-        return Err(Error::new(
-            "session",
-            "Проверьте владельца и права каталога SDDM",
-        ));
+        return Err(Error::new("session", tr::LOGIN_INVALID_PERMISSIONS));
     }
     if !path.is_absolute() || !path.is_file() {
-        return Err(Error::new("invalid_value", "Укажите путь к обоям"));
+        return Err(Error::new(
+            "invalid_value",
+            tr::LOGIN_WALLPAPER_PATH_REQUIRED,
+        ));
     }
     let mut file = File::open(path)?;
     let mut head = [0; 12];
@@ -61,7 +62,7 @@ fn publish(root: &Path, path: &Path, accent: &str, tint: &str) -> Result<Value> 
         || head.starts_with(b"\xff\xd8\xff")
         || (head.starts_with(b"RIFF") && &head[8..] == b"WEBP"))
     {
-        return Err(Error::new("invalid_value", "Нужны обои PNG, JPEG или WebP"));
+        return Err(Error::new("invalid_value", tr::LOGIN_UNSUPPORTED_WALLPAPER));
     }
     write_asset(root, "background", head.as_slice().chain(file))?;
     write_asset(root, "palette.ppm", palette.as_slice())?;

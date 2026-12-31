@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -67,21 +68,21 @@ ColumnLayout {
         });
     }
     readonly property string issue: {
-        if (stale) return "Назначение изменилось. Откройте его заново.";
-        if (!key && !globalBinding) return "Введите сочетание или нажмите «Записать».";
+        if (stale) return Tr.t("umbrielShortcutEditor.bindingChanged");
+        if (!key && !globalBinding) return Tr.t("umbrielShortcutEditor.enterShortcut");
         if (key) {
             const problem = Info.problem(key, release, globalBinding);
             if (problem) return problem;
-            if (duplicate) return "Уже занято · " + duplicate.key + " · " + duplicate.name;
+            if (duplicate) return Tr.t("umbrielShortcutEditor.alreadyTaken") + duplicate.key + " · " + duplicate.name;
         }
         if (globalBinding) return "";
         if (!action && !(mode === 3 && release))
-            return ["Выберите действие.", "Выберите приложение.", "Введите команду.", "Укажите действие при нажатии или отпускании."][mode];
+            return [Tr.t("umbrielShortcutEditor.missingAction"), Tr.t("umbrielShortcutEditor.missingApp"), Tr.t("umbrielShortcutEditor.enterCommand"), Tr.t("umbrielShortcutEditor.specifyActionPress")][mode];
         if (!/^\d+$/.test(interval.text) || Number(interval.text) > 3600000)
-            return "Интервал должен быть целым числом от 0 до 3 600 000 мс.";
-        if (transition.includes("]") || transition === "disable") return "Недопустимое имя режима.";
+            return Tr.t("umbrielShortcutEditor.interval0Until3600");
+        if (transition.includes("]") || transition === "disable") return Tr.t("umbrielShortcutEditor.invalidNameMode");
         if (value === null)
-            return "Параметры из include останутся в таблице. Чтобы убрать их, оставьте только действие при нажатии, включите повтор и сбросьте остальные параметры.";
+            return Tr.t("umbrielShortcutEditor.parametersRemove");
         return "";
     }
     function choose(item: var): void {
@@ -100,21 +101,21 @@ ColumnLayout {
     Component.onCompleted: chord.forceActiveFocus()
 
     SettingsGroup {
-        heading: form.globalBinding ? form.entry.name : form.existing ? "Изменить сочетание" : "Новое сочетание"
+        heading: form.globalBinding ? form.entry.name : form.existing ? Tr.t("common.editShortcut") : Tr.t("common.newShortcut")
         icon: "keyboard"
-        description: form.globalBinding ? "Глобальное сочетание приложения. Пустое поле отключает его."
-            : form.inherited ? (form.entry.local ? "Локальное назначение заменяет значение из include."
-                : "Из include. Можно переопределить здесь. Удалить сочетание в Umbriel 1.1.0 можно только в подключённом файле.")
-            : "Mod — " + form.modifier + ". Можно ввести сочетание вручную."
+        description: form.globalBinding ? Tr.t("umbrielShortcutEditor.shortcutAppsField")
+            : form.inherited ? (form.entry.local ? Tr.t("umbrielShortcutEditor.bindingValue")
+                : Tr.t("umbrielShortcutEditor.deleteShortcut"))
+            : "Mod — " + form.modifier + Tr.t("umbrielShortcutEditor.shortcutManual")
         RowLayout {
             Layout.fillWidth: true
             Field {
                 id: chord
                 objectName: "umbrielChord"
                 Layout.fillWidth: true
-                Accessible.name: "Сочетание клавиш"
+                Accessible.name: Tr.t("common.shortcutKeys")
                 text: form.entry.key
-                placeholderText: "Mod+Shift+T"
+                placeholderText: Tr.t("display.modTerminal")
                 readOnly: form.recording
                 onActiveFocusChanged: if (!activeFocus) form.recording = false
                 Keys.onShortcutOverride: event => { if (form.recording) event.accepted = true; }
@@ -139,12 +140,12 @@ ColumnLayout {
             ResetButton {
                 field: chord.Accessible.name
                 enabled: chord.text !== form.entry.key
-                hint: "Исходное сочетание"
+                hint: Tr.t("umbrielShortcutEditor.originalShortcut")
                 onClicked: chord.text = form.entry.key
             }
             ActionButton {
                 focusPolicy: Qt.TabFocus
-                text: form.recording ? "Остановить" : "Записать"
+                text: form.recording ? Tr.t("common.stop") : Tr.t("common.record")
                 selected: form.recording
                 onClicked: {
                     form.recording = !form.recording;
@@ -158,15 +159,15 @@ ColumnLayout {
             Layout.fillWidth: true
             color: Tokens.accent
             wrapMode: Text.Wrap
-            text: form.recording ? (form.unrecognized ? "Не распознано. Введите имя клавиши вручную."
-                : "Нажмите сочетание · Esc для отмены")
-                : form.moving && form.inherited ? "На " + form.entry.key + " останется назначение из include." : ""
+            text: form.recording ? (form.unrecognized ? Tr.t("umbrielShortcutEditor.enterNameKeysManual")
+                : Tr.t("common.shortcutEsc"))
+                : form.moving && form.inherited ? Tr.t("umbrielShortcutEditor.onPrefix") + form.entry.key + Tr.t("umbrielShortcutEditor.bindingRemaining") : ""
         }
         RowLayout {
             visible: !form.globalBinding
             Layout.fillWidth: true
             Repeater {
-                model: ["Действие", "Программа", "Команда", "Umbriel"]
+                model: [Tr.t("common.action"), Tr.t("common.program"), Tr.t("common.command"), "Umbriel"]
                 ActionButton {
                     required property int index
                     required property string modelData
@@ -187,7 +188,7 @@ ColumnLayout {
             visible: !form.globalBinding && form.mode < 2
             Layout.fillWidth: true
             trailingGlyph: form.choosing ? "up" : "down"
-            text: form.mode === 0 ? form.selectedAction?.name ?? "Выберите действие" : form.app?.name ?? "Выберите приложение"
+            text: form.mode === 0 ? form.selectedAction?.name ?? Tr.t("umbrielShortcutEditor.selectAction") : form.app?.name ?? Tr.t("umbrielShortcutEditor.selectApp")
             onClicked: {
                 form.choosing = !form.choosing;
                 query.clear();
@@ -201,10 +202,10 @@ ColumnLayout {
                 id: query
                 objectName: "umbrielChoiceSearch"
                 Layout.fillWidth: true
-                placeholderText: form.mode === 1 ? "Найти приложение" : "Найти действие"
+                placeholderText: form.mode === 1 ? Tr.t("common.findApp") : Tr.t("common.findAction")
                 Keys.onReturnPressed: if (form.results.length) form.choose(form.results[0])
             }
-            PageText { visible: !form.results.length; text: "Совпадений нет" }
+            PageText { visible: !form.results.length; text: Tr.t("common.matchesNo") }
             ListView {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(176, contentHeight)
@@ -232,7 +233,7 @@ ColumnLayout {
         }
         SettingToggle {
             visible: !form.globalBinding && form.mode === 1 && !!form.app
-            text: "Перейти к уже открытому окну"
+            text: Tr.t("umbrielShortcutEditor.focusExistingWindow")
             current: form.reuse
             resetValue: true
             onEdited: state => form.reuse = state
@@ -243,8 +244,8 @@ ColumnLayout {
             visible: !form.globalBinding && form.mode === 2
             Layout.fillWidth: true
             text: form.initial.startsWith("spawn ") ? form.initial.slice(6) : ""
-            placeholderText: "firefox --private-window"
-            Accessible.name: "Команда оболочки без spawn"
+            placeholderText: Tr.t("display.privateWindow")
+            Accessible.name: Tr.t("umbrielShortcutEditor.commandWithoutSpawn")
         }
         Field {
             id: raw
@@ -252,26 +253,26 @@ ColumnLayout {
             visible: !form.globalBinding && form.mode === 3
             Layout.fillWidth: true
             text: form.initial
-            placeholderText: "workspace-switch --index 1"
-            Accessible.name: "Действие Umbriel"
+            placeholderText: Tr.t("display.switchWorkspace")
+            Accessible.name: Tr.t("common.actionUmbriel")
         }
         PageText {
             Layout.fillWidth: true
             visible: !form.globalBinding && !!text
             wrapMode: Text.Wrap
-            text: form.mode === 2 ? "Введите команду оболочки без spawn."
-                : form.mode === 3 ? "Команда Umbriel с аргументами. Оставьте пустой для действия только при отпускании."
+            text: form.mode === 2 ? Tr.t("umbrielShortcutEditor.enterCommandWithoutSpawn")
+                : form.mode === 3 ? Tr.t("umbrielShortcutEditor.commandUmbrielActionsOnly")
                 : form.action
         }
     }
 
     SettingsGroup {
         visible: !form.globalBinding
-        heading: "Поведение"
+        heading: Tr.t("common.behavior")
         icon: "settings"
         SettingToggle {
             objectName: "umbrielRepeat"
-            text: "Повторять при удержании"
+            text: Tr.t("umbrielShortcutEditor.autoRepeat")
             current: form.repeating
             resetValue: true
             onEdited: state => form.repeating = state
@@ -281,7 +282,7 @@ ColumnLayout {
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Минимальный интервал, мс"
+                text: Tr.t("common.intervalMs")
                 color: Tokens.text
                 font.pixelSize: Tokens.body
             }
@@ -290,19 +291,19 @@ ColumnLayout {
                 objectName: "umbrielCooldown"
                 Layout.preferredWidth: 112
                 text: String(form.bind.cooldown_ms ?? 0)
-                Accessible.name: "Минимальный интервал в миллисекундах"
+                Accessible.name: Tr.t("umbrielShortcutEditor.interval")
                 inputMethodHints: Qt.ImhDigitsOnly
             }
             ResetButton {
                 field: interval.Accessible.name
                 enabled: interval.text !== "0"
-                hint: "Без ограничения"
+                hint: Tr.t("umbrielShortcutEditor.withoutLimits")
                 onClicked: interval.text = "0"
             }
         }
         SettingToggle {
             objectName: "umbrielLocked"
-            text: "Разрешить при блокировке экрана"
+            text: Tr.t("umbrielShortcutEditor.allowScreen")
             current: form.locked
             onEdited: state => form.locked = state
         }
@@ -311,11 +312,11 @@ ColumnLayout {
             Layout.fillWidth: true
             color: Tokens.warning
             wrapMode: Text.Wrap
-            text: form.locked ? "Любой человек сможет выполнить действие без разблокировки экрана."
-                : form.bind.allow_when_locked ? "Для нового назначения доступ без разблокировки выключен." : ""
+            text: form.locked ? Tr.t("umbrielShortcutEditor.runActionWithoutScreen")
+                : form.bind.allow_when_locked ? Tr.t("umbrielShortcutEditor.newAccessWithoutOff") : ""
         }
         ActionButton {
-            text: "Дополнительно"
+            text: Tr.t("umbrielShortcutEditor.advanced")
             trailingGlyph: form.advanced ? "up" : "down"
             onClicked: form.advanced = !form.advanced
         }
@@ -323,32 +324,32 @@ ColumnLayout {
             visible: form.advanced
             Layout.fillWidth: true
             SettingToggle {
-                text: "Срабатывать при передаче клавиш приложению"
+                text: Tr.t("umbrielShortcutEditor.keysApp")
                 current: form.inhibited
                 onEdited: state => form.inhibited = state
             }
-            PageText { text: "При отпускании · действие Umbriel" }
+            PageText { text: Tr.t("umbrielShortcutEditor.actionUmbriel") }
             Field {
                 id: onRelease
                 objectName: "umbrielRelease"
                 Layout.fillWidth: true
                 text: form.bind.release ?? ""
-                placeholderText: "overview-close"
-                Accessible.name: "При отпускании"
+                placeholderText: Tr.t("display.closeOverview")
+                Accessible.name: Tr.t("umbrielShortcutEditor.accessibleName")
             }
-            PageText { text: "Режим после срабатывания" }
+            PageText { text: Tr.t("umbrielShortcutEditor.mode") }
             Field {
                 id: submap
                 objectName: "umbrielSubmap"
                 Layout.fillWidth: true
                 text: form.bind.submap ?? ""
-                placeholderText: "Имя режима или reset для выхода"
-                Accessible.name: "Режим после срабатывания"
+                placeholderText: Tr.t("umbrielShortcutEditor.nameModeReset")
+                Accessible.name: Tr.t("umbrielShortcutEditor.mode")
             }
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Для назначения в режиме добавьте к сочетанию префикс, например submap[resize],Mod+H. Для колеса используйте Mod+WheelUp или Mod+WheelDown."
+                text: Tr.t("umbrielShortcutEditor.exampleSubmap")
             }
         }
     }
@@ -365,17 +366,17 @@ ColumnLayout {
             visible: !!form.entry.local
             enabled: !form.stale
             leadingGlyph: form.inherited ? "reset" : "trash"
-            text: form.inherited ? "Вернуть из include" : "Удалить"
+            text: form.inherited ? Tr.t("umbrielShortcutEditor.originalBinding") : Tr.t("common.delete")
             onClicked: {
                 form.source.reset(form.entry.path);
                 form.done();
             }
         }
         Item { Layout.fillWidth: true }
-        ActionButton { text: "Отмена"; onClicked: form.done() }
+        ActionButton { text: Tr.t("common.cancel"); onClicked: form.done() }
         ActionButton {
-            text: !form.key && form.globalBinding ? "Отключить"
-                : form.moving && !form.entry.local ? "Создать копию" : "В черновик"
+            text: !form.key && form.globalBinding ? Tr.t("common.disable")
+                : form.moving && !form.entry.local ? Tr.t("umbrielShortcutEditor.create") : Tr.t("umbrielShortcutEditor.draft")
             selected: true
             enabled: !form.recording && !form.issue
             onClicked: form.save()

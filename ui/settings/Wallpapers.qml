@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -66,7 +67,7 @@ ColumnLayout {
     function select(file: url): void {
         problem = "";
         if (!pathOf(file)) {
-            problem = "Выберите локальный файл.";
+            problem = Tr.t("wallpapers.selectLocalFile");
             return;
         }
         check.source = "";
@@ -74,7 +75,7 @@ ColumnLayout {
     }
     function changePeriod(period: int): void {
         if (period && !rotationFolder) {
-            problem = "Сначала укажите папку для автосмены.";
+            problem = Tr.t("wallpapers.firstSpecifyFolder");
             return;
         }
         problem = "";
@@ -93,7 +94,7 @@ ColumnLayout {
                     page.visit(folder, true);
                 page.save(path);
             } else if (status === Image.Error) {
-                page.problem = "Не удалось открыть изображение. Выберите другой файл.";
+                page.problem = Tr.t("wallpapers.failedOpenImageSelectFile");
             }
         }
     }
@@ -107,7 +108,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: "Фон рабочего стола"
+        heading: Tr.t("common.desktopBackground")
         icon: "wallpaper"
         OutputPicker {
             id: outputs
@@ -146,39 +147,39 @@ ColumnLayout {
                 PageText {
                     Layout.fillWidth: true
                     heading: true
-                    text: page.sourcePath.split("/").pop() || "Сумерки · Hoshira"
+                    text: page.sourcePath.split("/").pop() || Tr.t("wallpapers.hoshira")
                 }
                 PageText {
                     Layout.fillWidth: true
                     visible: preview.failedSource === preview.requested
-                    text: "Файл недоступен. Показаны встроенные обои."
+                    text: Tr.t("wallpapers.fileUnavailableBuiltinWallpaper")
                     color: Tokens.warning
                     wrapMode: Text.WordWrap
                 }
                 RowLayout {
                     ActionButton {
-                        text: "Выбрать файл"
+                        text: Tr.t("wallpapers.chooseFile")
                         selected: true
                         onClicked: picker.browse(page.gallery, false)
                     }
                     ResetButton {
-                        field: "Обои"
+                        field: Tr.t("common.wallpapers")
                         enabled: !!page.link.wallpapers[outputs.output]
-                        hint: outputs.output === "*" ? "Встроенные обои" : "Использовать общие"
+                        hint: outputs.output === "*" ? Tr.t("wallpapers.builtinWallpaper") : Tr.t("common.useGeneral")
                         onClicked: page.save("")
                     }
                 }
             }
         }
         RowLayout {
-            PageText { text: "Размытие в Overview"; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            PageText { text: Tr.t("common.blurOverview"); Layout.fillWidth: true; wrapMode: Text.Wrap }
             LevelSlider {
                 id: blur
                 Layout.fillWidth: true
                 value: page.link.overviewBlur
                 to: 64
                 stepSize: 1
-                Accessible.name: "Размытие в Overview"
+                Accessible.name: Tr.t("common.blurOverview")
                 onPressedChanged: {
                     if (pressed)
                         page.overview = true;
@@ -188,13 +189,13 @@ ColumnLayout {
             }
             PageText { font.family: Tokens.numberFont; text: Math.round(blur.value); Layout.preferredWidth: 22 }
             ActionButton {
-                text: "Предпросмотр"
+                text: Tr.t("common.preview")
                 selected: page.overview
                 onClicked: page.overview = !page.overview
             }
             ResetButton {
-                field: "Размытие в Overview"
-                hint: "По умолчанию · 40"
+                field: Tr.t("common.blurOverview")
+                hint: Tr.t("wallpapers.default40")
                 enabled: page.link.overviewBlur !== 40
                 onClicked: page.link.send({v: 1, op: "set", key: "overview_blur", value: 40})
             }
@@ -208,14 +209,14 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: "Галерея"
+        heading: Tr.t("wallpapers.gallery")
         icon: "wallpaper"
         RowLayout {
             Layout.fillWidth: true
             ActionButton {
                 id: upButton
                 leadingGlyph: "up"
-                text: "Вверх"
+                text: Tr.t("common.up")
                 visible: page.nested
                 onClicked: page.up()
             }
@@ -234,12 +235,12 @@ ColumnLayout {
                 text: page.nested ? "›  " + page.directory.slice(page.galleryRoot.length).split("/").filter(Boolean).join("  ›  ") : ""
             }
             ActionButton {
-                text: "Открыть папку"
+                text: Tr.t("common.openFolder")
                 onClicked: picker.browse(page.gallery, true)
             }
             ResetButton {
-                field: "Папка галереи"
-                hint: "Вернуть папку по умолчанию"
+                field: Tr.t("common.folderGallery")
+                hint: Tr.t("wallpapers.folderDefault")
                 enabled: !!gallerySource.configured
                 onClicked: page.link.setOption("gallery_folder", "")
             }
@@ -275,7 +276,7 @@ ColumnLayout {
                 required property string filePath
                 required property string fileName
                 required property bool fileIsDir
-                Accessible.name: (fileIsDir ? "Папка " : "") + fileName
+                Accessible.name: (fileIsDir ? Tr.t("wallpapers.folderPrefix") : "") + fileName
                 width: grid.cellWidth - Tokens.gap
                 height: grid.cellHeight - Tokens.gap
                 hoverEnabled: true
@@ -331,17 +332,17 @@ ColumnLayout {
             PageText {
                 anchors.centerIn: parent
                 visible: !grid.count
-                text: entries.status === FolderListModel.Loading ? "Загрузка…" : "Нет доступных папок и изображений"
+                text: entries.status === FolderListModel.Loading ? Tr.t("common.loading") : Tr.t("wallpapers.noAvailableImages")
             }
         }
     }
     SettingsGroup {
-        heading: "Автосмена"
+        heading: Tr.t("wallpapers.automaticRotation")
         icon: "history"
         RowLayout {
             Item { Layout.fillWidth: true }
             ActionButton {
-                text: page.rotationFolder === page.directory ? "Папка выбрана" : "Использовать эту папку"
+                text: page.rotationFolder === page.directory ? Tr.t("wallpapers.folderChosen") : Tr.t("wallpapers.useFolder")
                 // Folders sort first. A directory without direct images cannot rotate.
                 enabled: entries.status === FolderListModel.Ready && entries.count > 0
                     && !entries.get(entries.count - 1, "fileIsDir") && page.rotationFolder !== page.directory
@@ -351,8 +352,8 @@ ColumnLayout {
                 }
             }
             ResetButton {
-                field: "Папка автосмены"
-                hint: "Забыть выбор папки и отключить автосмену"
+                field: Tr.t("common.folder")
+                hint: Tr.t("wallpapers.selectionFoldersDisable")
                 enabled: !!page.rotationFolder
                 onClicked: page.link.send({v: 1, op: "set", key: "preferences", value: {rotation_folder: "", rotation_minutes: 0}})
             }
@@ -360,7 +361,7 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             elide: Text.ElideMiddle
-            text: "Для экранов с общими обоями" + (page.rotationFolder ? "  ·  " + page.rotationFolder : "")
+            text: Tr.t("wallpapers.screens") + (page.rotationFolder ? "  ·  " + page.rotationFolder : "")
         }
         Flow {
             Layout.fillWidth: true
@@ -369,7 +370,7 @@ ColumnLayout {
                 model: [0, 5, 15, 30, 60, 1440]
                 ActionButton {
                     required property int modelData
-                    text: modelData === 0 ? "Выкл." : modelData === 1440 ? "Раз в сутки" : modelData === 60 ? "Раз в час" : modelData + " мин"
+                    text: modelData === 0 ? Tr.t("common.offShort") : modelData === 1440 ? Tr.t("common.daily") : modelData === 60 ? Tr.t("wallpapers.hourly") : modelData + Tr.t("common.minutes")
                     enabled: !modelData || !!page.rotationFolder
                     selected: page.minutes === modelData
                     onClicked: page.changePeriod(modelData)
@@ -379,15 +380,15 @@ ColumnLayout {
                 id: period
                 width: 112
                 enabled: !!page.rotationFolder
-                Accessible.name: "Период автосмены от 5 до 1440 минут"
-                placeholderText: "5–1440 мин"
+                Accessible.name: Tr.t("wallpapers.value5Until1440Minutes")
+                placeholderText: Tr.t("wallpapers.value51440Min")
                 rightPadding: text ? 46 : 10
                 PageText {
                     anchors.right: parent.right
                     anchors.rightMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
                     visible: parent.text !== ""
-                    text: "мин ↵"
+                    text: Tr.t("wallpapers.min")
                 }
                 text: page.minutes > 0 ? String(page.minutes) : ""
                 validator: IntValidator { bottom: 5; top: 1440 }
@@ -402,8 +403,8 @@ ColumnLayout {
                     text = Qt.binding(() => page.minutes > 0 ? String(page.minutes) : "")
             }
             ResetButton {
-                field: "Период автосмены"
-                hint: "Отключить автосмену"
+                field: Tr.t("common.rotationInterval")
+                hint: Tr.t("wallpapers.disable")
                 enabled: page.minutes !== 0 || !!period.text
                 onClicked: page.changePeriod(0)
             }

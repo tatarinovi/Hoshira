@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -50,44 +51,44 @@ ColumnLayout {
     function describe(rule: var): string {
         const parts = [];
         if (rule.name) {
-            parts.push(rule.home_output || listedOn(rule.name) || "Автоматически");
-            if (rule.persistent === false) parts.push("по запросу");
-            if (rule.order !== undefined) parts.push("порядок " + rule.order);
-        } else parts.push(rule.output || "Все мониторы");
+            parts.push(rule.home_output || listedOn(rule.name) || Tr.t("common.automatic"));
+            if (rule.persistent === false) parts.push(Tr.t("umbrielWorkspaces.onDemand"));
+            if (rule.order !== undefined) parts.push(Tr.t("umbrielWorkspaces.order") + rule.order);
+        } else parts.push(rule.output || Tr.t("common.allMonitors"));
         const mode = editor.layouts.find(pair => pair[0] === rule.layout?.mode);
         if (mode) parts.push(mode[1]);
-        if (rule.layout?.gap !== undefined) parts.push("зазор " + rule.layout.gap);
+        if (rule.layout?.gap !== undefined) parts.push(Tr.t("umbrielWorkspaces.gap") + rule.layout.gap);
         return parts.join(" · ");
     }
 
     SettingsGroup {
-        heading: "Именованные столы и правила"
+        heading: Tr.t("umbrielWorkspaces.rules")
         icon: "workspace"
-        description: "Стол с именем доступен на любом мониторе. Правило по номеру меняет только раскладку в этой позиции."
+        description: Tr.t("umbrielWorkspaces.availableRule")
         PageText {
             visible: page.inherited.length > 0
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: page.masked ? "Правила подключённых файлов отключены пустым списком. Добавление первой записи вернёт их."
-                : "Из подключённых файлов · только чтение"
+            text: page.masked ? Tr.t("umbrielWorkspaces.rulesFilesRecording")
+                : Tr.t("umbrielWorkspaces.filesOnly")
         }
         Repeater {
             model: page.masked ? [] : page.inherited
             UmbrielStartupRow {
                 entries: page.inherited
                 readOnly: true
-                title: modelData.name ?? "Позиция " + modelData.index
+                title: modelData.name ?? Tr.t("umbrielWorkspaces.position") + modelData.index
                 detail: page.describe(modelData)
             }
         }
         ActionButton {
             visible: page.masked
-            text: "Снять пустой список"
+            text: Tr.t("umbrielWorkspaces.removeList")
             onClicked: page.source.reset("workspace")
         }
         PageText {
             visible: page.local.length && page.inherited.length
-            text: "В основном файле"
+            text: Tr.t("umbrielWorkspaces.inMainFile")
         }
         ColumnLayout {
             visible: !editor.visible
@@ -97,7 +98,7 @@ ColumnLayout {
                 model: page.local
                 UmbrielStartupRow {
                     entries: page.local
-                    title: modelData.name ?? "Позиция " + modelData.index
+                    title: modelData.name ?? Tr.t("umbrielWorkspaces.position") + modelData.index
                     detail: page.describe(modelData)
                     onEdit: editor.open(index, !!modelData.name)
                     onChanged: values => page.replaceLocal(values)
@@ -107,18 +108,18 @@ ColumnLayout {
                 visible: page.local.length > 1
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: "Порядок из правила важнее порядка записей в файле"
+                text: Tr.t("umbrielWorkspaces.orderRules")
             }
             Flow {
                 Layout.fillWidth: true
                 spacing: 8
                 ActionButton {
-                    text: "Добавить стол"
+                    text: Tr.t("common.addDesktop")
                     selected: true
                     leadingGlyph: "plus"
                     onClicked: editor.open(-1, true)
                 }
-                ActionButton { text: "Правило по номеру"; onClicked: editor.open(-1, false) }
+                ActionButton { text: Tr.t("common.ruleByNumber"); onClicked: editor.open(-1, false) }
             }
         }
         UmbrielStartupRule {
@@ -143,29 +144,29 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: "Переключение столов"
+        heading: Tr.t("common.switchDesktops")
         enabled: !editor.visible
         icon: "workspace"
         SettingToggle {
             readonly property string path: "workspaces.back_and_forth"
-            text: "Повторный выбор возвращает на предыдущий стол"
+            text: Tr.t("common.selectionPrevious")
             current: page.source.get(path, false)
             resetValue: page.source.inherited(path, false)
-            resetHint: "Снять локальную настройку"
+            resetHint: Tr.t("common.removeLocal")
             onEdited: state => page.change(path, state, false)
         }
         SettingToggle {
             readonly property string path: "workspaces.empty_above"
-            text: "Оставлять пустой стол и в начале динамического списка"
+            text: Tr.t("umbrielWorkspaces.keepFirstEmpty")
             current: page.source.get(path, false)
             resetValue: page.source.inherited(path, false)
-            resetHint: "Снять локальную настройку"
+            resetHint: Tr.t("common.removeLocal")
             onEdited: state => page.change(path, state, false)
         }
         SettingChoices {
             readonly property string path: "workspaces.cross_output_switch"
-            title: "Если стол на другом мониторе"
-            options: [["focus", "Перейти туда"], ["pull", "Перенести стол сюда"]]
+            title: Tr.t("umbrielWorkspaces.onOtherMonitor")
+            options: [["focus", Tr.t("umbrielWorkspaces.focus")], ["pull", Tr.t("umbrielWorkspaces.pull")]]
             current: page.source.get(path, "focus")
             initial: page.source.inherited(path, "focus")
             onChosen: value => page.change(path, value, "focus")

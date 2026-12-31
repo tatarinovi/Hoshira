@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -6,17 +7,17 @@ import "../design"
 SettingsGroup {
     id: corners
     required property var source
-    heading: "Горячие углы"
+    heading: Tr.t("common.hotCorners")
     icon: "input"
-    description: "Одни и те же действия на всех мониторах"
+    description: Tr.t("umbrielOverviewCorners.actions")
     readonly property var positions: [
-        ["top_left", "Слева вверху"], ["top_right", "Справа вверху"],
-        ["bottom_left", "Слева внизу"], ["bottom_right", "Справа внизу"]
+        ["top_left", Tr.t("common.leftTop")], ["top_right", Tr.t("common.rightTop")],
+        ["bottom_left", Tr.t("common.leftBottom")], ["bottom_right", Tr.t("common.rightBottom")]
     ]
     readonly property var actions: [
-        ["overview-open", "Обзор столов"], ["overview-open spread", "Обзор окон"],
-        ["workspace-focus-last", "Предыдущий стол"], ["scratchpad-toggle", "Скрытые окна"],
-        ["cheatsheet-open", "Подсказка клавиш"]
+        ["overview-open", Tr.t("common.desktopOverview")], ["overview-open spread", Tr.t("common.overviewSpread")],
+        ["workspace-focus-last", Tr.t("umbrielOverviewCorners.workspaceFocusLast")], ["scratchpad-toggle", Tr.t("umbrielOverviewCorners.scratchpadToggle")],
+        ["cheatsheet-open", Tr.t("umbrielOverviewCorners.cheatsheetOpen")]
     ]
     property int selectedIndex: 0
     readonly property string prefix: "hot_corners." + positions[selectedIndex][0] + "."
@@ -58,7 +59,7 @@ SettingsGroup {
                 readonly property string path: "hot_corners." + modelData[0] + "."
                 readonly property string actionName: corners.source.get(path + "action", "")
                 readonly property bool assigned: corners.source.get(path + "enabled", false) && !!actionName
-                readonly property string detail: assigned ? (corners.label(actionName) || "Своё действие") : "Выключен"
+                readonly property string detail: assigned ? (corners.label(actionName) || Tr.t("umbrielOverviewCorners.customAction")) : Tr.t("common.offMasculine")
                 objectName: "corner-" + modelData[0]
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
@@ -94,7 +95,7 @@ SettingsGroup {
                     }
                     PageText {
                         visible: corner.assigned && corner.width > 292
-                        text: corners.source.get(corner.path + "delay_ms", 500) + " мс"
+                        text: corners.source.get(corner.path + "delay_ms", 500) + Tr.t("common.millisecondsSuffix")
                         font.family: Tokens.numberFont
                     }
                 }
@@ -105,7 +106,7 @@ SettingsGroup {
     RowLayout {
         PageText {
             Layout.fillWidth: true
-            text: "Действие · " + corners.positions[corners.selectedIndex][1]
+            text: Tr.t("umbrielOverviewCorners.actionPrefix") + corners.positions[corners.selectedIndex][1]
             font.pixelSize: Tokens.body
             color: Tokens.text
         }
@@ -121,7 +122,7 @@ SettingsGroup {
         spacing: 6
         ActionButton {
             objectName: "corner-off"
-            text: "Выключить"
+            text: Tr.t("common.poweroff")
             selected: !corners.active && !corners.editing
             onClicked: corners.choose("")
         }
@@ -137,7 +138,7 @@ SettingsGroup {
         }
         ActionButton {
             objectName: "corner-custom"
-            text: "Своё действие"
+            text: Tr.t("umbrielOverviewCorners.customAction")
             selected: corners.editing || (corners.custom && corners.active)
             onClicked: {
                 corners.editing = true;
@@ -154,8 +155,8 @@ SettingsGroup {
         visible: corners.editing || corners.custom
         enabled: corners.editing || corners.active
         Layout.fillWidth: true
-        Accessible.name: "Действие Umbriel"
-        placeholderText: "Действие Umbriel, например window-focus-next"
+        Accessible.name: Tr.t("common.actionUmbriel")
+        placeholderText: Tr.t("umbrielOverviewCorners.actionUmbrielExampleWindowFocus")
         text: cleared ? "" : corners.command
         onActiveFocusChanged: if (!activeFocus) cleared = false
         onTextEdited: {
@@ -170,11 +171,11 @@ SettingsGroup {
     MotionValue {
         objectName: "corner-delay"
         visible: corners.active && !!corners.command
-        title: "Задержка"
+        title: Tr.t("common.delay")
         minimum: 0
         maximum: 10000
         step: 50
-        suffix: " мс"
+        suffix: Tr.t("common.millisecondsSuffix")
         current: corners.source.get(corners.prefix + "delay_ms", 500)
         resetValue: corners.source.inherited(corners.prefix + "delay_ms", 500)
         onEdited: value => corners.write("delay_ms", value, 500)

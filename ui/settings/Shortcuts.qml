@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -24,10 +25,10 @@ RowLayout {
     readonly property var entries: (source.value ?? []).map(row => {
         const app = Info.app(row.action);
         const desktop = app && DesktopEntries.applications.values.length ? DesktopEntries.heuristicLookup(app.id) : null;
-        return Object.assign({},row,{label:desktop ? "Открыть " + desktop.name : Info.title(row.action),
+        return Object.assign({},row,{label:desktop ? Tr.t("common.openPrefix") + desktop.name : Info.title(row.action),
             group:Info.group(row.action),icon:desktop?.icon ?? ""});
     })
-    readonly property var groups: ["Hoshira","Программы","Окна","Рабочие столы","Мониторы","Звук и музыка","Система","Команды"]
+    readonly property var groups: ["Hoshira",Tr.t("common.programs"),Tr.t("common.windows"),Tr.t("common.workspaces"),Tr.t("common.monitors"),Tr.t("common.soundMusic"),Tr.t("common.system"),Tr.t("common.commands")]
     readonly property var glyphs: ["modules","autostart","window","workspace","monitor","sound","settings","command"]
     readonly property var sorted: groups.reduce((all,name) => all.concat(matches.filter(row => row.group === name)),[])
     readonly property var actions: Info.catalog(entries, executable, Quickshell.shellDir, desks.value ?? [])
@@ -36,7 +37,7 @@ RowLayout {
     function edit(key: string, type = 0, template = ""): void {
         const item = entries.find(e => e.key === key);
         if (item?.readonly || item?.action.startsWith("release ")) {
-            source.feedback = item?.readonly ? "Сочетание закреплено за переключателем окон Alt+Tab" : "Двойной Alt включает лупу. Настройки находятся в «Устройствах ввода».";
+            source.feedback = item?.readonly ? Tr.t("shortcuts.shortcutWindowsAltTab") : Tr.t("shortcuts.altSettingsInput");
             return;
         }
         initial = item ?? {};
@@ -64,7 +65,7 @@ RowLayout {
             if (!key) return;
             page.pendingKey = "";
             if (!value.some(entry => entry.key === key)) {
-                source.issue = "Сочетание изменилось. Выберите его из списка.";
+                source.issue = Tr.t("shortcuts.shortcutSelect");
                 return;
             }
             search.clear();
@@ -84,18 +85,18 @@ RowLayout {
             Field {
                 id: search
                 Layout.fillWidth: true
-                placeholderText: "Действие или сочетание"
-                Accessible.name: "Поиск сочетаний"
+                placeholderText: Tr.t("shortcuts.actionShortcut")
+                Accessible.name: Tr.t("common.searchShortcuts")
                 enabled: !page.editing
             }
             ActionButton {
                 leadingGlyph: "reset"
-                Accessible.name: "Обновить"
+                Accessible.name: Tr.t("common.refresh")
                 enabled: !source.busy && !page.editing
                 onClicked: { source.refresh(); desks.refresh(); windowRules.refresh(); }
             }
             ActionButton {
-                text: "Добавить"
+                text: Tr.t("common.add")
                 leadingGlyph: "plus"
                 selected: true
                 enabled: !source.busy && !!source.value && !page.editing
@@ -103,14 +104,14 @@ RowLayout {
             }
         }
         SettingsGroup {
-            heading: "Шаблоны"
+            heading: Tr.t("common.templates")
             icon: "keyboard"
             visible: !search.text && !page.singleBinding
             RowLayout {
                 Layout.fillWidth: true
                 enabled: !page.editing && !!source.value && !source.busy
                 Repeater {
-                    model: [["Программа","modules",1,""],["Рабочий стол","workspace",0,"focus-workspace 1"],["Снимок","capture",0,page.actions.find(a => a.name === "Снимок области экрана")?.action ?? ""]]
+                    model: [[Tr.t("common.program"),"modules",1,""],[Tr.t("common.desktop"),"workspace",0,"focus-workspace 1"],[Tr.t("shortcuts.screenshot"),"capture",0,page.actions.find(a => a.name === Tr.t("common.screenshotAreaScreen"))?.action ?? ""]]
                     ActionButton {
                         id: quick
                         opacity: enabled ? 1 : 0.8
@@ -130,7 +131,7 @@ RowLayout {
         }
         PageText {
             visible: !!text
-            text: page.editing ? "" : source.issue || source.feedback || (source.value && !page.matches.length ? "Совпадений нет" : "")
+            text: page.editing ? "" : source.issue || source.feedback || (source.value && !page.matches.length ? Tr.t("common.matchesNo") : "")
             Layout.fillWidth: true
             wrapMode: Text.Wrap
             color: source.issue ? Tokens.warning : Tokens.accent

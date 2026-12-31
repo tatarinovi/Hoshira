@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -66,7 +67,7 @@ Flickable {
             font.pixelSize: Tokens.title + (view.narrow ? 3 : 10)
             font.weight: Font.DemiBold
             lineHeight: 1.05
-            text: view.connecting ? "Подключение…" : view.service.connected ? "Вход в Яндекс Музыку" : "Служба недоступна"
+            text: view.connecting ? Tr.t("common.connecting") : view.service.connected ? Tr.t("yandexSignIn.input") : Tr.t("yandexSignIn.serviceUnavailable")
         }
         IslandLabel {
             objectName: "musicConnection"
@@ -80,10 +81,10 @@ Flickable {
             lineHeight: 1.1
             visible: !!text
             text: view.connecting ? "" : !view.service.connected
-                ? view.service.startError || "Не удалось подключиться к службе. Запустите её, чтобы вернуться к музыке."
-                : view.service.error || (view.stateData.authExpired ? "Время действия кода истекло. Получите новый код."
-                    : codeButton.code ? "Скопируйте код и введите его на сайте Яндекса, чтобы слушать музыку на этом устройстве."
-                    : view.pending ? "Ожидаем подтверждения входа…" : "Получите код, чтобы войти в аккаунт и открыть свою медиатеку.")
+                ? view.service.startError || Tr.t("yandexSignIn.failedConnectReturn")
+                : view.service.error || (view.stateData.authExpired ? Tr.t("yandexSignIn.timeActionsNew")
+                    : codeButton.code ? Tr.t("yandexSignIn.enterListen")
+                    : view.pending ? Tr.t("yandexSignIn.confirmationLogin") : Tr.t("yandexSignIn.loginOpen"))
         }
         GridLayout {
             Layout.alignment: Qt.AlignHCenter
@@ -100,8 +101,8 @@ Flickable {
                 Layout.preferredHeight: 46
                 readonly property string code: String(view.stateData.authCode || "")
                 onCodeChanged: copied.stop()
-                text: copied.running ? "Скопировано" : code
-                Accessible.name: "Скопировать код входа"
+                text: copied.running ? Tr.t("common.copied") : code
+                Accessible.name: Tr.t("yandexSignIn.copyLogin")
                 trailingGlyph: copied.running ? "check" : "shot_copy"
                 rightPadding: 36
                 enabled: !!code
@@ -127,8 +128,8 @@ Flickable {
                 objectName: "openMusicDevice"
                 Layout.alignment: Qt.AlignHCenter
                 readonly property string address: "https://ya.ru/device"
-                text: "ya.ru/device"
-                Accessible.name: "Открыть ya.ru/device"
+                text: Tr.t("display.yandexDevice")
+                Accessible.name: Tr.t("yandexSignIn.openYaRuDevice")
                 onClicked: Qt.openUrlExternally(address)
                 background: Item {}
                 contentItem: IslandLabel {
@@ -151,7 +152,7 @@ Flickable {
             Layout.preferredWidth: Math.min(view.width, implicitWidth + (view.pending ? 12 : 58))
             enabled: !view.service.loading && !view.connecting
             visible: !view.connecting
-            text: !view.service.connected ? "Запустить службу" : view.pending ? "Отмена" : "Получить код"
+            text: !view.service.connected ? Tr.t("yandexSignIn.start") : view.pending ? Tr.t("common.cancel") : Tr.t("yandexSignIn.get")
             onClicked: {
                 if (!view.service.connected) view.service.startServer();
                 else view.service.send({ command: view.pending ? "auth_cancel" : "auth" });

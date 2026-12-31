@@ -55,7 +55,7 @@ export WAYLAND_DISPLAY=virtual
 bin=${CARGO_TARGET_DIR:-target}/debug/hoshira
 export HOSHIRA_CAPTURE_BIN=$(realpath "$bin")
 mkdir -p "$HOME/probe/"{modules,services}
-cp -r ui/{design,assets} "$HOME/probe/"
+cp -r ui/{design,assets,i18n} "$HOME/probe/"
 cp ui/services/CaptureService.qml "$HOME/probe/services/"
 sed "s|\.\./ui/||g" tests/capture.qml >"$HOME/probe/shell.qml"
 if [[ ${HOSHIRA_TEST_UMBRIEL:-0} == 1 ]]; then

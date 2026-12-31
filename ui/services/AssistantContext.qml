@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -16,7 +17,7 @@ Scope {
     readonly property var results: {
         const needle = query.toLowerCase();
         return modes.filter(m => m.id.toLowerCase().includes(needle) || m.name.toLowerCase().includes(needle))
-            .map(m => ({kind:"agent",name:m.id,description:"Переключить агента · " + m.name}))
+            .map(m => ({kind:"agent",name:m.id,description:Tr.t("assistantContext.toggle") + m.name}))
             .concat(files);
     }
     signal failed(string message)
@@ -41,7 +42,7 @@ Scope {
     }
     function add(item: var): bool {
         if (attachments.length >= 12) {
-            failed("Допускается до 12 вложений");
+            failed(Tr.t("assistantContext.attachmentLimit"));
             return false;
         }
         attachments = attachments.concat([item]);
@@ -83,7 +84,7 @@ Scope {
                     const reply = JSON.parse(text);
                     if (reply.ok) context.files = reply.results;
                     else context.failed(reply.error.message);
-                } catch (_) { context.failed("Не удалось прочитать список файлов"); }
+                } catch (_) { context.failed(Tr.t("assistantContext.failedReadListFiles")); }
             }
         }
     }
@@ -103,10 +104,10 @@ Scope {
                         context.pasteText();
                     } else {
                         const used = context.attachments.reduce((sum,a) => sum + (a.data?.length ?? 0),0);
-                        if (used + reply.image.data.length > 11184812) context.failed("Общий размер изображений больше 8 МиБ");
+                        if (used + reply.image.data.length > 11184812) context.failed(Tr.t("assistantContext.sizeImagesMore8"));
                         else context.add(reply.image);
                     }
-                } catch (_) { context.failed("Не удалось вставить изображение"); }
+                } catch (_) { context.failed(Tr.t("assistantContext.failedImage")); }
             }
         }
     }

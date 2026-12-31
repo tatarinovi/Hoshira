@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import "../../design"
@@ -58,7 +59,7 @@ Item {
             required property int index
             readonly property bool forward: index === 1
             objectName: forward ? "activityNext" : "activityPrevious"
-            Accessible.name: forward ? "Следующая операция" : "Предыдущая операция"
+            Accessible.name: forward ? Tr.t("activityDeck.next") : Tr.t("activityDeck.previous")
             x: forward ? deck.width - width : 0
             anchors.verticalCenter: deck.verticalCenter
             width: 30

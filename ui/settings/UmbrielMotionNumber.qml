@@ -1,3 +1,4 @@
+import "../i18n/Tr.js" as Tr
 import QtQuick
 
 MotionValue {
@@ -14,7 +15,7 @@ MotionValue {
 
     current: displayValue(source.get(path, fallback))
     resetValue: displayValue(source.inherited(path, fallback))
-    resetHint: "Без переопределения · " + resetValue + suffix
+    resetHint: Tr.t("umbrielMotionNumber.without") + resetValue + suffix
     onEdited: value => {
         if (value === resetValue) source.reset(path);
         else source.set(path, percent ? Number((value / 100).toFixed(8)) : value);

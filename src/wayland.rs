@@ -1,4 +1,5 @@
 //! Linux ancillary descriptors for Wayland. All raw calls stay in this module.
+use crate::i18n as tr;
 use std::{
     collections::VecDeque,
     ffi::{CStr, c_char, c_int, c_void},
@@ -168,12 +169,12 @@ pub(super) fn receive(
 use crate::config::{Error, Result};
 use std::{env, path::PathBuf};
 fn invalid() -> Error {
-    Error::new("wayland_protocol", "Некорректное сообщение Wayland")
+    Error::new("wayland_protocol", tr::WAYLAND_INVALID_MESSAGE)
 }
 pub(crate) fn connect() -> Result<UnixStream> {
     let display = env::var_os("WAYLAND_DISPLAY")
         .map(PathBuf::from)
-        .ok_or_else(|| Error::new("no_wayland", "Нет сеанса Wayland"))?;
+        .ok_or_else(|| Error::new("no_wayland", tr::WAYLAND_SESSION_MISSING))?;
     let path = if display.is_absolute() {
         display
     } else {

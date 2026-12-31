@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -26,7 +27,7 @@ RowLayout {
     }
     ActionButton {
         leadingGlyph: "check"
-        text: "Применить"
+        text: Tr.t("common.apply")
         enabled: row.dirty && (!row.numeric || /^\d+$/.test(input.text))
         onClicked: row.edited(input.text.trim())
     }

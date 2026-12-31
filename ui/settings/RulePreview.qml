@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -61,7 +62,7 @@ ColumnLayout {
             model: [...new Set(["", ...selector.names,selector.chosen])]
             ActionButton {
                 required property string modelData
-                text: modelData || "Авто"
+                text: modelData || Tr.t("common.auto")
                 selected: selector.chosen === modelData
                 width: Math.min(implicitWidth,selector.width)
                 Accessible.name: selector.title + " · " + text
@@ -70,14 +71,14 @@ ColumnLayout {
         }
     }
     Selector {
-        title: "Монитор"
+        title: Tr.t("common.monitor")
         icon: "monitor"
         names: preview.screens.map(s => s.name).filter(Boolean)
         chosen: preview.output
         onPick: name => preview.edited(name ? {output:name,workspace:""} : {output:""})
     }
     Selector {
-        title: "Рабочий стол"
+        title: Tr.t("common.desktop")
         icon: "workspace"
         names: preview.spaces.map(s => s.name).filter(Boolean)
         chosen: preview.workspace
@@ -86,8 +87,8 @@ ColumnLayout {
     }
     PageText {
         Layout.fillWidth: true
-        text: (preview.requested && preview.displayName !== preview.requested ? "Монитор отключён · пример на " : "")
-            + (preview.displayName || "Экран") + "   ·   " + preview.wide + " × " + preview.tall
+        text: (preview.requested && preview.displayName !== preview.requested ? Tr.t("rulePreview.monitor") : "")
+            + (preview.displayName || Tr.t("common.screen")) + "   ·   " + preview.wide + " × " + preview.tall
             + (preview.dragging ? "    /    " + preview.box.width + " × " + preview.box.height : "")
     }
     Item {
@@ -146,7 +147,7 @@ ColumnLayout {
                         PageText {
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(implicitWidth,Math.max(0,frame.width-60))
-                            text: preview.appName || "Окно"
+                            text: preview.appName || Tr.t("common.window")
                             color: Tokens.text
                             font.weight: Font.DemiBold
                         }
@@ -243,7 +244,7 @@ ColumnLayout {
             objectName: "ruleDimension_"+dim.key
             Layout.fillWidth: true
             Accessible.name: dim.label
-            placeholderText: "Авто"
+            placeholderText: Tr.t("common.auto")
             validator: IntValidator { bottom: 1; top: 65535 }
             text: preview.values[dim.key]?.toString() ?? ""
             onTextEdited: {
@@ -256,11 +257,11 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: preview.floating
-        Dimension { key: "width"; label: "Ширина, px" }
-        Dimension { key: "height"; label: "Высота, px" }
+        Dimension { key: "width"; label: Tr.t("rulePreview.widthPx") }
+        Dimension { key: "height"; label: Tr.t("rulePreview.heightPx") }
         ActionButton {
             Layout.alignment: Qt.AlignBottom
-            text: "Сбросить позицию"
+            text: Tr.t("rulePreview.reset")
             enabled: preview.values.x != null || preview.values.y != null
             onClicked: preview.edited({x:null,y:null})
         }
@@ -270,12 +271,12 @@ ColumnLayout {
         PageText {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: preview.floating ? "Перетащите окно или потяните за угол. Положение на экране показано приблизительно."
-                                 : "Чтобы задать позицию и размер, включите плавающий режим."
+            text: preview.floating ? Tr.t("rulePreview.dragWindowPositionScreenShown")
+                                 : Tr.t("rulePreview.sizeMode")
         }
         ActionButton {
             visible: !preview.floating
-            text: "Сделать плавающим"
+            text: Tr.t("rulePreview.floatWindow")
             onClicked: preview.edited({floating:true,fullscreen:null,maximized:null})
         }
     }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -58,10 +59,10 @@ RowLayout {
         contentItem: Glyph { kind: tool.glyph; size: 16 }
         Hint { showing: tool.hovered || tool.visualFocus; text: tool.text }
     }
-    Tool { glyph: "up"; text: "Выше"; enabled: row.index > 0; onClicked: row.move(-1) }
-    Tool { glyph: "down"; text: "Ниже"; enabled: row.index < row.entries.length - 1; onClicked: row.move(1) }
-    Tool { glyph: "edit"; text: "Изменить"; onClicked: row.edit() }
-    Tool { glyph: "trash"; text: "Удалить"; onClicked: row.confirming = true }
-    ActionButton { visible: row.confirming; text: "Отмена"; onClicked: row.confirming = false }
-    ActionButton { visible: row.confirming; text: "Удалить"; selected: true; onClicked: row.move(0) }
+    Tool { glyph: "up"; text: Tr.t("common.higher"); enabled: row.index > 0; onClicked: row.move(-1) }
+    Tool { glyph: "down"; text: Tr.t("layout.lower"); enabled: row.index < row.entries.length - 1; onClicked: row.move(1) }
+    Tool { glyph: "edit"; text: Tr.t("umbrielStartupRow.edit"); onClicked: row.edit() }
+    Tool { glyph: "trash"; text: Tr.t("common.delete"); onClicked: row.confirming = true }
+    ActionButton { visible: row.confirming; text: Tr.t("common.cancel"); onClicked: row.confirming = false }
+    ActionButton { visible: row.confirming; text: Tr.t("common.delete"); selected: true; onClicked: row.move(0) }
 }

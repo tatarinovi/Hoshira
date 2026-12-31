@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -27,15 +28,15 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: "Лаунчер"
+        heading: Tr.t("launchSettings.launcher")
         icon: "search"
         SettingToggle {
-            text: "Открывать лаунчер на недавних приложениях"
+            text: Tr.t("common.startWithRecent")
             current: !!page.prefs.recent_first
             onEdited: state => page.link.setOption("recent_first",state)
         }
         SettingToggle {
-            text: "Запоминать запуски приложений"
+            text: Tr.t("common.launchesApps")
             current: page.prefs.record_launches ?? true
             resetValue: true
             onEdited: state => page.link.setOption("record_launches",state)
@@ -43,23 +44,23 @@ ColumnLayout {
         PageText {
             Layout.fillWidth:true
             wrapMode: Text.Wrap
-            text: "Частые приложения выше в поиске. При отключении записи история сохранится."
+            text: Tr.t("launchSettings.appsRecordingHistory")
         }
     }
     Applications { link: page.link; Layout.fillWidth: true }
     SettingsGroup {
-        heading: "История лаунчера"
+        heading: Tr.t("common.launcherHistory")
         icon: "history"
         RowLayout {
             PageText {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: page.confirmClear ? "Удалить историю и счётчики запусков?"
-                    : page.apps.length ? "Приложений в истории · " + page.apps.length : "История пуста"
+                text: page.confirmClear ? Tr.t("launchSettings.deleteHistory")
+                    : page.apps.length ? Tr.t("launchSettings.apps") + page.apps.length : Tr.t("common.emptyHistory")
             }
-            ActionButton { visible:page.confirmClear; text:"Отмена"; onClicked:page.confirmClear=false }
+            ActionButton { visible:page.confirmClear; text:Tr.t("common.cancel"); onClicked:page.confirmClear=false }
             ActionButton {
-                text: page.confirmClear ? "Удалить" : "Очистить историю"
+                text: page.confirmClear ? Tr.t("common.delete") : Tr.t("common.clearHistory")
                 visible: page.apps.length > 0
                 onClicked: {
                     if (page.confirmClear) page.link.send({v:1,op:"clear_history"});
@@ -81,11 +82,11 @@ ColumnLayout {
                 PageText {
                     font.family: Tokens.numberFont
                     text: String(page.counts[entry.modelData] ?? 0)
-                    Accessible.name: "Запусков · " + text
+                    Accessible.name: Tr.t("launchSettings.accessibleName") + text
                 }
                 ActionButton {
-                    text:"Забыть"
-                    Accessible.name: "Забыть запуски " + entry.modelData
+                    text:Tr.t("common.forget")
+                    Accessible.name: Tr.t("launchSettings.launches") + entry.modelData
                     onClicked: page.link.send({v:1,op:"forget_launch",app:entry.modelData})
                 }
             }

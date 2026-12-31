@@ -1,6 +1,7 @@
 //! Niri owns the desktop. Only compositor events may update this projection.
 mod auto_width;
 use crate::config::{Error, Result, absolute};
+use crate::i18n as tr;
 pub use auto_width::set_auto_width;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -278,10 +279,7 @@ pub(crate) fn request(path: &Path, request: Value) -> Result<BufReader<UnixStrea
 
 pub(crate) fn query(name: &str) -> Result<Value> {
     if crate::compositor::umbriel() {
-        return Err(Error::new(
-            "unsupported",
-            "Запрос Niri недоступен в Umbriel",
-        ));
+        return Err(Error::new("unsupported", tr::NIRI_UNAVAILABLE));
     }
     let path = absolute("NIRI_SOCKET").ok_or_else(|| Error::new("niri", "Missing NIRI_SOCKET"))?;
     let (_, mut reply) = exchange(&path, json!(name))?;

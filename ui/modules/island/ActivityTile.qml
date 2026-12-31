@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -110,7 +111,7 @@ Rectangle {
         width: tile.recording ? 34 : tile.width
         height: tile.recording ? 34 : tile.height
         hoverEnabled: true
-        Accessible.name: tile.recording ? "Остановить запись" : tile.activityKey === "kitty" ? "Скрыть результат Kitty" : "Открыть " + tile.info.title
+        Accessible.name: tile.recording ? Tr.t("common.stopRecording") : tile.activityKey === "kitty" ? Tr.t("activityTile.hideKitty") : Tr.t("common.openPrefix") + tile.info.title
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         background: HoverFill {
             radius: tile.recording ? Math.min(10, Tokens.radius) : Tokens.radius

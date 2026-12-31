@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Adapted from Nayori for Hoshira on 2026-12-27. See LICENSES/Nayori.md.
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import "../../design"
 import QtQuick.Controls
@@ -80,7 +81,7 @@ Glass {
                 height: 36
                 focusPolicy: Qt.StrongFocus
                 hoverEnabled: true
-                Accessible.name: modelData === "prev" ? "Предыдущий трек" : modelData === "next" ? "Следующий трек" : root.player && root.player.isPlaying ? "Приостановить" : "Воспроизвести"
+                Accessible.name: modelData === "prev" ? Tr.t("common.previousTrack") : modelData === "next" ? Tr.t("common.nextTrack") : root.player && root.player.isPlaying ? Tr.t("common.pauseAction") : Tr.t("common.play")
                 enabled: !!root.player && (modelData === "prev" ? root.player.canGoPrevious : modelData === "next" ? root.player.canGoNext : root.player.canTogglePlaying)
                 background: Rectangle {
                     radius: 8

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -12,14 +13,14 @@ ColumnLayout {
     spacing: 16
 
     SettingsGroup {
-        heading: "Движение окон Umbriel"
+        heading: Tr.t("umbrielMotion.motionWindowsUmbriel")
         icon: "play"
-        description: "Общие параметры действуют на переходы без собственных настроек."
+        description: Tr.t("umbrielMotion.generalParametersTransitionsWithoutSettings")
         UmbrielMotionToggle {
             id: master
             source: page.source
             path: "animation.enabled"
-            text: "Анимации композитора"
+            text: Tr.t("common.animations")
             fallback: true
         }
         UmbrielMotionCurve {
@@ -32,21 +33,21 @@ ColumnLayout {
 
     SettingsGroup {
         id: transition
-        heading: "Настройка переходов"
+        heading: Tr.t("umbrielMotion.settings")
         icon: "window"
         readonly property var events: [
-            { key: "windows_in", name: "Открытие", spring: 900, scale: 0.5, shader: "reveal" },
-            { key: "windows_out", name: "Закрытие", spring: 1400, scale: 0.8, shader: "reveal" },
-            { key: "windows_minimize", name: "Сворачивание", spring: 1200, scale: 0.5 },
-            { key: "windows_move", name: "Перемещение", spring: 800, shader: "squash" },
-            { key: "windows_resize", name: "Изменение размера", spring: 900 },
-            { key: "windows_opacity", name: "Прозрачность", spring: 900 },
-            { key: "border", name: "Цвет рамки", spring: 900, shader: "" },
-            { key: "dim_unfocused", name: "Потеря фокуса", dim: 0, shader: "" },
-            { key: "dialogs", name: "Диалоги", dim: 0.3 },
-            { key: "workspaces", name: "Рабочие столы", spring: 800, shader: "workspace_wipe" },
-            { key: "scratchpad", name: "Выпадающие окна", spring: 800, dim: 0.8, shader: "reveal" },
-            { key: "layers", name: "Панели и меню", shader: "reveal" }
+            { key: "windows_in", name: Tr.t("umbrielMotion.opening"), spring: 900, scale: 0.5, shader: "reveal" },
+            { key: "windows_out", name: Tr.t("umbrielMotion.close"), spring: 1400, scale: 0.8, shader: "reveal" },
+            { key: "windows_minimize", name: Tr.t("umbrielMotion.minimize"), spring: 1200, scale: 0.5 },
+            { key: "windows_move", name: Tr.t("common.move"), spring: 800, shader: "squash" },
+            { key: "windows_resize", name: Tr.t("common.resize"), spring: 900 },
+            { key: "windows_opacity", name: Tr.t("umbrielMotion.transparency"), spring: 900 },
+            { key: "border", name: Tr.t("umbrielMotion.colorBorders"), spring: 900, shader: "" },
+            { key: "dim_unfocused", name: Tr.t("umbrielMotion.focusLost"), dim: 0, shader: "" },
+            { key: "dialogs", name: Tr.t("umbrielMotion.chats"), dim: 0.3 },
+            { key: "workspaces", name: Tr.t("common.workspaces"), spring: 800, shader: "workspace_wipe" },
+            { key: "scratchpad", name: Tr.t("umbrielMotion.dropdowns"), spring: 800, dim: 0.8, shader: "reveal" },
+            { key: "layers", name: Tr.t("umbrielMotion.panelsMenu"), shader: "reveal" }
         ]
         property string eventKey: "windows_in"
         readonly property var event: events.find(item => item.key === eventKey)
@@ -65,21 +66,21 @@ ColumnLayout {
             visible: !master.current
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Анимации выключены. Затемнение и размытие по-прежнему действуют без перехода."
+            text: Tr.t("umbrielMotion.animationsBlurWithout")
         }
         UmbrielMotionToggle {
             id: animate
             visible: master.current
             source: page.source
             path: transition.section + ".enabled"
-            text: "Анимировать переход"
+            text: Tr.t("umbrielMotion.animateTransition")
             fallback: transition.eventKey !== "layers"
         }
         UmbrielMotionNumber {
             visible: transition.event.dim !== undefined
             source: page.source
             path: transition.section + ".dim"
-            title: transition.eventKey === "dim_unfocused" ? "Затемнение окна" : "Затемнение фона"
+            title: transition.eventKey === "dim_unfocused" ? Tr.t("umbrielMotion.dimWindow") : Tr.t("common.dimBackground")
             fallback: transition.event.dim ?? 0
             maximum: 100
             percent: true
@@ -89,7 +90,7 @@ ColumnLayout {
             visible: transition.eventKey === "scratchpad"
             source: page.source
             path: "animation.scratchpad.blur"
-            text: "Размывать фон за выпадающим окном"
+            text: Tr.t("umbrielMotion.blurBackground")
             fallback: false
         }
         ColumnLayout {
@@ -101,36 +102,36 @@ ColumnLayout {
                 source: page.source
                 path: transition.section + ".effect"
                 kind: "animation"
-                title: "Эффект перехода"
+                title: Tr.t("umbrielMotion.transitionEffect")
                 visible: transition.event.shader !== undefined && (options.length > 1 || canReset)
-                bundled: transition.event.shader === "workspace_wipe" ? [["workspace_wipe", "Шторка"]]
-                    : transition.event.shader === "squash" ? [["squash", "Сжатие"]]
-                    : transition.event.shader === "reveal" ? [["reveal", "Шторка"]] : []
+                bundled: transition.event.shader === "workspace_wipe" ? [["workspace_wipe", Tr.t("umbrielMotion.workspaceWipe")]]
+                    : transition.event.shader === "squash" ? [["squash", Tr.t("umbrielMotion.squash")]]
+                    : transition.event.shader === "reveal" ? [["reveal", Tr.t("umbrielMotion.workspaceWipe")]] : []
             }
             PageText {
                 visible: shader.visible && shader.bundled.length > 0
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: shader.workspace ? "Шторка подключает штатный шейдер и включает раскрытие рабочего стола."
-                    : "Выбор штатного шейдера подключает его файл. При отключении эффекта файл остаётся в списке."
+                text: shader.workspace ? Tr.t("umbrielMotion.curtainShader")
+                    : Tr.t("umbrielMotion.selectionFileFile")
             }
             UmbrielMotionChoices {
                 id: style
                 visible: shader.workspace || (transition.windowStyle && !shader.current)
                 objectName: transition.stylePath
-                title: "Тип анимации"
+                title: Tr.t("umbrielMotion.animations")
                 current: page.source.get(transition.stylePath, shader.workspace ? "slide" : "popin")
                 canReset: shader.workspace ? shader.canReset : page.source.has(transition.stylePath)
                 options: {
                     if (shader.workspace) {
-                        const types = [["slide", "Сдвиг"]];
+                        const types = [["slide", Tr.t("common.slide")]];
                         if (shader.current || shader.options.some(item => item[0] === "workspace_wipe"))
-                            types.push(["reveal", "Раскрытие"]);
+                            types.push(["reveal", Tr.t("common.reveal")]);
                         return types;
                     }
-                    const values = [["popin", "С масштабом"], ["zoom", "Приближение"],
-                                    ["slide", "Сдвиг"], ["fade", "Затухание"]];
-                    if (transition.eventKey === "windows_in") values.push(["none", "Без эффекта"]);
+                    const values = [["popin", Tr.t("umbrielMotion.popin")], ["zoom", Tr.t("umbrielMotion.zoom")],
+                                    ["slide", Tr.t("common.slide")], ["fade", Tr.t("common.damping")]];
+                    if (transition.eventKey === "windows_in") values.push(["none", Tr.t("umbrielMotion.none")]);
                     return values;
                 }
                 onChosen: value => {
@@ -147,7 +148,7 @@ ColumnLayout {
                 visible: transition.eventKey === "windows_minimize" || (style.visible && style.current === "popin")
                 source: page.source
                 path: transition.section + ".scale"
-                title: transition.eventKey === "windows_in" ? "Начальный размер" : "Конечный размер"
+                title: transition.eventKey === "windows_in" ? Tr.t("umbrielMotion.initialSize") : Tr.t("umbrielMotion.size")
                 fallback: transition.event.scale ?? 0.5
                 minimum: 10
                 maximum: 100
@@ -166,24 +167,24 @@ ColumnLayout {
 
     SettingsGroup {
         visible: master.current
-        heading: "Перетаскивание окон"
+        heading: Tr.t("common.dragWindows")
         icon: "mouse"
-        description: "Края окна отстают от указателя и возвращаются на место после остановки."
+        description: Tr.t("umbrielMotion.windowsPlace")
         UmbrielMotionToggle {
             id: physics
             source: page.source
             path: "animation.windows_drag.physics"
-            text: "Упругое движение"
+            text: Tr.t("umbrielMotion.motion")
             fallback: false
         }
         Repeater {
             model: physics.current ? [
-                ["stiffness", "Жёсткость", 1, 10000, 1, 36, ""],
-                ["damping", "Затухание", 1, 100, 0.1, 6.5, ""],
-                ["coupling", "Связь точек", 0, 10000, 1, 100, ""],
-                ["pointer_response", "Отклик на движение", 0, 10, 0.1, 2, ""],
-                ["max_displacement_px", "Предел смещения", 1, 4000, 1, 200, " пкс"],
-                ["settle_after_pause_s", "Сброс после паузы", 0.1, 5, 0.01, 0.25, " с"]
+                ["stiffness", Tr.t("common.stiffness"), 1, 10000, 1, 36, ""],
+                ["damping", Tr.t("common.damping"), 1, 100, 0.1, 6.5, ""],
+                ["coupling", Tr.t("common.connectPoints"), 0, 10000, 1, 100, ""],
+                ["pointer_response", Tr.t("umbrielMotion.pointerResponse"), 0, 10, 0.1, 2, ""],
+                ["max_displacement_px", Tr.t("umbrielMotion.maxDisplacementPx"), 1, 4000, 1, 200, Tr.t("umbrielMotion.pixels")],
+                ["settle_after_pause_s", Tr.t("umbrielMotion.settleAfterPauseS"), 0.1, 5, 0.01, 0.25, Tr.t("common.seconds")]
             ] : []
             UmbrielMotionNumber {
                 required property var modelData

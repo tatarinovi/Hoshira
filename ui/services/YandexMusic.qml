@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -11,13 +12,13 @@ Scope {
     property var snapshot: ({})
     readonly property string sourceLabel: {
         if (!snapshot.title) return "";
-        if (snapshot.streamActive) return "Генеративный поток";
+        if (snapshot.streamActive) return Tr.t("yandexMusic.generatedStream");
         const kind = snapshot.queueSourceKind || "";
-        if (snapshot.waveActive || kind === "wave") return "Моя волна";
-        if (kind === "likes") return "Мне нравится";
+        if (snapshot.waveActive || kind === "wave") return Tr.t("common.myWave");
+        if (kind === "likes") return Tr.t("common.liked");
         const name = String(snapshot.queueSourceName || snapshot.queueName || "").trim();
-        const category = ({playlist:"Плейлист",catalog_playlist:"Плейлист",artist:"Исполнитель",
-            album:"Альбом",search:"Поиск",station:"Станция"})[kind] || "";
+        const category = ({playlist:Tr.t("common.playlist"),catalog_playlist:Tr.t("common.playlist"),artist:Tr.t("common.artist"),
+            album:Tr.t("common.album"),search:Tr.t("common.search"),station:Tr.t("yandexMusic.station")})[kind] || "";
         if (!name || !category || name.toLowerCase().startsWith(category.toLowerCase())) return name || category;
         return category + " · " + name;
     }
@@ -39,7 +40,7 @@ Scope {
         stderr: StdioCollector {}
         onExited: code => {
             if (code !== 0) {
-                service.startError = "Не удалось запустить службу. Проверьте установку Яндекс Music Server.";
+                service.startError = Tr.t("yandexMusic.failedStartCheckMusicServer");
                 return;
             }
             service.retries = 5;
@@ -54,7 +55,7 @@ Scope {
     signal received(string command, var reply)
 
     readonly property QtObject player: QtObject {
-        readonly property string identity: "Яндекс Музыка"
+        readonly property string identity: Tr.t("common.yandexMusic")
         readonly property string trackTitle: service.snapshot.title || ""
         readonly property string trackArtist: service.snapshot.artist || ""
         readonly property string trackAlbum: service.snapshot.album || ""
@@ -115,7 +116,7 @@ Scope {
         transitionReads = 0;
         snapshot = {};
         actionError = false;
-        error = "Нет связи со службой Яндекс Музыки";
+        error = Tr.t("yandexMusic.noConnectionMusic");
         if ((selected || viewOpen) && retries > 0) {
             reconnect.interval = 1000 * (1 << (5 - retries));
             --retries;

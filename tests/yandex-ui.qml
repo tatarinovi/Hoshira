@@ -343,7 +343,18 @@ ShellRoot {
                 win.width = 406;
                 wait(100);
                 checkQueueTabs(false);
+                const queue = get("yandexQueue");
+                tryVerify(() => {
+                    const row = queue.itemAtIndex(1300);
+                    return !!row && row.y >= queue.contentY && row.y + row.height <= queue.contentY + queue.height;
+                });
                 capture("music-narrow");
+                queue.positionViewAtBeginning();
+                win.width = 768;
+                wait(120);
+                win.width = 406;
+                wait(120);
+                verify(queue.atYBeginning);
                 checkControls("mini");
                 click("miniShare");
                 tryCompare(Quickshell,"clipboardText","https://music.yandex.ru/album/456/track/123");

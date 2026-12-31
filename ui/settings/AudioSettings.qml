@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
@@ -38,25 +39,25 @@ ColumnLayout {
             try {
                 const data = JSON.parse(reply.text);
                 if (code || !data.ok || !Array.isArray(data.devices)) {
-                    page.issue = data.error?.code === "usage" ? "Обновите CLI Hoshira для управления звуком."
-                        : data.error?.message || "Не удалось получить список устройств.";
+                    page.issue = data.error?.code === "usage" ? Tr.t("audioSettings.cliHoshiraControls")
+                        : data.error?.message || Tr.t("audioSettings.failedGetListDevices");
                     return;
                 }
                 page.devices = data.devices;
                 page.pending = ({});
                 page.loaded = true;
             } catch (_) {
-                page.issue = "Проверьте доступность Hoshira и PipeWire.";
+                page.issue = Tr.t("audioSettings.checkAccessibilityHoshiraPipewire");
             }
         }
     }
     SettingsGroup {
-        heading: "Доступ к устройствам"
+        heading: Tr.t("audioSettings.accessDevices")
         icon: "settings"
-        description: "Выберите устройства ALSA для всех ваших приложений. Bluetooth и виртуальные устройства здесь не показаны."
+        description: Tr.t("audioSettings.selectDevicesAlsaAppsBluetooth")
         PageText {
             visible: page.hasChanges
-            text: "Перезапуск WirePlumber может прервать запись и воспроизведение"
+            text: Tr.t("audioSettings.wireplumberRecordingPlayback")
             Layout.fillWidth: true
             color: Tokens.warning
             wrapMode: Text.Wrap
@@ -75,11 +76,11 @@ ColumnLayout {
                 visible: page.hasChanges
                 enabled: page.hasChanges && !page.busy
                 selected: enabled
-                text: page.busy ? "Подождите…" : "Применить · " + page.changes
+                text: page.busy ? Tr.t("audioSettings.pleaseWait") : Tr.t("audioSettings.apply") + page.changes
                 onClicked: page.request(true)
             }
             ActionButton {
-                text: page.hasChanges ? "Отменить" : page.busy ? "Загрузка…" : "Обновить"
+                text: page.hasChanges ? Tr.t("common.cancelAction") : page.busy ? Tr.t("common.loading") : Tr.t("common.refresh")
                 enabled: !page.busy
                 onClicked: {
                     if (page.hasChanges) page.pending = ({});
@@ -95,11 +96,11 @@ ColumnLayout {
             required property string modelData
             readonly property var rows: page.devices.filter(d => d.direction === modelData)
             visible: page.loaded
-            heading: modelData === "output" ? "Выходы" : "Входы"
+            heading: modelData === "output" ? Tr.t("common.outputs") : Tr.t("common.inputs")
             icon: modelData === "output" ? "sound" : "mic"
-            description: !rows.length ? "Нет доступных устройств" :
+            description: !rows.length ? Tr.t("audioSettings.noAvailableDevices") :
                 rows.every(d => !(page.pending[d.id] ?? d.enabled))
-                    ? (modelData === "output" ? "Все выходы ALSA отключены" : "Все входы ALSA отключены") : ""
+                    ? (modelData === "output" ? Tr.t("audioSettings.outputsAlsa") : Tr.t("audioSettings.inputsAlsa")) : ""
             Repeater {
                 model: group.rows
                 SettingToggle {

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -149,15 +150,15 @@ Scope {
                 } else {
                     if (!Array.isArray(data.devices)) throw new Error();
                     if (JSON.stringify(data.devices) !== JSON.stringify(displays)) displays = data.devices;
-                    if (!displays.length) errorText = "Нет доступных дисплеев с регулировкой яркости";
+                    if (!displays.length) errorText = Tr.t("displayLevels.noAvailableBrightness");
                     for (const [screen, delta] of Object.entries(offsets)) {
                         if (!delta) continue;
                         if (reading(screen)) step(screen, delta);
-                        else errorText = "Нет показаний яркости для " + screen;
+                        else errorText = Tr.t("displayLevels.noBrightness") + screen;
                     }
                 }
             } catch (_) {
-                errorText = current.id ? "Не удалось изменить яркость" : "Не удалось прочитать яркость";
+                errorText = current.id ? Tr.t("displayLevels.failedEditBrightness") : Tr.t("displayLevels.failedReadBrightness");
             }
         }
         if (!current.id && current.revision === revision) offsets = {};

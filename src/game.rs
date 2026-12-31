@@ -1,5 +1,6 @@
 //! Opt-in game policy. No process scanner, title history or polling.
 use crate::config::{Error, Result};
+use crate::i18n as tr;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -49,10 +50,7 @@ fn detected(id: &str) -> bool {
 
 pub fn validate(rules: &Rules) -> Result<()> {
     if rules.len() > LIMIT || rules.keys().any(|id| normalize(id).as_ref() != Some(id)) {
-        return Err(Error::new(
-            "invalid_value",
-            "Допустимо до 64 разных нормализованных app_id игр",
-        ));
+        return Err(Error::new("invalid_value", tr::GAME_APP_LIMIT));
     }
     Ok(())
 }
@@ -68,7 +66,7 @@ pub fn edit(rules: &mut Rules, value: Value) -> Result<()> {
     let invalid = |e| Error::new("invalid_value", e);
     let change: Edit = serde_json::from_value(value).map_err(invalid)?;
     let id = normalize(&change.app_id)
-        .ok_or_else(|| Error::new("invalid_value", "Некорректный app_id игры"))?;
+        .ok_or_else(|| Error::new("invalid_value", tr::GAME_INVALID_ID))?;
     if change.rule == "forget" {
         rules.remove(&id);
     } else {

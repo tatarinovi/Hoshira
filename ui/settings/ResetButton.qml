@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Templates as T
 import "../design"
@@ -6,12 +7,12 @@ import "../design"
 T.AbstractButton {
     id: reset
     required property string field
-    property string hint: "По умолчанию"
+    property string hint: Tr.t("common.defaultValue")
     implicitWidth: 30
     implicitHeight: 30
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
-    Accessible.name: "Сбросить — " + field
+    Accessible.name: Tr.t("resetButton.reset") + field
     Accessible.description: hint
     Hint { showing: reset.enabled && (reset.hovered || reset.visualFocus); text: reset.Accessible.name + " · " + reset.hint }
     // Keep the column reserved so neighbouring controls never move.

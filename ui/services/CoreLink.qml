@@ -1,3 +1,4 @@
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -96,13 +97,13 @@ Scope {
     }
     property var nightLight: ({})
     readonly property string nightStatus: {
-        if (!ready) return "Нет связи с ядром";
-        if (needsUpdate) return "Обновите ядро Hoshira";
-        if (nightLight.error) return "Фильтр не применён";
+        if (!ready) return Tr.t("common.noConnectionCore");
+        if (needsUpdate) return Tr.t("common.coreHoshira");
+        if (nightLight.error) return Tr.t("coreLink.filter");
         const state = nightLight.applied ? (preferences.night_filter === "mono"
-            ? "Оттенки серого" : nightLight.kelvin + " К") : nightLight.active ? "Включение…" : "Выключен";
-        if (nightLight.override) return state + " · временно";
-        return preferences.night_mode === "schedule" ? state + " · по расписанию" : state;
+            ? Tr.t("common.grayscale") : nightLight.kelvin + Tr.t("common.kelvin")) : nightLight.active ? Tr.t("coreLink.enabling") : Tr.t("common.offMasculine");
+        if (nightLight.override) return state + Tr.t("coreLink.temporary");
+        return preferences.night_mode === "schedule" ? state + Tr.t("coreLink.scheduleSuffix") : state;
     }
     function toggleNightLight(): void {
         if (ready && !needsUpdate)
@@ -122,10 +123,10 @@ Scope {
     readonly property bool gamePauseMotion: gameActive && (preferences.game_pause_motion ?? true)
     readonly property bool gamePauseVisualizers: gameActive && (preferences.game_pause_visualizers ?? true)
     readonly property string gameStatus: {
-        if (!ready) return "Нет связи с ядром";
-        if (!gameActive) return preferences.game_mode === "auto" ? (desktop ? "Ожидание игры" : "Нет связи с композитором") : "Выключен";
-        if (!gameSources.length) return "Включён вручную";
-        return (gameReturning ? "Пауза · " : "") + gameSources.map(id => DesktopEntries.heuristicLookup(id)?.name || id).join(", ");
+        if (!ready) return Tr.t("common.noConnectionCore");
+        if (!gameActive) return preferences.game_mode === "auto" ? (desktop ? Tr.t("coreLink.waitingGames") : Tr.t("coreLink.noConnection")) : Tr.t("common.offMasculine");
+        if (!gameSources.length) return Tr.t("coreLink.onManual");
+        return (gameReturning ? Tr.t("coreLink.pause") : "") + gameSources.map(id => DesktopEntries.heuristicLookup(id)?.name || id).join(", ");
     }
     function gameRule(id: string, rule: string): void {
         send({v: 1, op: "set", key: "game_rule", value: {app_id: id, rule}});
@@ -149,6 +150,17 @@ Scope {
         const name = desktop?.cast_output;
         return desktop?.casts_ready && desktop.active_casts === 1 && name
             && Quickshell.screens.some(s => s.name === name) ? name : "";
+    }
+    readonly property bool privacyConfigured: ["notifications", "clipboard", "calendar", "notes", "naomi"]
+        .some(field => preferences.privacy?.[field] ?? true)
+    readonly property string privacySummary: {
+        if (!ready || needsUpdate) return Tr.t("common.noConnectionCore");
+        if (preferences.privacy?.enabled === false)
+            return umbriel ? Tr.t("coreLink.hiding") : Tr.t("coreLink.autoHiding");
+        if (!privacyConfigured) return Tr.t("coreLink.noCategories");
+        if (!privacyActive) return Tr.t("coreLink.privacyOnShare");
+        return castOutput ? Tr.t("coreLink.privacyOnScreen").arg(castOutput)
+                          : Tr.t("coreLink.privacyOnAllScreens");
     }
     function privateOn(output: string): bool {
         return privacyActive && (!castOutput || !output || output === castOutput);

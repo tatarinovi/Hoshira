@@ -1,6 +1,7 @@
 //! Local completion and explicit paste. Directory scans read names, never file contents.
 use crate::config::{Error, Result};
 use crate::encoding::base64;
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::fmt::Write;
@@ -19,9 +20,13 @@ pub fn run(args: &[&str]) -> Result<Value> {
             let extension = match mime {
                 "image/png" if bytes.starts_with(b"\x89PNG\r\n\x1a\n") => "PNG",
                 "image/jpeg" if bytes.starts_with(b"\xff\xd8\xff") => "JPEG",
-                _ => return Err(Error::new("invalid_value", "Неподдерживаемое изображение")),
+                _ => return Err(Error::new("invalid_value", tr::CONTEXT_UNSUPPORTED_IMAGE)),
             };
-            let name = format!("{extension} · {} КиБ", bytes.len().div_ceil(1024));
+            let name = format!(
+                tr::template!(context_attachment_size),
+                bytes.len().div_ceil(1024),
+                extension = extension
+            );
             Ok(
                 json!({"ok":true,"image":{"name":name,"kind":"image","mimeType":mime,"data":base64(&bytes)}}),
             )
@@ -30,7 +35,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         [dir, query] if Path::new(dir).is_absolute() && query.len() < 4096 => {
             Ok(json!({"ok":true,"results":search(Path::new(dir), query)?}))
         }
-        _ => Err(Error::new("usage", "Нужны каталог проекта и строка поиска")),
+        _ => Err(Error::new("usage", tr::CONTEXT_QUERY_REQUIRED)),
     }
 }
 
@@ -96,9 +101,9 @@ fn search(root: &Path, query: &str) -> Result<Vec<Value>> {
         .take(30)
         .map(|(_, name, dir)| {
             let (kind, description) = if dir {
-                ("directory", "Папка")
+                ("directory", tr::CONTEXT_DIRECTORY)
             } else {
-                ("file", "Файл")
+                ("file", tr::FILE)
             };
             json!({"name":name,"kind":kind,"description":description})
         })
@@ -129,7 +134,7 @@ pub fn prompt(request: &Value, cwd: &Path) -> std::result::Result<Value, &'stati
         .map(Vec::as_slice)
         .unwrap_or_default();
     if attachments.len() > 12 {
-        return Err("Допускается до 12 вложений");
+        return Err(tr::CONTEXT_ATTACHMENT_LIMIT);
     }
     for attachment in attachments {
         match attachment["kind"].as_str() {
@@ -141,9 +146,11 @@ pub fn prompt(request: &Value, cwd: &Path) -> std::result::Result<Value, &'stati
                         .components()
                         .any(|c| !matches!(c, Component::Normal(_)))
                 {
-                    return Err("Нужен относительный путь в проекте");
+                    return Err(tr::CONTEXT_RELATIVE_PATH_REQUIRED);
                 }
-                let root = cwd.canonicalize().map_err(|_| "Папка проекта недоступна")?;
+                let root = cwd
+                    .canonicalize()
+                    .map_err(|_| tr::CONTEXT_DIRECTORY_UNAVAILABLE)?;
                 let path = root.join(name);
                 let is_dir = attachment["kind"] == "directory";
                 if path.canonicalize().as_ref().ok() != Some(&path)
@@ -153,7 +160,7 @@ pub fn prompt(request: &Value, cwd: &Path) -> std::result::Result<Value, &'stati
                         path.is_file()
                     })
                 {
-                    return Err("Вложение недоступно или ссылается на другой путь");
+                    return Err(tr::CONTEXT_ATTACHMENT_UNAVAILABLE);
                 }
                 let mut link = json!({"type":"resource_link","name":name,"uri":file_uri(&path)});
                 if is_dir {
@@ -166,7 +173,7 @@ pub fn prompt(request: &Value, cwd: &Path) -> std::result::Result<Value, &'stati
                 let data = attachment["data"].as_str().unwrap_or_default();
                 size += data.len();
                 if size > MAX_BASE64 {
-                    return Err("Общий размер изображений больше 8 МиБ");
+                    return Err(tr::CONTEXT_IMAGES_TOO_LARGE);
                 }
                 if !matches!(mime, "image/png" | "image/jpeg")
                     || data.is_empty()
@@ -175,15 +182,15 @@ pub fn prompt(request: &Value, cwd: &Path) -> std::result::Result<Value, &'stati
                         .bytes()
                         .all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))
                 {
-                    return Err("Некорректное изображение");
+                    return Err(tr::CONTEXT_INVALID_IMAGE);
                 }
                 blocks.push(json!({"type":"image","mimeType":mime,"data":data}));
             }
-            _ => return Err("Неизвестный тип вложения"),
+            _ => return Err(tr::CONTEXT_UNKNOWN_ATTACHMENT),
         }
     }
     if blocks.is_empty() {
-        return Err("Введите запрос");
+        return Err(tr::CONTEXT_PROMPT_REQUIRED);
     }
     Ok(Value::Array(blocks))
 }

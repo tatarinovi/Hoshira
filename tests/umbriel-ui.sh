@@ -36,9 +36,12 @@ check_id 2 ''
 check_id 2 $'bad\nid'
 check_id 2 'окно'
 
-cp ui/services/{KeepAwake.qml,NaomiPerch.qml,KeyboardLayouts.js} "$tmp/"
-sed '/^import Quickshell.Wayland$/d' ui/services/IdleService.qml > "$tmp/IdleService.qml"
-cat > "$tmp/IdleMonitor.qml" <<'QML'
+mkdir "$tmp/services"
+cp -r ui/i18n "$tmp/"
+cp ui/services/{KeepAwake,NaomiPerch}.qml "$tmp/services/"
+cp ui/services/KeyboardLayouts.js "$tmp/"
+sed '/^import Quickshell.Wayland$/d' ui/services/IdleService.qml > "$tmp/services/IdleService.qml"
+cat > "$tmp/services/IdleMonitor.qml" <<'QML'
 import QtQuick
 QtObject {
     property bool enabled
@@ -47,7 +50,7 @@ QtObject {
     property bool isIdle: false
 }
 QML
-cat > "$tmp/CoreLink.qml" <<'QML'
+cat > "$tmp/services/CoreLink.qml" <<'QML'
 import QtQuick
 QtObject {
     property bool ready: true
@@ -63,7 +66,8 @@ QtObject {
     function send(message) { sent.push(message); }
 }
 QML
-cp tests/umbriel-ui.qml "$tmp/test.qml"
+# The entry point must contain both the services and their sibling i18n directory.
+{ echo 'import "services"'; cat tests/umbriel-ui.qml; } > "$tmp/test.qml"
 timeout 8 quickshell -p "$tmp/test.qml" 2>&1 | tee "$tmp/log"
 grep -q UMBRIEL_UI_PASS "$tmp/log"
 diff -u - "$tmp/commands" <<'EXPECTED'

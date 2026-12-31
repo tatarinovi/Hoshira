@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -7,9 +8,9 @@ import "../services"
 SettingsGroup {
     id: group
     required property NGate vpn
-    heading: "CryptoPro NGate"
+    heading: Tr.t("display.cryptoProNgate")
     icon: "shield"
-    description: "Настройте профиль и войдите в клиент NGate. Подключайтесь из меню сети."
+    description: Tr.t("nGateSettings.profileClientNgateMenu")
     RowLayout {
         spacing: 8
         PageText {
@@ -19,7 +20,7 @@ SettingsGroup {
             wrapMode: Text.Wrap
         }
         ActionButton {
-            text: "Открыть NGate"
+            text: Tr.t("nGateSettings.openNgate")
             enabled: group.vpn.available && !group.vpn.busy
             onClicked: group.vpn.openClient()
         }

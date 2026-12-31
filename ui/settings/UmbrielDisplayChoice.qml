@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -14,7 +15,7 @@ ComboBox {
     rightPadding: 28
     font.family: Tokens.numberFont
     font.pixelSize: Tokens.body
-    contentItem: PageText { text: picker.displayText || "Авто"; font: picker.font; color: Tokens.text }
+    contentItem: PageText { text: picker.displayText || Tr.t("common.auto"); font: picker.font; color: Tokens.text }
     indicator: Glyph { kind: "down"; size: 18; ink: Tokens.muted; x: picker.width - 22; anchors.verticalCenter: parent.verticalCenter }
     background: Rectangle {
         radius: Tokens.radius

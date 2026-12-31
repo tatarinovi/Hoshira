@@ -1,6 +1,7 @@
 //! Лупа занимает только слот курсора. Временные назначения Umbriel переживают
 //! перезапуск Core, поэтому вместе с шейдером сохраняем сведения для отката.
 use super::{query, request};
+use crate::i18n as tr;
 use crate::{
     config::{Error, Result},
     magnifier_options::{DOUBLE_TAP_MS, MagnifierOptions},
@@ -52,7 +53,7 @@ fn unset(key: &str) -> Result<()> {
 }
 
 fn conflict() -> Error {
-    Error::new("conflict", "Эффект курсора Umbriel занят или изменён")
+    Error::new("conflict", tr::UMBRIEL_CURSOR_EFFECT_BUSY)
 }
 
 fn check(effects: &Value, active: bool) -> Result<()> {
@@ -69,7 +70,7 @@ fn check(effects: &Value, active: bool) -> Result<()> {
         if cursor["name"] != NAME
             || !preset.is_some_and(|p| p["kind"] == "cursor" && p["state"] == "compiled")
         {
-            return Err(Error::new("umbriel", "Umbriel не применил лупу"));
+            return Err(Error::new("umbriel", tr::UMBRIEL_MAGNIFIER_FAILED));
         }
     } else if preset.is_some()
         || effects["pools"]
@@ -279,7 +280,7 @@ impl Session {
         self.clear()?;
         let effects = query("effects").map_err(|e| {
             if e.code == "io" {
-                Error::new("umbriel", "Не удалось подключиться к Umbriel")
+                Error::new("umbriel", tr::UMBRIEL_CONNECTION_FAILED)
             } else {
                 e
             }
@@ -294,7 +295,7 @@ impl Session {
             options,
             executable: executable
                 .to_str()
-                .ok_or_else(|| Error::new("environment", "Для лупы нужен путь в UTF-8"))?
+                .ok_or_else(|| Error::new("environment", tr::UMBRIEL_MAGNIFIER_PATH_UTF8))?
                 .into(),
             keys: free_keys()?,
         };

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -73,16 +74,16 @@ ColumnLayout {
         visible: !page.dirty
         PageText {
             Layout.fillWidth: true
-            text: "Столы с именем сохраняются без окон"
+            text: Tr.t("workspaces.withoutWindows")
             wrapMode: Text.Wrap
         }
         ActionButton {
-            text: "Обновить"
+            text: Tr.t("common.refresh")
             enabled: !page.busy
             onClicked: desks.refresh()
         }
         ActionButton {
-            text: "Добавить стол"
+            text: Tr.t("common.addDesktop")
             selected: true
             leadingGlyph: "plus"
             enabled: !page.busy && !!desks.value
@@ -100,11 +101,11 @@ ColumnLayout {
     SettingsGroup {
         visible: page.dirty
         enabled: !page.busy
-        heading: page.indexEditing === -1 ? "Новый рабочий стол" : "Изменить рабочий стол"
+        heading: page.indexEditing === -1 ? Tr.t("workspaces.newDesktop") : Tr.t("workspaces.editDesktop")
         icon: page.values.icon ?? "workspace"
         PresetText {
-            title: "Имя стола"
-            hint: "Работа"
+            title: Tr.t("common.desktopName")
+            hint: Tr.t("workspaces.working")
             current: page.values.name
             original: page.original.name
             onEdited: value => page.change("name", value)
@@ -118,7 +119,7 @@ ColumnLayout {
                     id: iconButton
                     required property string modelData
                     required property int index
-                    Accessible.name: ["Столы","Дом","Код","Браузер","Общение","Музыка","Игры","Папка","Терминал","Творчество"][index]
+                    Accessible.name: [Tr.t("workspaces.desktops"),Tr.t("workspaces.home"),Tr.t("common.code"),Tr.t("workspaces.browser"),Tr.t("workspaces.communication"),Tr.t("common.music"),Tr.t("common.games"),Tr.t("workspaces.folder"),Tr.t("common.terminal"),Tr.t("workspaces.creativity")][index]
                     implicitWidth: 36
                     selected: page.values.icon === modelData
                     contentItem: Glyph { kind: iconButton.modelData; size: 18 }
@@ -126,7 +127,7 @@ ColumnLayout {
                 }
             }
         }
-        PageText { text: "Монитор" }
+        PageText { text: Tr.t("common.monitor") }
         Flow {
             Layout.fillWidth: true
             spacing: 8
@@ -134,30 +135,30 @@ ColumnLayout {
                 model: ["",...page.outputs.filter(n => n)]
                 ActionButton {
                     required property string modelData
-                    text: modelData || "Автоматически"
+                    text: modelData || Tr.t("common.automatic")
                     selected: page.values.output === modelData
                     onClicked: page.change("output",modelData)
                 }
             }
         }
         SettingToggle {
-            text: "Открывать при входе"
+            text: Tr.t("workspaces.openAtLogin")
             current: page.values.startup
             resetValue: page.original.startup
-            resetHint: "Как в файле"
+            resetHint: Tr.t("common.asInFile")
             onEdited: state => page.change("startup",state)
         }
         PageText {
             Layout.fillWidth: true
             visible: page.indexEditing >= 0
-            text: "При смене имени проверьте правила окон и горячие клавиши."
+            text: Tr.t("workspaces.checkRulesWindowsHotKeys")
             wrapMode: Text.Wrap
         }
         RowLayout {
             Layout.fillWidth: true
             ActionButton {
                 visible: page.indexEditing >= 0
-                text: page.removing ? "Подтвердить удаление" : "Удалить"
+                text: page.removing ? Tr.t("common.confirmDelete") : Tr.t("common.delete")
                 leadingGlyph: "trash"
                 onClicked: {
                     if (page.removing) desks.save({index:page.indexEditing, delete:true});
@@ -165,9 +166,9 @@ ColumnLayout {
                 }
             }
             Item { Layout.fillWidth: true }
-            ActionButton { text: "Отмена"; onClicked: page.edit(-2,"") }
+            ActionButton { text: Tr.t("common.cancel"); onClicked: page.edit(-2,"") }
             ActionButton {
-                text: "Сохранить"
+                text: Tr.t("common.save")
                 selected: true
                 enabled: !!page.values.name.trim() && Object.keys(page.draft).length > 0
                 onClicked: desks.save(Object.assign({index:page.indexEditing},page.draft))
@@ -178,7 +179,7 @@ ColumnLayout {
         visible: !page.dirty && page.rows.some(row => !row.readonly)
         Layout.fillWidth: true
         wrapMode: Text.Wrap
-        text: "Перетащите стол за точки, чтобы изменить порядок или монитор"
+        text: Tr.t("workspaces.dragEditOrderMonitor")
     }
     GridLayout {
         visible: !page.dirty
@@ -195,7 +196,7 @@ ColumnLayout {
                 Layout.preferredWidth: 1
                 Layout.minimumWidth: 0
                 Layout.alignment: Qt.AlignTop
-                heading: modelData ? modelData + (page.screens.includes(modelData) ? "" : " · отключён") : "Автоматически"
+                heading: modelData ? modelData + (page.screens.includes(modelData) ? "" : Tr.t("common.disabledSuffix")) : Tr.t("common.automatic")
                 icon: "monitor"
                 Repeater {
                     model: output.members
@@ -264,7 +265,7 @@ ColumnLayout {
                                     implicitWidth: 32
                                     implicitHeight: 32
                                     enabled: !page.busy
-                                    Accessible.name: "Изменить " + card.row.name
+                                    Accessible.name: Tr.t("common.edit") + card.row.name
                                     contentItem: Glyph {kind: "edit"; size: 15}
                                     onClicked: page.edit(card.row.id,"")
                                 }
@@ -275,7 +276,7 @@ ColumnLayout {
                 ActionButton {
                     id: addDesk
                     Layout.fillWidth: true
-                    text: "Добавить стол"
+                    text: Tr.t("common.addDesktop")
                     leadingGlyph: "plus"
                     enabled: !page.busy && !!desks.value
                     selected: emptyDrop.containsDrag
@@ -293,14 +294,14 @@ ColumnLayout {
     }
     SettingsGroup {
         visible: !page.dirty && page.rows.some(row => !row.readonly)
-        heading: "При входе"
+        heading: Tr.t("common.onLogin")
         icon: "autostart"
-        description: "Выберите стартовый стол. Если монитор отключён, размещение выберет композитор."
+        description: Tr.t("workspaces.selectMonitor")
         Flow {
             Layout.fillWidth: true
             spacing: 8
             ActionButton {
-                text: "Автоматически"
+                text: Tr.t("common.automatic")
                 selected: !page.rows.some(r => r.startup)
                 enabled: !page.busy
                 onClicked: if (!selected) desks.save({index:page.rows.find(r => r.startup).id,startup:false})

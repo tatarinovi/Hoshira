@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -149,7 +150,7 @@ ShellRoot {
                 anchors.centerIn: parent
                 spacing: 2
                 Repeater {
-                    model: [actor.seated ? "Встать" : "Сесть", "На место", "Закрыть"]
+                    model: [actor.seated ? Tr.t("naomi.stand") : Tr.t("naomi.sit"), Tr.t("naomi.place"), Tr.t("common.close")]
                     Rectangle {
                         id: action
                         required property string modelData

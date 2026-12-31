@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -18,7 +19,7 @@ FocusScope {
         if (ru === en) return;
         const pair = ru > en ? "ru_en" : "en_ru";
         if (ocr.directions.includes(pair)) ocr.translate(pair,result.text);
-        else if (!ocr.translationIssue) ocr.translationIssue = "Установите " + (ru > en ? "RU → EN" : "EN → RU") + " в настройках языковых моделей.";
+        else if (!ocr.translationIssue) ocr.translationIssue = Tr.t("shotOcr.installTranslationHint").arg(ru > en ? "RU → EN" : "EN → RU");
     }
     id: pane
     objectName: "shotOcr"
@@ -67,14 +68,14 @@ FocusScope {
             RowLayout {
                 Text {
                     Layout.fillWidth: true
-                    text: "Распознавание текста"
+                    text: Tr.t("common.recognitionText")
                     font.family: Tokens.uiFont
                     font.pixelSize: Tokens.subtitle
                     font.weight: Font.DemiBold
                     color: Tokens.text
                     elide: Text.ElideRight
                 }
-                ActionButton { text: "Назад · Esc"; onClicked: pane.back() }
+                ActionButton { text: Tr.t("shotOcr.backEsc"); onClicked: pane.back() }
             }
             ListView {
                 id: languages
@@ -104,8 +105,8 @@ FocusScope {
                 TextArea {
                     id: result
                     objectName: "ocrResult"
-                    Accessible.name: "Распознанный текст"
-                    placeholderText: ocr.discovering ? "Проверяем языки…" : ocr.busy ? "Распознаём на этом компьютере…" : ""
+                    Accessible.name: Tr.t("shotOcr.text")
+                    placeholderText: ocr.discovering ? Tr.t("shotOcr.checking") : ocr.busy ? Tr.t("shotOcr.localOcr") : ""
                     placeholderTextColor: Tokens.muted
                     textFormat: TextEdit.PlainText
                     selectByMouse: true
@@ -134,9 +135,9 @@ FocusScope {
                     font.pixelSize: Tokens.caption
                     color: ocr.translationIssue ? Tokens.warning : Tokens.muted
                     textFormat: Text.PlainText
-                    text: ocr.translationIssue || (ocr.translating ? "Переводим локально…"
-                        : !ocr.directions.length ? "Настройки → Текст и перевод"
-                        : result.selectedText ? "Перевести выделение локально" : "Перевести текст локально")
+                    text: ocr.translationIssue || (ocr.translating ? Tr.t("shotOcr.local")
+                        : !ocr.directions.length ? Tr.t("shotOcr.settingsTextTranslation")
+                        : result.selectedText ? Tr.t("shotOcr.translateSelectionLocal") : Tr.t("shotOcr.translateTextLocal"))
                 }
                 Repeater {
                     model: ocr.directions
@@ -157,7 +158,7 @@ FocusScope {
                 TextArea {
                     id: translation
                     objectName: "translatedText"
-                    Accessible.name: "Локальный перевод"
+                    Accessible.name: Tr.t("shotOcr.localTranslation")
                     text: ocr.translated
                     textFormat: TextEdit.PlainText
                     readOnly: true
@@ -178,7 +179,7 @@ FocusScope {
                 Layout.alignment: Qt.AlignRight
                 visible: !!ocr.translated
                 leadingGlyph: "clipboard"
-                text: translation.selectedText ? "Скопировать фрагмент перевода" : "Скопировать перевод"
+                text: translation.selectedText ? Tr.t("shotOcr.copyTranslatedFragment") : Tr.t("shotOcr.copyTranslation")
                 onClicked: {
                     Quickshell.clipboardText = translation.selectedText || translation.text;
                     pane.copied();
@@ -186,7 +187,7 @@ FocusScope {
             }
             Text {
                 Layout.fillWidth: true
-                text: ocr.error || "Исправьте текст или выделите фрагмент. Ctrl+C копирует выделение."
+                text: ocr.error || Tr.t("shotOcr.textCtrlCSelection")
                 color: ocr.error ? Tokens.warning : Tokens.muted
                 font.family: Tokens.uiFont
                 font.pixelSize: Tokens.caption
@@ -195,14 +196,14 @@ FocusScope {
             RowLayout {
                 ActionButton {
                     objectName: "ocrRetry"
-                    text: "Распознать заново"
+                    text: Tr.t("shotOcr.recognize")
                     enabled: !ocr.busy && !ocr.translating
                     onClicked: ocr.models.length ? ocr.recognize() : ocr.discover()
                 }
                 Item { Layout.fillWidth: true }
                 ActionButton {
                     objectName: "ocrCopy"
-                    text: result.selectedText ? "Скопировать фрагмент" : ocr.translated ? "Скопировать оригинал" : "Скопировать всё"
+                    text: result.selectedText ? Tr.t("shotOcr.copyFragment") : ocr.translated ? Tr.t("shotOcr.copySource") : Tr.t("shotOcr.copyAll")
                     leadingGlyph: "clipboard"
                     enabled: !ocr.busy && !ocr.translating && !!result.text
                     selected: true

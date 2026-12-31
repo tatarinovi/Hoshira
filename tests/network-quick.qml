@@ -12,6 +12,8 @@ ShellRoot {
         color: "#202835"
         NetworkQuickPage {
             id: page
+            property string configured: ""
+            onConfigure: section => configured = section
             availableHeight: 364
             height: Math.min(availableHeight, implicitHeight)
             x: 16
@@ -173,6 +175,14 @@ ShellRoot {
                 verify(!net.scanning && !page.expanded && wifi.visible);
                 net.wifi = null;
                 verify(!wifi.visible);
+                net.wireguard.selectedName = "";
+                net.throne.error = "Нужен ключ";
+                control("configure-WireGuard").click();
+                compare(page.configured,"WireGuard");
+                control("configure-Rawline").click();
+                compare(page.configured,"Rawline");
+                net.throne.error = "";
+                verify(!control("configure-Rawline").visible && control("configure-WireGuard").visible);
                 page.visible = false;
                 bt.visible = true;
                 wait(180);

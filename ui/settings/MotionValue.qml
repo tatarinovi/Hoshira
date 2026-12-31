@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../design"
@@ -8,12 +9,12 @@ RowLayout {
     required property string title
     required property real current
     required property real resetValue
-    property string resetHint: "По умолчанию · " + resetValue + suffix
+    property string resetHint: Tr.t("common.default") + resetValue + suffix
     property real minimum: 0
     property real maximum: 1000
     property real step: 1
     property int decimals: 0
-    property string suffix: " мс"
+    property string suffix: Tr.t("common.millisecondsSuffix")
     signal edited(real number)
     Layout.fillWidth: true
     spacing: 8

@@ -1,4 +1,5 @@
 use super::{Error, Item, Path, Result, Source, State};
+use crate::i18n as tr;
 use serde::Deserialize;
 use std::{
     collections::BTreeMap,
@@ -10,10 +11,13 @@ const API: &str = "https://api.github.com/repos/tatarinovi/Hoshira/commits?sha=m
 const AUR: &str = "https://aur.archlinux.org/rpc/v5/info";
 
 fn malformed() -> Error {
-    Error::new("invalid_response", "Неожиданный ответ источника обновлений")
+    Error::new("invalid_response", tr::UPDATES_UNEXPECTED_RESPONSE)
 }
 fn missing(tool: &str) -> Error {
-    Error::new("unavailable", format!("Не удалось запустить {tool}"))
+    Error::new(
+        "unavailable",
+        format!(tr::template!(updates_tool_failed), tool = tool),
+    )
 }
 fn text(out: &Output) -> Result<&str> {
     std::str::from_utf8(&out.stdout)
@@ -51,23 +55,14 @@ fn http<T: serde::de::DeserializeOwned>(url: &str, query: Option<&str>) -> Resul
     let sent = query.map(|q| child.stdin.take().unwrap().write_all(q.as_bytes()));
     let out = child.wait_with_output()?;
     if !out.status.success() || sent.is_some_and(|s| s.is_err()) {
-        return Err(Error::new(
-            "network",
-            "Не удалось связаться с сервером обновлений",
-        ));
+        return Err(Error::new("network", tr::UPDATES_SERVER_UNAVAILABLE));
     }
     let (body, status) = text(&out)?.rsplit_once('\n').ok_or_else(malformed)?;
     match status {
         "200" => serde_json::from_str(body).map_err(|_| malformed()),
-        "429" | "403" => Err(Error::new(
-            "rate_limited",
-            "Достигнут лимит запросов или доступ запрещён. Повторите через час.",
-        )),
-        "404" => Err(Error::new(
-            "not_found",
-            "Источник недоступен или закрыт для публичного доступа",
-        )),
-        _ => Err(Error::new("http", "Сервер не выполнил запрос")),
+        "429" | "403" => Err(Error::new("rate_limited", tr::UPDATES_RATE_LIMIT)),
+        "404" => Err(Error::new("not_found", tr::UPDATES_PRIVATE_SOURCE)),
+        _ => Err(Error::new("http", tr::UPDATES_REQUEST_FAILED)),
     }
 }
 
@@ -106,10 +101,7 @@ pub(super) fn hoshira() -> Result<Source> {
     let head = git(&["rev-parse", "--verify", "HEAD"])?;
     let current = crate::ipc::REVISION.unwrap_or(text(&head)?).to_owned();
     if !head.status.success() || !hash(&current) {
-        return Err(Error::new(
-            "checkout",
-            "Не удалось прочитать HEAD локальной копии Hoshira",
-        ));
+        return Err(Error::new("checkout", tr::UPDATES_MISSING_HEAD));
     }
     #[derive(Deserialize)]
     struct Commit {
@@ -171,10 +163,7 @@ pub(super) fn pacman(dir: &Path) -> Result<Source> {
             .to_string_lossy()
             .contains([' ', '\t', '\n', '*', '?', '['])
     {
-        return Err(Error::new(
-            "cache",
-            "Нужен отдельный каталог кэша pacman без пробелов и ссылок",
-        ));
+        return Err(Error::new("cache", tr::UPDATES_INVALID_CACHE));
     }
     let out = Command::new("timeout")
         .args(["--kill-after=3", "90", "checkupdates", "--nocolor"])
@@ -185,18 +174,12 @@ pub(super) fn pacman(dir: &Path) -> Result<Source> {
     match out.status.code() {
         Some(2) if out.stdout.is_empty() => return Ok(Source::packages(vec![])),
         Some(0) => (),
-        Some(126 | 127) => return Err(missing("checkupdates из pacman-contrib")),
+        Some(126 | 127) => return Err(missing(tr::UPDATES_CHECKUPDATES_REQUIRED)),
         Some(124 | 137) => {
-            return Err(Error::new(
-                "timeout",
-                "Истекло время ожидания зеркал pacman",
-            ));
+            return Err(Error::new("timeout", tr::UPDATES_MIRROR_TIMEOUT));
         }
         _ => {
-            return Err(Error::new(
-                "pacman",
-                "Не удалось проверить репозитории. Проверьте зеркала и fakeroot.",
-            ));
+            return Err(Error::new("pacman", tr::UPDATES_REPOSITORY_CHECK_FAILED));
         }
     }
     let mut items = Vec::new();
@@ -243,10 +226,7 @@ pub(super) fn aur() -> Result<Source> {
         return Ok(Source::packages(vec![]));
     }
     if !out.status.success() {
-        return Err(Error::new(
-            "pacman",
-            "Не удалось прочитать список сторонних пакетов",
-        ));
+        return Err(Error::new("pacman", tr::UPDATES_FOREIGN_PACKAGES_FAILED));
     }
     let mut installed = BTreeMap::new();
     let mut batches = vec![String::new()];

@@ -7,6 +7,7 @@ mod options;
 pub(crate) mod startup;
 mod workspace_order;
 use crate::config::{Error, Result, absolute};
+use crate::i18n as tr;
 use nodes::{Node, parse};
 use serde_json::{Value, json};
 use std::{
@@ -26,32 +27,38 @@ const RULES: &str = "cfg/window-rules.kdl";
 const CONFIG: &str = "config.kdl";
 
 fn unsupported() -> Error {
-    Error::new(
-        "unsupported_preset",
-        "Ожидается однозначный блок KDL в структуре config.kdl и cfg/*.kdl. Изменения не внесены.",
-    )
+    Error::new("unsupported_preset", tr::PRESET_AMBIGUOUS_KDL)
 }
 fn invalid() -> Error {
-    Error::new(
-        "invalid_value",
-        "Проверьте параметры, формат и допустимые значения.",
-    )
+    Error::new("invalid_value", tr::PRESET_INVALID_PARAMETERS)
 }
 fn conflict() -> Error {
-    Error::new(
-        "conflict",
-        "Файл изменился. Обновите страницу и повторите изменение.",
-    )
+    Error::new("conflict", tr::PRESET_FILE_CHANGED)
+}
+fn read_error(error: std::io::Error) -> Error {
+    use std::io::ErrorKind;
+    let message = match error.kind() {
+        ErrorKind::NotFound => tr::PRESET_CONFIG_MISSING,
+        ErrorKind::PermissionDenied => tr::PRESET_CONFIG_DENIED,
+        _ => return error.into(),
+    };
+    eprintln!("Niri: {error}");
+    Error::new("io", message)
 }
 fn read(path: &Path) -> Result<String> {
-    let meta = path.symlink_metadata()?;
+    let meta = path.symlink_metadata().map_err(read_error)?;
     if !meta.is_file() || meta.len() > 2_000_000 {
         return Err(unsupported());
     }
-    Ok(fs::read_to_string(path)?)
+    fs::read_to_string(path).map_err(read_error)
 }
 pub(crate) fn snapshot(root: &Path, file: &str) -> Result<BTreeMap<String, String>> {
-    if !root.join("cfg").symlink_metadata()?.is_dir() {
+    if !root
+        .join("cfg")
+        .symlink_metadata()
+        .map_err(read_error)?
+        .is_dir()
+    {
         return Err(unsupported());
     }
     let config = read(&root.join(CONFIG))?;
@@ -127,7 +134,7 @@ fn validate_files(root: &Path, files: BTreeMap<String, String>) -> Result<()> {
         return Err(Error::new(
             "validation",
             format!(
-                "Niri отклонил изменения. {}",
+                tr::template!(preset_rejected),
                 details.chars().take(500).collect::<String>()
             ),
         ));
@@ -204,10 +211,7 @@ fn all_bindings(text: &str, config: &str, modifier: &str) -> Result<Value> {
                 .iter()
                 .any(|item| chord_id(item["key"].as_str().unwrap_or_default(), modifier) == key)
             {
-                return Err(Error::new(
-                    "duplicate",
-                    "Сочетание занято переключателем окон Hoshira.",
-                ));
+                return Err(Error::new("duplicate", tr::PRESET_SWITCHER_CONFLICT));
             }
             row["readonly"] = json!(true);
             items.push(row);
@@ -288,10 +292,7 @@ fn shortcut_with_mod(text: &str, patch: &Value, modifier: &str) -> Result<String
         .iter()
         .any(|node| node.name != old && chord_id(node.name, modifier) == chord_id(key, modifier))
     {
-        return Err(Error::new(
-            "duplicate",
-            "Это сочетание клавиш уже используется.",
-        ));
+        return Err(Error::new("duplicate", tr::PRESET_SHORTCUT_CONFLICT));
     }
     let action = patch["action"]
         .as_str()
@@ -348,7 +349,7 @@ pub(crate) fn root() -> Result<PathBuf> {
 pub(crate) fn commit(root: &Path, file: &str, old: &str, new: &str) -> Result<()> {
     let dir = File::open(root)?;
     dir.try_lock()
-        .map_err(|_| Error::new("busy", "Другая запись Niri ещё не закончена."))?;
+        .map_err(|_| Error::new("busy", tr::PRESET_BUSY))?;
     commit_locked(root, file, old, new)
 }
 
@@ -395,7 +396,7 @@ fn check_placement(files: &BTreeMap<String, String>, file: &str, new: &str) -> R
                     .filter(|n| n.name == "open-on-workspace")
                 {
                     if let Some(arg) = action.args.first() {
-                        record(&text[arg.clone()], "Правила окон");
+                        record(&text[arg.clone()], tr::HEADING_RULES);
                     }
                 }
             }
@@ -411,7 +412,7 @@ fn check_placement(files: &BTreeMap<String, String>, file: &str, new: &str) -> R
                 {
                     for args in action.args.windows(2) {
                         if &keys[args[0].clone()] == r#""--workspace""# {
-                            record(&keys[args[1].clone()], "Горячие клавиши");
+                            record(&keys[args[1].clone()], tr::HEADING_SHORTCUTS);
                         }
                     }
                 }
@@ -424,10 +425,7 @@ fn check_placement(files: &BTreeMap<String, String>, file: &str, new: &str) -> R
         if count > before.get(&key).copied().unwrap_or_default() {
             return Err(Error::new(
                 "workspace",
-                format!(
-                    "Стол «{}» отсутствует или ещё используется. Проверьте раздел «{}».",
-                    key.0, key.1
-                ),
+                format!(tr::template!(preset_workspace_in_use), key.0, key.1),
             ));
         }
     }
@@ -461,9 +459,9 @@ pub(crate) fn commit_locked(root: &Path, file: &str, old: &str, new: &str) -> Re
             return Err(Error::new(
                 "workspace",
                 if file == CONFIG {
-                    "Сначала снимите старое назначение стола в разделе «Автозапуск»."
+                    tr::PRESET_WORKSPACE_ASSIGNED
                 } else {
-                    "Рабочий стол не найден. Обновите список рабочих столов."
+                    tr::PRESET_WORKSPACE_MISSING
                 },
             ));
         }
@@ -601,10 +599,7 @@ fn rules_file(files: &BTreeMap<String, String>) -> Result<&'static str> {
         .iter()
         .any(|n| n.name == "window-rule")
     {
-        return Err(Error::new(
-            "unsupported",
-            "Соберите пользовательские правила окон в cfg/window-rules.kdl.",
-        ));
+        return Err(Error::new("unsupported", tr::PRESET_COLLECT_RULES));
     }
     Ok(RULES)
 }
@@ -643,7 +638,7 @@ fn split_rules(config: &str) -> Result<(String, String)> {
 fn migrate_rules(root: &Path) -> Result<Value> {
     let dir = File::open(root)?;
     dir.try_lock()
-        .map_err(|_| Error::new("busy", "Другая запись Niri ещё не закончена."))?;
+        .map_err(|_| Error::new("busy", tr::PRESET_BUSY))?;
     let initial = snapshot(root, CONFIG)?;
     if rules_file(&initial)? == RULES {
         return Ok(json!({"ok":true,"v":1,"changed":false,"file":RULES}));
@@ -740,6 +735,16 @@ pub fn run(args: &[&str]) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn missing_and_unreadable_presets_have_distinct_messages() {
+        use std::io::ErrorKind;
+        let missing = read_error(ErrorKind::NotFound.into());
+        let denied = read_error(ErrorKind::PermissionDenied.into());
+        assert_eq!(missing.code, "io");
+        assert!(missing.message.contains("Не найден файл настроек Niri"));
+        assert!(denied.message.contains("Нет доступа"));
+    }
+
     fn shortcut(text: &str, patch: &Value) -> Result<String> {
         shortcut_with_mod(text, patch, "Super")
     }

@@ -1,5 +1,6 @@
 //! The editor owns a private frame until save, cancel or IPC disconnect.
 use super::{Encoding, Region, Result, absolute, destination, encode, failure, source};
+use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::{
     fs::{self, OpenOptions},
@@ -17,7 +18,7 @@ impl Drop for Temporary {
 }
 
 pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
-    let runtime = absolute("XDG_RUNTIME_DIR").ok_or_else(|| failure("Нет XDG_RUNTIME_DIR"))?;
+    let runtime = absolute("XDG_RUNTIME_DIR").ok_or_else(|| failure(tr::MISSING_RUNTIME_DIR))?;
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(failure)?
@@ -50,7 +51,7 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
     let mut signature = [0; 8];
     source.read_exact(&mut signature)?;
     if &signature != b"\x89PNG\r\n\x1a\n" {
-        return Err(failure("Редактор не создал PNG"));
+        return Err(failure(tr::CAPTURE_PNG_MISSING));
     }
     let path = destination(&Encoding::Png)?;
     let mut file = OpenOptions::new()

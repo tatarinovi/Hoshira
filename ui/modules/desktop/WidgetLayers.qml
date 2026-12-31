@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -43,7 +44,7 @@ Popup {
     contentItem:ColumnLayout {
         spacing:6
         Text {
-            text:"Слои · от переднего к заднему"
+            text:Tr.t("widgetLayers.layers")
             font.family:Tokens.uiFont
             font.pixelSize:Tokens.label
             color:Tokens.muted
@@ -85,7 +86,7 @@ Popup {
                 PanelIcon {
                     objectName:"widgetLock-"+row.modelData
                     glyph:"lock"
-                    text:row.locked ? "Разрешить перемещение" : "Закрепить положение"
+                    text:row.locked ? Tr.t("widgetLayers.allow") : Tr.t("widgetLayers.pinPosition")
                     opacity: row.locked ? 1 : 0.48
                     Accessible.role:Accessible.CheckBox
                     Accessible.checked:row.locked
@@ -94,14 +95,14 @@ Popup {
                 PanelIcon {
                     objectName:"widgetRaise-"+row.modelData
                     glyph:"up"
-                    text:"На слой выше"
+                    text:Tr.t("widgetLayers.raiseLayer")
                     enabled:row.higher>=0
                     onClicked:layers.reorder(row.modelData,row.higher)
                 }
                 PanelIcon {
                     objectName:"widgetLower-"+row.modelData
                     glyph:"down"
-                    text:"На слой ниже"
+                    text:Tr.t("widgetLayers.lowerLayer")
                     enabled:row.lower>=0
                     onClicked:layers.reorder(row.modelData,row.lower)
                 }
