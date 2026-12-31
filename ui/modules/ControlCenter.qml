@@ -119,6 +119,63 @@ ColumnLayout {
             Glyph { visible: tile.more; kind: "next"; muted: false; scale: 0.75 }
         }
     }
+    component ModeTile: Rectangle {
+        id: card
+        required property string glyph
+        required property string title
+        required property string detail
+        required property bool selected
+        required property string settingsLabel
+        required property int settingsPage
+        property string hint: ""
+        property bool binary: false
+        property alias primary: mainButton
+        property alias settings: arrowButton
+        signal activated()
+        Layout.fillWidth: true
+        implicitHeight: mainButton.implicitHeight
+        radius: Tokens.radius
+        color: selected ? Tokens.panelSelection : Qt.alpha(Tokens.text, 0.09)
+        Behavior on color { ColorAnimation { duration: Tokens.fade } }
+        Tile {
+            id: mainButton
+            anchors { left: parent.left; right: arrowButton.left; top: parent.top; bottom: parent.bottom }
+            more: false
+            glyph: card.glyph
+            text: card.title
+            detail: card.detail
+            selected: card.selected
+            enabled: center.link.ready && !center.link.needsUpdate
+            Accessible.role: card.binary ? Accessible.CheckBox : Accessible.Button
+            Accessible.description: card.hint
+            Hint { showing: mainButton.hovered && !!card.hint; text: card.hint }
+            background: Rectangle {
+                radius: Tokens.radius
+                color: mainButton.down ? Tokens.selected : mainButton.hovered ? Tokens.hover : "transparent"
+                border.width: mainButton.visualFocus ? 1 : 0
+                border.color: Tokens.focusRing
+            }
+            onClicked: card.activated()
+        }
+        Rectangle {
+            anchors.right: arrowButton.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1
+            height: 22
+            color: Tokens.divider
+        }
+        PanelIcon {
+            id: arrowButton
+            anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+            width: Math.max(36, Math.round(card.width / 10))
+            glyph: "next"
+            text: card.settingsLabel
+            onClicked: {
+                center.closePanel();
+                center.link.openSettingField(card.settingsPage, "", -1);
+            }
+        }
+    }
     RowLayout {
         id: header
         Layout.fillWidth: true
@@ -209,57 +266,31 @@ ColumnLayout {
                         onClicked: center.page = 2
                     }
                 }
-                RowLayout {
+                ModeTile {
+                    id: nightTile
                     visible: center.link.coreApi >= 35
-                    Layout.fillWidth: true
-                    spacing: 6
-                    Tile {
-                        id: nightSettings
-                        glyph: "night_light"
-                        text: Tr.t("common.nightLight")
-                        detail: center.link.nightStatus
-                        selected: !!center.link.nightLight.applied
-                        Accessible.name: Tr.t("controlCenter.configureNightLightPrefix") + detail
-                        Hint { showing: nightSettings.hovered; text: center.link.nightLight.error || Tr.t("controlCenter.configureNightLight") }
-                        onClicked: {
-                            center.closePanel();
-                            center.link.openSettingField(Nav.nightLight, "", -1);
-                        }
-                    }
-                    QuickSwitch {
-                        id: nightToggle
-                        text: Tr.t("common.nightLight")
-                        checkedState: !!center.link.nightLight.active
-                        enabled: center.link.ready && !center.link.needsUpdate
-                        onClicked: center.link.toggleNightLight()
-                    }
+                    glyph: "night_light"
+                    title: Tr.t("common.nightLight")
+                    detail: center.link.nightStatus
+                    binary: true
+                    selected: !!center.link.nightLight.active
+                    hint: center.link.nightLight.error || ""
+                    settingsLabel: Tr.t("controlCenter.configureNightLight")
+                    settingsPage: Nav.nightLight
+                    onActivated: center.link.toggleNightLight()
                 }
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
+                ModeTile {
+                    id: gameTile
+                    readonly property string mode: center.link.preferences.game_mode ?? "off"
                     visible: center.link.coreApi >= 9
-                    Glyph { kind: "game"; ink: center.link.gameActive ? Tokens.accent : Tokens.muted }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-                        LabelText { Layout.fillWidth: true; text: Tr.t("common.gameMode") }
-                        Caption {
-                            visible: center.link.gameActive || !center.link.ready || !center.link.desktop
-                                || center.link.preferences.game_mode !== "auto"
-                            text: center.link.gameStatus
-                        }
-                    }
-                    Repeater {
-                        model: [["off", Tr.t("common.offShort")], ["auto", Tr.t("common.auto")], ["on", Tr.t("common.on")]]
-                        ActionButton {
-                            required property var modelData
-                            text: modelData[1]
-                            selected: (center.link.preferences.game_mode ?? "off") === modelData[0]
-                            enabled: center.link.ready && !center.link.needsUpdate
-                            Accessible.name: Tr.t("common.gameModePrefix") + text
-                            onClicked: center.link.setOption("game_mode", modelData[0])
-                        }
-                    }
+                    glyph: "game"
+                    title: Tr.t("common.gameMode")
+                    detail: mode === "auto" ? Tr.t("common.auto") : mode === "on" ? Tr.t("common.enabledMasculine") : Tr.t("common.offMasculine")
+                    selected: center.link.gameActive
+                    hint: mode === "auto" ? center.link.gameStatus : ""
+                    settingsLabel: Tr.t("controlCenter.configureGameMode")
+                    settingsPage: Nav.games
+                    onActivated: center.link.setOption("game_mode", mode === "on" ? "off" : mode === "off" ? "auto" : "on")
                 }
                 ColumnLayout {
                     Layout.fillWidth: true

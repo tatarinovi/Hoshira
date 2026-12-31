@@ -43,6 +43,7 @@ const pages = [
 ];
 
 const audio = pages.findIndex(page => page[3] === "AudioSettings");
+const games = pages.findIndex(page => page[3] === "GameSettings");
 const nightLight = pages.findIndex(page => page[3] === "NightLight");
 const home = pages.findIndex(page => page[3] === "Home");
 const activity = pages.findIndex(page => page[3] === "ActivityPage");
