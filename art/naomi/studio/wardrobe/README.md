@@ -34,3 +34,24 @@ const shown = NaomiWardrobe.resolve(options, available); // shown.outfit === 'af
 Для Eclipse проверяйте `isAccent(meshName, linearRGB)` до интерполяции. Маска рассчитана на палитру RC5. На исходной сетке она выделяет 8 984 вершины, включая светлые полосы на манжетах и клиньях юбки, подвеску и шнуровку. При изменении палитры проверьте маску заново. Для будущих нарядов с отдельными одноцветными деталями используйте свойство меша `accent` при экспорте.
 
 Из каталога `art/naomi` запустите `node studio/wardrobe/test.cjs`. Тесты охватывают границы расписания, ручной выбор, отсутствие Home, независимость аксессуаров, нормализацию цвета и примеры из `Pigment`.
+
+## Сравнение посадки и отдыха в студии
+
+Из каталога `art/naomi` запустите сценарии на двух сохранённых версиях студии. Для изолированной проверки укажите новый каталог вывода. Нужны доступные в окружении Playwright и браузер с WebGL. При необходимости задайте `PLAYWRIGHT_PATH` и `NAOMI_BROWSER`.
+
+```sh
+r=$(mktemp -d local/rest.XXXXXXXX)
+node studio/wardrobe/rest.cjs studio/output/Naomi-Studio-06.html "$r/before"
+node studio/wardrobe/rest.cjs studio/output/Naomi-Studio-07.html "$r/after"
+cp studio/wardrobe/rest.html "$r/index.html"
+```
+
+Откройте `index.html` в полученном каталоге. На каждый из пяти образов приходится 17 пар кадров с совпадающими позой и камерой.
+
+Для записи движения используйте каталог сборки с автономным `Naomi-Studio.html`. Пример создаёт отдельную копию в том же временном каталоге.
+
+```sh
+cp studio/output/Naomi-Studio-07.html "$r/Naomi-Studio.html"
+node studio/wardrobe/record.cjs "$r" rest Afterglow
+ffmpeg -framerate 30 -start_number 1 -i "$r/rest/Afterglow/%04d.jpg" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$r/Rest.mp4"
+```

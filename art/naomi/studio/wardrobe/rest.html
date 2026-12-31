@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Наоми · Проверка посадки одежды</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px/1.45 system-ui,sans-serif;color:#272127;background:#faf9f8;margin:0 auto;max-width:1660px;padding:clamp(18px,3vw,50px)}
+header,nav,.row{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+nav{justify-content:flex-start;margin:20px 0 26px}
+h1{font-size:clamp(23px,2.35vw,38px);letter-spacing:-.04em;margin:0;font-weight:620}
+label{display:grid;font-size:14px;gap:5px;color:#5e525a}
+select,button{padding:8px 12px;font:inherit;font-size:16px;color:#312631;line-height:1.45;background:white;border:1px solid #b2a7ad;border-radius:7px;max-width:100%}
+select{min-height:42px}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #955c83;outline-offset:2px}
+a{color:#734361;text-underline-offset:4px}
+#pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+figure{margin:0}
+img{width:100%;display:block;aspect-ratio:1440/1085}
+figcaption{padding:8px 0;font-weight:550}
+.stage{display:block;overflow:hidden;background:#efedf1;border-radius:8px}
+button[aria-pressed=true]{color:white;background:#6c405c;border-color:#6c405c}
+#pair.close img{transform-origin:37% 54%;transform:scale(2.18)}
+#pair.close.elevated img{transform-origin:39% 50%}
+#pair.close.seated img{transform-origin:52% 51%;transform:scale(1.50)}
+footer{margin-top:20px;color:#5e525a;font-size:14px}
+@media(max-width:800px){#pair{grid-template-columns:1fr}nav label{max-width:100%}nav{gap:8px}body{padding:16px}}
+</style>
+<header><h1>Наоми · Посадка одежды</h1><a href="../../Naomi-Studio-07.html">Открыть студию 07</a></header>
+<nav aria-label="Сравнение">
+<label>Образ<select id="look"><option value="afterglow">Afterglow</option><option value="lunaria">Lunaria v2</option><option value="eclipse">Eclipse</option><option value="nova">Nova v2</option><option value="basic">База</option></select></label>
+<label>Кадр и ракурс<select id="view"></select></label>
+<div style="align-self:end" class="row"><button id="prev" aria-label="Назад">←</button><button id="next" aria-label="Вперёд">→</button><button id="zoom" aria-pressed="true">Крупно</button></div>
+</nav>
+<main id="pair">
+<figure><figcaption>06 · До</figcaption><a class="stage"><img alt="Студия 06"></a></figure>
+<figure><figcaption>07 · После</figcaption><a class="stage"><img alt="Студия 07"></a></figure>
+</main>
+<footer>Кадры WebGL с одинаковыми настройками камеры. Клик по изображению откроет полный кадр. <a href="../../Afterglow/Rest.mp4">Переход и дыхание в Afterglow</a></footer>
+<script>
+const look=document.querySelector('#look'), view=document.querySelector('#view'),zoom=document.querySelector('#zoom'),pair=document.querySelector('#pair');
+const items=[
+['Rest',337,0,0],['Rest',337,0,75],['Rest',337,-45,32],['Rest',337,45,32],['Rest',337,180,0],['Rest',337,0,-75],
+['Rest',234,0,0],['Rest',281,0,0],['Rest',310,0,0],
+['Breathe',32,0,0],['Breathe',80,0,0],['Breathe',226,0,0],['Breathe',226,45,40],['Breathe',226,-45,40],['Breathe',226,180,0],['Breathe',226,0,78],['Breathe',393,0,40]];
+for(const [action,n,y,p] of items){
+const title=action==='Rest'?(n<300?'Посадка':'На спине'):(n===226?'Жест рукой':'Дыхание');
+view.add(new Option(title+' · '+n+' · '+y+'° / '+p+'°','Dock.'+[action,n,y,p].join('_')));
+}
+function show(){
+const [,n,,pitch]=items[view.selectedIndex];
+pair.classList.toggle('close',zoom.getAttribute('aria-pressed')==='true');
+pair.classList.toggle('seated',n===234||n===281);
+pair.classList.toggle('elevated',pitch>45);
+pair.querySelectorAll('img').forEach((img,i)=>{
+const url=(i?'after':'before')+'/'+look.value+'/'+view.value+'.png';
+img.parentNode.href=img.src=url;
+img.alt=look.selectedOptions[0].text+' · '+view.selectedOptions[0].text+(i?' · после':' · до');
+});
+}
+document.querySelector('#prev').onclick=()=>{view.selectedIndex=(view.selectedIndex+items.length-1)%items.length;show()};
+document.querySelector('#next').onclick=()=>{view.selectedIndex=(view.selectedIndex+1)%items.length;show()};
+zoom.onclick=()=>{zoom.setAttribute('aria-pressed',zoom.getAttribute('aria-pressed')!=='true');show()};
+look.onchange=view.onchange=show;
+show();
+</script>
+</html>

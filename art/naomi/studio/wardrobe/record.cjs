@@ -114,11 +114,14 @@ async function record() {
             for(const id of filter.length?filter:['Eclipse','Nova','Lunaria','Afterglow']){
                 let index=0;
                 for(const [key,count] of clips){
-                    if(id!=='Eclipse' && key!=='Dock.Rest')continue;
+                    if(task==='rest'){
+                        if(key!=='Dock.Rest' && key!=='Dock.Breathe')continue;
+                    }else if(id!=='Eclipse' && key!=='Dock.Rest')continue;
                     await p.evaluate(a=>costume(...a),[id,key]);
                     for(let f=0;f<count-1;f++){
                         const image=await p.evaluate(a=>video(a),[id,key,f,count-1]);
-                        write('video/'+id+'/'+String(++index).padStart(4,'0')+'.jpg',image);
+                        const directory=task==='rest'?'rest':'video';
+                        write(directory+'/'+id+'/'+String(++index).padStart(4,'0')+'.jpg',image);
                     }
                     console.log(id,key,index);
                 }
