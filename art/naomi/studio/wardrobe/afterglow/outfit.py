@@ -7,7 +7,7 @@ import numpy as np
 
 from master.eclipse.naomi_eclipse import Part, Tailor, SCALE, ORIGIN, g, smooth, sample
 from master.rig import naomi_rig
-from . import knit
+from . import contact, knit
 
 COLLECTION = '15 Afterglow'
 LAVENDER = 'e1caf7'
@@ -135,6 +135,7 @@ def sweater(kit):
                 y += 5 * smooth((h-354)/17) * max(-c, 0) * g((abs(x)-47)/16)
                 tuck = g((abs(x)-39)/14) * g((h-290)/16) * max(c, 0)
                 y += 10*tuck
+                y -= .7*g((x+28)/8)*g((h-266)/10)*smooth(-y/30)
                 x -= 4*s*tuck
                 z = h + (1.7*sin(4*a+.2) + 1.3*sin(2*a-.3) - 1.5*c)*smooth((h-310)/45)
                 # Расширенная ластовица у проймы поддерживает отворот при подъёме рук.
@@ -154,6 +155,18 @@ def sweater(kit):
         if piece == hem:
             piece.finish()
     return body
+
+
+def brace_shoulder(point, weights):
+    # При опоре на ладонь правая рука отводится за спину.
+    x, y, h = point
+    if x >= -25 or y <= 15 or h >= 252:
+        return point, weights
+    brace = .45*smooth((y-15)/18)*g((x+51)/18)*smooth((252-h)/18)
+    for k in weights:
+        weights[k] *= 1-brace
+    weights['Bend.UpperArm.R'] = weights.get('Bend.UpperArm.R', 0.) + brace
+    return (x, y + 6*brace, h), weights
 
 
 def collar(kit):
@@ -176,10 +189,13 @@ def collar(kit):
             y -= 7 * fall
             y += 12 * smooth((abs(x)-34)/39) * max(c, 0) * smooth((h-212)/18)
             y -= 3 * max(c, 0) * smooth((h-211)/14)
-            row.append(band.v((x, y, z), .99 + .08*g((h-211)/3) - .18*g((h-235)/2)))
             w = smooth((abs(x)-31)/36)
+            # Ближний край отворота остаётся на груди, когда рука ложится вдоль дока.
+            w *= 1 - .85*smooth((-y-9)/24)*smooth((-x-22)/24)*smooth((85+x)/16)
             blend = {name: weight * w for name, weight in arm_weights(x, y, z).items()}
-            band.joints.append(dict(blend, Chest=1-w))
+            point, weights = brace_shoulder((x,y,z), dict(blend, Chest=1-w))
+            row.append(band.v(point, .99 + .08*g((h-211)/3) - .18*g((h-235)/2)))
+            band.joints.append(weights)
         rows.append(row)
     band.rings(rows)
     band.finish()
@@ -332,9 +348,38 @@ def fair_seams(parts):
             bones[i][k] *= 1-share
         for k,v in targets.items():
             bones[i][k] += v*share
+        # Обе кромки правой проймы должны сохранять общий припуск и веса.
+        x, y, h = pos[i]
+        support = .56*smooth((-y-9)/21)*smooth((-x-29)/19)*smooth((82+x)/21)*smooth((285-h)/20)
+        if support:
+            for k in bones[i]:
+                bones[i][k] *= 1-support
+            bones[i]['Chest'] += support
+        if x < 0 and y > 4:
+            pad = g((x+55)/13)*smooth((y-4)/12)*smooth((293-h)/13)
+            pos[i,1] += 3.6*pad
+            pos[i,0] += 4.5*pad*g((h-281)/8)
+        pos[i], bones[i] = brace_shoulder(pos[i], bones[i])
         for part, index in refs[i]:
             part.points[index] = pos[i]
             part.joints[index] = bones[i]
+
+
+def ease_left(point):
+    """Припуск общего шва под локтем и более плоский низ свободного рукава."""
+    x, y, h = point
+    if 30 < x < 55 and -24 < y < 4:
+        tuck = g((x-47)/8)*g((h-288)/10)*smooth((y+24)/10)*smooth((4-y)/6)*smooth((55-x)/4)
+        return x - 1.7*tuck, y + .5*tuck, h
+    if x <= 55 or y >= 1 or h < 240:
+        return point
+    front = smooth((-y-4)/9)
+    elbow = smooth((x-55)/7)*smooth((89-x)/15)*g((h-277)/14)*front*smooth((34+y)/11)
+    fold = smooth((x-67)/12)*smooth((100-x)/10)*g((h-281)/12)*front
+    cuff = 3.1*g((x-121)/24)*g((h-339)/14)*smooth((-y-10)/9)
+    # Мягкий залом в локтевом сгибе исключает лишнее натяжение.
+    bend = 4*g((x-123)/22)*g((h-307)/22)*min(1.,(1-y)/13)*min(1.,max(0.,(x-70)/20))
+    return x + 1.3*g((x-62)/9)*elbow - 5*fold, y + cuff + 1.6*elbow + bend, h - 7.3*elbow + bend
 
 
 def build(rig):
@@ -353,7 +398,11 @@ def build(rig):
     body.trim(80, [0, 40])
     fair_seams(parts)
     for part in parts:
-        part.finish()
+        if part.name in ('Pullover', 'Sleeve.L'):
+            part.points = [ease_left(point) for point in part.points]
+        obj = part.finish()
+        if part is body:
+            contact.install(obj, rig)
     shorts(kit)
     bpy.context.view_layer.update()
     return collection
