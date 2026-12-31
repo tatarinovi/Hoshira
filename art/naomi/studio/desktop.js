@@ -21,9 +21,59 @@ function desktopHeadset(durationsMs) {
     return {update, get visible() { return motion.visible; }};
 }
 
+// Фильтруем цвет вместе с альфа-каналом до передачи прозрачного слоя Qt.
+// Каждое уменьшение вдвое усредняет ровно четыре соседних пикселя.
+function desktopAA(gl) {
+    let width, height, passes = [];
+    const limit = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+    function resize(w, h) {
+        for (const p of passes) {
+            gl.deleteFramebuffer(p.buffer);
+            for (const layer of p.layers) gl.deleteRenderbuffer(layer);
+        }
+        passes = [];
+        width = w;
+        height = h;
+        let scale = w*h <= 160000 ? 4 : 2;
+        while (scale*Math.max(w,h) > limit || scale*scale*w*h > 3000000) scale /= 2;
+        for (; scale >= 2; scale /= 2) {
+            const p = {buffer: gl.createFramebuffer(), layers: [], w:w*scale, h:h*scale};
+            gl.bindFramebuffer(gl.FRAMEBUFFER, p.buffer);
+            function attach(slot, format) {
+                const layer = gl.createRenderbuffer();
+                p.layers.push(layer);
+                gl.bindRenderbuffer(gl.RENDERBUFFER, layer);
+                gl.renderbufferStorage(gl.RENDERBUFFER, format, p.w, p.h);
+                gl.framebufferRenderbuffer(gl.FRAMEBUFFER, slot, gl.RENDERBUFFER, layer);
+            }
+            attach(gl.COLOR_ATTACHMENT0, gl.RGBA8);
+            if (!passes.length) attach(gl.DEPTH_ATTACHMENT, gl.DEPTH_COMPONENT24);
+            passes.push(p);
+        }
+        gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    }
+    return {
+        begin(w,h) {
+            if (width !== w || height !== h) resize(w,h);
+            const first = passes[0];
+            gl.bindFramebuffer(gl.FRAMEBUFFER, first?.buffer ?? null);
+            gl.viewport(0,0,first?.w ?? w,first?.h ?? h);
+        },
+        finish() {
+            passes.forEach(({buffer,w,h}, i) => {
+                gl.bindFramebuffer(gl.READ_FRAMEBUFFER, buffer);
+                gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, passes[i+1]?.buffer ?? null);
+                gl.blitFramebuffer(0,0,w,h,0,0,w/2,h/2,gl.COLOR_BUFFER_BIT,gl.LINEAR);
+            });
+            gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        }
+    };
+}
+
 async function startDesktop() {
     if (!gl) throw Error("Для Наоми нужен WebGL 2");
     const {draws, clips, pose, uniforms: u, states, file, bytes, length} = load("__WARDROBE__");
+    const aa = desktopAA(gl);
     const durationsMs = Object.fromEntries([...clips].map(([key, clip]) => [key, clip.duration * 1000]));
     const headset = desktopHeadset(durationsMs);
     const behavior = NaomiBehavior.create({durationsMs, headset});
@@ -124,10 +174,10 @@ async function startDesktop() {
         if (inputs.animate) now += Math.max(0, Math.min(100, stamp - (last ?? stamp)));
         last = inputs.animate ? stamp : undefined;
         if (hour !== (inputs.hour ?? new Date().getHours())) dress();
-        const ratio = clamp(devicePixelRatio, 1.5, 2);
+        const ratio = clamp(devicePixelRatio, 1, 2);
         if (canvas.width !== Math.round(w*ratio)) canvas.width = Math.round(w*ratio);
         if (canvas.height !== Math.round(h*ratio)) canvas.height = Math.round(h*ratio);
-        gl.viewport(0, 0, canvas.width, canvas.height);
+        aa.begin(canvas.width, canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         animate();
         const px = Math.min(h/2.01, w/.98);
@@ -146,6 +196,7 @@ async function startDesktop() {
         draw(translucent);
         gl.disable(gl.BLEND);
         gl.depthMask(true);
+        aa.finish();
         if (!window.naomiReady) {
             if (gl.getError() !== gl.NO_ERROR) throw Error("Ошибка первого кадра WebGL");
             window.naomiReady = true;
