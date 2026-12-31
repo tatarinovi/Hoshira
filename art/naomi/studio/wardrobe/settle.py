@@ -21,11 +21,12 @@ def bake(rig, action):
         return
     curves = action.layers[0].strips[0].channelbags[0].fcurves
     frames = np.arange(1, int(action.frame_range[1])+1)
-    angles = np.array(list(hem._fk(rig, curves, frames)))[:, 4:6]
-    bend = np.clip((angles.mean(axis=1)-1.19)/1.01, 0., 1.)
-    values = bend*bend*(2.-bend)
-    if action.name != "Dock.Rest":
-        values.fill(0.)
+    values = np.zeros(len(frames))
+    if action.name == "Dock.Rest":
+        # При перекате поворот таза компенсирует сгиб бёдер. Перед юбки
+        # остаётся зажат до разведения коленей, даже когда угол уже мал.
+        t = frames - 1
+        values = hem._ease((t-201)/21) * hem._ease((282-t)/25)
     curve = curves.new(f'["{CHANNEL}"]', index=0)
     keys = curve.keyframe_points
     keys.add(len(frames))
@@ -42,14 +43,16 @@ def fit(rig, group):
         xyz = data(obj.data.vertices,'co',3)
         x,y,z = xyz.T
         h = -z
-        # Перед юбки прижимается между торсом и коленями. Компенсируем
-        # укорочение ткани при смешивании поворотов таза и бедра.
-        front = hem._ease((.027-y)/.107)
-        side = .012*hem._ease(np.abs(x)/.14)*hem._ease((h-.485)/.135)
-        out = .068*hem._ease((h-.52)/.17)
-        up = .047*hem._ease((h-.475)/.126) - .084*hem._ease((h-.593)/.159)
-        reach = .185 * hem._ease((h-.515)/.165) * hem._ease((.172-y)/.134)
-        delta = np.column_stack((np.sign(x)*side*hem._ease((.091-y)/.065), -front*out-.07*reach, front*up-reach))
+        # Прижимаем передние клинья к бёдрам, сохраняя заднюю опорную
+        # кромку. Правая нога разгружается первой, слева сборка глубже.
+        front = hem._ease((.015-y)/.109)
+        side = hem._ease((np.abs(x)-.060)/.120) * hem._ease((.045-y)/.115)
+        edge = hem._ease((h-.590)/.150)
+        left = hem._ease((x+.095)/.180)
+        dx = .010*np.sign(x)*side*hem._ease((h-.520)/.165)
+        dy = (.011+.036*left)*front*hem._ease((h-.580)/.158) + .014*side*edge
+        dz = (.042-.018*left)*front*edge - .030*side*hem._ease((h-.550)/.150)
+        delta = np.column_stack((dx, dy, dz))
         key = obj.shape_key_add(name=CHANNEL, from_mix=False)
         key.data.foreach_set('co', (xyz+delta).astype('f').ravel())
         driver = key.driver_add('value').driver
