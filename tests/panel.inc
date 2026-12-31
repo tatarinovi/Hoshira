@@ -15,6 +15,7 @@
         function visibleIcons():string {return panel.slots.reduce((a,b)=>a.concat(b),[]).filter(key=>Layout.icons.includes(key)).map(key=>panel.statusRows[key].icon).join(",")+"@"+control.item.children[0].height}
         function summary(): string {return panel.indicators.rows.map(row=>row.title+"="+row.value).join("|")}
         function openSettings(): void {center.controls.testOpenSettings()}
+        function modeRow():bool {return center.controls.testModeRow()}
         function gameMode(toggle:bool):void {center.controls.testGameMode(toggle)}
         function nightLight(toggle:bool):void {center.controls.testNightLight(toggle)}
         function history(): void {center.controls.testHistory()}

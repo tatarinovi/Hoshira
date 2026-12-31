@@ -143,7 +143,7 @@ sed -i '/import QtQuick$/a import Quickshell.Io
 /id: page$/a IpcHandler {target:"perfTest";function tab(n:int):void {selectors.itemAt(n).click()} function state():string{return page.metric + ":" + thermal.visible} function toggle():void { details.click() } function rows():int {return top.item?.sampler?.rows.length ?? 0}}' "$HOME/probe/modules/PerformancePage.qml"
 sed -i '/id: button$/a function trigger():void { cell.click() }' "$HOME/probe/modules/StatusButton.qml"
 sed -i '/id: control$/a function trigger():void {item.children[0].click()}' "$HOME/probe/layout/EdgePanel.qml"
-sed -i '/id: center$/a function activateLoad():void{performanceButton.click()}\nfunction testOpenSettings(): void {settingsButton.click()}\nfunction testNightLight(toggle:bool):void {(toggle ? nightTile.primary : nightTile.settings).click()}\nfunction testGameMode(toggle:bool):void {(toggle ? gameTile.primary : gameTile.settings).click()}\nfunction testHistory(): void {history.click()}\nfunction testFits():bool {return scroll.height >= scroll.contentHeight && !scroll.interactive && scroll.contentY === 0}' "$HOME/probe/modules/ControlCenter.qml"
+sed -i '/id: center$/a function activateLoad():void{performanceButton.click()}\nfunction testOpenSettings(): void {settingsButton.click()}\nfunction testModeRow():bool {return nightTile.y===gameTile.y && Math.abs(nightTile.width-gameTile.width)<=1 && nightTile.x+nightTile.width<gameTile.x}\nfunction testNightLight(toggle:bool):void {(toggle ? nightTile.primary : nightTile.settings).click()}\nfunction testGameMode(toggle:bool):void {(toggle ? gameTile.primary : gameTile.settings).click()}\nfunction testHistory(): void {history.click()}\nfunction testFits():bool {return scroll.height >= scroll.contentHeight && !scroll.interactive && scroll.contentY === 0}' "$HOME/probe/modules/ControlCenter.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io
 /id: page$/a IpcHandler {target:"panelStyleTest";function solid():void {panelOptions.itemAt(1).click()}}
 /model: \["capsules", "solid"\]/a id: panelOptions' "$HOME/probe/settings/Zones.qml"
@@ -668,6 +668,7 @@ if python3 -c 'import dbus, gi' 2>/dev/null; then
     until_ok check_page 0
     panel_fits(){ [[ $(launcher_call panel-winit-top fitsPage) == true ]]; }
     until_ok panel_fits
+    [[ $(launcher_call panel-winit-top modeRow) == true ]]
     capture indicators
     launcher_call panel-winit-top loadPage
     samples_ready(){ [[ $(launcher_call panel-winit-top loadReady) == true ]]; }

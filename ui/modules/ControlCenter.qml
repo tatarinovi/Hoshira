@@ -133,12 +133,14 @@ ColumnLayout {
         property alias settings: arrowButton
         signal activated()
         Layout.fillWidth: true
+        Layout.preferredWidth: 1
         implicitHeight: mainButton.implicitHeight
         radius: Tokens.radius
         color: selected ? Tokens.panelSelection : Qt.alpha(Tokens.text, 0.09)
         Behavior on color { ColorAnimation { duration: Tokens.fade } }
         Tile {
             id: mainButton
+            rightPadding: 3
             anchors { left: parent.left; right: arrowButton.left; top: parent.top; bottom: parent.bottom }
             more: false
             glyph: card.glyph
@@ -167,7 +169,7 @@ ColumnLayout {
         PanelIcon {
             id: arrowButton
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-            width: Math.max(36, Math.round(card.width / 10))
+            width: Math.max(24, Math.round(card.width / 10))
             glyph: "next"
             text: card.settingsLabel
             onClicked: {
@@ -265,32 +267,32 @@ ColumnLayout {
                         selected: center.awake.active || system.current === "power-saver"
                         onClicked: center.page = 2
                     }
-                }
-                ModeTile {
-                    id: nightTile
-                    visible: center.link.coreApi >= 35
-                    glyph: "night_light"
-                    title: Tr.t("common.nightLight")
-                    detail: center.link.nightStatus
-                    binary: true
-                    selected: !!center.link.nightLight.active
-                    hint: center.link.nightLight.error || ""
-                    settingsLabel: Tr.t("controlCenter.configureNightLight")
-                    settingsPage: Nav.nightLight
-                    onActivated: center.link.toggleNightLight()
-                }
-                ModeTile {
-                    id: gameTile
-                    readonly property string mode: center.link.preferences.game_mode ?? "off"
-                    visible: center.link.coreApi >= 9
-                    glyph: "game"
-                    title: Tr.t("common.gameMode")
-                    detail: mode === "auto" ? Tr.t("common.auto") : mode === "on" ? Tr.t("common.enabledMasculine") : Tr.t("common.offMasculine")
-                    selected: center.link.gameActive
-                    hint: mode === "auto" ? center.link.gameStatus : ""
-                    settingsLabel: Tr.t("controlCenter.configureGameMode")
-                    settingsPage: Nav.games
-                    onActivated: center.link.setOption("game_mode", mode === "on" ? "off" : mode === "off" ? "auto" : "on")
+                    ModeTile {
+                        id: nightTile
+                        visible: center.link.coreApi >= 35
+                        glyph: "night_light"
+                        title: Tr.t("common.nightLight")
+                        detail: center.link.nightStatus
+                        binary: true
+                        selected: !!center.link.nightLight.active
+                        hint: center.link.nightLight.error || ""
+                        settingsLabel: Tr.t("controlCenter.configureNightLight")
+                        settingsPage: Nav.nightLight
+                        onActivated: center.link.toggleNightLight()
+                    }
+                    ModeTile {
+                        id: gameTile
+                        readonly property string mode: center.link.preferences.game_mode ?? "off"
+                        visible: center.link.coreApi >= 9
+                        glyph: "game"
+                        title: Tr.t("common.gameMode")
+                        detail: mode === "auto" ? Tr.t("common.auto") : mode === "on" ? Tr.t("common.enabledMasculine") : Tr.t("common.offMasculine")
+                        selected: center.link.gameActive
+                        hint: mode === "auto" ? center.link.gameStatus : ""
+                        settingsLabel: Tr.t("controlCenter.configureGameMode")
+                        settingsPage: Nav.games
+                        onActivated: center.link.setOption("game_mode", mode === "on" ? "off" : mode === "off" ? "auto" : "on")
+                    }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
