@@ -165,11 +165,15 @@ PanelWindow { // qmllint disable uncreatable-type
     NaomiRenderer {
         id: renderer
         outputName: surface.visible && surface.preferences.naomi_3d?.enabled ? surface.pinned : ""
-        bounds: Qt.rect(carry.windowX, carry.windowY, surface.implicitWidth, surface.implicitHeight)
+        // Запас для пальцев при подъёме рук. Прозрачная часть не принимает ввод.
+        readonly property int clearance: Math.ceil(surface.implicitHeight * .065)
+        bounds: Qt.rect((surface.threeD ? carry.figureX : carry.windowX) - clearance, carry.figureY,
+            Math.ceil(surface.implicitHeight * 680 / 1044) + 2 * clearance, surface.implicitHeight)
         frame: !outputName ? null : ({
             profile: surface.preferences.naomi_3d,
             wallpaperAccent: Tokens.wallpaperAccent.toString(),
             visible: true, animate: surface.animate, busy: carry.busy,
+            grip: carry.dragging && surface.animate,
             turn: carry.turn * 30, music: surface.musicPlaying,
             pet: surface.petting,
             cursorNear: strokes.tracking && strokes.inside,
@@ -244,6 +248,7 @@ PanelWindow { // qmllint disable uncreatable-type
         id: carry
         objectName: "naomi-carry"
         hoverEnabled: surface.threeD
+        gripHeight: surface.threeD ? .5 - .82 / 2.01 : 24 / 1044
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         anchors.fill: parent
         enabled: surface.visible && (surface.threeD || !!surface.actor?.ready)

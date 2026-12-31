@@ -74,6 +74,7 @@ async function startDesktop() {
     if (!gl) throw Error("Для Наоми нужен WebGL 2");
     const {draws, clips, pose, uniforms: u, states, file, bytes, length} = load("__WARDROBE__");
     const aa = desktopAA(gl);
+    const grip = naomiGrip(states, file, compose, multiply);
     const durationsMs = Object.fromEntries([...clips].map(([key, clip]) => [key, clip.duration * 1000]));
     const headset = desktopHeadset(durationsMs);
     const behavior = NaomiBehavior.create({durationsMs, headset});
@@ -106,7 +107,7 @@ async function startDesktop() {
         tint = NaomiWardrobe.accentScale(look.accent);
     }
 
-    function animate() {
+    function animate(dt, sole) {
         const result = behavior.update({
             hour, reaction: inputs.speaking ? "Responding" : inputs.thinking ? "Thinking" : inputs.reaction,
             music: !!inputs.music, petting: !!inputs.pet, animate: inputs.animate,
@@ -134,16 +135,22 @@ async function startDesktop() {
                 for (const {out, k, mesh, key} of targets)
                     out[k] = NaomiDialogue.weight(mesh, key, expression.controls);
             }
-            if (!inputs.animate || now - start >= result.blendMs) return;
-            const t = (now - start)/result.blendMs, f = t*t*(3-2*t);
-            for (const {out, source, rotation} of channels.values()) {
-                const flip = rotation && out.reduce((v, q, i) => v + q*source[i], 0) < 0 ? -1 : 1;
-                for (let i = 0; i < out.length; ++i) out[i] = (1-f)*source[i] + flip*f*out[i];
-                if (rotation) {
-                    const n = Math.hypot(...out);
-                    for (let i = 0; i < 4; ++i) out[i] /= n;
+            if (inputs.animate && now - start < result.blendMs) {
+                const t = (now - start)/result.blendMs, f = t*t*(3-2*t);
+                for (const {out, source, rotation} of channels.values()) {
+                    const flip = rotation && out.reduce((v, q, i) => v + q*source[i], 0) < 0 ? -1 : 1;
+                    for (let i = 0; i < out.length; ++i) out[i] = (1-f)*source[i] + flip*f*out[i];
+                    if (rotation) {
+                        const n = Math.hypot(...out);
+                        for (let i = 0; i < 4; ++i) out[i] /= n;
+                    }
                 }
             }
+            grip.overlay();
+        }, () => {
+            const hold = inputs.grip && inputs.animate;
+            // Та же точка в проекции, что gripHeight у CarryGesture.
+            grip.adjust(hold ? 0 : null, hold ? .23 + sole : null, dt);
         });
     }
 
@@ -171,7 +178,8 @@ async function startDesktop() {
         if (inputs.animate && last !== undefined && stamp-last < 1000/30 - 1) return;
         const w = canvas.clientWidth, h = canvas.clientHeight;
         if (!w || !h) return;
-        if (inputs.animate) now += Math.max(0, Math.min(100, stamp - (last ?? stamp)));
+        const dt = Math.max(0, Math.min(100, stamp - (last ?? stamp)));
+        if (inputs.animate) now += dt;
         last = inputs.animate ? stamp : undefined;
         if (hour !== (inputs.hour ?? new Date().getHours())) dress();
         const ratio = clamp(devicePixelRatio, 1, 2);
@@ -179,9 +187,9 @@ async function startDesktop() {
         if (canvas.height !== Math.round(h*ratio)) canvas.height = Math.round(h*ratio);
         aa.begin(canvas.width, canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        animate();
         const px = Math.min(h/2.01, w/.98);
         const sole = look.outfit === "afterglow" ? .031 : look.outfit === "lunaria" ? .009 : 0;
+        animate(dt/1000, sole);
         gl.uniform1f(u.center, -.59 + sole);
         gl.uniform2f(u.scale, 2*px/w, 2*px/h);
         gl.uniform1f(u.outline, 0);

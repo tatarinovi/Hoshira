@@ -52,6 +52,24 @@ ShellRoot {
     TestCase {
         id: input
         when: false
+        function grab(hold) {
+            const item = findChild(overlay.contentItem, "naomi-carry");
+            const mid = Math.round(item.width / 2), y = Math.round(item.height * .35);
+            if (hold) {
+                mousePress(item, mid, y, Qt.LeftButton);
+                wait(100);
+                if (item.dragging) return "click";
+                mouseMove(item, mid-160, y-180, 20, Qt.LeftButton);
+                wait(560);
+                if (!item.dragging || overlay.petting) return "miss";
+                if (Math.abs(item.figureX + mid - item.target.x) > 1 ||
+                    Math.abs(item.figureY + .092*item.height - item.target.y) > 1) return "offset";
+                return "held";
+            }
+            mouseRelease(item, mid, item.height * .092, Qt.LeftButton);
+            wait(1050);
+            return item.busy ? "stuck" : "free";
+        }
         function stroke() {
             const item = findChild(overlay.contentItem, "naomi-carry");
             const mid = Math.round(item.width / 2), y = Math.round(item.height * .19);
@@ -69,6 +87,7 @@ ShellRoot {
     }
     IpcHandler {
         function stroke():string { return input.stroke(); }
+        function grab(hold:bool):string { return input.grab(hold); }
         target:"naomiTest"
         function mode():string {return overlay.threeD ? "3D" : overlay.actor?.ready ? "flat" : "waiting";}
     }
@@ -96,6 +115,11 @@ result=$(call stroke)
 echo "stroke $result"
 [[ $result == pet ]]
 shot pet
+result=$(call grab true)
+echo "grip $result"
+[[ $result == held ]]
+shot held
+[[ $(call grab false) == free ]]
 configure '{"naomi_3d":{"outfit":"afterglow"}}'
 shot afterglow
 configure '{"naomi_3d":{"enabled":false}}'

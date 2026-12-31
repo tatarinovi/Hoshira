@@ -15,6 +15,7 @@ MouseArea {
     // Сначала снять опору. Во время выхода захват остаётся под указателем,
     // а руки начинают подниматься только после возврата фронтального рига.
     property bool deferPose: false
+    property real gripHeight: 24 / 1044
 
     // This item outlives the scene loader. Keep the preferred corner when
     // overview, privacy or fullscreen temporarily hide the figure.
@@ -131,7 +132,7 @@ MouseArea {
         const x = Math.max(0, Math.min(rightX + figureWidth - 1, target.x));
         const y = Math.max(0, Math.min(homeY + height - 1, target.y));
         return Qt.point(x - (press.x - homeX) * (1 - t) - figureWidth / 2 * t,
-            y - (press.y - homeY) * (1 - t) - height * (24 / 1044) * t);
+            y - (press.y - homeY) * (1 - t) - height * gripHeight * t);
     }
     function tick(dt: real): void {
         if (turning) {
