@@ -23,27 +23,24 @@ figcaption{padding:8px 0;font-weight:550}
 button[aria-pressed=true]{color:white;background:#6c405c;border-color:#6c405c}
 #pair.close img{transform-origin:37% 54%;transform:scale(2.18)}
 #pair.close.elevated img{transform-origin:39% 50%}
-#pair.close.seated img{transform-origin:52% 51%;transform:scale(1.50)}
+#pair.close.seated img{transform-origin:47% 70%;transform:scale(1.92)}
 footer{margin-top:20px;color:#5e525a;font-size:14px}
 @media(max-width:800px){#pair{grid-template-columns:1fr}nav label{max-width:100%}nav{gap:8px}body{padding:16px}}
 </style>
-<header><h1>Наоми · Посадка одежды</h1><a href="../../Naomi-Studio-07.html">Открыть студию 07</a></header>
+<header><h1>Наоми · Посадка одежды</h1><a href="../../Naomi-Studio-08.html">Открыть студию 08</a></header>
 <nav aria-label="Сравнение">
-<label>Образ<select id="look"><option value="afterglow">Afterglow</option><option value="lunaria">Lunaria v2</option><option value="eclipse">Eclipse</option><option value="nova">Nova v2</option><option value="basic">База</option></select></label>
+<label>Образ<select id="look"><option value="afterglow">Afterglow</option><option value="lunaria">Lunaria v2</option><option value="eclipse" selected>Eclipse</option><option value="nova">Nova v2</option><option value="basic">База</option></select></label>
 <label>Кадр и ракурс<select id="view"></select></label>
 <div style="align-self:end" class="row"><button id="prev" aria-label="Назад">←</button><button id="next" aria-label="Вперёд">→</button><button id="zoom" aria-pressed="true">Крупно</button></div>
 </nav>
 <main id="pair">
-<figure><figcaption>06 · До</figcaption><a class="stage"><img alt="Студия 06"></a></figure>
-<figure><figcaption>07 · После</figcaption><a class="stage"><img alt="Студия 07"></a></figure>
+<figure><figcaption>07 · До</figcaption><a class="stage"><img alt="Студия 07"></a></figure>
+<figure><figcaption>08 · После</figcaption><a class="stage"><img alt="Студия 08"></a></figure>
 </main>
 <footer>Кадры WebGL с одинаковыми настройками камеры. Клик по изображению откроет полный кадр. <a href="../../Afterglow/Rest.mp4">Переход и дыхание в Afterglow</a></footer>
 <script>
 const look=document.querySelector('#look'), view=document.querySelector('#view'),zoom=document.querySelector('#zoom'),pair=document.querySelector('#pair');
-const items=[
-['Rest',337,0,0],['Rest',337,0,75],['Rest',337,-45,32],['Rest',337,45,32],['Rest',337,180,0],['Rest',337,0,-75],
-['Rest',234,0,0],['Rest',281,0,0],['Rest',310,0,0],
-['Breathe',32,0,0],['Breathe',80,0,0],['Breathe',226,0,0],['Breathe',226,45,40],['Breathe',226,-45,40],['Breathe',226,180,0],['Breathe',226,0,78],['Breathe',393,0,40]];
+const items=/*views*/[];
 for(const [action,n,y,p] of items){
 const title=action==='Rest'?(n<300?'Посадка':'На спине'):(n===226?'Жест рукой':'Дыхание');
 view.add(new Option(title+' · '+n+' · '+y+'° / '+p+'°','Dock.'+[action,n,y,p].join('_')));
@@ -51,7 +48,7 @@ view.add(new Option(title+' · '+n+' · '+y+'° / '+p+'°','Dock.'+[action,n,y,p
 function show(){
 const [,n,,pitch]=items[view.selectedIndex];
 pair.classList.toggle('close',zoom.getAttribute('aria-pressed')==='true');
-pair.classList.toggle('seated',n===234||n===281);
+pair.classList.toggle('seated',items[view.selectedIndex][0]==='Rest' && n<300);
 pair.classList.toggle('elevated',pitch>45);
 pair.querySelectorAll('img').forEach((img,i)=>{
 const url=(i?'after':'before')+'/'+look.value+'/'+view.value+'.png';

@@ -41,17 +41,26 @@ const shown = NaomiWardrobe.resolve(options, available); // shown.outfit === 'af
 
 ```sh
 r=$(mktemp -d local/rest.XXXXXXXX)
-node studio/wardrobe/rest.cjs studio/output/Naomi-Studio-06.html "$r/before"
-node studio/wardrobe/rest.cjs studio/output/Naomi-Studio-07.html "$r/after"
-cp studio/wardrobe/rest.html "$r/index.html"
+node studio/wardrobe/rest.cjs studio/output/Naomi-Studio-07.html "$r/before"
+node studio/wardrobe/rest.cjs studio/output/Naomi-Studio-08.html "$r/after"
 ```
 
-Откройте `index.html` в полученном каталоге. На каждый из пяти образов приходится 17 пар кадров с совпадающими позой и камерой.
+Откройте `index.html` в полученном каталоге. На каждый из пяти образов приходится 32 пары кадров с совпадающими позой и камерой.
 
 Для записи движения используйте каталог сборки с автономным `Naomi-Studio.html`. Пример создаёт отдельную копию в том же временном каталоге.
 
 ```sh
-cp studio/output/Naomi-Studio-07.html "$r/Naomi-Studio.html"
+cp studio/output/Naomi-Studio-08.html "$r/Naomi-Studio.html"
 node studio/wardrobe/record.cjs "$r" rest Afterglow
 ffmpeg -framerate 30 -start_number 1 -i "$r/rest/Afterglow/%04d.jpg" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$r/Rest.mp4"
 ```
+
+Для воспроизведения перехода от отдыха к наушникам используйте тот же каталог и его автономный HTML.
+
+```sh
+node studio/headset-transition.cjs "$r/Naomi-Studio.html"
+node studio/wardrobe/record.cjs "$r" rise Eclipse
+ffmpeg -framerate 30 -start_number 1 -i "$r/rise/Eclipse/%04d.jpg" -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$r/Naomi-Headset.mp4"
+```
+
+Запись начинается с кадра 194. После перехода к дыханию скрипт нажимает кнопку наушников. Наоми поднимается, поворачивается, берёт наушники у края кадра и затем снимает их. Выход за кадр зависит от камеры студии. Сам по себе GLB не задаёт положение границы монитора.

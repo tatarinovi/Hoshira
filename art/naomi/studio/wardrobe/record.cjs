@@ -21,8 +21,16 @@ async function record() {
         const errors=[];
         p.on('pageerror',e=>errors.push(e.message));
         await p.route(/https?:/,r=>{errors.push('Запрос сети');r.abort()});
+        if (task==='rise') {
+            // Весь переход играет через обработчики студии, включая подъём и поворот.
+            await p.addInitScript(()=>{
+                let next,stamp=0;
+                window.requestAnimationFrame=cb=>{next=cb};
+                window.advance=()=>next(stamp+=1000/30);
+            });
+        }
         await p.goto(pathToFileURL(path.join(root,'Naomi-Studio.html')).href);
-        await p.waitForFunction(()=>window.studio?.snapshot().mapsReady,null,{timeout:12000});
+        await p.waitForFunction(()=>window.studio?.snapshot().mapsReady,null,{timeout:12000,polling:50});
         const clips=await p.evaluate(task=>{
             const sheets=task==='sheets';
             const w=sheets?200:800, h=sheets?246:900;
@@ -39,7 +47,7 @@ async function record() {
                 ctx.fillText(value,x,y);
             };
             function poseFrame(key,f,yaw,x,y) {
-                studio.seek(key,f/30,yaw,false);
+                if (task!=='rise') studio.seek(key,f/30,yaw,false);
                 if(gl.getError() || gl.isContextLost()) throw Error('WebGL '+key+' '+f);
                 ctx.save(); ctx.translate(x,y);
                 ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
@@ -51,6 +59,14 @@ async function record() {
                     if(item.hidden) continue;
                     const k=w/canvas.clientWidth;
                     const [left,top,width,height]=['left','top','width','height'].map(n=>k*parseFloat(item.style[n]));
+                    ctx.save();
+                    ctx.globalAlpha=Number(item.style.opacity || 1);
+                    if (id==='ledge' && item.style.transform) {
+                        const angle=new DOMMatrix(item.style.transform);
+                        ctx.translate(left+width/2,top+height/2);
+                        ctx.rotate(Math.atan2(angle.b,angle.a));
+                        ctx.translate(-left-width/2,-top-height/2);
+                    }
                     if(id==='shadow') {
                         ctx.fillStyle='#75668344';ctx.beginPath();
                         ctx.ellipse(left+width/2,top,width/2,height*.7,0,0,Math.PI*2);ctx.fill();
@@ -61,6 +77,7 @@ async function record() {
                             for(let i=0;i<9;i++)ctx.fillRect(left+(.03+i*.106)*width,top+height*.16,width*.09,height*.68);
                         }
                     }
+                    ctx.restore();
                 }
                 ctx.drawImage(canvas,0,0,w,h);
                 ctx.restore();
@@ -95,7 +112,33 @@ async function record() {
             };
             return Object.entries(snap().durationsMs).map(([key,ms])=>[key,Math.round(ms*.03)+1]);
         },task);
-        if(task==='sheets'){
+        if (task==='rise') {
+            const id=filter[0]||'Eclipse';
+            await p.evaluate(id=>{
+                costume(id,'Dock.Rest');
+                studio.seek('Dock.Rest',193/30);
+                document.querySelector('#play').click();
+            },id);
+            const trace=[];
+            for (let i=1;i<=900;i++) {
+                const {name,done,image}=await p.evaluate(id=>{
+                    const before=studio.snapshot();
+                    if ((before.name==='Dock.Breathe' && before.t>=1) ||
+                        (before.name==='Headset.On' && !before.playing))
+                        document.querySelector('#extras [value=headphones]').click();
+                    advance();
+                    const {name,t,playing,look,durationsMs}=studio.snapshot();
+                    const done=name==='Headset.Off' && !playing && !look.headphones;
+                    return {name,done,image:video([id,name,Math.round(t*30),Math.round(durationsMs[name]*.03)+1])};
+                },id);
+                if (name!==trace.at(-1)) trace.push(name);
+                write('rise/'+id+'/'+String(i).padStart(4,'0')+'.jpg',image);
+                if (done) break;
+                assert.ok(i<900,'Переход не завершён');
+            }
+            assert.deepEqual(trace,['Dock.Rest','Dock.Breathe','Dock.Rest','Turn.90','Headset.On','Headset.Off']);
+            console.log(id,trace);
+        } else if(task==='sheets'){
             for(const [key,count] of clips.reverse()){
                 if(filter.length && !filter.includes(key))continue;
                 await p.evaluate(key=>costume('Eclipse',key),key);

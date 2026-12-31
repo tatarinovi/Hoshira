@@ -6,11 +6,19 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'), path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const [html,dest,...selected]=process.argv.slice(2);
+assert.ok(dest && ['before','after'].includes(path.basename(dest)),
+    'Укажите подкаталог before или after для одной из сторон сравнения');
 const outfits=selected.length ? selected : ['afterglow','lunaria','nova','eclipse','basic'];
 const views=[
+    ['Dock.Rest',234,0,0],['Dock.Rest',234,45,12],['Dock.Rest',234,-45,12],
+    ['Dock.Rest',234,180,12],['Dock.Rest',234,-90,12],
+    ['Dock.Rest',218,0,0],['Dock.Rest',224,0,0],['Dock.Rest',229,0,0],
+    ['Dock.Rest',238,0,0],['Dock.Rest',242,0,0],['Dock.Rest',244,45,12],
+    ['Dock.Rest',246,0,0],['Dock.Rest',250,0,0],['Dock.Rest',254,0,0],
+    ['Dock.Rest',262,0,0],['Dock.Rest',272,0,0],
     ['Dock.Rest',337,0,0],['Dock.Rest',337,0,75],['Dock.Rest',337,0,-75],
     ['Dock.Rest',337,-45,32],['Dock.Rest',337,45,32],['Dock.Rest',337,180,0],
-    ['Dock.Rest',234,0,0],['Dock.Rest',281,0,0],['Dock.Rest',310,0,0],
+    ['Dock.Rest',281,0,0],['Dock.Rest',310,0,0],
     ['Dock.Breathe',32,0,0],['Dock.Breathe',80,0,0],['Dock.Breathe',226,0,0],
     ['Dock.Breathe',226,45,40],['Dock.Breathe',226,-45,40],['Dock.Breathe',226,180,0],
     ['Dock.Breathe',226,0,78],['Dock.Breathe',393,0,40]
@@ -57,6 +65,9 @@ async function capture() {
             console.log(outfit,views.length);
         }
         assert.deepEqual(errors,[]);
+        const template=fs.readFileSync(path.join(__dirname,'rest.html'),'utf8');
+        const data=views.map(([key,...pose])=>[key.slice(5),...pose]);
+        fs.writeFileSync(path.resolve(dest,'..','index.html'),template.replace('/*views*/[]',JSON.stringify(data)));
     } finally {await browser.close()}
 }
 capture().catch(e=>{console.error(e);process.exitCode=1});
