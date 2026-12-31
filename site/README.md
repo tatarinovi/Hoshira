@@ -36,4 +36,13 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$root"
 
 ## GitHub Pages
 
-В настройках репозитория в разделе Pages выберите GitHub Actions как источник публикации. После попадания изменений в основную ветку вручную запустите [Hoshira Pages](../.github/workflows/pages.yml) из `main`. Сценарий проверяет сборку и передаёт Pages только её содержимое. Обычный коммит публикацию не запускает. [Документация GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+Для [публичной страницы](https://tatarinovi.github.io/Hoshira/) собирается только вариант «Сумерки» без меню выбора версии.
+
+```bash
+out=$(bash site/build.sh --dusk)
+node tests/site.cjs "$out" --dusk
+```
+
+Источник Pages — корень отдельной ветки `gh-pages`. Для обновления в неё переносят только содержимое проверенного каталога и сохраняют пустой файл `.nojekyll`. Изменения в `main` сами по себе сайт не обновляют.
+
+[Ручной сценарий Hoshira Pages](../.github/workflows/pages.yml) собирает тот же вариант. Он предназначен для случая, когда источником публикации выбран GitHub Actions.

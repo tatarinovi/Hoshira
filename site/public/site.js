@@ -9,21 +9,21 @@
   let language = query.get('lang') === 'en' ? 'en' : 'ru';
   const tr = (ru, en) => language === 'ru' ? ru : en;
   const naomi = createNaomi($('.companion'), tr, reduced);
-  here.setAttribute('aria-current', 'page');
+  here?.setAttribute('aria-current', 'page');
 
   function menu(open) {
     $('#toggle').setAttribute('aria-expanded', open);
     $('#links').classList.toggle('open', open);
-    if (open) $('.views').open = false;
+    if (open && here) $('.views').open = false;
   }
   $('#toggle').onclick = () => menu(!$('#links').classList.contains('open'));
   document.addEventListener('click', event => {
-    if (!event.target.closest('.views')) $('.views').open = false;
+    if (here && !event.target.closest('.views')) $('.views').open = false;
     if (!event.target.closest('#toggle')) menu(false);
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
-    if ($('.views').open) {
+    if ($('.views')?.open) {
       $('.views').open = false;
       $('.views summary').focus();
     }
@@ -260,10 +260,14 @@
       node.title = tr(ru, en);
       node.setAttribute('aria-label', node.title);
     }
-    $('.views summary span').textContent = here.textContent;
-    $('.views summary').setAttribute('aria-label', tr('Вариант сайта', 'Site version') + ' · ' + here.textContent);
-    document.title = 'Hoshira Shell — ' + here.textContent + ' · Niri / Biri';
-    for (const link of all('.views a')) link.search = '?lang=' + language;
+    if (here) {
+      $('.views summary span').textContent = here.textContent;
+      $('.views summary').setAttribute('aria-label', tr('Вариант сайта', 'Site version') + ' · ' + here.textContent);
+      document.title = 'Hoshira Shell — ' + here.textContent + ' · Niri / Biri';
+      for (const link of all('.views a')) link.search = '?lang=' + language;
+    } else {
+      document.title = tr('Hoshira Shell — рабочий стол для Niri и Biri', 'Hoshira Shell — desktop for Niri and Biri');
+    }
     for (const button of all('.languages button')) button.setAttribute('aria-pressed', button.lang === language);
     for (const group of all('.tones')) {
       group.setAttribute('aria-label', tr('Акцент', 'Accent'));

@@ -21,8 +21,8 @@ jobs:
           persist-credentials: false
       - id: site
         run: |
-          out=$(bash site/build.sh)
-          node tests/site.cjs "$out"
+          out=$(bash site/build.sh --dusk)
+          node tests/site.cjs "$out" --dusk
           echo "path=$out" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v4
         with:

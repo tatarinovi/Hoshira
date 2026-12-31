@@ -10,7 +10,8 @@ assert(out, 'Укажите каталог готового сайта');
 const base = new URL('https://example.org/Hoshira/');
 const files = fs.readdirSync(out, { recursive: true });
 const pages = files.filter(name => name.endsWith('.html'));
-assert.deepEqual(pages.sort(), ['index.html', 'naomi.html', 'workshop.html']);
+const dusk = process.argv[3] === '--dusk';
+assert.deepEqual(pages.sort(), dusk ? ['index.html'] : ['index.html', 'naomi.html', 'workshop.html']);
 for (const name of ['idle', 'react', 'walk']) assert(files.includes('assets/' + name + '.webp'));
 
 for (const file of files) {
@@ -24,6 +25,7 @@ for (const file of files) {
     const source = fs.readFileSync(full, 'utf8');
     if (file.endsWith('.html')) {
         assert.match(source, /<section class="hero\b/);
+        if (dusk) assert.doesNotMatch(source, /class="views"|workshop\.html|naomi\.html/);
         assert.match(source, /<h1[ >]/);
         assert.doesNotMatch(source, /@variant@|<!-- hero -->/);
     }

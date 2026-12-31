@@ -10,10 +10,16 @@ cp ui/assets/fonts/{Onest.ttf,Onest-OFL.txt} ui/assets/{dusk.png,music/wave.webp
 cp LICENSES/Nayori-NOTICE "$out/assets/Nayori-NOTICE.txt"
 
 # Общее содержимое и разные первые экраны. Все страницы лежат на одном уровне.
-for variant in dusk workshop naomi; do
+variants=(dusk workshop naomi)
+filter=''
+if [[ ${1:-} == --dusk ]]; then
+    variants=(dusk)
+    filter='/<details class="views">/,/<\/details>/d'
+fi
+for variant in "${variants[@]}"; do
     page=$variant
     if [[ $variant == dusk ]]; then page=index; fi
-    sed -e "s/@variant@/$variant/g" -e "/<!-- hero -->/r site/public/$variant.html" \
+    sed -e "$filter" -e "s/@variant@/$variant/g" -e "/<!-- hero -->/r site/public/$variant.html" \
         -e '/<!-- hero -->/d' site/public/index.html > "$out/$page.html"
 done
 printf '%s\n' "$out"
