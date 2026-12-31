@@ -7,10 +7,11 @@ QtObject {
     id: root
     required property var service
     required property bool allowExternal
+    property bool enabled: true
     readonly property var state: service.snapshot
     readonly property string track: service.selected && service.connected && state.authenticated
         && state.preferences?.showBarLyrics && !state.streamActive ? String(state.trackId || "") : ""
-    readonly property var nativeLines: Timed.fromYandex(state)
+    readonly property var nativeLines: enabled ? Timed.fromYandex(state) : []
     readonly property var lines: nativeLines.length ? nativeLines
         : track && track === owner && (!external || allowExternal) ? result : []
     property string owner: ""
@@ -25,7 +26,13 @@ QtObject {
         attempts = 0;
         result = [];
         external = false;
-        if (track && !nativeLines.length) retry.restart();
+        if (enabled && track && !nativeLines.length) retry.restart();
+    }
+    onEnabledChanged: {
+        if (!enabled) {
+            retry.stop();
+            cancel();
+        } else if (!result.length) Qt.callLater(reset);
     }
     onTrackChanged: Qt.callLater(reset)
     onAllowExternalChanged: Qt.callLater(reset)
@@ -38,7 +45,7 @@ QtObject {
     property Timer retry: Timer {
         interval: root.attempts ? 1100 : 240
         onTriggered: {
-            if (!root.track || root.track !== root.owner || root.nativeLines.length) return;
+            if (!root.enabled || !root.track || root.track !== root.owner || root.nativeLines.length) return;
             if (root.service.current?.command !== "lyrics" && !root.service.pending.some(item => item.command === "lyrics"))
                 root.service.send({command:"lyrics"});
         }
@@ -46,7 +53,7 @@ QtObject {
     property Connections listener: Connections {
         target: root.service
         function onReceived(command: string, reply: var): void {
-            if (command !== "lyrics" || !root.track || root.owner !== root.track
+            if (!root.enabled || command !== "lyrics" || !root.track || root.owner !== root.track
                     || String(reply.trackId || "") !== root.track) return;
             root.retry.stop();
             if (reply.loading) {

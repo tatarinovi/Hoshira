@@ -71,6 +71,48 @@ ShellRoot {
                 verify(preview.truncated);
                 mouseClick(preview, 12, 8);
                 tryVerify(() => preview.lineCount > 5 && !preview.truncated);
+                click("Очистить все");
+                tryCompare(inbox, "count", 0);
+                inbox.visible = false;
+                for (let i = 0; i < 190; ++i) {
+                    const key = "k".repeat(120) + i;
+                    core.send({v:1,op:"notify",key,app:"Архив",summary:"Номер " + i,body:"Сохранено"});
+                }
+                tryCompare(core, "unreadCount", 190);
+                inbox.visible = true;
+                tryCompare(inbox, "count", 190);
+                const list = findChild(inbox,"notificationList");
+                tryCompare(list, "count", 1);
+                tryVerify(() => !!find(inbox, obj => obj.text === "Ещё 189"));
+                click("Ещё 189");
+                tryCompare(list, "count", 190);
+                // A burst of IPC requests can complete out of order. Verify both
+                // complete membership and the actual last row after scrolling.
+                const titles = new Set(list.model.map(row => row.entry.summary));
+                for (let i = 0; i < 190; ++i)
+                    verify(titles.has("Номер " + i));
+                const oldest = list.model[list.count - 1].entry.summary;
+                list.positionViewAtEnd();
+                tryVerify(() => list.atYEnd && !!find(inbox, obj => obj.text === oldest));
+                verify(list.contentItem.children.length < 32);
+                field.text = "Номер 189";
+                tryCompare(inbox, "count", 1);
+                field.text = "";
+                tryCompare(inbox, "count", 190);
+                tryVerify(() => !!find(inbox, obj => obj.text === "Очистить группу · Архив"));
+                click("Очистить группу · Архив");
+                tryCompare(inbox, "count", 0);
+                compare(core.ready, true);
+                // Keep this stress case local to the model, independent of socket throughput.
+                const rows = [];
+                for (let i = 0; i < 3000; ++i)
+                    rows.push({key:"n"+i,app:"Источник "+i,summary:"Запись "+i,body:"Текст",received_ms:3000-i});
+                core.notices = rows;
+                tryCompare(list, "count", 3000);
+                list.positionViewAtEnd();
+                tryVerify(() => !!find(inbox, obj => obj.text === "Запись 2999"));
+                console.log("NOTIFICATION_STRESS", list.count, list.contentItem.children.length);
+                verify(list.contentItem.children.length < 32);
                 console.log("NOTIFICATION_FILTERS_PASS");
                 Qt.quit();
             }

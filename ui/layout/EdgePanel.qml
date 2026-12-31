@@ -601,7 +601,7 @@ PanelWindow { // qmllint disable uncreatable-type
         readonly property var bounds: panel.placement.items.transport
         showing: !!bounds && !panel.opening
         player: panel.islandMedia.player
-        position: panel.islandMedia.position
+        position: visible ? panel.islandMedia.position : 0
         // Keep the last anchor until the closing fade has finished.
         property real anchorX: 0
         onBoundsChanged: if (bounds) anchorX = bounds.x

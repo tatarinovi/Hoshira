@@ -14,10 +14,24 @@ Item {
         if (!visible) content = "";
         else if (media.currentLine) content = media.currentLine;
     }
-    onVisibleChanged: sync()
-    Component.onCompleted: sync()
+    property var subscribed: null
+    function subscribe(source: var): void {
+        if (source === subscribed) return;
+        if (subscribed) subscribed.captionViewers--;
+        subscribed = source?.captionViewers !== undefined ? source : null;
+        if (subscribed) subscribed.captionViewers++;
+    }
+    function updateSource(): void {
+        subscribe(visible ? media : null);
+        sync();
+    }
+    onVisibleChanged: updateSource()
+    onMediaChanged: updateSource()
+    Component.onCompleted: updateSource()
+    Component.onDestruction: subscribe(null)
     Connections {
         target: line.media
+        enabled: line.visible
         function onCurrentLineChanged(): void { line.sync(); }
     }
     onContentChanged: if (content && !Tokens.reducedMotion) entrance.restart()

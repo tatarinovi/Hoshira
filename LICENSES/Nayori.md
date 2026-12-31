@@ -10,6 +10,9 @@
 
 В этапе 03.1 из того же снимка без изменений перенесён `surfaces/launcher/LauncherGlyph.qml` в `ui/modules/launcher`. Внешний вид поиска и строк опирается на Launcher и LauncherRow из Nayori. Поиск, выбор экрана и запуск приложений реализованы в Hoshira.
 
+31 декабря 2026 года в `ui/modules/island/FoxSprite.js` изменена растеризация лисы. Многоугольники заполняются по строкам, а каждый сегмент хвоста и лап обрабатывается в собственных границах.
+При последующем профилировании оставили поля для проверки границ только в диагностике, а в обычном режиме рисуем прямо в сетку 52×30. Геометрия и цвета сохранены.
+
 Визуализаторы Hoshira используют файлы из Nayori surfaces/visualizer/vendor (Ryoku 2befae30, включая материалы iNiR). Оригинальные файлы и QSB находятся в ui/modules/desktop/vendor. AudioVisualizer.qml адаптирует VisualizerView.qml к палитре, расположению, предпросмотру и аудио Hoshira. Сведения об исходной поставке Nayori и условия распространения находятся в [visualizer](visualizer/). Based on iNiR by snowarch (https://github.com/snowarch/inir).
 
 ## CalDAV

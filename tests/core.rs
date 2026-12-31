@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 38);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 38\n"));
+        assert_eq!(initial["ui_api"], 39);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 39\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -1080,11 +1080,12 @@ fn notifications() {
         assert_eq!(recv(&mut c)["ok"], true);
     }
     let history = s.call(&["notifications", "list"]);
-    assert_eq!(history["notifications"].as_array().unwrap().len(), 50);
+    assert_eq!(history["notifications"].as_array().unwrap().len(), 52);
+    assert_eq!(history["notifications"][51]["key"], "0");
     assert_eq!(history["notifications"][0]["summary"], "52");
     assert_eq!(history["notifications"][1]["summary"], "50");
     assert_eq!(history["unread"], true);
-    assert_eq!(history["unread_count"], 50);
+    assert_eq!(history["unread_count"], 52);
     assert!(history["notifications"][0]["received_ms"].is_u64());
     for _ in 0..2 {
         writeln!(
@@ -1095,7 +1096,7 @@ fn notifications() {
         .unwrap();
         assert_eq!(recv(&mut c)["ok"], true);
     }
-    assert_eq!(s.call(&["notifications", "list"])["unread_count"], 49);
+    assert_eq!(s.call(&["notifications", "list"])["unread_count"], 51);
     writeln!(c.get_mut(), "{}", json!({"v":1,"op":"read_notifications"})).unwrap();
     assert_eq!(recv(&mut c)["ok"], true);
     for _ in 0..2 {
@@ -1716,7 +1717,7 @@ fn dismiss_notification_group() {
     )
     .unwrap();
     assert_eq!(recv(&mut client)["unread_count"], 2);
-    for keys in [json!(["keep", ""]), json!(vec!["keep"; 51])] {
+    for keys in [json!(["keep", ""]), json!(["keep", "x".repeat(129)])] {
         writeln!(
             client.get_mut(),
             "{}",

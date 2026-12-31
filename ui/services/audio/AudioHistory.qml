@@ -7,6 +7,7 @@ import Quickshell.Services.Pipewire
 QtObject {
     id: audio
     property int viewers: 0
+    property bool suspended: false
     property string executable: ""
     readonly property var sink: viewers > 0 && Pipewire.ready ? Pipewire.defaultAudioSink : null
     readonly property PwNodeLinkTracker inputs: PwNodeLinkTracker { node: audio.sink }

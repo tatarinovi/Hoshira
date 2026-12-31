@@ -13,6 +13,7 @@ Item {
     id: root
     required property var media
     property bool active: true
+    property bool fullscreen: false
     property bool lookActive: false
     property point lookPosition: Qt.point(0, 0)
     // Copper fur stays fixed across themes; the tail tip follows the resolved accent.
@@ -30,11 +31,22 @@ Item {
             return;
         runs = next;
         drawing.requestPaint();
+        if (fullscreen) guard.expectFrame();
     }
     implicitWidth: 52
     implicitHeight: 30
+    FrameGuard {
+        id: guard
+        window: root.Window.window
+        enabled: root.fullscreen && root.visible && root.active
+        onStalledChanged: {
+            behavior.lastTick = Date.now();
+            behavior.pendingBeat = 0;
+        }
+    }
     FoxController {
         id: behavior
+        automatic: !guard.stalled
         cpu: root.media.cpu
         active: root.active && root.visible
         reducedMotion: Tokens.reducedMotion
@@ -52,7 +64,7 @@ Item {
     Connections {
         target: root.media
         function onBeat(strength) {
-            if (root.active && root.visible && !Tokens.reducedMotion)
+            if (root.active && root.visible && !guard.stalled && !Tokens.reducedMotion)
                 behavior.beat(strength);
         }
     }

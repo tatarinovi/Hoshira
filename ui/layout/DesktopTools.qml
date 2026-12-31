@@ -55,7 +55,10 @@ Scope {
     property string clipboardTarget: ""
     function beginClipboard(): void {
         paste.stop();
-        clipboardTarget = link.umbriel ? "" : (link.windows.find(w => w.focused)?.id ?? "");
+        // Save the destination before the exclusive layer takes keyboard focus.
+        const focused = link.windows.find(w => w.focused);
+        clipboardTarget = link.umbriel ? (focused?.native_id ? "umbriel:" + focused.native_id : "")
+                                       : (focused?.id ?? "");
     }
     property string page:""
     onPageChanged: {
@@ -135,9 +138,14 @@ Scope {
     Connections {
         target: tools.link
         function onUmbrielChanged(): void {
-            if (!tools.link.umbriel) return;
             paste.stop();
             tools.clipboardTarget = "";
+        }
+        function onReadyChanged(): void {
+            if (!tools.link.ready) {
+                paste.stop();
+                tools.clipboardTarget = "";
+            }
         }
         function onOpenTool(name:string,output:string){
             if (name === "clipboard" || name === "tools")
@@ -379,7 +387,7 @@ Scope {
                     paste.targetWindow = clipPanel.targetWindow;
                     paste.source = source;
                     paste.restart();
-                } else feedback.present(tools.link.umbriel ? "Скопировано. Вставьте вручную" : "Скопировано в буфер обмена");
+                } else feedback.present("Скопировано в буфер обмена");
             }
             shown: true
             previewLeft: card.x > overlay.width - card.x - card.width

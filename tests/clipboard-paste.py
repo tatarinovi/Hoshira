@@ -34,7 +34,9 @@ def receive(conn):
     return obj, code & 0xffff, conn.recv(length, socket.MSG_WAITALL) if length else b""
 
 
-class Paste(unittest.TestCase):
+class ClipboardCase(unittest.TestCase):
+    umbriel = False
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -48,11 +50,14 @@ class Paste(unittest.TestCase):
             return server
 
         wl = listen("wayland")
-        self.focus = listen("niri")
+        self.focus = listen("umbriel" if self.umbriel else "niri")
+        env = dict(HOME=tmp.name, XDG_RUNTIME_DIR=tmp.name,
+                   WAYLAND_DISPLAY=wl.getsockname(), NIRI_SOCKET=self.focus.getsockname())
+        if self.umbriel:
+            env.update(XDG_CURRENT_DESKTOP="Umbriel", UMBRIEL_SOCKET=self.focus.getsockname())
         self.worker = subprocess.Popen(
             [os.environ.get("HOSHIRA_TEST_BIN", BIN), "clipboard", "watch"],
-            env=dict(HOME=tmp.name, XDG_RUNTIME_DIR=tmp.name,
-                     WAYLAND_DISPLAY=wl.getsockname(), NIRI_SOCKET=self.focus.getsockname()),
+            env=env,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
         self.addCleanup(self.worker.__exit__, None, None, None)
         self.addCleanup(self.worker.kill)
@@ -101,12 +106,14 @@ class Paste(unittest.TestCase):
     def request(self, window="42", source=None):
         self.send(op="paste", source=source or self.source, window=window)
 
-    def sync(self):
-        self.request()
+    def sync(self, window="42"):
+        self.request(window)
         obj, op, args = receive(self.conn)
         self.assertEqual((obj, op), (DISPLAY, 0))
         return frame(struct.unpack("=I", args)[0], 0, 0)
 
+
+class Paste(ClipboardCase):
     def outcome(self, windows=(42,), during=None, keys=(), app="test"):
         # Drive IPC replies in order. Count key events, even for aborted requests.
         observed = []
@@ -228,6 +235,72 @@ class Paste(unittest.TestCase):
         self.source = new
         self.conn.sendall(self.sync())
         self.outcome(keys=CTRL_V)
+
+
+class Umbriel(ClipboardCase):
+    umbriel = True
+
+    def snapshot(self, window="A:F", app="test", overview=False, overlay=False,
+                 incomplete=False):
+        with self.focus.accept()[0] as ipc:
+            ipc.settimeout(3)
+            with ipc.makefile("rb") as stream:
+                request = json.loads(stream.readline())
+            self.assertEqual(request["cmd"], "subscribe")
+            self.assertCountEqual(request["events"], ["windows", "workspaces", "overview", "layers"])
+            state = dict(windows=[dict(id=window, app_id=app, active=True, workspace="test")],
+                         workspaces=[dict(id="test", active=True, focused=True, index=1, output="X")],
+                         overview=dict(open=overview), layers=[dict(focused=overlay)])
+            if incomplete:
+                del state["layers"]
+            ipc.sendall(b"".join(json.dumps(dict(event=k, data=v)).encode() + b"\n"
+                                 for k, v in state.items()))
+
+    def shortcut(self, app, mask):
+        self.conn.sendall(self.sync("umbriel:A:F"))
+        self.snapshot(app=app)
+        self.snapshot(app=app)
+        events = []
+        while True:
+            _, op, args = receive(self.conn)
+            if op == 1:
+                events.append(("key", *struct.unpack("=III", args)[1:]))
+            if op == 2:
+                events.append(("mods", *struct.unpack("=IIII", args)))
+            if op == 3:
+                break
+        self.assertEqual(events, [("mods", mask, 0, 0, 0), ("key", 47, 1),
+                                  ("key", 47, 0), ("mods", 0, 0, 0, 0)])
+
+    def test_editor(self):
+        self.shortcut("org.gnome.TextEditor", 4)
+
+    def test_terminal(self):
+        self.shortcut("kitty", 5)
+
+    def reject(self, **change):
+        self.conn.sendall(self.sync("umbriel:A:F"))
+        self.snapshot()
+        self.snapshot(**change)
+        self.assertTrue(self.reply()["paste_skipped"])
+        while select.select([self.conn], [], [], 0)[0]:
+            self.assertNotIn(receive(self.conn)[1], (1, 2))
+
+    def test_same_app_different_window(self):
+        self.reject(window="B:1")
+
+    def test_overview(self):
+        self.reject(overview=True)
+
+    def test_overlay(self):
+        self.reject(overlay=True)
+
+    def test_lost_ipc(self):
+        self.reject(incomplete=True)
+
+    def test_stale_niri_target(self):
+        self.request(window="42")
+        self.assertTrue(self.reply()["paste_skipped"])
 
 
 if __name__ == "__main__":

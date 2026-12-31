@@ -177,4 +177,34 @@ console.log('ISLAND_FOX_LOOK_PASS')
     assert(checked > 1000)
 }
 console.log('ISLAND_FOX_BOUNDS_PASS')
+// FNV-1a over the original palette IDs in 48 frames, before the scanline rewrite.
+{
+    const sprite = moduleAt('ui/modules/island/FoxSprite.js')
+    let pixels = 2166136261
+    for (const rest of [0, 0.35, 0.8, 1]) for (const tail of [-5.6, 0, 4.9]) {
+        for (const stride of [0, 1.4, 3.2, 4.61]) {
+            const pose = {rest, tail, stride, walk:0.86, breath:0.93, x:0.4, y:-0.87, head:0.57}
+            for (const ink of sprite.render(pose)) pixels = Math.imul(pixels ^ ink, 16777619)
+        }
+    }
+    assert.equal(pixels >>> 0, 212271843)
+}
 console.log('ISLAND_FOX_SPRITE_PASS')
+// Reference pixels from 2761eb5, including intermediate body positions,
+// head movement and independently varying stride, ear and tail angles.
+{
+    const sprite = require('../ui/modules/island/FoxSprite.js')
+    let seed = 4321, hash = 2166136261
+    function random() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+        return seed / 4294967296
+    }
+    for (let i = 0; i < 512; i++) {
+        const frame = sprite.render({x:2*random()-1, y:2*random()-1, walk:random(), head:1.5*random(),
+            rest:random(), stride:random()*6.284, tail:12*random()-6, breath:1.3*random()})
+        assert.equal(frame.length, sprite.W * sprite.H)
+        for (const ink of frame) hash = Math.imul(hash ^ ink, 16777619)
+    }
+    assert.equal(hash >>> 0, 534557781)
+}
+console.log('ISLAND_FOX_MOTION_PIXELS_PASS')

@@ -12,6 +12,18 @@ Scope {
     property string issue: ""
     property var rows: []
     signal preview(int entryId, string source)
+    property int previewClients: 0
+    property bool hasPreviewFiles: false
+    // Let a quick reopen reuse the files. Keep this outside the one-shot
+    // paste deadline so cleanup cannot interrupt a focus check.
+    Timer {
+        interval: 1000
+        running: service.ready && service.hasPreviewFiles && service.previewClients === 0
+        onTriggered: {
+            service.hasPreviewFiles = false;
+            service.send({op:"release_previews"});
+        }
+    }
     signal inspected(int entryId, var action)
     // At most one copy can be in flight, even across Loader replacements.
     property var copying: null
@@ -75,6 +87,7 @@ Scope {
                     } else if (reply.action_id !== undefined) {
                         service.inspected(reply.action_id, reply.action);
                     } else if (reply.preview_id !== undefined) {
+                        if (reply.releasable && reply.source) service.hasPreviewFiles = true;
                         service.preview(reply.preview_id, reply.source ?? "");
                     } else if (reply.rows !== undefined) {
                         retry.interval = 500;
@@ -106,6 +119,7 @@ Scope {
                 retry.restart();
             }
             service.copying = null;
+            service.hasPreviewFiles = false;
             service.rows = [];
             service.ready = false;
             service.paused = false;

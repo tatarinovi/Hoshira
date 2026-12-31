@@ -19,17 +19,19 @@ use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 mod handover;
+mod notices;
 mod shutdown;
 pub use handover::Transfer;
 // Increment when the UI requires new Core or CLI capabilities.
-pub const UI_API: u32 = 38;
+pub const UI_API: u32 = 39;
 pub const REVISION: Option<&str> = option_env!("HOSHIRA_BUILD_REVISION");
 
 const LIMIT: u64 = 65536;
+const REPLY_LIMIT: u64 = 8 * 1024 * 1024;
 const MAX_CLIENTS: usize = 32;
 
 #[derive(Deserialize)]
@@ -61,7 +63,17 @@ enum Command {
         app: String,
         summary: String,
         body: String,
+        #[serde(default)]
+        transient: bool,
     },
+    SnoozeNotification {
+        key: String,
+        delay: notices::Delay,
+    },
+    QuietNotifications {
+        delay: notices::Delay,
+    },
+    TakeNotificationReminders {},
     DismissNotification {
         key: String,
     },
@@ -88,7 +100,23 @@ enum Command {
         launcher: bool,
         #[serde(default)]
         notifications: bool,
+        #[serde(default)]
+        progress: bool,
     },
+    ProgressSet {
+        id: String,
+        title: Option<String>,
+        detail: Option<String>,
+        percent: Option<u8>,
+    },
+    ProgressFinish {
+        id: String,
+        detail: Option<String>,
+    },
+    ProgressRemove {
+        id: String,
+    },
+    ProgressList {},
     ActivityGet {},
     ActivityClear {},
     ActivityState {
@@ -153,7 +181,13 @@ pub fn call(request: Value) -> Result<Value> {
     stream.set_read_timeout(Some(Duration::from_secs(3)))?;
     stream.set_write_timeout(Some(Duration::from_secs(3)))?;
     send(&stream, &request)?;
-    let reply = receive(&mut BufReader::new(stream), 8 * 1024 * 1024)?
+    let reply_limit = if request["op"] == "notifications" {
+        // The same private response is also used to prepare a managed restart.
+        notices::ARCHIVE_BYTES + 1024
+    } else {
+        REPLY_LIMIT
+    };
+    let reply = receive(&mut BufReader::new(stream), reply_limit)?
         .ok_or_else(|| Error::new("disconnected", "No response"))?;
     if reply["v"] != 1 || !reply["ok"].is_boolean() {
         return Err(Error::new("protocol", "Invalid response"));
@@ -162,6 +196,7 @@ pub fn call(request: Value) -> Result<Value> {
 }
 
 struct Watcher {
+    progress: bool,
     notifications: bool,
     stream: UnixStream,
     launcher: bool,
@@ -171,10 +206,10 @@ struct Core {
     capabilities: Value,
     executable: PathBuf,
     performance: Arc<Mutex<crate::performance::History>>,
-    notices: Vec<Value>,
-    unread_count: usize,
+    inbox: notices::Inbox,
     history: Option<Arc<History>>,
     activity: crate::activity::Activity,
+    progress: crate::progress::Tasks,
     desktop: Value,
     game: game::Session,
     magnifier: Value,
@@ -186,49 +221,17 @@ struct Core {
 }
 
 impl Core {
-    fn notice_event(&mut self) {
+    fn progress_event(&mut self) {
         self.broadcast(
-            json!({"v":1,"ok":true,"event":"notifications","notifications":self.notices,
-            "unread":self.unread_count>0,"unread_count":self.unread_count}),
+            json!({"v":1,"ok":true,"event":"progress","progress":self.progress.snapshot()}),
             false,
         );
     }
 
-    fn dismiss(&mut self, keys: &[String]) -> Result<bool> {
-        if keys.len() > 50 || keys.iter().any(|key| key.is_empty() || key.len() > 128) {
-            return Err(Error::new("invalid_value", "Invalid notification keys"));
+    fn expire_progress(&mut self, now: Instant) {
+        if self.progress.expire(now) {
+            self.progress_event();
         }
-        let keep = |item: &Value| !keys.iter().any(|key| item["key"] == key.as_str());
-        let before = self.notices.len();
-        self.unread_count = self.notices[..self.unread_count]
-            .iter()
-            .filter(|n| keep(n))
-            .count();
-        self.notices.retain(keep);
-        Ok(before != self.notices.len())
-    }
-
-    fn expire(&mut self, now: u64) -> Option<Duration> {
-        let ttl = u64::from(self.store.current.preferences.retention_minutes) * 60000;
-        if ttl == 0 {
-            return None;
-        }
-        let mut removed = false;
-        while let Some(last) = self.notices.last() {
-            if last["received_ms"].as_u64()?.saturating_add(ttl) > now {
-                break;
-            }
-            self.notices.pop();
-            removed = true;
-        }
-        if removed {
-            self.unread_count = self.unread_count.min(self.notices.len());
-            self.notice_event();
-        }
-        let oldest = self.notices.last()?["received_ms"].as_u64()?;
-        Some(Duration::from_millis(
-            oldest.saturating_add(ttl).saturating_sub(now).min(ttl),
-        ))
     }
 
     fn refresh_game(&mut self) {
@@ -253,7 +256,8 @@ impl Core {
         }
         let frame = format!("{event}\n");
         self.watchers.retain(|_, peer| {
-            if (event["event"] == "usage" && !peer.launcher)
+            if (event["event"] == "progress" && !peer.progress)
+                || (event["event"] == "usage" && !peer.launcher)
                 || (event["event"] == "notifications" && !peer.notifications)
                 || ((desktop || event["event"] == "night_light" || event["event"] == "magnifier")
                     && !peer.desktop)
@@ -270,6 +274,43 @@ impl Core {
         let mut reply = json!({"v":1,"ok":true});
         match command {
             Command::Catalog { .. } | Command::Search { .. } => unreachable!(),
+            Command::ProgressSet { .. }
+            | Command::ProgressFinish { .. }
+            | Command::ProgressRemove { .. }
+            | Command::ProgressList {} => {
+                let now = Instant::now();
+                self.expire_progress(now);
+                let previous = self.progress.deadline();
+                let changed = match command {
+                    Command::ProgressList {} => {
+                        reply["progress"] = json!(self.progress.snapshot());
+                        return Ok(reply);
+                    }
+                    Command::ProgressSet {
+                        id,
+                        title,
+                        detail,
+                        percent,
+                    } => self.progress.set(id, title, percent, detail, now)?,
+                    Command::ProgressFinish { id, detail } => {
+                        self.progress.set(id, None, Some(100), detail, now)?
+                    }
+                    Command::ProgressRemove { id } => self.progress.remove(&id)?,
+                    _ => unreachable!(),
+                };
+                // A later deadline can reuse the pending wakeup. A heartbeat need not
+                // wake the worker or refresh the display when nothing visible changed.
+                if let Some(next) = self.progress.deadline()
+                    && previous.is_none_or(|end| next < end)
+                {
+                    let _ = self.timer.try_send(());
+                }
+                if changed {
+                    self.progress_event();
+                }
+                reply["changed"] = json!(changed);
+                return Ok(reply);
+            }
             Command::ActivityGet {} => return self.activity.get(&self.desktop),
             Command::ActivityClear {} => self.activity.clear(&self.desktop)?,
             Command::ActivityState { active, offset } => {
@@ -295,87 +336,24 @@ impl Core {
                 self.broadcast(json!({"v":1,"ok":true,"event":"usage"}), false);
                 return Ok(reply);
             }
+            Command::QuietNotifications { delay } => {
+                return self.handle(
+                    id,
+                    stream,
+                    Command::Set {
+                        key: "preferences".into(),
+                        value: json!({"quiet_until_ms":delay.deadline(notices::now_ms())?}),
+                    },
+                );
+            }
             Command::Notifications {}
             | Command::Notify { .. }
+            | Command::SnoozeNotification { .. }
+            | Command::TakeNotificationReminders {}
             | Command::DismissNotification { .. }
             | Command::DismissNotifications { .. }
             | Command::ReadNotifications {}
-            | Command::ClearNotifications {} => {
-                let update = !matches!(command, Command::Notifications {});
-                match command {
-                    Command::Notify {
-                        key,
-                        icon,
-                        app,
-                        summary,
-                        body,
-                    } => {
-                        if key.is_empty() || key.len() > 128 {
-                            return Err(Error::new("invalid_value", "Invalid notification key"));
-                        }
-                        if self
-                            .store
-                            .current
-                            .preferences
-                            .notice_rules
-                            .get(&app)
-                            .is_some_and(|r| !r.history)
-                        {
-                            return Ok(reply);
-                        }
-                        // Retain a theme name, never a path or a temporary image provider URL.
-                        let icon = if icon.len() <= 256
-                            && icon
-                                .chars()
-                                .all(|c| c.is_alphanumeric() || "._-+".contains(c))
-                        {
-                            icon
-                        } else {
-                            String::new()
-                        };
-                        // Unread entries always form the newest prefix of the list.
-                        let replacing_unread = self.notices[..self.unread_count]
-                            .iter()
-                            .any(|n| n["key"] == key);
-                        self.notices.retain(|n| n["key"] != key);
-                        self.notices.insert(
-                            0,
-                            json!({"key":key,"app":app,"icon":icon,"summary":summary,"body":body,"received_ms":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis()}),
-                        );
-                        self.notices.truncate(50);
-                        if !replacing_unread {
-                            self.unread_count = (self.unread_count + 1).min(self.notices.len());
-                        }
-                    }
-                    Command::DismissNotification { key } => {
-                        if !self.dismiss(&[key])? {
-                            return Ok(reply);
-                        }
-                    }
-                    Command::DismissNotifications { keys } => {
-                        if !self.dismiss(&keys)? {
-                            return Ok(reply);
-                        }
-                    }
-                    Command::ReadNotifications {} => self.unread_count = 0,
-                    Command::ClearNotifications {} => {
-                        self.notices.clear();
-                        self.unread_count = 0;
-                    }
-                    _ => (),
-                }
-                if update {
-                    self.notice_event();
-                    if self.store.current.preferences.retention_minutes != 0 {
-                        let _ = self.timer.try_send(());
-                    }
-                } else {
-                    reply["notifications"] = json!(self.notices);
-                    reply["unread"] = json!(self.unread_count > 0);
-                    reply["unread_count"] = json!(self.unread_count);
-                }
-                return Ok(reply);
-            }
+            | Command::ClearNotifications {} => return self.notice_command(command),
             Command::Get {} => (),
             Command::NightLight { action } => {
                 let prefs = &self.store.current.preferences;
@@ -420,13 +398,19 @@ impl Core {
                 unreachable!("handled outside the state lock")
             }
             Command::Watch {
+                progress,
                 desktop,
                 launcher,
                 notifications,
             } => {
+                if progress {
+                    self.expire_progress(Instant::now());
+                    reply["progress"] = json!(self.progress.snapshot());
+                }
                 self.watchers.insert(
                     id,
                     Watcher {
+                        progress,
                         stream: stream.try_clone()?,
                         desktop,
                         launcher,
@@ -434,9 +418,7 @@ impl Core {
                     },
                 );
                 if notifications {
-                    reply["notifications"] = json!(self.notices);
-                    reply["unread"] = json!(self.unread_count > 0);
-                    reply["unread_count"] = json!(self.unread_count);
+                    self.inbox.describe(&mut reply);
                     reply["executable"] = json!(self.executable);
                 }
                 if desktop {
@@ -473,8 +455,7 @@ impl Core {
                 if !compositor::umbriel() && prefs.auto_width != previous.auto_width {
                     niri::set_auto_width(prefs.auto_width);
                 }
-                if prefs.retention_minutes != previous.retention_minutes
-                    || prefs.rotation_minutes != previous.rotation_minutes
+                if prefs.rotation_minutes != previous.rotation_minutes
                     || prefs.rotation_folder != previous.rotation_folder
                     || (changed && key == "wallpapers")
                 {
@@ -490,6 +471,7 @@ impl Core {
                     let event =
                         json!({"v":1,"ok":true,"event":"changed","config":self.store.current});
                     self.broadcast(event, false);
+                    self.notice_preferences(&previous);
                 }
             }
             Command::Doctor {} => {
@@ -672,12 +654,12 @@ pub fn run() -> Result<()> {
         night_wake,
         executable,
         performance: crate::performance::History::start(saved.performance)?,
+        inbox: notices::Inbox::restore(saved.inbox, &store.current.preferences),
         store,
         timer,
-        notices: saved.notifications,
-        unread_count: saved.unread_count,
         history: History::load().ok().map(Arc::new),
         activity: Default::default(),
+        progress: Default::default(),
         desktop: Value::Null,
         game: game::Session::default(),
         watchers: HashMap::new(),
@@ -805,13 +787,13 @@ fn night_worker(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
     }
 }
 
-// One sleeping worker serves rotation, notification expiry and game grace periods.
+// Share a sleeping worker across rotation, expiry of notifications and tasks, and game grace periods.
 fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
     use std::time::{Instant, SystemTime, UNIX_EPOCH};
     let mut previous = None;
     let mut rotation = None;
     loop {
-        let (prefs, current, expiry, game_wait) = {
+        let (prefs, current, expiry, progress_deadline, game_wait) = {
             let mut state = core.lock().unwrap();
             let expiry = state.expire(
                 SystemTime::now()
@@ -820,6 +802,7 @@ fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
                     .as_millis() as u64,
             );
             let now = Instant::now();
+            state.expire_progress(now);
             if state.game.expire(now) {
                 state.broadcast(json!({"v":1,"ok":true,"event":"game"}), true);
             }
@@ -828,6 +811,7 @@ fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
                 config.preferences.clone(),
                 config.wallpapers.get("*").cloned(),
                 expiry,
+                state.progress.deadline(),
                 state
                     .game
                     .deadline()
@@ -849,6 +833,7 @@ fn deadlines(core: Arc<Mutex<Core>>, wake: std::sync::mpsc::Receiver<()>) {
             .map(|d| d.saturating_duration_since(Instant::now()))
             .into_iter()
             .chain(expiry)
+            .chain(progress_deadline.map(|d| d.saturating_duration_since(Instant::now())))
             .chain(game_wait)
             .min();
         let Some(wait) = wait else {

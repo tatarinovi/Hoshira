@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 tools/build-motion
 rustc --test --edition 2024 integrations/motion/main.rs -o target/motion/tests
 target/motion/tests
+python3 tests/motion-lifetime.py target/motion/hoshira-motion
 dir=$(mktemp -d /tmp/hoshira-motion.XXXXXXXX)
 trap 'rm -rf -- "$dir"' EXIT
 export HOME=$dir XDG_CONFIG_HOME=$dir/config XDG_CACHE_HOME=$dir/cache

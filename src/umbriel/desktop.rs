@@ -242,6 +242,11 @@ impl Desktop {
             .then_some(window)
     }
 
+    pub(super) fn paste_app(&self, id: &str) -> Option<&str> {
+        let target = self.focused().filter(|w| w.id == id)?;
+        Some(target.app_id.as_deref().unwrap_or_default())
+    }
+
     pub fn apply(&mut self, event: Event) -> bool {
         match event {
             Event::Windows { data: mut rows } => {

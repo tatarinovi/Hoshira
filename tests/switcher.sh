@@ -53,7 +53,7 @@ xml=tests/switcher/virtual-keyboard.xml
 wayland-scanner private-code "$xml" "$dir/virtual-keyboard.c"
 wayland-scanner client-header "$xml" "$dir/virtual-keyboard.h"
 # Require a private socket AND verify compositor PID before any keyboard request.
-cc -Wall -Werror -I"$dir" "-DTEST_RUNTIME=\"$XDG_RUNTIME_DIR\"" "-DTEST_PID=$compositor" \
+cc -Wall -Werror -I"$dir" "-DTEST_RUNTIME=\"$XDG_RUNTIME_DIR\"" "-DTEST_PID=$compositor" "-DTEST_DISPLAY=\"$WAYLAND_DISPLAY\"" \
     tests/switcher/keys.c "$dir/virtual-keyboard.c" $(pkg-config --cflags --libs wayland-client xkbcommon) -o "$dir/keys"
 "$bin" core >"$dir/core.log" 2>&1 &
 until_ok test -S "$dir/run/hoshira.sock"

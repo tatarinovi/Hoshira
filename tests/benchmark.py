@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import platform
+import select
 import socket
 import statistics
 import sys
@@ -91,13 +92,45 @@ def idle(pid, seconds):
     }
 
 
+def reconnects(path, pid, count=300):
+    """Exercise repeated UI lifetimes with one independent diagnostics client."""
+    proc = Path(f"/proc/{pid}")
+    with connect(path) as control, control.makefile("rb") as reader:
+        def settled(baseline=None):
+            # A client closing its fd and the Core releasing its stream run
+            # on different threads. Wait for both, not an arbitrary sleep.
+            deadline = time.monotonic() + 3
+            while True:
+                watchers = request(control, reader, op="doctor")["core"]["watchers"]
+                fds = len(list((proc / "fd").iterdir()))
+                threads = len(list((proc / "task").iterdir()))
+                if not watchers and (baseline is None or (
+                        fds <= baseline["fds"] and threads <= baseline["threads"])):
+                    return {"watchers": watchers, "fds": fds, "threads": threads, **memory(pid)}
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(f"После отключения UI осталось {watchers} подписок, "
+                                       f"{fds} дескрипторов и {threads} потоков, база {baseline}")
+                time.sleep(.02)
+
+        before = settled()
+        for _ in range(count):
+            with connect(path) as sock, sock.makefile("rb") as events:
+                snapshot = request(sock, events, op="watch", desktop=True,
+                                   launcher=True, notifications=True, progress=True)
+                if snapshot.get("event") != "snapshot":
+                    raise RuntimeError("Подписка UI без начального снимка")
+        after = settled(before)
+        return {"cycles": count, "before": before, "after": after}
+
+
 def benchmark(binary, seconds, count, writes):
     with tempfile.TemporaryDirectory(prefix="hoshira-perf-") as directory:
         root = Path(directory)
         runtime = root / "run"
         runtime.mkdir(mode=0o700)
         env = os.environ.copy()
-        for key in ("NIRI_SOCKET", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY",
+        for key in ("NIRI_SOCKET", "UMBRIEL_SOCKET", "XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP",
+                    "NIRI_CONFIG", "UMBRIEL_CONFIG", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY",
                     "DBUS_SESSION_BUS_ADDRESS", "DBUS_SYSTEM_BUS_ADDRESS"):
             env.pop(key, None)
         env.update({
@@ -142,6 +175,10 @@ def benchmark(binary, seconds, count, writes):
                         snapshot = request(watcher, events, op="watch")
                         if snapshot.get("event") != "snapshot":
                             raise RuntimeError("Не получен начальный снимок подписки")
+                        # An idle Core with no desktop or active clients must not
+                        # send a polling stream to a settings-only subscriber.
+                        if select.select([watcher], [], [], 1)[0]:
+                            raise RuntimeError("Лишнее событие или разрыв в простое")
                         value = snapshot["config"]["show_seconds"]
                         mutations = []
                         for _ in range(writes):
@@ -160,6 +197,7 @@ def benchmark(binary, seconds, count, writes):
                     "startup_ms": startup_ms, "idle": idle_result,
                     "ipc_get": stats(reads), "ipc_set_and_watch": stats(mutations),
                     "after_ipc": memory(child.pid),
+                    "reconnects": reconnects(path, child.pid),
                 }
             except BaseException:
                 # The disposable core log has no user's settings or credentials.
@@ -183,6 +221,12 @@ def summary(result):
     print(f"| Idle CPU (одно ядро) | {result['idle']['cpu_percent_one_core']} % |")
     print(f"| Idle RSS | {result['idle']['rss_kib']} КиБ |")
     print(f"| Idle PSS | {result['idle']['pss_kib']} КиБ |")
+    if "reconnects" in result:
+        row = result["reconnects"]
+        print(f"| После {row['cycles']} подключений, до → после | "
+              f"FD {row['before']['fds']} → {row['after']['fds']}, "
+              f"потоки {row['before']['threads']} → {row['after']['threads']}, "
+              f"подписок осталось {row['after']['watchers']} |")
     for key, name in (("ipc_get", "IPC get"), ("ipc_set_and_watch", "IPC set + watch")):
         row = result[key]
         print(f"| {name} p50 / p95 / max ({row['count']} запросов) | "

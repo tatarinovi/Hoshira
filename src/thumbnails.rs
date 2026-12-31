@@ -20,17 +20,24 @@ pub fn batch(paths: &[&str]) -> Result<Value> {
         .or_else(|| absolute("HOME").map(|p| p.join(".cache")))
         .map(|p| p.join("hoshira/thumbs-v1"));
     let mut created = false;
+    let mut revisions = vec![None; paths.len()];
     let files: Vec<_> = paths
         .iter()
-        .map(|p| preview(dir.as_ref()?, Path::new(p), &mut created))
+        .zip(&mut revisions)
+        .map(|(p, revision)| preview(dir.as_ref()?, Path::new(p), &mut created, revision))
         .collect();
     if created && let Some(dir) = dir {
         prune(&dir);
     }
-    Ok(json!({"v":1,"ok":true,"files":files}))
+    Ok(json!({"v":1,"ok":true,"files":files,"revisions":revisions}))
 }
 
-fn preview(dir: &Path, path: &Path, created: &mut bool) -> Option<PathBuf> {
+fn preview(
+    dir: &Path,
+    path: &Path,
+    created: &mut bool,
+    revision: &mut Option<String>,
+) -> Option<PathBuf> {
     let codec = match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
         "jpg" | "jpeg" => "mjpeg",
         "png" => "png",
@@ -38,7 +45,7 @@ fn preview(dir: &Path, path: &Path, created: &mut bool) -> Option<PathBuf> {
         _ => return None,
     };
     let meta = path.metadata().ok()?;
-    if !meta.is_file() || meta.len() < 128 * 1024 {
+    if !meta.is_file() {
         return None;
     }
     let mut hash = DefaultHasher::new();
@@ -53,6 +60,12 @@ fn preview(dir: &Path, path: &Path, created: &mut bool) -> Option<PathBuf> {
     )
         .hash(&mut hash);
     let key = format!("{:016x}", hash.finish());
+    if meta.len() < 128 * 1024 {
+        // Small on disk can still mean millions of pixels. Let Qt reuse its
+        // exact scaled image without persisting another lossy thumbnail.
+        *revision = Some(key);
+        return None;
+    }
     let target = dir.join(format!("{key}.jpg"));
     if target.is_file() {
         return Some(target);

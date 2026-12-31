@@ -44,12 +44,14 @@ QtObject {
     readonly property Process previews: Process {
         stdout: StdioCollector { id: result }
         onExited: {
-            let files = [];
-            try { files = JSON.parse(result.text).files ?? []; } catch (_) {}
+            let reply = null;
+            try { reply = JSON.parse(result.text); } catch (_) {}
+            const files = reply?.files ?? [];
             if (files.length !== gallery.batch.length) gallery.supported = false;
             gallery.batch.forEach((job, i) => {
                 if (job.item && job.item.original === job.path) {
                     job.item.thumbnail = files[i] || "";
+                    job.item.sourceRevision = reply?.revisions?.[i] ?? "";
                     job.item.resolved = true;
                 }
             });

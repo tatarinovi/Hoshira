@@ -72,12 +72,16 @@ notify-send -a Hoshira -t 800 Schedule
 received_schedule() { "$bin" notifications list | jq -e '.notifications[0].summary=="Schedule"' >/dev/null; }
 until_ok received_schedule
 [[ -z $(launcher_call panel-winit-top banner) ]]
+notify-send -a Calendar -t 800 Unrelated
+received_unrelated() { "$bin" notifications list | jq -e '[.notifications[].summary]==["Unrelated","Schedule"]' >/dev/null; }
+until_ok received_unrelated
 "$bin" config set preferences '{"quiet_schedule":false,"notice_rules":{"Hoshira":{"banner":false,"sound":false,"history":false}}}' | jq -e .ok
 sleep 0.2
 notify-send -a Hoshira -t 500 Private
 sleep 0.2
 [[ -z $(launcher_call panel-winit-top banner) ]]
-"$bin" notifications list | jq -e '.notifications|length==1'
+# History opt-out removes old entries from that sender and excludes new ones.
+"$bin" notifications list | jq -e '[.notifications[].summary]==["Unrelated"] and .snoozed==[] and .unread_count==1'
 "$bin" notifications clear
 echo 'Notifications: schedule and sender exclusions OK'
 launcher_call hoshiraDev reload

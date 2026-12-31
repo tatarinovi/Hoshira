@@ -68,6 +68,7 @@ Scope {
     property bool noticeIcons: false
     property bool performanceSupported: false
     property var samples: []
+    property var progressTasks: []
     signal historyReceived(var history)
     property string executable: ""
     property var fonts: ({})
@@ -77,8 +78,16 @@ Scope {
     property int unreadCount: 0
     readonly property bool unread: unreadCount > 0
     property var notices: []
+    property var snoozed: []
+    property bool notificationStorageError: false
+    signal remindersReceived(var keys)
+    readonly property double quietUntil: preferences.quiet_until_ms ?? 0
+    function temporaryQuiet(delay: string): void {
+        if (ready && !needsUpdate)
+            send({v:1, op:"quiet_notifications", delay});
+    }
     property bool ready: false
-    readonly property int requiredApi: 38
+    readonly property int requiredApi: 39
     property bool magnifierActive: false
     property string magnifierError: ""
     function magnifierAction(action: string): void {
@@ -201,6 +210,15 @@ Scope {
 
     Socket {
         id: socket
+        // Older cores reject unknown watch fields. The original watch still
+        // provides the API version needed to show the upgrade prompt.
+        property bool legacyWatch: false
+        function watch(withProgress: bool): void {
+            legacyWatch = !withProgress;
+            const request = {v: 1, op: "watch", desktop: true, launcher: true, notifications: true};
+            if (withProgress) request.progress = true;
+            root.send(request);
+        }
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/hoshira.sock"
         Component.onCompleted: connected = true
         onError: {
@@ -218,16 +236,11 @@ Scope {
             root.gameReturning = false;
             root.performanceSupported = false;
             root.samples = [];
+            root.progressTasks = [];
             root.desktop = null;
             if (connected) {
                 retry.stop();
-                root.send({
-                    v: 1,
-                    op: "watch",
-                    desktop: true,
-                    launcher: true,
-                    notifications: true
-                });
+                watch(true);
             } else {
                 retry.restart();
             }
@@ -246,11 +259,28 @@ Scope {
                     root.noticeIcons = message.notice_icons === true;
                     root.performanceSupported = message.performance_supported === true;
                 }
+                if (!root.ready && !socket.legacyWatch && message.error?.code === "invalid_request") {
+                    socket.watch(false);
+                    return;
+                }
+                if (message.progress !== undefined) {
+                    root.progressTasks = message.progress.map(t => ({
+                        key: "script:" + t.id, title: t.title, detail: t.detail,
+                        sender: t.id, percent: t.percent
+                    }));
+                    if (message.event === "progress") return;
+                }
                 if (message.performance !== undefined) {
                     root.samples = message.performance;
                     return;
                 }
+                if (message.reminders !== undefined) {
+                    root.remindersReceived(message.reminders);
+                    return;
+                }
                 if (message.notifications !== undefined) {
+                    root.notificationStorageError = message.notification_storage_error ?? false;
+                    root.snoozed = message.snoozed ?? [];
                     root.notices = message.notifications;
                     root.unreadCount = message.unread_count ?? (message.unread ? 1 : 0);
                     if (message.event === "notifications")

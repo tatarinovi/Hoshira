@@ -113,6 +113,10 @@ test "$#" -eq 1 && test -f "$XDG_DATA_HOME/applications/$1" && echo "$1" > "$HOM
 MOCK
 chmod +x "$HOME/bin/gtk-launch"
 cp -r ui "$HOME/probe"
+if [[ ${HOSHIRA_PANEL_BENCHMARK:-0} == 1 ]]; then
+    source tests/panel-lifetime.inc
+    exit
+fi
 if [[ ${HOSHIRA_BENCHMARK:-0} == 1 ]]; then
     source tests/performance.inc
     exit

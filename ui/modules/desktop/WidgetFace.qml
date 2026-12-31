@@ -15,8 +15,8 @@ Rectangle {
         && (!media.coreLink?.gameLocal || media.coreLink.gameOn(outputName))
     readonly property string kind: spec.kind
     readonly property real labelScale:Math.max(0.82,Math.min(2.6,height/136,Math.sqrt(Math.max(0,width*height)/(260*158))))
-    readonly property date today: clock.date
-    readonly property var player: media.player
+    readonly property bool shown: visible && !!Window.window?.visible
+    readonly property var player: shown && kind === "music" ? media.player : null
     readonly property var locale: Qt.locale("ru_RU")
     radius: Math.min(24,Tokens.radius+6)
     property real wallpaperLuma: -1
@@ -41,10 +41,12 @@ Rectangle {
     }
     Loader {
         anchors.fill: parent
-        active: face.kind === "visualizer" && !face.paused && face.visible && !!face.Window.window?.visible
+        active: face.kind === "visualizer" && !face.paused && face.shown
         sourceComponent: AudioVisualizer {
             objectName: "audioVisualizer"
             spec: face.spec
+            fullscreen: !!face.media?.coreLink?.ready
+                && !!face.media.coreLink.desktop?.perches?.[face.outputName]?.fullscreen
         }
     }
     ColumnLayout {
@@ -62,9 +64,10 @@ Rectangle {
             minimumPixelSize:10
             font.weight: Font.DemiBold
             text: {
+                if (!visible || !face.shown) return "";
                 switch (face.kind) {
-                case "clock": return face.locale.toString(face.today,"dddd");
-                case "calendar": return face.locale.toString(face.today,"MMMM yyyy");
+                case "clock": return face.locale.toString(face.clock.date,"dddd");
+                case "calendar": return face.locale.toString(face.clock.date,"MMMM yyyy");
                 case "music": return face.player?.trackArtist || "Музыка";
                 case "weather": return face.weather.place || "Погода";
                 default: return "";
@@ -79,9 +82,10 @@ Rectangle {
             fontSizeMode:Text.HorizontalFit
             minimumPixelSize:14
             text: {
+                if (!visible || !face.shown) return "";
                 switch (face.kind) {
                 case "clock": return face.clock.formatTime(face.spec.show_seconds ?? face.clock.showSeconds);
-                case "calendar": return face.locale.toString(face.today,"dd");
+                case "calendar": return face.locale.toString(face.clock.date,"dd");
                 case "weather": return face.weather.temperature===null ? "—" : Math.round(face.weather.temperature)+"°";
                 case "music": return face.player?.trackTitle || "Нет воспроизведения";
                 default: return "";
@@ -95,20 +99,19 @@ Rectangle {
             font.pixelSize:face.kind==="clock"?Math.round(Tokens.caption*face.labelScale):Tokens.caption
             fontSizeMode:Text.HorizontalFit
             minimumPixelSize:10
-            text: face.kind==="weather" ? (face.weather.issue || face.weather.summary || (face.weather.loading ? "Обновление…" : "Укажите город в настройках")) :
-                face.kind==="calendar" ? face.locale.toString(face.today,"dddd") : face.locale.toString(face.today,"d MMMM")
+            text: !visible || !face.shown ? "" : face.kind==="weather" ? (face.weather.issue || face.weather.summary || (face.weather.loading ? "Обновление…" : "Укажите город в настройках")) :
+                face.kind==="calendar" ? face.locale.toString(face.clock.date,"dddd") : face.locale.toString(face.clock.date,"d MMMM")
         }
         RowLayout {
             // Transport controls stay available on the desktop.
             visible:face.kind==="music" && !!face.player
             Layout.alignment:Qt.AlignHCenter
             Repeater {
-                model:["previousTrack",face.media.playing?"pause":"play","nextTrack"]
+                model: face.player ? 3 : 0
                 ActionButton {
-                    required property string modelData
                     required property int index
                     implicitWidth:38
-                    leadingGlyph:modelData
+                    leadingGlyph: index === 0 ? "previousTrack" : index === 2 ? "nextTrack" : face.media.playing ? "pause" : "play"
                     Accessible.name:["Предыдущий","Пауза или воспроизведение","Следующий"][index]
                     enabled:!!face.player && [face.player.canGoPrevious,face.player.canTogglePlaying,face.player.canGoNext][index]
                     onClicked: {

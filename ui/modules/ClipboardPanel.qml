@@ -50,7 +50,11 @@ Item {
         });
     }
     onShownChanged: reset()
-    Component.onCompleted: reset()
+    Component.onCompleted: {
+        clipboard.previewClients++;
+        reset();
+    }
+    Component.onDestruction: if (clipboard) clipboard.previewClients--
     onMatchesChanged: {
         panel.enlarged = "";
         if (shown) Qt.callLater(firstRow);

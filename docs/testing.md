@@ -76,6 +76,8 @@ python3 tests/benchmark.py --binary target/release/hoshira --output /tmp/hoshira
 
 Сценарий запускает отдельный Core в временных каталогах, измеряет старт до первого успешного IPC, CPU за 10 секунд простоя и RSS/PSS, затем 250 чтений состояния и 40 изменений с подтверждением подписчиком. В JSON сохраняются p50, p95 и максимум; CI публикует таблицу в Summary и JSON как artifact на 30 дней. Ошибка запуска, IPC, подтверждения или сбора метрик завершает проверку с ошибкой. Пороги производительности будут определены после накопления baseline; общие CI runners дают шумные замеры. QML, GPU и энергопотребление требуют отдельного стенда и не входят в этот тест.
 
+Дополнительно сценарий проверяет тишину в течение секунды на подписке настроек и 300 раз подключает и закрывает клиента с подписками UI. После отключения ядро должно освободить подписки, дескрипторы и потоки. В блоке `reconnects` сохраняются счётчики и память до и после. Колебания RSS или PSS сами по себе не считаются утечкой. Для воспроизводимости используйте бинарник из `target/release`, поскольку установленный выпуск требует активный Wayland.
+
 ## Проверки
 
 Для проверки установки соберите `cargo build --locked --release --bin hoshira` в стандартный `target` и запустите `bash tests/hoshira.sh`. Временный профиль проверяет конфликты имён, единственный файл CLI, две службы, повторную установку, перезапуск ядра и возврат к резервной копии. В тесте Quickshell и команды systemd заменены заглушками. Дополнительно проверьте [реальную установку](session.md) в отдельной тестовой сессии.
@@ -104,9 +106,14 @@ tests/magnifier.sh            # нужен Biri
 tests/magnifier-umbriel.sh    # нужны Umbriel, jq и доступ к рендерингу GLES
 tests/magnifier-render.sh     # дополнительно ffmpeg и Python 3
 tests/island-tools.sh
+cargo test --locked --test notification-history
 tests/notification-filters.sh
 tests/notification-banners.sh
 tests/notification-stack.sh
+bash tests/live-activities.sh
+bash tests/island-progress.sh
+bash tools/build-motion
+python3 tests/motion-lifetime.py target/motion/hoshira-motion
 tests/clipboard.sh
 tests/capture.sh
 tests/capture-editor.sh
@@ -141,14 +148,19 @@ tests/ui.sh
 ```sh
 bash tests/check.sh
 HOSHIRA_BENCHMARK=1 bash tests/ui.sh
+HOSHIRA_PANEL_BENCHMARK=1 bash tests/ui.sh
+HOSHIRA_PANEL_BENCHMARK=1 HOSHIRA_TEST_FOX_ACTIVE=1 bash tests/ui.sh
 bash tests/launcher-terminal.sh
 bash tests/thumbnails.sh
+bash tests/wallpaper-preview.sh
 bash tests/personalization.sh
 ```
 
 Стенд использует виртуальные выходы KWin, собственные D-Bus, PipeWire, HOME и ядро. Он добавляет 500 записей к доступному каталогу программ. Число записей зависит от машины. Строки RANKED показывают размер каталога и миллисекунды от открытия до ответа ядра. Сравнивайте отдельно первый запуск и медиану следующих семи. Проверяются одна отправка каталога за восемь открытий и повторная отправка после переподключения. Порог времени зависит от машины. Тест терминала подменяет systemd-run и gtk-launch. Для проверки сгенерированных миниатюр нужны ffmpeg, ffprobe и jq.
 
 Для замера процесса используйте `bash tools/profile.sh PID 10`. В JSON указаны число потоков и открытых дескрипторов, CPU в процентах одного ядра, RSS и PSS в КиБ. Поля cgroup_processes и cgroup_memory_bytes относятся ко всей группе cgroup v2 и могут включать другие приложения. Чтобы пропустить nvidia-smi, задайте HOSHIRA_PROFILE_GPU=0.
+
+В режиме `HOSHIRA_PANEL_BENCHMARK=1` стенд открывает и закрывает центр уведомлений и страницу нагрузки 24 раза на двух виртуальных выходах. Проверяются выгрузка компонентов, прекращение запросов нагрузки после закрытия и освобождение подписки после выхода UI. До, между и после серий снимаются PSS, CPU одного ядра, потоки, дескрипторы и количество сообщений сокета за 4 с. Последняя выборка отключает анимации во временном профиле. Цифры программного рендера не отражают нагрузку на физическую видеокарту.
 
 ## Проверки новых функций оболочки
 
@@ -160,7 +172,14 @@ bash tests/personalization.sh
 | [Копия записи под лимит](screenshots.md#копия-записи-под-лимит) | `bash tests/capture-compress.sh` |
 | Поиск сочетаний в лаунчере | `bash tests/launcher-shortcuts.sh` |
 | [Контраст часов](widget-contrast.md) | `bash tests/widget-contrast.sh` |
+| [Панели, подписки и нагрузка](panel-performance.md) | `HOSHIRA_PANEL_BENCHMARK=1 bash tests/ui.sh` |
+| [Память слоёв Umbriel](panel-performance.md#память-слоёв-рабочего-стола-umbriel) | `tests/umbriel-memory.sh` |
+| [Смена обоев и виджеты Umbriel](panel-performance.md#смена-обоев-рабочие-столы-и-виджеты) | `tests/umbriel-memory.sh cycle` |
+| [Память истории и панелей](clipboard-memory.md) | `tests/clipboard-memory.sh 4k-stream` и `tests/clipboard-memory.sh panels` |
+| [Вставка в исходное окно](clipboard.md) | `python3 tests/clipboard-paste.py`, `tests/clipboard-umbriel.sh` и `tests/clipboard.sh` |
 | [Ход операций](island-progress.md) | `bash tests/island-progress.sh` |
+| [Прогресс скриптов](live-activities.md) | `bash tests/live-activities.sh` |
+| [Архив и отложенные сообщения](notification-history.md) | `cargo test --locked --test notification-history` и `bash tests/notification-banners.sh` |
 | Автоматический выбор темы | `bash tests/theme.sh` |
 | [Игровой режим по экранам](game-outputs.md) | `bash tests/visualizer.sh` |
 

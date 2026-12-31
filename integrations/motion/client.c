@@ -2,11 +2,13 @@
 #include "ext-image-capture-source.h"
 #include "ext-image-copy-capture.h"
 #include <png.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/prctl.h>
 #include <unistd.h>
 #include <wayland-client.h>
 
@@ -227,6 +229,11 @@ static void removed(void *d, struct wl_registry *r, uint32_t id) {
 }
 static const struct wl_registry_listener registry_events = {global, removed};
 int watch(const char *output) {
+  // The UI owns the subscription. Even a blocked display roundtrip must end
+  // if the UI crashes. Recheck the parent across the prctl race.
+  pid_t owner = getppid();
+  if (prctl(PR_SET_PDEATHSIG, SIGTERM) < 0 || getppid() != owner)
+    return 1;
   target = output;
   struct wl_display *display = wl_display_connect(NULL);
   if (!display)
