@@ -88,7 +88,7 @@ Scope {
     function settings(integration: bool, wardrobe = false): void {
         close();
         link.openSettingField(integration ? 28 : 30, integration ? Tr.t("common.artificialIntelligence")
-            : wardrobe ? Tr.t("common.outfit") : Tr.t("common.aiChat"), -1);
+            : wardrobe ? Tr.t("naomiMenu.wardrobe") : Tr.t("common.aiChat"), -1);
     }
     function configure(): void {
         settings(!!persona.enabled && persona.integration === "system");

@@ -580,6 +580,7 @@ Window {
                 }
                 function locate(node: var, label: string): var {
                     if (!node || !node.visible) return null;
+                    if (node.searchLabels?.includes(label)) return node;
                     const candidate=node.title || node.text || node.field || (typeof node.heading === "string" ? node.heading : "");
                     if (candidate && Nav.normal(candidate).includes(Nav.normal(label))) return node;
                     for(const child of node.children) {

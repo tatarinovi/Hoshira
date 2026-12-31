@@ -367,14 +367,16 @@ ShellRoot {
                 verify(core.preferences.naomi_outfit === "cargo" && cargo.selected && tank.selected);
                 verify(headphones.current && cargoView.headphones && irisView.headphones);
                 verify(!cargoView.ears && !irisView.ears);
-                const wardrobe = find(naomi, obj => obj.heading === "Гардероб 3D");
+                const wardrobe = find(naomi, obj => obj.heading === "Гардероб");
                 verify(!!wardrobe && wardrobe.enabled);
+                verify(button(wardrobe, "Карго").selected && !find(wardrobe, obj => obj.text === "Eclipse"));
                 const model25d = button(naomi, "Наоми 2,5D");
                 const model3d = button(naomi, "Наоми 3D");
                 verify(model25d.selected && !model3d.selected && core.preferences.naomi_3d.enabled === false);
                 model3d.click();
                 tryVerify(() => model3d.selected && !model25d.selected && core.preferences.naomi_3d.enabled);
                 verify(!core.preferences.naomi_enabled);
+                verify(!base.visible && !cargo.visible && !ears.visible && !headphones.visible);
                 verify(button(wardrobe, "Eclipse").selected && button(wardrobe, "Сирень").selected);
                 for (const key of ["eclipse", "nova", "lunaria", "afterglow"]) {
                     const preview = findChild(wardrobe, "naomi3dPreview-" + key);
@@ -417,14 +419,16 @@ ShellRoot {
                 verify(model3d.selected);
                 model25d.click();
                 tryVerify(() => model25d.selected && !core.preferences.naomi_3d.enabled);
+                verify(!fromWallpaper.visible && !fromWallpaper.enabled && !sample.visible);
+                verify(cargo.visible && tank.selected && !ears.current && headphones.current);
                 model3d.click();
                 tryVerify(() => model3d.selected);
-                reset(naomi, "Модель Наоми");
-                verify(model25d.selected && !model3d.selected && !core.preferences.naomi_3d.enabled);
-                verify(core.preferences.naomi_3d.outfit === "auto" && core.preferences.naomi_3d.accent === "#97ded1");
+                verify(button(wardrobe, "По расписанию").selected && button(wardrobe, "Мята").selected);
                 reset(wardrobe, "Комплект 3D");
                 reset(wardrobe, "Акцент 3D");
                 verify(button(wardrobe, "Eclipse").selected && button(wardrobe, "Сирень").selected);
+                reset(naomi, "Модель Наоми");
+                verify(model25d.selected && !model3d.selected && !core.preferences.naomi_3d.enabled);
                 verify(cargo.selected && tank.selected && !cargoView.ears && cargoView.headphones);
                 reset(naomi, "Ушки");
                 verify(core.preferences.naomi_ears && cargoView.ears && irisView.ears && headphones.current);

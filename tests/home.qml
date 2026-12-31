@@ -444,10 +444,14 @@ ShellRoot {
                     tryVerify(() => button("Ирис")?.selected && !button("Топ") && !button("Майка"));
                     wait(200);
                     grabImage(settings.contentItem).save(dir + "/naomi-iris-" + suffix);
+                    button("Наоми 3D").click();
+                    tryVerify(() => !!button("Eclipse") && !button("Ирис"));
                     settings.openPage(30, "Гардероб 3D");
                     tryCompare(settings, "lastTarget", "Гардероб 3D");
                     wait(200);
                     grabImage(settings.contentItem).save(dir + "/naomi-wardrobe-" + suffix);
+                    button("Наоми 2,5D").click();
+                    tryVerify(() => !!button("Ирис") && !button("Eclipse"));
                     settings.openPage(30, "На рабочем столе");
                     tryCompare(settings, "lastTarget", "На рабочем столе");
                 }
@@ -470,6 +474,14 @@ ShellRoot {
                 search.accepted();
                 tryCompare(settings, "lastTarget", target);
             }
+            verify(button("Наоми 2,5D").selected && !button("Eclipse"));
+            button("Наоми 3D").click();
+            tryVerify(() => button("Наоми 3D").selected);
+            settings.openPage(30, "Базовый образ");
+            tryCompare(settings, "lastTarget", "Базовый образ");
+            verify(button("Наоми 3D").selected && !button("Карго"));
+            button("Наоми 2,5D").click();
+            tryVerify(() => button("Наоми 2,5D").selected);
             findChild(settings.contentItem,"category-1").click();
             tryCompare(settings,"section",0);
             button("Шрифты и размеры").click();

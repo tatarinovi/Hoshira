@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import "../design"
 import "../services"
 
-SettingsGroup {
+ColumnLayout {
     id: wardrobe
     required property CoreLink link
     readonly property var profile: link.preferences.naomi_3d
@@ -14,11 +14,15 @@ SettingsGroup {
         ["#92bfff", Tr.t("naomiWardrobe.sky")], ["#ffd68d", Tr.t("naomiWardrobe.honey")],
         ["wallpaper", Tr.t("common.fromWallpaper")]
     ]
-    heading: Tr.t("common.wardrobe3d")
-    icon: "palette"
-    description: Tr.t("naomiWardrobe.separateOutfits")
-    enabled: !!profile
+    readonly property string title: Tr.t("common.wardrobe3d")
+    spacing: Math.max(6, Tokens.gap)
+    enabled: visible && !!profile
 
+    PageText {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        text: Tr.t("naomiWardrobe.separateOutfits")
+    }
     GridLayout {
         Layout.fillWidth: true
         columns: width < 400 + Tokens.delta * 16 ? 2 : 4
