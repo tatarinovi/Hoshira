@@ -1,0 +1,177 @@
+// Сигналы приходят из QML. На странице нет доступа к настройкам или IPC.
+window.naomiReady = false;
+
+async function startDesktop() {
+    if (!gl) throw Error("Для Наоми нужен WebGL 2");
+    const {draws, clips, pose, uniforms: u, states, file, bytes, length} = load("__WARDROBE__");
+    const durationsMs = Object.fromEntries([...clips].map(([key, clip]) => [key, clip.duration * 1000]));
+    const headset = NaomiHeadset.create(durationsMs);
+    const behavior = NaomiBehavior.create({durationsMs, headset});
+    const face = NaomiDialogue.create();
+    const available = [...new Set(draws.map(d => d.group))];
+    const inputs = {profile: {outfit: "eclipse"}, visible: true, animate: true};
+    const white = [1, 1, 1];
+    const opaque = draws.filter(d => !d.blend), translucent = draws.filter(d => d.blend);
+    const contours = opaque.filter(d => d.lit && !/Lid/.test(d.name));
+    const channels = new Map(), targets = [];
+    let loaded = false;
+    let now = 0, last, request, start = 0, name, look, tint, hour, active = 0;
+
+    function track(out, rotation = false) {
+        if (!channels.has(out)) channels.set(out, {out, rotation, raw: out.slice(), source: out.slice()});
+    }
+    for (const clip of clips.values()) for (const c of clip.channels) track(c.out, c.rotation);
+    file.nodes.forEach((node, i) => {
+        file.meshes[node.mesh]?.extras?.targetNames?.forEach((key, k) => {
+            if (NaomiDialogue.weight(node.name, key, {}) === null) return;
+            const out = states[i].weights;
+            track(out);
+            targets.push({out, k, mesh: node.name, key});
+        });
+    });
+
+    function dress() {
+        hour = inputs.hour ?? new Date().getHours();
+        look = NaomiWardrobe.resolve({...inputs.profile, hour, wallpaperAccent: inputs.wallpaperAccent}, available);
+        tint = NaomiWardrobe.accentScale(look.accent);
+    }
+
+    function animate() {
+        const result = behavior.update({
+            hour, reaction: inputs.speaking ? "Responding" : inputs.thinking ? "Thinking" : inputs.reaction,
+            music: !!inputs.music, petting: !!inputs.pet, headphones: look.headphones,
+            busy: !!inputs.busy, cursorNear: !!inputs.cursorNear, atEdge: !!inputs.atEdge,
+            inactiveMs: inputs.inactiveMs ?? now - active, emptyDesktop: !!inputs.emptyDesktop
+        }, now);
+        if (name !== result.clip) {
+            for (const c of channels.values()) c.source.set(c.out);
+            name = result.clip;
+            start = now;
+        }
+        const expression = face.update({state: result.state, gazeX: inputs.gazeX, gazeZ: -inputs.gazeY}, now);
+        // Оболочка передаёт только признак речи, без текста переписки.
+        if (inputs.speaking) expression.controls["Jaw.Open"] = .24 + .16*Math.sin(now*.028) + .08*Math.sin(now*.051);
+        const phone = NaomiHeadset.handles(name);
+        const elapsed = result.elapsedMs % durationsMs[name];
+        const press = phone ? clamp((NaomiHeadset.position(name, elapsed, durationsMs) - 2900)/600, 0, 1)
+            : Number(look.headphones || headset.visible);
+        for (const c of channels.values()) c.out.set(c.raw);
+        pose(clips.get(name), elapsed/1000, press, false, () => {
+            // Смешиваем с последним показанным кадром, не изменяя ключи клипа.
+            for (const c of channels.values()) c.raw.set(c.out);
+            if (!phone && !["Petting", "Yawn", "Bored", "Stretch", "Turn.90"].includes(name)) {
+                for (const {out, k, mesh, key} of targets)
+                    out[k] = NaomiDialogue.weight(mesh, key, expression.controls);
+            }
+            if (!inputs.animate || now - start >= result.blendMs) return;
+            const t = (now - start)/result.blendMs, f = t*t*(3-2*t);
+            for (const {out, source, rotation} of channels.values()) {
+                const flip = rotation && out.reduce((v, q, i) => v + q*source[i], 0) < 0 ? -1 : 1;
+                for (let i = 0; i < out.length; ++i) out[i] = (1-f)*source[i] + flip*f*out[i];
+                if (rotation) {
+                    const n = Math.hypot(...out);
+                    for (let i = 0; i < 4; ++i) out[i] /= n;
+                }
+            }
+        });
+    }
+
+    function draw(list, outline = false) {
+        for (const d of list) {
+            if (d.group in NaomiWardrobe.outfits && d.group !== look.outfit) continue;
+            if (d.group === "headphones" ? !(look.headphones || headset.visible)
+                : d.group in NaomiWardrobe.accessories && !look[d.group]) continue;
+            if (d.meta.accessory && inputs.profile.ornaments === false) continue;
+            gl.uniform3fv(u.accent, d.group === "eclipse" || d.meta.accent ? tint : white);
+            gl.uniform1i(u.recolor, d.group !== "nova" && !!d.meta.accent);
+            gl.uniform1i(u.knit, !!d.meta.knit);
+            gl.uniform1i(u.skin, d.skin);
+            gl.uniform1i(u.lit, d.lit);
+            gl.uniform1f(u.retreat, outline ? (d.skin ? .006 : .001) : 0);
+            gl.bindVertexArray(d.vao);
+            gl.drawElements(gl.TRIANGLES, d.indices.count, d.indices.componentType, 0);
+        }
+    }
+
+    function frame(stamp) {
+        request = undefined;
+        if (!inputs.visible || gl.isContextLost()) return;
+        if (inputs.animate) request = requestAnimationFrame(frame);
+        if (inputs.animate && last !== undefined && stamp-last < 1000/30 - 1) return;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        if (inputs.animate) now += Math.max(0, Math.min(100, stamp - (last ?? stamp)));
+        last = inputs.animate ? stamp : undefined;
+        if (hour !== (inputs.hour ?? new Date().getHours())) dress();
+        const ratio = clamp(devicePixelRatio, 1.5, 2);
+        if (canvas.width !== Math.round(w*ratio)) canvas.width = Math.round(w*ratio);
+        if (canvas.height !== Math.round(h*ratio)) canvas.height = Math.round(h*ratio);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        animate();
+        const px = Math.min(h/2.01, w/.98);
+        const sole = look.outfit === "afterglow" ? .031 : look.outfit === "lunaria" ? .009 : 0;
+        gl.uniform1f(u.center, -.59 + sole);
+        gl.uniform2f(u.scale, 2*px/w, 2*px/h);
+        gl.uniform1f(u.outline, 0);
+        draw(opaque);
+        gl.enable(gl.CULL_FACE);
+        gl.uniform1f(u.outline, clamp(1/px, .00065, .0022));
+        draw(contours, true);
+        gl.disable(gl.CULL_FACE);
+        gl.uniform1f(u.outline, 0);
+        gl.depthMask(false);
+        gl.enable(gl.BLEND);
+        draw(translucent);
+        gl.disable(gl.BLEND);
+        gl.depthMask(true);
+        if (!window.naomiReady) {
+            if (gl.getError() !== gl.NO_ERROR) throw Error("Ошибка первого кадра WebGL");
+            window.naomiReady = true;
+        }
+    }
+
+    function redraw() {
+        if (loaded && inputs.visible && request === undefined) request = requestAnimationFrame(frame);
+    }
+    new ResizeObserver(redraw).observe(canvas);
+    window.naomiUpdate = signals => {
+        Object.assign(inputs, signals);
+        inputs.profile ??= {outfit: "eclipse"};
+        dress();
+        const angle = Number.isFinite(inputs.turn) ? inputs.turn * Math.PI / 180 : 0;
+        const c = Math.cos(angle), s = Math.sin(angle);
+        gl.uniformMatrix4fv(u.rotation, false, [c,0,s,0, 0,1,0,0, -s,0,c,0, 0,0,0,1]);
+        if (inputs.pet || inputs.speaking || inputs.cursorNear || inputs.busy) active = now;
+        if (!inputs.visible) {
+            cancelAnimationFrame(request);
+            last = request = undefined;
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        } else redraw();
+    };
+    canvas.addEventListener("webglcontextlost", event => {
+        event.preventDefault();
+        window.naomiReady = false;
+    });
+    canvas.addEventListener("webglcontextrestored", () => location.reload());
+    gl.enable(gl.DEPTH_TEST);
+    gl.cullFace(gl.FRONT);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniformMatrix4fv(u.rotation, false, new DOMMatrix().toFloat32Array());
+    for (const [i, key] of ["fabric", "relief"].entries()) {
+        const view = file.bufferViews[file.images[i].bufferView];
+        const off = 28 + length + view.byteOffset;
+        const map = await createImageBitmap(new Blob([bytes.subarray(off, off+view.byteLength)], {type:"image/png"}),
+            {colorSpaceConversion:"none"});
+        gl.uniform1i(u[key], i);
+        gl.activeTexture(gl.TEXTURE0 + i);
+        gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+        gl.texImage2D(gl.TEXTURE_2D, 0, i ? gl.RGBA8 : gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, map);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        map.close();
+    }
+    dress();
+    loaded = true;
+    frame(performance.now());
+}
+startDesktop().catch(error => console.error(error));
