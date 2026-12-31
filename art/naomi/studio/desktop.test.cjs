@@ -77,3 +77,28 @@ function scene() {
     assert.equal(step(10900, false).clip, idle);
     assert.equal(step(11000, false, song).clip, on);
 }
+
+// Прозрачный слой уменьшается в два раза за проход. Между кадрами
+// одного размера не создаём новые буферы.
+{
+    const reductions = [];
+    let buffers = 0;
+    const gl = {
+        getParameter: () => 4096,
+        createFramebuffer() { buffers++; return {}; },
+        deleteFramebuffer() { buffers--; },
+        bindFramebuffer() {}, createRenderbuffer() {}, deleteRenderbuffer() {},
+        bindRenderbuffer() {}, renderbufferStorage() {}, framebufferRenderbuffer() {}, viewport() {},
+        blitFramebuffer(x,y,w,h,dx,dy,dw,dh) { reductions.push([w,h,dw,dh]); }
+    };
+    const aa = desktop.desktopAA(gl);
+    aa.begin(192,294);
+    aa.finish();
+    assert.deepEqual(reductions, [[768,1176,384,588],[384,588,192,294]]);
+    aa.begin(192,294);
+    assert.equal(buffers,2);
+    aa.begin(440,600);
+    assert.equal(buffers,1);
+    aa.begin(2000,2400);
+    assert.equal(buffers,0);
+}
