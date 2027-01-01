@@ -44,7 +44,7 @@ Rectangle {
             PageText {
                 Layout.fillWidth: true
                 heading: true
-                font.pixelSize: Tokens.expressive ? Tokens.subtitle + 2 : Tokens.subtitle
+                typeStyle: MaterialType.titleMediumEmphasized
                 text: group.heading
                 wrapMode: Text.Wrap
             }

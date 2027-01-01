@@ -21,6 +21,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 opening;
     vec4 spans;
     float orientation;
+    vec2 walls;
 };
 layout(binding = 1) uniform sampler2D scene;
 
@@ -36,11 +37,18 @@ void main() {
     vec2 halfSize = extent * .5;
     vec2 p = (uv - .5) * extent;
     halfSize.x -= shoulder;
+    // The extra rows are paint only. Keep the original body coordinates.
+    float pad = max(walls.x, walls.y);
+    halfSize.y -= pad * .5;
+    p.y += joinSide * pad * .5;
+    bool leftWall = p.x < 0. && walls.x > 0.;
+    bool rightWall = p.x >= 0. && walls.y > 0.;
     float r = min(rounding, min(halfSize.x, halfSize.y));
     bool attached = p.y * joinSide < 0.;
     // Extend past the attached side, retaining the two exposed corners.
     vec2 q = abs(p) - halfSize + r;
     if (attached) q.y = -halfSize.y;
+    if (leftWall || rightWall) q.x = -halfSize.x;
     vec2 arc = max(q, 0.);
     float d = r - length(arc) - min(max(q.x, q.y), 0.);
     vec2 n = sign(p) * (length(arc) > .001 ? normalize(arc) :
@@ -49,7 +57,15 @@ void main() {
     // At its tangent the signed distance and normal match the straight side.
     float side = joinSide > 1.5 ? (p.y < 0. ? 1. : -1.) : joinSide;
     float row = halfSize.y + p.y * side;
-    if (shoulder > 0. && row <= shoulder) {
+    if (leftWall || rightWall) {
+        // Mirror the screen-edge arc around the side wall. Its normal
+        // joins the exposed horizontal edge continuously at the tangent.
+        float inset = halfSize.x - abs(p.x);
+        float depthFromEdge = halfSize.y - p.y * joinSide;
+        vec2 radial = vec2(max(0., pad - inset), max(0., pad + depthFromEdge));
+        d = length(radial) - pad;
+        n = vec2(-sign(p.x), joinSide) * radial / max(.001, length(radial));
+    } else if (shoulder > 0. && row <= shoulder) {
         vec2 radial = vec2(halfSize.x + shoulder - abs(p.x), shoulder - row);
         d = length(radial) - shoulder;
         n = vec2(sign(p.x), side) * radial / max(.001, length(radial));
@@ -70,6 +86,7 @@ void main() {
     float shine = max(0., key);
     float spot = 1. - smoothstep(0., 112., length(uv * extent - glint));
     vec2 samplePoint = uv * extent;
+    if (pad > 0.) uv.y = clamp(.5 + .5 * p.y / max(.001, halfSize.y), 0., 1.);
     if (joinSide > 1.5) {
         float t = orientation > 0. ? uv.y : 1. - uv.y;
         uv = vec2(mix(spans.x + uv.x * spans.y, spans.z + uv.x * spans.w, t), 1. - uv.y);
@@ -83,7 +100,7 @@ void main() {
         ink = base;
     } else if (variantId < 1.5) {
         // Frost: diffuse top light, fine etched grain and a satin edge.
-        float noise = grain(floor(uv * extent)) + .45 * grain(floor(uv * extent * .5));
+        float noise = grain(floor(samplePoint)) + .45 * grain(floor(samplePoint * .5));
         vec3 milk = mix(white, primary.rgb, .32);
         ink = mix(base, milk, (.08 + .15 * (1. - uv.y)) * (1. - lightMode));
         ink = mix(ink, secondary.rgb, lightMode * (.08 + .09 * uv.y));
@@ -104,7 +121,7 @@ void main() {
         ink = mix(ink, white, (.18 + .62 * fresnel) * line + .32 * caustic * fresnel);
     } else if (variantId > 3.5) {
         // Diffuse, cool glass with a grazing white rim and a warm lower reflection.
-        float etched = grain(floor(uv * extent)) * .022;
+        float etched = grain(floor(samplePoint)) * .022;
         vec3 haze = mix(secondary.rgb, primary.rgb, uv.y);
         ink = mix(base, haze, .048 + .055 * lip) + etched;
         ink = mix(ink, white, (1. - lightMode) * .065 * (1. - uv.y));

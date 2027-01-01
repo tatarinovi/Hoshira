@@ -6,6 +6,7 @@ import Quickshell
 import "../../settings/Navigation.js" as Nav
 import "../../services/LauncherTools.js" as Tools
 import "../../design"
+import ".." as Panels
 import "../../services"
 import "../../services/ShortcutInfo.js" as Info
 
@@ -132,7 +133,7 @@ FocusScope {
             objectName: "shortcutMode"
             visible: !launcher.service.link.umbriel
             width: visible ? 32 : 0
-            height: 28
+            height: Tokens.expressive ? 32 : 28
             x: mode.x - width - 4
             anchors.verticalCenter: parent.verticalCenter
             focusPolicy: Qt.NoFocus
@@ -140,9 +141,10 @@ FocusScope {
             Hint { showing: shortcutsButton.hovered; text: shortcutsButton.Accessible.name + " · F1" }
             onClicked: launcher.toggleShortcuts()
             HoverHandler { cursorShape: Qt.PointingHandCursor }
-            background: HoverFill {
-                radius: Tokens.radius
-                targetColor: shortcutsButton.hovered ? Tokens.hover : launcher.shortcuts ? Tokens.selected : "transparent"
+            background: Panels.PanelState {
+                control: shortcutsButton
+                active: launcher.shortcuts
+                classicColor: shortcutsButton.hovered ? Tokens.hover : launcher.shortcuts ? Tokens.selected : "transparent"
             }
             contentItem: Item {
                 Glyph { anchors.centerIn: parent; kind: launcher.shortcuts ? "back" : "keyboard"; ink: Tokens.accent }
@@ -259,9 +261,15 @@ FocusScope {
             readonly property string label: bindingRow ? Info.title(modelData.action) : modelData.title ?? modelData.entry.name
             Accessible.name: bindingRow ? Tr.t("common.edit") + modelData.key + " · " + label : label
             onClicked: launcher.choose(modelData)
-            background: HoverFill {
-                radius: Tokens.expressive ? Tokens.corner(row.ListView.isCurrentItem ? 24 : 14) : Tokens.radius
-                targetColor: row.ListView.isCurrentItem ? Tokens.selected : row.hovered ? Tokens.hover : "transparent"
+            readonly property bool chosen: Tokens.expressive && ListView.isCurrentItem
+            Accessible.selected: ListView.isCurrentItem
+            background: Panels.PanelState {
+                control: row
+                active: row.chosen
+                restingRadius: row.chosen ? 24 : 12
+                container: Tokens.secondaryContainer
+                ink: active ? Tokens.secondaryContainerInk : Tokens.text
+                classicColor: row.ListView.isCurrentItem ? Tokens.selected : row.hovered ? Tokens.hover : "transparent"
                 Rectangle {
                     width: 2
                     height: 18
@@ -315,12 +323,12 @@ FocusScope {
                     spacing: 2
                     Text {
                         font.family: Tokens.headingFont
-                        font.weight: Font.Medium
+                        font.weight: row.chosen ? Font.DemiBold : Font.Medium
                         width: parent.width
                         text: row.label
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
-                        color: Tokens.text
+                        color: row.chosen ? Tokens.secondaryContainerInk : Tokens.text
                         font.pixelSize: Tokens.body
                     }
                     Text {
@@ -329,7 +337,7 @@ FocusScope {
                         text: row.bindingRow ? row.modelData.action : row.modelData.detail || row.modelData.entry.genericName || row.modelData.entry.comment || row.modelData.entry.id
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
-                        color: Tokens.muted
+                        color: row.chosen ? Tokens.secondaryContainerInk : Tokens.muted
                         font.pixelSize: Tokens.caption
                     }
                 }

@@ -9,8 +9,9 @@ Rectangle {
                                         targetColor.b * targetColor.a, targetColor.a)
     Behavior on premultiplied {
         ColorAnimation {
-            duration: Tokens.fade
-            easing.type: Tokens.expressive ? Easing.OutCubic : Easing.Linear
+            duration: Tokens.expressive ? Tokens.effectFast : Tokens.fade
+            easing.type: Tokens.expressive ? Easing.BezierSpline : Easing.Linear
+            easing.bezierCurve: Tokens.expressive ? Tokens.curveFast : []
         }
     }
     color: premultiplied.a > 0 ? Qt.rgba(premultiplied.r / premultiplied.a,

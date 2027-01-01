@@ -307,7 +307,8 @@ Window {
                 visible: !window.standalone
                 text: window.searching ? Tr.t("settingsWindow.results") : Nav.categories[window.category]?.[0] ?? ""
                 heading: true
-                font.pixelSize: Tokens.title
+                typeStyle: MaterialType.titleLarge
+                font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : Tokens.title
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }
             }
             Field {
@@ -323,7 +324,8 @@ Window {
                     anchors {right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter}
                     text: Tr.t("display.findShortcut")
                     color: Tokens.expressive ? Tokens.muted : Qt.alpha(Tokens.text, 0.67)
-                    font.pixelSize: Tokens.caption
+                    typeStyle: MaterialType.labelMedium
+                    font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : Tokens.caption
                 }
                 ActionButton {
                     anchors {right: parent.right; verticalCenter: parent.verticalCenter}
@@ -451,7 +453,8 @@ Window {
             PageText {
                 text: window.section === 0 ? Nav.styleViews[window.stylePart][0] : window.pages[window.section][0]
                 heading: true
-                font.pixelSize: (Tokens.expressive ? (window.narrow ? 22 : 30) : (window.narrow ? 20 : 24)) + Tokens.delta
+                typeStyle: window.narrow ? MaterialType.titleLargeEmphasized : MaterialType.headlineMedium
+                font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : (window.narrow ? 20 : 24) + Tokens.delta
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }

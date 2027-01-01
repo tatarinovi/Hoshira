@@ -12,6 +12,10 @@ Rectangle {
     property bool masked: false
     // 1 top, -1 bottom, 2 double-ended popup bridge. The shader and software path share the join.
     property int joinedEdge: 0
+    property bool touchesLeft: false
+    property bool touchesRight: false
+    readonly property real sideReach: (touchesLeft || touchesRight) && Math.abs(joinedEdge) === 1
+        ? Math.min(flare, width / 2) : 0
     // Joined surfaces use one continuous contour, including the two flares.
     property vector4d contact: Qt.vector4d(0,0,0,0)
     property vector4d bridgeUv: Qt.vector4d(0,1,0,1)
@@ -19,15 +23,17 @@ Rectangle {
     property bool compositeWallpaper: false
     readonly property real flare: joinedEdge === 2 ? height / 2 : joinedEdge ? Math.min(Tokens.edgeReach, height / 2) : 0
     readonly property bool shaded: surface.item && (surface.item as ShaderEffect).status !== ShaderEffect.Error
-    topLeftRadius: joinedEdge === 1 ? 0 : radius
-    topRightRadius: topLeftRadius
-    bottomLeftRadius: joinedEdge === -1 ? 0 : radius
-    bottomRightRadius: bottomLeftRadius
+    topLeftRadius: joinedEdge === 1 || (sideReach && touchesLeft) ? 0 : radius
+    topRightRadius: joinedEdge === 1 || (sideReach && touchesRight) ? 0 : radius
+    bottomLeftRadius: joinedEdge === -1 || (sideReach && touchesLeft) ? 0 : radius
+    bottomRightRadius: joinedEdge === -1 || (sideReach && touchesRight) ? 0 : radius
     property real corner: radius
     radius: Tokens.radius
     color: shaded ? "transparent" : Tokens.expressive ? Tokens.surface : tint
     EdgeJoin {
         atTop: glass.joinedEdge > 0
+        sideLeft: glass.sideReach > 0 && glass.touchesLeft
+        sideRight: glass.sideReach > 0 && glass.touchesRight
         ink: glass.color
         reach: glass.flare
         visible: !glass.shaded && glass.joinedEdge !== 0
@@ -45,6 +51,8 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: -glass.flare
         anchors.rightMargin: -glass.flare
+        anchors.topMargin: glass.joinedEdge === -1 ? -glass.sideReach : 0
+        anchors.bottomMargin: glass.joinedEdge === 1 ? -glass.sideReach : 0
         active: GraphicsInfo.api !== GraphicsInfo.Software
             && (glass.flare > 0 || glass.compositeWallpaper || (!Tokens.expressive && glass.material !== "classic"))
         sourceComponent: ShaderEffect {
@@ -52,6 +60,8 @@ Rectangle {
             readonly property vector4d opening: glass.contact
             readonly property vector4d spans: glass.bridgeUv
             readonly property real orientation: glass.bridgeTop ? 1 : -1
+            readonly property vector2d walls: Qt.vector2d(glass.touchesLeft ? glass.sideReach : 0,
+                                                          glass.touchesRight ? glass.sideReach : 0)
             readonly property real shoulder: glass.flare
             readonly property real composite: glass.compositeWallpaper && !Tokens.expressive ? 1 : 0
             readonly property color fallback: Tokens.panel
@@ -73,7 +83,7 @@ Rectangle {
             // PreserveAspectCrop centres the painted image, which may exceed its item.
             readonly property vector4d mapping: (glass.compositeWallpaper || glass.material === "lens") && scene?.status === Image.Ready
                 ? Qt.vector4d(glass.offset.x - glass.flare + (scene.paintedWidth - scene.width) / 2,
-                              glass.offset.y + (scene.paintedHeight - scene.height) / 2,
+                              glass.offset.y + surface.anchors.topMargin + (scene.paintedHeight - scene.height) / 2,
                               scene.paintedWidth, scene.paintedHeight)
                 : Qt.vector4d(0, 0, 0, 0)
             fragmentShader: Qt.resolvedUrl("glass.frag.qsb")

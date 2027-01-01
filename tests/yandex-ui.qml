@@ -18,7 +18,7 @@ ShellRoot {
         readonly property bool canGoNext: false
         readonly property bool canGoPrevious: false
         readonly property bool canTogglePlaying: false
-        readonly property bool isPlaying: false
+        property bool isPlaying: false
         readonly property bool positionSupported: false
     }
     QtObject {
@@ -150,6 +150,15 @@ ShellRoot {
                 tryCompare(get("yandexCollection"),"count",4);
                 click("musicBack");
                 verify(!expanded.item.browser.canGoBack);
+            }
+            function checkSourceContrast() {
+                const label = get("musicSourceLabel");
+                const icon = get("musicSourceChevron");
+                verify(label.text.length > 0 && label.width > 0);
+                compare(icon.ink, label.color);
+                const ink = Tokens.brightness(label.color);
+                const fill = Tokens.brightness(get("musicSourceButton").background.color);
+                verify((Math.max(ink, fill) + .05) / (Math.min(ink, fill) + .05) >= 4.5);
             }
             function runChecks() {
                 click("musicSourceButton");
@@ -369,6 +378,24 @@ ShellRoot {
                 menu.itemAt(1).click();
                 tryCompare(service,"selected",false);
                 compare(testMedia.player.identity,"Local");
+                tryCompare(menu, "visible", false);
+                for (const theme of ["light", "dark"]) {
+                    Tokens.prefs = {component_style:"expressive", theme, motion:0};
+                    for (const playing of [false, true]) {
+                        testMedia.player.isPlaying = playing;
+                        mouseMove(win.contentItem, 2, 2);
+                        checkSourceContrast();
+                        const selector = get("musicSourceButton");
+                        mouseMove(selector, 5, 5);
+                        tryCompare(selector, "hovered", true);
+                        checkSourceContrast();
+                        selector.click();
+                        tryCompare(menu, "opened", true);
+                        checkSourceContrast();
+                        menu.close();
+                        tryCompare(menu, "visible", false);
+                    }
+                }
                 console.log("YANDEX_UI_PASS");
                 Qt.quit();
             }

@@ -19,16 +19,16 @@ ToolTip {
         textFormat:Text.PlainText
         font.family:Tokens.uiFont
         font.pixelSize:Tokens.label
-        color:Tokens.expressive ? Tokens.panel : Tokens.text
+        color:Tokens.expressive ? Tokens.inverseInk : Tokens.text
         wrapMode:Text.Wrap
         maximumLineCount:5
         elide:Text.ElideRight
     }
     background: PopupSurface {
         radius: Tokens.expressive ? Tokens.corner(8) : Tokens.radius
-        color: Tokens.expressive ? Tokens.text : Qt.alpha(Tokens.tint, 0.97)
+        color: Tokens.expressive ? Tokens.inverseSurface : Qt.alpha(Tokens.tint, 0.97)
         border.width: Tokens.expressive ? 0 : 1
     }
-    enter:Transition {NumberAnimation {property:"opacity";from:0;to:1;duration:Tokens.hintMotion}}
-    exit:Transition {NumberAnimation {property:"opacity";from:1;to:0;duration:Tokens.hintMotion}}
+    enter:Transition {NumberAnimation {property:"opacity";from:0;to:1;duration:Tokens.expressive ? Math.round(Tokens.hintMotion * 1.25) : Tokens.hintMotion}}
+    exit:Transition {NumberAnimation {property:"opacity";from:1;to:0;duration:Tokens.expressive ? Math.round(Tokens.hintMotion * 1.25) : Tokens.hintMotion}}
 }

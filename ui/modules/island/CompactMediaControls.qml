@@ -85,11 +85,16 @@ Glass {
                 Accessible.name: modelData === "prev" ? Tr.t("common.previousTrack") : modelData === "next" ? Tr.t("common.nextTrack") : root.player && root.player.isPlaying ? Tr.t("common.pauseAction") : Tr.t("common.play")
                 enabled: !!root.player && (modelData === "prev" ? root.player.canGoPrevious : modelData === "next" ? root.player.canGoNext : root.player.canTogglePlaying)
                 background: Rectangle {
-                    radius: Tokens.expressive ? Tokens.corner(16) : 8
-                    color: Tokens.expressive && control.modelData === "toggle"
-                        ? (control.down || control.hovered ? Tokens.surfaceHighest : Tokens.primaryContainer)
+                    radius: Tokens.expressive ? Tokens.corner(control.down ? 8 : 16) : 8
+                    Behavior on radius {
+                        enabled: Tokens.expressive && !Tokens.reducedMotion
+                        SpringAnimation { spring: Tokens.springStiffness("fast"); damping: Tokens.springDamping("fast"); epsilon: 0.1 }
+                    }
+                    color: Tokens.expressive ? Qt.tint(control.modelData === "toggle" ? Tokens.primaryContainer : "transparent",
+                        Qt.alpha(control.modelData === "toggle" ? Tokens.primaryContainerInk : Tokens.text,
+                            control.down || control.visualFocus ? .10 : control.hovered ? .08 : 0))
                         : control.down || control.hovered ? Qt.alpha(Tokens.hover, 0.6) : "transparent"
-                    border.width: control.visualFocus ? 1 : 0
+                    border.width: control.visualFocus ? (Tokens.expressive ? 2 : 1) : 0
                     border.color: Tokens.accent
                 }
                 contentItem: Item {
@@ -98,7 +103,7 @@ Glass {
                         width: 14
                         height: 14
                         name: control.modelData === "toggle" ? (root.player && root.player.isPlaying ? "pause" : "play") : control.modelData
-                        ink: Tokens.text
+                        ink: Tokens.expressive && control.modelData === "toggle" ? Tokens.primaryContainerInk : Tokens.text
                         opacity: control.enabled ? 1 : 0.35
                     }
                 }

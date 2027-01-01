@@ -26,7 +26,7 @@ Item {
         scale: root.pressed ? .84 : root.hovered ? 1.08 : 1
         Behavior on scale {
             enabled: !Tokens.reducedMotion
-            SpringAnimation { spring: 6; damping: 0.42; epsilon: 0.005 }
+            SpringAnimation { spring: Tokens.springStiffness("fast"); damping: Tokens.springDamping("fast"); epsilon: 0.005 }
         }
         ink: root.ink
         kind: root.buttonIcon

@@ -38,10 +38,16 @@ Item {
             ? Tr.t("statusButton.microphone") + button.service.media.microphoneUsers.join(", ")
             : [modelData?.title, modelData?.value].filter(Boolean).join(" · ")
         objectName: icon === "sound" ? "panelSpeaker" : ""
-        width: content.implicitWidth + 4
+        width: Tokens.expressive ? Math.max(Tokens.itemHeight, content.implicitWidth + 8) : content.implicitWidth + 4
         height: Tokens.itemHeight
         acceptedButtons: page >= 0 || icon === "bell" ? Qt.LeftButton : Qt.NoButton
         hoverEnabled: true
+        readonly property bool interactive: acceptedButtons !== Qt.NoButton
+        readonly property bool selected: page >= 0 && button.currentPage === page
+        cursorShape: Tokens.expressive && interactive ? Qt.PointingHandCursor : Qt.ArrowCursor
+        activeFocusOnTab: Tokens.expressive && interactive
+        Keys.onReturnPressed: event => { event.accepted = activeFocusOnTab; if (event.accepted) click(); }
+        Keys.onSpacePressed: event => { event.accepted = activeFocusOnTab; if (event.accepted) click(); }
         Accessible.role: acceptedButtons === Qt.NoButton ? Accessible.StaticText : Accessible.Button
         Accessible.name: description
         Accessible.onPressAction: click()
@@ -61,7 +67,12 @@ Item {
         HoverFill {
             anchors.fill: parent
             radius: Tokens.corner(height / 2)
-            targetColor: cell.acceptedButtons !== Qt.NoButton && (cell.containsMouse || (cell.page >= 0 && button.currentPage === cell.page)) ? Tokens.hover : "transparent"
+            border.width: Tokens.expressive && cell.activeFocus ? 2 : 0
+            border.color: Tokens.focusRing
+            targetColor: Tokens.expressive && cell.interactive
+                ? Qt.tint(cell.selected ? Tokens.primaryContainer : "transparent",
+                    Qt.alpha(cell.selected ? Tokens.primaryContainerInk : Tokens.text, cell.pressed || cell.activeFocus ? .10 : cell.containsMouse ? .08 : 0))
+                : cell.acceptedButtons !== Qt.NoButton && (cell.containsMouse || (cell.page >= 0 && button.currentPage === cell.page)) ? Tokens.hover : "transparent"
         }
         Row {
             id: content

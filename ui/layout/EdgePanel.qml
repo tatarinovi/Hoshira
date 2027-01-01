@@ -128,7 +128,9 @@ PanelWindow { // qmllint disable uncreatable-type
     visible: !!display && slots.some(names => names.length)
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: barHeight
-    implicitHeight: modalOpen ? displayHeight : opening ? maxHeight + 2 * Tokens.edgeGap : barHeight
+    // Only paint extends along the side wall. Keep exclusiveZone unchanged.
+    implicitHeight: modalOpen ? displayHeight : opening ? maxHeight + 2 * Tokens.edgeGap
+        : barHeight + (attachment ? Math.ceil(Tokens.edgeReach) : 0)
     color: "transparent"
     GlassWallpaper {
         id: lensSource
@@ -164,8 +166,39 @@ PanelWindow { // qmllint disable uncreatable-type
         onRowsChanged: if (line) prepare()
         Component.onCompleted: prepare()
     }
+    // Vertical counterpart of the contact mask. Only the footprint of the
+    // curved corner is added, leaving the rest of the extra rows click-through.
+    component WallMask: Region {
+        id: wall
+        required property bool left
+        required property Region pill
+        x: left ? pill.x : pill.x + pill.width - width
+        y: pill.y
+        height: pill.height
+        width: panel.attachment && (left ? pill.x <= 0 : pill.x + pill.width >= panel.width)
+            ? Math.min(Math.ceil(pill.width / 2), pill.radius) : 0
+        readonly property int rows: width > 0 ? Math.min(width, Math.round(Tokens.edgeReach)) : 0
+        readonly property Component band: Component {
+            Region {
+                required property int row
+                width: row < wall.rows ? Math.round(wall.rows - Math.sqrt(Math.max(0,
+                    wall.rows ** 2 - (wall.rows - row - .5) ** 2))) : 0
+                height: 1
+                x: wall.left ? wall.x : wall.x + wall.width - width
+                y: panel.top ? wall.y + wall.height + row : wall.y - 1 - row
+            }
+        }
+        function prepare(): void {
+            for (let i = regions.length; i < rows; ++i)
+                regions.push(band.createObject(wall, {row:i}));
+        }
+        onRowsChanged: if (band) prepare()
+        Component.onCompleted: prepare()
+    }
     component PillMask: Region {
         id: capsuleMask
+        WallMask { left: true; pill: capsuleMask }
+        WallMask { left: false; pill: capsuleMask }
         radius: Math.min(Tokens.islandHeight / 2, Tokens.corner(Tokens.islandHeight / 2))
         height: Tokens.islandHeight
         AttachmentMask {
@@ -293,6 +326,8 @@ PanelWindow { // qmllint disable uncreatable-type
             delegate: Glass {
                 required property int index
                 joinedEdge: panel.attachment
+                touchesLeft: x <= 0
+                touchesRight: x + width >= bar.width
                 contact: panel.contactFor(bounds)
                 wallpaper: lensSource
                 offset: Qt.point(x, panel.top ? y : panel.displayHeight - bar.height + y)
@@ -346,10 +381,13 @@ PanelWindow { // qmllint disable uncreatable-type
                 implicitWidth: Math.max(Tokens.itemHeight, Math.ceil(contentItem.implicitWidth) + 12)
                 topInset: Math.max(0, (height - Tokens.itemHeight) / 2)
                 bottomInset: topInset
-                background: HoverFill {
-                    radius: Math.min(height / 2, Tokens.corner(height / 2))
-                    targetColor: Tokens.expressive && languages.visible ? Tokens.secondaryContainer
-                        : keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
+                background: PanelState {
+                    control: keyButton
+                    active: languages.visible
+                    container: Tokens.secondaryContainer
+                    ink: active ? Tokens.secondaryContainerInk : Tokens.text
+                    classicRadius: Math.min(height / 2, Tokens.corner(height / 2))
+                    classicColor: keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
                 }
                 Accessible.name: Tr.t("edgePanel.layout") + panel.indicators.keyboard
                 onClicked: languages.present(language)
@@ -417,10 +455,13 @@ PanelWindow { // qmllint disable uncreatable-type
                         }
                     }
                 }
-                background: HoverFill {
-                    radius: Math.min(height / 2, Tokens.corner(height / 2))
-                    targetColor: Tokens.expressive && limits.visible ? Tokens.primaryContainer
-                        : badge.hovered || badge.visualFocus || limits.visible ? Tokens.hover : "transparent"
+                background: PanelState {
+                    control: badge
+                    active: limits.visible
+                    container: Tokens.primaryContainer
+                    ink: active ? Tokens.primaryContainerInk : Tokens.text
+                    classicRadius: Math.min(height / 2, Tokens.corner(height / 2))
+                    classicColor: badge.hovered || badge.visualFocus || limits.visible ? Tokens.hover : "transparent"
                 }
                 onClicked: limits.present(usageSlot)
             }
@@ -457,7 +498,10 @@ PanelWindow { // qmllint disable uncreatable-type
                     }
                     background: Rectangle {
                         radius: Math.min(height / 2, Tokens.corner(height / 2))
-                        color: Tokens.expressive && center.controls?.page === 0 ? Tokens.primaryContainer
+                        border.width: Tokens.expressive && centerButton.visualFocus ? 2 : 0
+                        border.color: Tokens.focusRing
+                        color: Tokens.expressive ? Qt.tint(center.controls?.page === 0 ? Tokens.primaryContainer : "transparent",
+                            Qt.alpha(Tokens.text, centerButton.down || centerButton.visualFocus ? .10 : centerButton.hovered ? .08 : 0))
                             : centerButton.hovered || centerButton.visualFocus || center.controls?.page === 0 ? Tokens.hover : "transparent"
                     }
                 }
@@ -615,6 +659,8 @@ PanelWindow { // qmllint disable uncreatable-type
             onOpenClockSettings: field => panel.link.openSettingField(3, field, -1)
             notifications: panel.indicators.notices
             backdrop.joinedEdge: panel.attachment
+            backdrop.touchesLeft: islandLoader.x <= 0
+            backdrop.touchesRight: islandLoader.x + islandLoader.width >= panel.width
             backdrop.path: lensSource.path
             backdrop.outputWidth: panel.width
             backdrop.outputHeight: panel.displayHeight
@@ -649,6 +695,8 @@ PanelWindow { // qmllint disable uncreatable-type
         radius: Math.min(height / 2, Tokens.corner(height / 2))
         width: Math.ceil(lyricTime.implicitWidth) + 32
         joinedEdge: panel.attachment
+        touchesLeft: x <= 0
+        touchesRight: x + width >= panel.width
         y: bar.y + Tokens.edgeGap
         readonly property real destination: {
             if (!panel.island?.showingLyrics) return -1;
@@ -694,6 +742,8 @@ PanelWindow { // qmllint disable uncreatable-type
         onBoundsChanged: if (bounds) anchorX = bounds.x
         x: anchorX - (Tokens.reducedMotion ? 0 : (1 - reveal) * Tokens.gap)
         joinedEdge: panel.attachment
+        touchesLeft: x <= 0
+        touchesRight: x + width >= panel.width
         y: bar.y + Tokens.edgeGap
     }
 }

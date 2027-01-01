@@ -103,7 +103,8 @@ ColumnLayout {
                             anchors.centerIn: parent
                             heading: true
                             text: page.link.account.username.charAt(0).toUpperCase()
-                            font.pixelSize: 32
+                            typeStyle: MaterialType.headlineLarge
+                            font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : 32
                         }
                     }
                     Image {
@@ -151,13 +152,15 @@ ColumnLayout {
                     heading: true
                     text: page.link.account.username
                     color: "white"
-                    font.pixelSize: 24 + Tokens.delta
+                    typeStyle: MaterialType.headlineSmallEmphasized
+                    font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : 24 + Tokens.delta
                 }
                 PageText {
                     Layout.fillWidth: true
                     text: page.link.account.hostname
                     color: "white"
-                    font.pixelSize: Tokens.subtitle
+                    typeStyle: MaterialType.bodyLarge
+                    font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : Tokens.subtitle
                     visible: !!text
                 }
             }
@@ -171,7 +174,7 @@ ColumnLayout {
             contentItem: RowLayout {
                 spacing: 8
                 Glyph { kind: "wallpaper"; size: 16; ink: wallpaperButton.ink }
-                PageText { text: wallpaperButton.text; color: wallpaperButton.ink }
+                PageText { typeStyle: MaterialType.labelLarge; text: wallpaperButton.text; color: wallpaperButton.ink }
             }
             background: Rectangle {
                 radius: Tokens.expressive ? Tokens.corner(18) : Tokens.radius
@@ -186,7 +189,8 @@ ColumnLayout {
     component Section: PageText {
         Layout.topMargin: 4
         heading: true
-        font.pixelSize: Tokens.title
+        typeStyle: MaterialType.titleLarge
+        font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : Tokens.title
     }
 
     GridLayout {
@@ -300,7 +304,8 @@ ColumnLayout {
                 PageText {
                     Layout.fillWidth: true
                     heading: true
-                    font.pixelSize: Tokens.body
+                    typeStyle: MaterialType.titleSmall
+                    font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : Tokens.body
                     text: shortcut.text
                 }
                 PageText {

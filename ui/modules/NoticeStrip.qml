@@ -18,9 +18,12 @@ Item {
         hoverEnabled: true
         Accessible.name: Tr.t("common.notifications")
         onClicked: root.service.openCenter(root.outputName)
+        HoverHandler { enabled: Tokens.expressive; cursorShape: Qt.PointingHandCursor }
         background: Rectangle {
+            border.width: Tokens.expressive && bell.visualFocus ? 2 : 0
+            border.color: Tokens.focusRing
             radius: Tokens.corner(height / 2)
-            color: bell.hovered || bell.visualFocus ? Tokens.hover : "transparent"
+            color: Tokens.expressive && bell.down ? Tokens.primaryContainer : bell.hovered || bell.visualFocus ? Tokens.hover : "transparent"
         }
         contentItem: Item {
             Glyph {
