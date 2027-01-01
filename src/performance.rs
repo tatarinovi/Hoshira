@@ -1,3 +1,4 @@
+mod network;
 mod nvidia;
 mod sensors;
 
@@ -56,7 +57,7 @@ impl Cpu {
     }
 }
 
-fn ram(info: &str) -> Option<Usage> {
+fn memory(info: &str, total_key: &str, free_key: &str) -> Option<Usage> {
     let bytes = |key: &str| {
         info.lines()
             .find_map(|line| line.strip_prefix(key))?
@@ -66,8 +67,16 @@ fn ram(info: &str) -> Option<Usage> {
             .ok()?
             .checked_mul(1024)
     };
-    let total = bytes("MemTotal:")?;
-    Usage::new(total.checked_sub(bytes("MemAvailable:")?)?, total)
+    let total = bytes(total_key)?;
+    Usage::new(total.checked_sub(bytes(free_key)?)?, total)
+}
+
+fn ram(info: &str) -> Option<Usage> {
+    memory(info, "MemTotal:", "MemAvailable:")
+}
+
+fn swap(info: &str) -> Option<Usage> {
+    memory(info, "SwapTotal:", "SwapFree:")
 }
 
 enum Gpu {
@@ -179,6 +188,8 @@ struct Sample {
     gpu_name: Option<String>,
     ram: Option<Usage>,
     vram: Option<Usage>,
+    swap: Option<Usage>,
+    network: Option<network::Network>,
 }
 
 #[derive(Default)]
@@ -227,6 +238,7 @@ impl History {
                 let mut gpu = None;
                 let mut retry = Instant::now();
                 let mut previous = None;
+                let mut net = network::Meter::default();
                 loop {
                     let start = Instant::now();
                     if start >= retry {
@@ -252,9 +264,10 @@ impl History {
                             .ok()?;
                         Cpu::parse(&line)
                     });
-                    let ram = fs::read_to_string("/proc/meminfo")
-                        .ok()
-                        .and_then(|s| ram(&s));
+                    let info = fs::read_to_string("/proc/meminfo").unwrap_or_default();
+                    let network = net.sample();
+                    let ram = ram(&info);
+                    let swap = swap(&info);
                     let time_ms = SystemTime::now()
                         .duration_since(UNIX_EPOCH)
                         .unwrap_or_default()
@@ -272,6 +285,8 @@ impl History {
                         gpu_name,
                         gpu_temp,
                         ram,
+                        swap,
+                        network,
                         vram,
                     });
                     thread::sleep(PERIOD.saturating_sub(start.elapsed()));
@@ -302,6 +317,12 @@ mod tests {
             Usage::new(424 * 1024, 1024 * 1024)
         );
         assert_eq!(ram("MemTotal: 1024 kB"), None);
+        assert_eq!(
+            swap("SwapTotal: 4096 kB\nSwapFree: 3072 kB"),
+            Usage::new(1024 * 1024, 4096 * 1024)
+        );
+        assert_eq!(swap("SwapTotal: 0 kB\nSwapFree: 0 kB"), None);
+        assert_eq!(swap("SwapTotal: 2 kB\nSwapFree: 3 kB"), None);
         assert_eq!(Usage::new(0, 0), None);
         assert_eq!(Usage::new(2, 1), None);
     }
