@@ -79,6 +79,10 @@ else
     export NIRI_SOCKET="$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock"
     niri msg --json outputs
 fi
+if [[ ${HOSHIRA_TEST_LOCK_HOTPLUG:-0} == 1 ]]; then
+    [[ ${NIRI_SOCKET:-} == "$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock" ]]
+    niri msg -j create-virtual-output --name LOCK-AUX --width 1920 --height 1080 --refresh-rate 60
+fi
 export XDG_SESSION_ID=10
 cp -r ui "$HOME/ui"
 mkdir -m700 "$HOME/pam"
@@ -88,7 +92,7 @@ printf 'auth required pam_stress.so\nauth required pam_deny.so\n' >"$HOME/pam/ho
 # Only the disposable copy uses the test PAM stack and a synthetic response.
 sed -i '
 s/config: "system-local-login"/configDirectory: Quickshell.env("HOME") + "\/pam"; config: "hoshira-test"/
-/id: form$/a\                Timer { interval: 450; running: form.canSubmit; onTriggered: { if (!root.accepting) return; const path = Quickshell.env("HOSHIRA_LOCK_SHOT"); if (path && !root.problem) form.grabToImage(image=>{ image.saveToFile(path); form.submitted("fixture"); }); else form.submitted("fixture"); } }
+/id: form$/a\                Timer { interval: 450; running: form.canSubmit && root.testAllowed; onTriggered: { if (!root.accepting || !root.testAllowed) return; const path = Quickshell.env("HOSHIRA_LOCK_SHOT"); if (path && !root.problem) form.grabToImage(image=>{ image.saveToFile(path); form.submitted("fixture"); }); else form.submitted("fixture"); } }
 s/username: root.link.account.username/username: "demo"/
 s/avatar: root.link.account.avatar/avatar: ""/
 s/layoutLabel: (root.link.desktop.*$/layoutLabel: "RU"/
@@ -98,13 +102,26 @@ cat >"$HOME/ui/shell.qml" <<'QML'
 import QtQuick
 import Quickshell
 import "services"
+import Quickshell.Io
 
 ShellRoot {
-    CoreLink { id: core }
+    CoreLink {
+        id: core
+        Component.onCompleted: preferences = {primary_output:"LOCK-AUX"}
+    }
+    IpcHandler {
+        target: "lockTest"
+        function ready(): string {
+            if (!lock.secured || !lock.accepting || lock.forms.length !== 1 || !lock.prompt?.focus) return "";
+            return lock.promptScreen.name;
+        }
+        function allow(): void { lock.testAllowed = true; }
+    }
     SessionLock {
         id: lock
         link: core
         property bool denied: false
+        property bool testAllowed: Quickshell.env("HOSHIRA_TEST_LOCK_HOTPLUG") !== "1"
         onLockingChanged: console.log("LOCKING", locking)
         onAcceptingChanged: console.log("PAM_ACCEPTING", accepting)
         onProblemChanged: {
@@ -151,6 +168,24 @@ else
     quickshell ipc --pid "$shell" call session lock
 fi
 await_line SECURE
+if [[ ${HOSHIRA_TEST_LOCK_HOTPLUG:-0} == 1 ]]; then
+    probe() { quickshell ipc --pid "$shell" call lockTest "$@"; }
+    expect_prompt() {
+        for _ in {1..40}; do
+            if [[ $(probe ready) == "$1" ]]; then return; fi
+            sleep .1
+        done
+        echo "Missing unique prompt on $1" >&2
+        exit 1
+    }
+    expect_prompt LOCK-AUX
+    niri msg -j remove-virtual-output LOCK-AUX
+    expect_prompt HEADLESS-1
+    niri msg -j create-virtual-output --name LOCK-AUX --width 1920 --height 1080 --refresh-rate 60
+    expect_prompt LOCK-AUX
+    probe allow
+    echo LOCK_HOTPLUG_PASS
+fi
 await_line DENIED
 printf 'auth required pam_stress.so\n' >"$HOME/pam/hoshira-test"
 await_line LOCK_PASS

@@ -7,7 +7,11 @@ Window {
     visible: true
     property QtObject sddm: QtObject {
         readonly property bool canPowerOff: true
-        readonly property bool canReboot: false
+        property bool canReboot: false
+        property int restarts: 0
+        property int shutdowns: 0
+        function powerOff() { shutdowns++; }
+        function reboot() { restarts++; }
         property int count: 0
         signal loginFailed()
         function login(name, value, session) {
@@ -27,6 +31,7 @@ Window {
         ListElement { name: "Plasma (Wayland)" }
     }
     Main { id: login; anchors.fill: parent }
+    Item { id: relay }
     TestCase {
         id: test
         when: false
@@ -76,6 +81,40 @@ Window {
             verify(!form.busy && !!form.statusText);
             keyClick(Qt.Key_Return);
             compare(screen.sddm.count, 1);
+            const button = findChild(login, "powerButton");
+            const menu = findChild(login, "powerMenu");
+            mouseClick(button);
+            tryVerify(() => menu.opened);
+            compare(menu.currentIndex, 1);
+            verify(!menu.itemAt(0).enabled && menu.itemAt(1).activeFocus);
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => !menu.visible && form.activeFocus);
+            compare(screen.sddm.shutdowns, 0);
+            screen.sddm.canReboot = true;
+            button.forceActiveFocus(Qt.TabFocusReason);
+            keyClick(Qt.Key_Return);
+            tryVerify(() => menu.opened);
+            compare(menu.currentIndex, 0);
+            if (file.endsWith(".png")) {
+                let saved = false;
+                verify(screen.contentItem.grabToImage(image => { saved = image.saveToFile(file.slice(0,-4) + "-power.png"); }));
+                tryVerify(() => saved);
+            }
+            keyClick(Qt.Key_Down);
+            compare(menu.currentIndex, 1);
+            keyClick(Qt.Key_Return);
+            tryCompare(screen.sddm, "shutdowns", 1);
+            tryVerify(() => !menu.visible);
+            mouseClick(button);
+            tryVerify(() => menu.opened);
+            keyClick(Qt.Key_Return);
+            tryCompare(screen.sddm, "restarts", 1);
+            tryVerify(() => !menu.visible);
+            form.forwardKeysFrom(relay);
+            relay.forceActiveFocus();
+            keyClick(Qt.Key_A);
+            keyClick(Qt.Key_Return);
+            compare(screen.sddm.count, 2);
             console.warn("SDDM_PASS");
             Qt.exit(47);
         }

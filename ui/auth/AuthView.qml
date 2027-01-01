@@ -25,6 +25,10 @@ FocusScope {
     signal submitted(string password)
     signal switchLayout()
     signal chooseUser()
+    // Deliver Qt key events directly, without mirroring any input text.
+    function forwardKeysFrom(surface: Item): void {
+        surface.Keys.forwardTo = [password];
+    }
     function reset(): void {
         password.clear();
         password.forceActiveFocus();

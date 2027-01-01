@@ -21,6 +21,13 @@ Scope {
     property var loginWatcher: null
     signal resetForms()
 
+    // Keep the choice independent of pointer position and active workspace.
+    readonly property var promptScreen: Quickshell.screens.find(s => s.name === root.link.preferences.primary_output)
+        ?? Quickshell.screens[0] ?? null
+    // During hotplug Qt can briefly associate two surfaces with the same output.
+    property var forms: []
+    readonly property AuthView prompt: forms.find(f => f && f.enabled) ?? null
+
     function request(): void {
         if (!guard.locked) {
             problem = "";
@@ -84,44 +91,84 @@ Scope {
             color: Tokens.tint
             readonly property var output: screen
             readonly property string path: root.link.wallpapers[output?.name ?? ""] ?? root.link.wallpapers["*"] ?? ""
-            AuthView {
-                id: form
+            readonly property bool primary: !!output && output === root.promptScreen
+            readonly property url backgroundUrl: path ? "file://" + path.split("/").map(s => encodeURIComponent(s)).join("/") : Qt.resolvedUrl("../assets/dusk.png")
+
+            // All outputs keep a lock surface. Only the selected one owns a password field.
+            Image {
+                id: backdrop
                 anchors.fill: parent
-                uiFamily: Tokens.uiFont
-                numberFamily: Tokens.numberFont
-                username: root.link.account.username
-                avatar: root.link.account.avatar
-                wallpaper: surface.path ? "file://" + surface.path.split("/").map(s => encodeURIComponent(s)).join("/") : Qt.resolvedUrl("../assets/dusk.png")
-                accent: Tokens.accent
-                tint: Tokens.tint
-                readonly property bool canRetry: root.secured && !!root.problem && !pam.active && !retry.running
-                statusText: canRetry ? root.problem + Tr.t("sessionLock.enterScreenRetry") : root.problem
-                TapHandler {
-                    enabled: form.canRetry
-                    onTapped: root.begin()
+                visible: !surface.primary
+                focus: visible
+                source: visible ? surface.backgroundUrl : ""
+                fillMode: Image.PreserveAspectCrop
+                sourceSize: Qt.size(Math.max(1, width), Math.max(1, height))
+                asynchronous: true
+                cache: false
+                Rectangle { anchors.fill: parent; color: "#7808101e" }
+
+                // The compositor may give keyboard focus to another lock surface.
+                function routeKeys(): void {
+                    if (visible && root.secured && root.prompt)
+                        root.prompt.forwardKeysFrom(backdrop);
+                    else Keys.forwardTo = [];
                 }
-                Keys.onPressed: event => {
-                    if (canRetry && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
-                        event.accepted = true;
-                        root.begin();
-                    }
-                }
-                busy: root.submitted
-                canSubmit: root.accepting
-                layoutLabel: (root.link.desktop?.keyboard ?? "").slice(0, 2).toUpperCase()
-                onSwitchLayout: {
-                    if (root.secured) Layouts.choose(root.link, Layouts.nextIndex(root.link.desktop));
-                }
-                onSubmitted: password => {
-                    if (!root.accepting || !password) return;
-                    root.submitted = true;
-                    root.problem = "";
-                    root.resetForms();
-                    pam.respond(password);
-                }
+                onVisibleChanged: routeKeys()
+                Component.onCompleted: routeKeys()
                 Connections {
                     target: root
-                    function onResetForms(): void { form.reset(); }
+                    function onPromptChanged(): void { backdrop.routeKeys(); }
+                    function onSecuredChanged(): void { backdrop.routeKeys(); }
+                }
+            }
+            Loader {
+                anchors.fill: parent
+                active: surface.primary
+                focus: active
+                sourceComponent: AuthView {
+                    id: form
+                    enabled: surface.primary
+                    Component.onCompleted: {
+                        root.forms = root.forms.concat([form]);
+                        reset();
+                    }
+                    Component.onDestruction: root.forms = root.forms.filter(f => f && f !== form)
+                    uiFamily: Tokens.uiFont
+                    numberFamily: Tokens.numberFont
+                    username: root.link.account.username
+                    avatar: root.link.account.avatar
+                    wallpaper: surface.backgroundUrl
+                    accent: Tokens.accent
+                    tint: Tokens.tint
+                    readonly property bool canRetry: root.secured && !!root.problem && !pam.active && !retry.running
+                    statusText: canRetry ? root.problem + Tr.t("sessionLock.enterScreenRetry") : root.problem
+                    TapHandler {
+                        enabled: form.canRetry
+                        onTapped: root.begin()
+                    }
+                    Keys.onPressed: event => {
+                        if (canRetry && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                            event.accepted = true;
+                            root.begin();
+                        }
+                    }
+                    busy: root.submitted
+                    canSubmit: surface.primary && root.accepting
+                    layoutLabel: (root.link.desktop?.keyboard ?? "").slice(0, 2).toUpperCase()
+                    onSwitchLayout: {
+                        if (root.secured) Layouts.choose(root.link, Layouts.nextIndex(root.link.desktop));
+                    }
+                    onSubmitted: password => {
+                        if (!surface.primary || !root.accepting || !password) return;
+                        root.submitted = true;
+                        root.problem = "";
+                        root.resetForms();
+                        pam.respond(password);
+                    }
+                    Connections {
+                        target: root
+                        function onResetForms(): void { form.reset(); }
+                    }
                 }
             }
         }
