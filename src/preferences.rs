@@ -95,6 +95,8 @@ pub struct Widget {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hidden: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub face: Option<WidgetFace>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub show_date: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub show_weekday: Option<bool>,
@@ -116,6 +118,15 @@ pub struct Widget {
     pub gradient: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub idle_wave: Option<bool>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum WidgetFace {
+    Analog,
+    Stack,
+    Arc,
+    Month,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -942,6 +953,15 @@ impl Preferences {
 
 impl Widget {
     fn valid_geometry(&self) -> bool {
+        if let Some(face) = &self.face {
+            let kind = match face {
+                WidgetFace::Month => "calendar",
+                WidgetFace::Analog | WidgetFace::Stack | WidgetFace::Arc => "clock",
+            };
+            if self.kind != kind {
+                return false;
+            }
+        }
         if self.kind == "visualizer" {
             return (180..=16384).contains(&self.width)
                 && (112..=16384).contains(&self.height)
