@@ -15,6 +15,8 @@ ShellRoot {
             anchors.fill: parent
             video: false
             output: "test"
+            property int clicked: -1
+            onCaptureWindow: index => clicked = index
             framePath: Quickshell.env("HOME")+"/frame.png"
             resultPath: Quickshell.env("HOME")+"/marked.png"
             onCommit: {
@@ -27,6 +29,24 @@ ShellRoot {
             id: test
             when: false
             function draw() {
+                picker.windows = [{x:180,y:50,w:210,h:200},{x:20,y:20,w:300,h:240}];
+                const outline = findChild(picker, "windowOutline");
+                mouseMove(picker, 60, 80);
+                tryCompare(outline, "x", 20);
+                mouseMove(picker, 200, 80);
+                tryCompare(outline, "x", 180);
+                mouseClick(picker, 200, 80);
+                compare(picker.clicked, 0);
+                mouseClick(picker, 60, 80);
+                compare(picker.clicked, 1);
+                picker.clicked = -1;
+                mouseClick(picker, 520, 60);
+                mouseDrag(picker, 210, 80, 90, 90);
+                compare(picker.clicked, -1);
+                verify(picker.ready);
+                picker.reset();
+                picker.windows = [];
+
                 picker.selection=Qt.rect(100,80,600,300);
                 const ed=findChild(picker,"shotEditor");
                 verify(!!ed);

@@ -47,10 +47,88 @@ fn active() -> Result<String> {
         .ok_or_else(|| failure(tr::CAPTURE_SOURCE_UNVERIFIED))
 }
 
+// Geometry is global and logical. Keep the native handles private to the
+// frozen editor process. The picker only returns an index into this snapshot.
+#[derive(serde::Serialize)]
+pub(super) struct Hit {
+    #[serde(skip)]
+    pub id: String,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+}
+
+pub(super) fn hits(output: &str) -> Option<Vec<Hit>> {
+    if !crate::compositor::umbriel() {
+        return None;
+    }
+    let outputs = crate::umbriel::query("outputs").ok()?;
+    let screen = outputs.as_array()?.iter().find(|o| o["name"] == output)?;
+    let left = screen["position"]["x"].as_f64()?;
+    let top = screen["position"]["y"].as_f64()?;
+    let width = screen["logical_size"]["width"].as_f64()?;
+    let height = screen["logical_size"]["height"].as_f64()?;
+    let windows = crate::umbriel::query("windows").ok()?;
+    let mut rows: Vec<_> = windows
+        .as_array()?
+        .iter()
+        .filter(|w| {
+            w["output"] == output
+                && w["visible"] == true
+                && w["minimized"] == false
+                && w["tab_hidden"] == false
+        })
+        .collect();
+    // Umbriel orders each layer front to back, including unfocused floaters.
+    rows.sort_by_key(|w| (w["fullscreen"] != true, w["floating"] != true));
+    let mut result = Vec::new();
+    for row in rows {
+        let x = row["x"].as_f64()? - left;
+        let y = row["y"].as_f64()? - top;
+        let right = (x + row["w"].as_f64()?).min(width);
+        let bottom = (y + row["h"].as_f64()?).min(height);
+        let x = x.max(0.0);
+        let y = y.max(0.0);
+        if right > x && bottom > y {
+            result.push(Hit {
+                id: row["id"].as_str()?.to_owned(),
+                x,
+                y,
+                w: right - x,
+                h: bottom - y,
+            });
+        }
+    }
+    Some(result)
+}
+
 pub(super) fn grab(pointer: &str, expected: Option<&str>) -> Result<Image> {
     let target = active()?;
     if expected.is_some_and(|id| id != target) {
         return Err(failure(tr::CAPTURE_SOURCE_CHANGED));
+    }
+    capture(pointer, &target, None)
+}
+
+pub(super) fn picked(output: &str, id: &str) -> Result<Image> {
+    capture("false", id, Some(output))
+}
+
+fn verify(output: Option<&str>, target: &str) -> Result<()> {
+    let valid = match output {
+        Some(name) => hits(name).is_some_and(|rows| rows.iter().any(|w| w.id == target)),
+        None => active()? == target,
+    };
+    if !valid {
+        return Err(failure(tr::CAPTURE_SOURCE_CHANGED));
+    }
+    Ok(())
+}
+
+fn capture(pointer: &str, target: &str, output: Option<&str>) -> Result<Image> {
+    if output.is_some() {
+        verify(output, target)?;
     }
     let mut conn = wayland::connect()?;
     let deadline = Instant::now() + Duration::from_secs(4);
@@ -178,9 +256,7 @@ pub(super) fn grab(pointer: &str, expected: Option<&str>) -> Result<Image> {
             _ => (),
         }
     }
-    if active()? != target {
-        return Err(failure(tr::CAPTURE_SOURCE_CHANGED));
-    }
+    verify(output, target)?;
     let mut pixels = vec![0; bytes as usize];
     file.read_exact_at(&mut pixels, 0)?;
     Ok(Image {

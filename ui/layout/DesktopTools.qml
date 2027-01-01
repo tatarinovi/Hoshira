@@ -61,13 +61,10 @@ Scope {
         clipboardTarget = link.umbriel ? (focused?.native_id ? "umbriel:" + focused.native_id : "")
                                        : (focused?.id ?? "");
     }
-    // Pin the native handle before the exclusive picker layer takes focus.
-    property string shotWindow: ""
     property string page:""
     onPageChanged: {
         if (page) paste.stop();
         if (page === "screenshot") {
-            shotWindow = link.umbriel ? (link.windows.find(w => w.focused)?.native_id ?? "") : "";
             frozen.start();
         }
         else {
@@ -289,8 +286,8 @@ Scope {
                 }
                 framePath: frozen.frame
                 resultPath: frozen.result
-                windowAvailable: tools.link.umbriel && !!tools.shotWindow
-                onCaptureWindow: recorder.startWindow(tools.shotWindow)
+                windows: video ? [] : frozen.windows
+                onCaptureWindow: index => frozen.captureWindow(index)
                 onCommit: copy => frozen.commit(copy)
                 onChangeOutput: name => {
                     tools.output = name;

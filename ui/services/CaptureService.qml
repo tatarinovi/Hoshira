@@ -65,11 +65,6 @@ Scope {
         prepare([executable,"capture",video?"record-region":"shot-region",output,String(pointer),...bounds.map(v=>String(Math.round(v))),...(video?[audioMode(mic,system)]:[])],delay);
     }
 
-    function startWindow(nativeId: string): void {
-        if (busy || !executable || !nativeId) return;
-        copyRequested = true;
-        prepare([executable, "capture", "shot", "window", "false", nativeId], 0);
-    }
     function start(video: bool, target: string, pointer: bool, delay: int,mic=false,system=false): void {
         if (busy || !executable || !target) return;
         copyRequested=false;
@@ -82,7 +77,6 @@ Scope {
         seconds = 0;
         status = Tr.t("captureService.prepare");
         process.command = command;
-        // Let the surface disappear before asking the compositor for its focused window.
         countdown = delay;
         wait.interval = delay ? 1000 : Math.max(260, Tokens.islandMotion + 90);
         wait.start();

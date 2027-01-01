@@ -29,8 +29,14 @@ FocusScope {
         cache: false
         source: picker.framePath ? "file://" + picker.framePath : ""
     }
-    property bool windowAvailable: false
-    signal captureWindow()
+    property var windows: []
+    signal captureWindow(int index)
+    function hitAt(x: real, y: real): int {
+        if (video || colors.active || ready) return -1;
+        return windows.findIndex(w => x >= w.x && x < w.x + w.w && y >= w.y && y < w.y + w.h);
+    }
+    readonly property int hoveredWindow: drag.containsMouse && !drag.stretched
+        ? hitAt(drag.mouseX, drag.mouseY) : -1
     signal changeOutput(string name)
     signal accept(var bounds,bool pointer,bool copyImage,int delay)
     property bool microphone:false
@@ -83,10 +89,36 @@ FocusScope {
         e.accepted=true;
     }
     component Shade:Rectangle {visible:!colors.active;color:Tokens.scrim}
-    Shade {width:parent.width;height:picker.selection.y}
-    Shade {width:parent.width;y:picker.selection.bottom;height:parent.height-y}
-    Shade {y:picker.selection.y;width:picker.selection.x;height:picker.selection.height}
-    Shade {x:picker.selection.right;y:picker.selection.y;width:parent.width-x;height:picker.selection.height}
+    // One animated cutout. Hit testing always uses the actual window bounds.
+    readonly property rect cutout: hoveredWindow < 0 ? selection : Qt.rect(outline.x, outline.y, outline.width, outline.height)
+    Shade {width:parent.width;height:picker.cutout.y}
+    Shade {width:parent.width;y:picker.cutout.bottom;height:parent.height-y}
+    Shade {y:picker.cutout.y;width:picker.cutout.x;height:picker.cutout.height}
+    Shade {x:picker.cutout.right;y:picker.cutout.y;width:parent.width-x;height:picker.cutout.height}
+    Rectangle {
+        id: outline
+        objectName: "windowOutline"
+        readonly property var hit: picker.windows[picker.hoveredWindow] ?? null
+        // Keep the old geometry during a fade across a gap between windows.
+        property rect bounds
+        onHitChanged: if (hit) bounds = Qt.rect(hit.x, hit.y, hit.w, hit.h)
+        readonly property bool animate: opacity > 0 && !Tokens.reducedMotion
+        x: bounds.x
+        y: bounds.y
+        width: bounds.width
+        height: bounds.height
+        color: "transparent"
+        radius: 10
+        border.color: picker.stroke
+        border.width: 3
+        opacity: hit ? 1 : 0
+        component Slide: NumberAnimation { duration: 115; easing.type: Easing.OutCubic }
+        Behavior on x { enabled: outline.animate && !!outline.hit; Slide {} }
+        Behavior on y { enabled: outline.animate && !!outline.hit; Slide {} }
+        Behavior on width { enabled: outline.animate && !!outline.hit; Slide {} }
+        Behavior on height { enabled: outline.animate && !!outline.hit; Slide {} }
+        Behavior on opacity { enabled: !Tokens.reducedMotion; Slide {} }
+    }
     Rectangle {
         visible:!colors.active && picker.selection.width>0 && picker.selection.height>0
         x:picker.selection.x-1;y:picker.selection.y-1
@@ -118,11 +150,15 @@ FocusScope {
         property point start
         property rect original
         property bool moving:false
+        property bool stretched: false
+        property int candidate: -1
         cursorShape:picker.ready && picker.inside(mouseX,mouseY) ? Qt.SizeAllCursor : Qt.CrossCursor
         onPressed:e=>{
             if(e.button===Qt.RightButton){picker.dismiss();return;}
             picker.forceActiveFocus();
             start=Qt.point(Math.round(e.x),Math.round(e.y));
+            stretched = picker.ready;
+            candidate = picker.hitAt(e.x, e.y);
             original=picker.selection;
             const nearX=Math.abs(start.x-original.x)<14 || Math.abs(start.x-original.right)<14;
             const nearY=Math.abs(start.y-original.y)<14 || Math.abs(start.y-original.bottom)<14;
@@ -133,12 +169,22 @@ FocusScope {
         }
         onPositionChanged:e=>{
             if(!pressed)return;
+            if (!stretched && candidate >= 0 && Math.hypot(e.x-start.x, e.y-start.y) < 6) return;
+            stretched = true;
             const px=Math.round(Math.max(0,Math.min(width,e.x)));
             const py=Math.round(Math.max(0,Math.min(height,e.y)));
             if(moving)picker.selection=Qt.rect(Math.max(0,Math.min(width-original.width,original.x+px-start.x)),Math.max(0,Math.min(height-original.height,original.y+py-start.y)),original.width,original.height);
             else picker.selection=Qt.rect(Math.min(start.x,px),Math.min(start.y,py),Math.abs(px-start.x),Math.abs(py-start.y));
         }
-        onReleased:if(!picker.ready)picker.reset()
+        onCanceled: { stretched = false; candidate = -1; }
+        onReleased: e => {
+            const click = e.button === Qt.LeftButton && !stretched && candidate >= 0
+                && Math.hypot(e.x-start.x, e.y-start.y) < 6 && candidate === picker.hitAt(e.x, e.y);
+            stretched = false;
+            if (click) picker.captureWindow(candidate);
+            else if (!picker.ready) picker.reset();
+            candidate = -1;
+        }
         onDoubleClicked:if(picker.ready)Qt.callLater(picker.confirm)
     }
     PopupSurface {
@@ -175,7 +221,7 @@ FocusScope {
             Text {
                 Layout.fillWidth: true
                 visible: !picker.ready
-                text: Tr.t("regionPicker.selectRegion")
+                text: picker.windows.length && !picker.video ? Tr.t("regionPicker.clickWindow") : Tr.t("regionPicker.selectRegion")
                 color: Tokens.muted
                 font.family: Tokens.uiFont
                 font.pixelSize: Tokens.label
@@ -191,11 +237,6 @@ FocusScope {
             Flow {
                 Layout.fillWidth:true;spacing:6
                 ActionButton {text:picker.ready?Tr.t("regionPicker.retry"):Tr.t("common.wholeScreen");onClicked:picker.ready?picker.reset():picker.full()}
-                ActionButton {
-                    visible: !picker.video && picker.windowAvailable
-                    text: Tr.t("common.window")
-                    onClicked: picker.captureWindow()
-                }
                 ActionButton {visible:!picker.video;text:Tr.t("common.eyedropper");onClicked:picker.startPicking()}
                 ActionButton {visible:picker.video;text:Tr.t("common.cursor");Accessible.role:Accessible.CheckBox;selected:picker.pointer;onClicked:picker.pointer=!picker.pointer}
                 ActionButton {visible:picker.video;Accessible.role:Accessible.CheckBox;selected:picker.delay>0;text:picker.delay?Tr.t("regionPicker.countdown"):Tr.t("regionPicker.without");onClicked:picker.delay=picker.delay?0:3}
