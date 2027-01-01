@@ -1,5 +1,18 @@
     IpcHandler {
         target: "panel-" + panel.displayName + (panel.top ? "-top" : "-bottom")
+        function lineLauncher(): bool { return panel.line && panel.searching && !!panel.island?.launcherView; }
+        function lineState(): string {
+            if (!panel.line) return panel.hasIsland ? "dynamic" : "loading";
+            if (linePopup.opened && linePopup.view) return linePopup.section;
+            return !linePopup.visible && !linePopup.view && startSlot.item && clockSlot.item && playerSlot.item
+                && !panel.island && !panel.capsules && bar.height === Tokens.lineHeight ? "ready" : "loading";
+        }
+        function lineOpen(key: string): void {
+            if (key === "start") startSlot.item.click();
+            if (key === "clock") clockSlot.item.click();
+            if (key === "player") playerSlot.item.openRequested();
+            if (key === "close") linePopup.close();
+        }
         function maskAligned(): bool {
             const menu = panel.trayMenu;
             if (!menu?.opened || !menu.background) return false;

@@ -1,5 +1,19 @@
 const icons = ["wifi", "wired", "offline", "bluetooth", "monitor", "mic", "sound", "battery", "bell"]
 
+function lineDefault() {
+    return {top_left:["start","workspaces"], top_center:["clock"],
+        top_right:["player","tray","keyboard","ai_usage","mic","monitor","wifi","wired","offline","bluetooth","sound","battery","control","notifications","bell"]}
+}
+
+// Line owns only the upper strip. Retain the dock on its configured monitor
+// and side, including a deliberately hidden dock. Never mutate either map.
+function withDock(line, dynamic) {
+    const result = Object.assign({}, line)
+    for (const edge of ["bottom_left", "bottom_center", "bottom_right"])
+        if (dynamic[edge]?.includes("tasks")) result[edge] = ["tasks"]
+    return result
+}
+
 // Old groups retain the user's order and visibility until the first edit per output.
 function expand(layout, preferences) {
     const hidden = preferences.hidden_indicators ?? []
@@ -49,7 +63,7 @@ function plan(slots, width, natural, gap, inset, button, mediaWidth, outer = gap
     const runs = [].concat(...groups)
     const widths = Object.assign({}, natural)
     const minimum = {
-        workspaces: button, tasks: 2 * button, tray: 2 * button,
+        player: button, clock: 3 * button, workspaces: button, tasks: 2 * button, tray: 2 * button,
         keyboard: button, ai_usage: button, control: button, notifications: widths.notifications, island: 7 * button
     }
     const names = [].concat(...slots)
@@ -63,7 +77,7 @@ function plan(slots, width, natural, gap, inset, button, mediaWidth, outer = gap
     const available = room - (transport ? mediaWidth + separation : 0)
     let excess = names.reduce((sum, key) => sum + widths[key], 0) - available
     // Flexible lists scroll. Keep a readable clock and the notification buttons.
-    for (const key of ["tasks", "tray", "workspaces", "keyboard", "ai_usage", "island"]) {
+    for (const key of ["tasks", "tray", "player", "workspaces", "keyboard", "ai_usage", "clock", "island"]) {
         if (excess <= 0 || !names.includes(key))
             continue
         const reduction = Math.min(excess, Math.max(0, widths[key] - minimum[key]))

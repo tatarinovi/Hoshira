@@ -13,18 +13,29 @@ ColumnLayout {
     required property CoreLink link
     enabled: link.ready
     spacing: 16
-    readonly property var labels: Nav.indicators.reduce((result, pair) => { result[pair[0]] = pair[1]; return result; }, {
-        workspaces: Tr.t("common.workspaces"), island: Tr.t("common.island"), tray: Tr.t("zones.tray"),
-        ai_usage: Tr.t("common.limits"), keyboard: Tr.t("common.layout"), control: Tr.t("common.centerControls"), tasks: Tr.t("common.apps"), notifications: Tr.t("common.notifications")
-    })
-    readonly property var zones: ["top_left", "top_center", "top_right", "bottom_left", "bottom_center", "bottom_right"]
+    readonly property bool line: link.panelMode === "line"
+    readonly property var layouts: line ? link.lineLayouts : link.layouts
+    onLineChanged: {
+        chosen = "";
+        if (dragging) cancelDrag();
+    }
+    readonly property var labels: Nav.indicators.reduce((result, pair) => { result[pair[0]] = pair[1]; return result; }, Object.assign(line ? {
+        start: Tr.t("zones.start"), clock: Tr.t("zones.lineClock"), player: Tr.t("common.player")
+    } : {island: Tr.t("common.island"), tasks: Tr.t("common.apps")}, {
+        workspaces: Tr.t("common.workspaces"), tray: Tr.t("zones.tray"),
+        ai_usage: Tr.t("common.limits"), keyboard: Tr.t("common.layout"), control: Tr.t("common.centerControls"), notifications: Tr.t("common.notifications")
+    }))
+    readonly property var zones: line ? ["top_left", "top_center", "top_right"] : ["top_left", "top_center", "top_right", "bottom_left", "bottom_center", "bottom_right"]
     readonly property var titles: [Tr.t("common.topLeft"), Tr.t("zones.topCenter"), Tr.t("common.topRight"), Tr.t("common.bottomLeft"), Tr.t("zones.bottomCenter"), Tr.t("common.bottomRight")]
-    readonly property var presets: [
+    readonly property var presets: line ? [
+        {title: Tr.t("zones.standard"), layout: Panels.lineDefault()},
+        {title: Tr.t("zones.minimum"), layout: {top_left:["start","workspaces"], top_center:["clock"], top_right:["keyboard","sound","control","notifications"]}}
+    ] : [
         {title: Tr.t("zones.standard"), layout: {top_left:["workspaces"], top_center:["island"], top_right:["tray","keyboard","status_icons","ai_usage","control"], bottom_center:["tasks"], bottom_right:["notifications"]}},
         {title: Tr.t("zones.topPanel"), layout: {top_left:["workspaces","tasks"], top_center:["island"], top_right:["tray","notifications","keyboard","status_icons","ai_usage","control"]}},
         {title: Tr.t("zones.minimum"), layout: {top_center:["island"], top_right:["keyboard","status_icons","ai_usage","control"]}}
     ]
-    readonly property var placement: Panels.expand(link.layouts[outputs.output] ?? link.layouts["*"] ?? ({}), link.preferences)
+    readonly property var placement: Panels.expand(layouts[outputs.output] ?? layouts["*"] ?? ({}), link.preferences)
     readonly property var hiddenModules: Object.keys(labels).filter(name => !location(name))
     property string chosen: ""
     readonly property string current: location(chosen)
@@ -41,12 +52,12 @@ ColumnLayout {
         return zones.find(zone => placement[zone]?.includes(name)) ?? "";
     }
     function save(layout: var): void {
-        const map = Object.assign({}, link.layouts);
+        const map = Object.assign({}, layouts);
         if (layout)
             map[outputs.output] = layout;
         else
             delete map[outputs.output];
-        link.send({v: 1, op: "set", key: "layouts", value: map});
+        link.send({v: 1, op: "set", key: line ? "line_layouts" : "layouts", value: map});
     }
     function move(name: string, zone: string, index: int): void {
         if (!name || !zone)
@@ -188,11 +199,29 @@ ColumnLayout {
     }
 
     SettingsGroup {
+        heading: Tr.t("zones.panelMode")
+        icon: "panels"
+        RowLayout {
+            PageText { Layout.fillWidth: true; text: Tr.t("zones.screens") }
+            Repeater {
+                model: ["dynamic", "line"]
+                ActionButton {
+                    required property string modelData
+                    objectName: "panelMode-" + modelData
+                    Accessible.role: Accessible.RadioButton
+                    text: modelData === "line" ? Tr.t("zones.line") : Tr.t("zones.dynamic")
+                    selected: (page.link.panelMode ?? "dynamic") === modelData
+                    onClicked: page.link.send({v:1, op:"set", key:"panel_mode", value:modelData})
+                }
+            }
+        }
+    }
+    SettingsGroup {
         heading: Tr.t("common.location")
         icon: "panels"
         OutputPicker {
             id: outputs
-            overrides: page.link.layouts
+            overrides: page.layouts
             onResetOutput: page.save(null)
             onOutputChanged: page.chosen = ""
         }
@@ -381,6 +410,7 @@ ColumnLayout {
         }
     }
     SettingsGroup {
+        visible: !page.line
         heading: Tr.t("common.backgroundPanels")
         icon: "palette"
         RowLayout {

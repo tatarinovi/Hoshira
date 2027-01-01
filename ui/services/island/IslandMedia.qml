@@ -58,7 +58,7 @@ Scope {
         selected: !root.external
         Component.onCompleted: Qt.callLater(refresh)
     }
-    readonly property bool captionsEnabled: active && !Tokens.prefs.island?.hidden?.includes("track")
+    readonly property bool captionsEnabled: active && coreLink?.panelMode !== "line" && !Tokens.prefs.island?.hidden?.includes("track")
     readonly property YandexLyrics captions: YandexLyrics {
         service: root.yandex
         enabled: root.captionsEnabled

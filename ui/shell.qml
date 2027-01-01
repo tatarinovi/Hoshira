@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "layout"
+import "layout/PanelLayout.js" as Panels
 import "settings"
 import "design"
 import "design/Tone.js" as Tone
@@ -115,7 +116,7 @@ ShellRoot {
     Notices {
         id: inbox
         bannerOutput: notificationOverlay.destination.output ?? ""
-        islandAvailable: appLauncher.outputs.some(s => !core.gameQuiet || !core.gameOn(s.name))
+        islandAvailable: core.panelMode !== "line" && appLauncher.outputs.some(s => !core.gameQuiet || !core.gameOn(s.name))
         link: core
     }
     StatusService {
@@ -139,10 +140,11 @@ ShellRoot {
         id: systemTray
         hidden: core.preferences.hidden_tray ?? []
     }
+    readonly property var activeLayouts: core.panelMode === "line" ? core.lineLayouts : core.layouts
     LauncherService {
         id: appLauncher
         link: core
-        layouts: core.layouts
+        layouts: shell.activeLayouts
     }
     AiUsageService {
         id: sharedUsage
@@ -152,7 +154,7 @@ ShellRoot {
         minutes: core.aiUsageMinutes
         executable: core.executable
         badgeVisible: core.ready && core.aiUsagePercent && !sessionLock.locking && Quickshell.screens.some(s =>
-            Object.values(core.layouts[s.name] ?? core.layouts["*"] ?? {}).some(items => items.includes("ai_usage")))
+            Object.values(shell.activeLayouts[s.name] ?? shell.activeLayouts["*"] ?? {}).some(items => items.includes("ai_usage")))
     }
     AssistantService {
         id: assistantService
@@ -163,7 +165,7 @@ ShellRoot {
         coreLink: core
         id: sharedMedia
         motionActive: active && (!core.gamePauseMotion || appLauncher.outputs.some(s => !core.gameOn(s.name)))
-        active: Quickshell.screens.some(s => Object.values(core.layouts[s.name] ?? core.layouts["*"] ?? {top_center: ["island"]}).some(items => items.includes("island")))
+        active: Quickshell.screens.some(s => Object.values(shell.activeLayouts[s.name] ?? shell.activeLayouts["*"] ?? {top_center: ["island"]}).some(items => items.includes("island") || items.includes("player")))
     }
     Variants {
         id: outputs
@@ -173,7 +175,10 @@ ShellRoot {
             required property var modelData
             readonly property var naomiPanels: [topPanel, bottomPanel]
             readonly property string displayName: modelData?.name ?? ""
-            readonly property var layout: core.layouts[displayName] ?? core.layouts["*"] ?? ({
+            readonly property var layout: core.panelMode === "line"
+                ? Panels.withDock(core.lineLayouts[displayName] ?? core.lineLayouts["*"] ?? Panels.lineDefault(), dynamicLayout)
+                : dynamicLayout
+            readonly property var dynamicLayout: core.layouts[displayName] ?? core.layouts["*"] ?? ({
                     top_center: ["island"]
                 })
             readonly property var spaces: core.spaces.filter(w => w.output === displayName).sort((a, b) => a.index - b.index)

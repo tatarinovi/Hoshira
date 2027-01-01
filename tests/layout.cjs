@@ -58,4 +58,28 @@ for (const outer of [8, 0]) for (let i = 0; i < 15000; ++i) {
         end = item.x + item.width
     }
 }
+
+const line = layout.lineDefault()
+const dynamic = {top_center:["island"],bottom_left:["tasks"],bottom_right:["notifications"]}
+const combined = layout.withDock(line, dynamic)
+assert.deepEqual([...combined.bottom_left], ["tasks"])
+assert.equal(combined.bottom_right, undefined)
+assert.equal(line.bottom_left, undefined)
+assert.deepEqual(dynamic.top_center, ["island"])
+assert.equal(layout.withDock(line, {}).bottom_center, undefined)
+for (const width of [1280,1440,1920,2560]) {
+    const visible = [line.top_left, line.top_center, line.top_right.filter(n => !["offline","wired","bell"].includes(n))]
+    const sizes = {...natural, start:44, clock:200, player:216, workspaces:160, tray:96, ai_usage:48}
+    const plan = layout.plan(visible,width,sizes,8,0,32,116,8)
+    const items = layout.place(plan,0).items
+    assert.equal(items.transport, undefined)
+    assert.equal(items.start.x, 8)
+    if (width >= 1920) assert.equal(items.clock.x + items.clock.width / 2, width / 2)
+    let end = 0
+    for(const name of visible.flat()) {
+        const item = items[name]
+        assert.ok(item.x >= end && item.width > 0 && item.x + item.width <= width)
+        end = item.x + item.width
+    }
+}
 console.log("PANEL_LAYOUT_PASS")
