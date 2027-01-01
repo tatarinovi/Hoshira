@@ -30,7 +30,11 @@ ShellRoot {
             for (let i = 12; i >= 0; --i)
                 mouseMove(grip, end.x - i*6, end.y + i*2, 3, Qt.LeftButton);
             wait(470);
-            return grip.pressed && grip.dragging && !overlay.petting && overlay.output === home
+            const settled = overlay.figure;
+            wait(80);
+            return overlay.color.a === 0 && overlay.figure === settled
+                && (!overlay.animate || Math.abs(grip.figureY + overlay.figureHeight * grip.gripHeight - y) < 2)
+                && grip.pressed && grip.dragging && !overlay.petting && overlay.output === home
                 && overlay.visual === next && Math.abs(grip.target.x - x) < 2 && Math.abs(grip.target.y - y) < 2
                 && (!overlay.animate || Math.abs(grip.figureX + overlay.figureWidth / 2 - x) < 2);
         }

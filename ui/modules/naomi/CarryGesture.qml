@@ -98,9 +98,9 @@ MouseArea {
         }
         if (dragging && multiOutput) route(position);
         target = Qt.point(position.x - offset.x, position.y - offset.y);
-        // Для 3D событие уже в стабильных координатах. Кадровый таймер
-        // нужен для подъёма рук и возврата, но не для слежения за мышью.
-        if (fixedInput && dragging) location = gripPosition();
+        // В 2.5D при смене выхода новый слой уже видим до следующего тика.
+        // Сразу переводим фигуру в ту же систему координат, что и курсор.
+        if ((fixedInput || multiOutput) && dragging) location = gripPosition();
     }
     // A layer-surface move may still be waiting for its compositor commit.
     // Once a fresh output-local sample arrives, ignore the old window's
