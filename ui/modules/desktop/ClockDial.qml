@@ -14,6 +14,7 @@ Item {
     required property color muted
     required property color secondInk
     readonly property bool seconds: spec.show_seconds ?? clock.showSeconds
+    readonly property bool digital: spec.face === "day" || spec.face === "digits" || spec.face === "outline"
     readonly property bool stacked: spec.face === "stack"
     readonly property bool analog: spec.face === "analog"
     readonly property date now: clock.date
@@ -22,12 +23,18 @@ Item {
     readonly property int second: seconds ? now.getSeconds() : 0
     readonly property string day: (spec.show_weekday ?? true) ? calendarLocale.toString(now, "dddd") : ""
     readonly property string dateLabel: (spec.show_date ?? true) ? calendarLocale.toString(now, "d MMMM") : ""
-    readonly property bool caption: !!day || !!dateLabel
+    readonly property bool caption: !digital && (!!day || !!dateLabel)
     readonly property int captionSize: Math.round(Math.min(26, Math.max(11, height / 10), width / 12))
     readonly property bool sideBySide: analog && caption && width > height + captionSize * 7
     readonly property real bodyWidth: sideBySide ? height : width
     readonly property real availableHeight: height - (caption && !sideBySide ? captionSize * 1.6 : 0)
-    readonly property real bodyHeight: stacked || analog ? availableHeight : Math.min(width * 0.45 + 14, availableHeight)
+    readonly property bool dayHeadline: spec.face === "day"
+    readonly property string digitalSubtitle: [dayHeadline ? "" : day, dateLabel].filter(Boolean).join(" · ")
+    readonly property real lineHeight: captionSize * 1.45
+    readonly property real digitalExtras: (dayHeadline && day ? lineHeight : 0)
+        + (digitalSubtitle ? lineHeight : 0) + (seconds ? 10 : 0)
+    readonly property real bodyHeight: stacked || analog ? availableHeight
+        : Math.min(width * 0.45 + (digital ? digitalExtras : 14), availableHeight)
     readonly property real inset: (availableHeight - bodyHeight) / 2
     Accessible.role: Accessible.StaticText
     Accessible.name: [day, dateLabel, clock.formatTime(seconds)].filter(Boolean).join(" ")
@@ -59,7 +66,67 @@ Item {
         y: dial.inset
         width: dial.bodyWidth
         height: dial.bodyHeight
-        sourceComponent: dial.analog ? hands : dial.stacked ? stack : scaleDial
+        sourceComponent: dial.digital ? digitalFace : dial.analog ? hands : dial.stacked ? stack : scaleDial
+    }
+    Component {
+        id: digitalFace
+        Item {
+            id: numbers
+            objectName: dial.spec.face + "Dial"
+            readonly property bool outlined: dial.spec.face === "outline"
+            Label {
+                id: heading
+                objectName: "clockDayHeading"
+                width: parent.width
+                height: text ? dial.lineHeight : 0
+                font.family: Tokens.uiFont
+                font.pixelSize: dial.captionSize
+                font.letterSpacing: dial.captionSize * 0.12
+                text: dial.dayHeadline ? dial.day.toUpperCase() : ""
+            }
+            Label {
+                objectName: "clockDigits"
+                anchors.top: heading.bottom
+                anchors.bottom: dateLine.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.max(1, parent.width - 4)
+                text: dial.clock.formatTime(false)
+                style: numbers.outlined ? Text.Outline : Text.Normal
+                styleColor: dial.ink
+                color: numbers.outlined ? Qt.alpha(dial.ink.hslLightness > 0.5 ? "black" : "white", 0.75) : dial.ink
+            }
+            Label {
+                id: dateLine
+                objectName: "clockDateLine"
+                anchors.bottom: ticks.top
+                width: parent.width
+                height: text ? dial.lineHeight : 0
+                font.family: Tokens.uiFont
+                font.pixelSize: dial.captionSize
+                color: dial.muted
+                text: dial.digitalSubtitle
+            }
+            Row {
+                id: ticks
+                objectName: "clockSecondTicks"
+                visible: dial.seconds
+                height: visible ? 10 : 0
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                spacing: 2
+                Repeater {
+                    model: dial.seconds ? 12 : 0
+                    Rectangle {
+                        required property int index
+                        width: Math.max(1, Math.min(24, Math.floor((numbers.width - 22) / 12)))
+                        y: 4
+                        height: 4
+                        radius: 2
+                        color: index <= Math.floor(dial.second / 5) ? dial.accent : Qt.alpha(dial.muted, 0.3)
+                    }
+                }
+            }
+        }
     }
     Component {
         id: hands

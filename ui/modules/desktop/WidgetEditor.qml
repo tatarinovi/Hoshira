@@ -60,6 +60,9 @@ FocusScope {
         [["clock", "analog", Tr.t("widgetEditor.analog"), "clock"],
          ["clock", "stack", Tr.t("widgetEditor.stack"), "clock"],
          ["clock", "arc", Tr.t("widgetEditor.arc"), "clock"],
+         ["clock", "digits", Tr.t("widgetEditor.digits"), "clock"],
+         ["clock", "outline", Tr.t("widgetEditor.outline"), "clock"],
+         ["clock", "day", Tr.t("widgetEditor.day"), "clock"],
          ["clock", "", Tr.t("widgetEditor.standard"), "clock"],
          ["calendar", "month", Tr.t("widgetEditor.month"), "history"],
          ["calendar", "", Tr.t("common.date"), "history"]],
@@ -320,7 +323,7 @@ FocusScope {
                                     width: 144; height: 144; scale: 0.25
                                     active: parent.clockFace
                                     sourceComponent: ClockDial {
-                                        spec: ({face:choice.modelData[1],show_date:false,show_weekday:false,show_seconds:false})
+                                        spec: ({face:choice.modelData[1],show_date:false,show_weekday:choice.modelData[1]==="day",show_seconds:false})
                                         clock: editor.clock
                                         calendarLocale: Qt.locale(Tr.localeName)
                                         ink: Tokens.text; accent: Tokens.accent; muted: Tokens.muted; secondInk: Tokens.warning
@@ -409,7 +412,9 @@ FocusScope {
                 Repeater {
                     model:editor.current?.kind==="clock"
                         ? [["",Tr.t("widgetEditor.standard")],["analog",Tr.t("widgetEditor.analog")],
-                           ["stack",Tr.t("widgetEditor.stack")],["arc",Tr.t("widgetEditor.arc")]]
+                           ["stack",Tr.t("widgetEditor.stack")],["arc",Tr.t("widgetEditor.arc")],
+                           ["digits",Tr.t("widgetEditor.digits")],["outline",Tr.t("widgetEditor.outline")],
+                           ["day",Tr.t("widgetEditor.day")]]
                         : editor.current?.kind==="weather"
                         ? [["",Tr.t("widgetEditor.standard")],["forecast",Tr.t("widgetEditor.forecast")]]
                         : editor.current?.kind==="music"

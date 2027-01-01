@@ -127,6 +127,9 @@ pub struct Widget {
 pub enum WidgetFace {
     Forecast,
     Analog,
+    Digits,
+    Day,
+    Outline,
     Stack,
     Arc,
     Month,
@@ -975,7 +978,12 @@ impl Widget {
                 WidgetFace::Forecast => "weather",
                 WidgetFace::Month => "calendar",
                 WidgetFace::Vinyl => "music",
-                WidgetFace::Analog | WidgetFace::Stack | WidgetFace::Arc => "clock",
+                WidgetFace::Analog
+                | WidgetFace::Digits
+                | WidgetFace::Day
+                | WidgetFace::Outline
+                | WidgetFace::Stack
+                | WidgetFace::Arc => "clock",
             };
             if self.kind != kind {
                 return false;
@@ -1033,4 +1041,19 @@ fn vinyl_face_only_for_music() {
     assert_eq!(serde_json::to_value(&widget).unwrap()["face"], "vinyl");
     widget.kind = "clock".into();
     assert!(!widget.valid_geometry());
+}
+
+#[test]
+fn digital_clock_faces() {
+    for face in ["digits", "day", "outline"] {
+        let mut widget: Widget = serde_json::from_value(serde_json::json!({
+            "kind":"clock","face":face,"x":0,"y":0,"width":260,
+            "height":158,"opacity":70,"text":""
+        }))
+        .unwrap();
+        assert!(widget.valid_geometry());
+        assert_eq!(serde_json::to_value(&widget).unwrap()["face"], face);
+        widget.kind = "calendar".into();
+        assert!(!widget.valid_geometry());
+    }
 }

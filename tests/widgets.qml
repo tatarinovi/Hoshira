@@ -205,11 +205,24 @@ ShellRoot {
                 sample.visible = false;
                 editor.add("clock");
                 wait(75);
-                for (const style of ["stack", "arc", "analog"]) {
+                for (const style of ["stack", "arc", "digits", "outline", "day", "analog"]) {
                     clickControl("chooseFace-" + style);
                     compare(editor.current.face, style);
                     tryVerify(() => !!findChild(editor, style + "Dial"));
                     verify(!findChild(editor, "widgetMain").visible);
+                    if (style === "day") {
+                        const dial = findChild(findChild(editor, "widgetMain").parent.parent, "dayDial");
+                        verify(!!dial);
+                        const heading = findChild(dial, "clockDayHeading");
+                        verify(heading.text.length > 0);
+                        compare(heading.text, heading.text.toUpperCase());
+                        clickControl("show_weekday");
+                        compare(heading.text, "");
+                        clickControl("show_weekday");
+                        clickControl("show_seconds");
+                        verify(findChild(dial, "clockSecondTicks").visible);
+                        clickControl("show_seconds");
+                    }
                 }
                 verify(!findChild(editor, "secondHand").visible);
                 clickControl("show_seconds");
