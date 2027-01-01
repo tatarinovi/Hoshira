@@ -50,15 +50,17 @@
       "file": "surfaces/visualizer/vendor/SpectrumField.qml",
       "upstream_path": "ryoku/ui/SpectrumField.qml",
       "upstream_sha256": "4893dfd09d3421f4f95ad59ee9b9a2098305dac504884ecbc362c18af828fd19",
-      "sha256": "4893dfd09d3421f4f95ad59ee9b9a2098305dac504884ecbc362c18af828fd19",
-      "modified": false
+      "sha256": "2cbeb22ce94430df3a1bf7c885bdef35935b6cbcf71d8c75e848bfcf54c4a26e",
+      "modified": true,
+      "modified_on": "2027-01-01"
     },
     {
       "file": "surfaces/visualizer/vendor/VizItem.qml",
       "upstream_path": "ryoku/shell/quickshell/shell/modules/visualizer/Singletons/VizItem.qml",
       "upstream_sha256": "13b78816200300d36482ecb28f1aea7fc3b61ea02a9bd51b44cff10f7ebdd61b",
-      "sha256": "596ec645cb4900146a2dcbc7d2a2ef90683b493addfb65a6c8573dc45973d085",
-      "modified": true
+      "sha256": "02f1aa17cfd8160c3111905908a15802a9fb71c41a7544a97b5c3c04194f42ec",
+      "modified": true,
+      "modified_on": "2027-01-01"
     },
     {
       "file": "surfaces/visualizer/vendor/lib/aura.js",
@@ -99,15 +101,17 @@
       "file": "surfaces/visualizer/vendor/shaders/spectrum.frag",
       "upstream_path": "ryoku/ui/shaders/spectrum.frag",
       "upstream_sha256": "22386c622be5c28baa988a0875e2f36fda25cd050aa7dcacb1ba4b592880f0a6",
-      "sha256": "22386c622be5c28baa988a0875e2f36fda25cd050aa7dcacb1ba4b592880f0a6",
-      "modified": false
+      "sha256": "5e3c3f117f5e3210cf41e26144ca2e1672192a03f25c8ed0fcf2941dbd1949f7",
+      "modified": true,
+      "modified_on": "2027-01-01"
     },
     {
       "file": "surfaces/visualizer/vendor/shaders/spectrum.frag.qsb",
       "upstream_path": "ryoku/ui/shaders/spectrum.frag.qsb",
       "upstream_sha256": "ba7644962030f6eb3451bdde3f7d5e449edc2f4af8cc578524c86765eef3bad4",
-      "sha256": "ba7644962030f6eb3451bdde3f7d5e449edc2f4af8cc578524c86765eef3bad4",
-      "modified": false
+      "sha256": "e34e37c8986db7ae21efd92aa055e553f1898ed8b309c32de7865cd2938e86b8",
+      "modified": true,
+      "modified_on": "2027-01-01"
     }
   ]
 }

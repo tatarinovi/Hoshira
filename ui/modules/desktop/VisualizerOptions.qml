@@ -22,7 +22,7 @@ ColumnLayout {
     readonly property var styles: [
         ["curtain",Tr.t("visualizerOptions.curtain")], ["wave",Tr.t("visualizerOptions.wave")], ["ribbon",Tr.t("visualizerOptions.ribbon")], ["line",Tr.t("visualizerOptions.line")],
         ["bars",Tr.t("visualizerOptions.bars")], ["split",Tr.t("visualizerOptions.split")], ["segments",Tr.t("visualizerOptions.segments")],
-        ["dots",Tr.t("visualizerOptions.dots")], ["radial",Tr.t("visualizerOptions.radial")], ["orb",Tr.t("visualizerOptions.orb")], ["spiral",Tr.t("visualizerOptions.spiral")],
+        ["pixel",Tr.t("visualizerOptions.pixel")], ["dots",Tr.t("visualizerOptions.dots")], ["radial",Tr.t("visualizerOptions.radial")], ["orb",Tr.t("visualizerOptions.orb")], ["spiral",Tr.t("visualizerOptions.spiral")],
         ["frame",Tr.t("common.frame")], ["aura",Tr.t("visualizerOptions.aura")]
     ]
     spacing: 8

@@ -27,7 +27,7 @@ QtObject {
     // whole-screen edge field drawn by its own shader rather than the SDF one.
     readonly property var knownStyles: ["bars", "split", "dots", "segments", "wave",
                                         "ribbon", "curtain", "line", "frame", "radial",
-                                        "orb", "spiral", "aura"]
+                                        "orb", "spiral", "pixel", "aura"]
 
     readonly property string rawStyle: "" + item.val("style", "bars")
     readonly property string styleId: item.knownStyles.indexOf(item.rawStyle) >= 0 ? item.rawStyle

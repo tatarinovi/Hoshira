@@ -11,7 +11,7 @@ ShellRoot {
         width: 1280
         height: 720
         color: "#152131"
-        readonly property var styles: ["curtain","bars","split","dots","segments","wave","ribbon","line","frame","radial","orb","spiral","aura","mixed"]
+        readonly property var styles: ["curtain","bars","split","dots","segments","wave","ribbon","line","frame","radial","orb","spiral","pixel","aura","mixed"]
         property int step: 0
         readonly property string style: styles[step] || "curtain"
         Component.onCompleted: {
@@ -22,6 +22,7 @@ ShellRoot {
             }
             AudioHistory.frame = {volume:.52,spectrum:bands,waveform:pcm};
         }
+        Rectangle { anchors.fill: parent; color: win.color }
         WidgetBoard {
             anchors.fill: parent
             anchors.margins: 16

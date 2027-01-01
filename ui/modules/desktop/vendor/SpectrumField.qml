@@ -50,11 +50,10 @@ Item {
     property real tiltY: 0               // degrees, lean one side back
 
     readonly property var styles: ["bars", "split", "dots", "segments", "wave",
-                                   "ribbon", "curtain", "line", "frame", "radial", "orb", "spiral"]
+                                   "ribbon", "curtain", "line", "frame", "radial", "orb", "spiral", "pixel"]
     // An unknown look falls back to bars rather than painting nothing.
     readonly property int styleIndex: Math.max(0, root.styles.indexOf(root.style))
-    // The polar three sit at the tail; the frame is a whole-screen edge look.
-    readonly property bool polar: root.styleIndex >= 9
+    readonly property bool polar: root.styleIndex >= 9 && root.styleIndex <= 11
     readonly property bool frame: root.style === "frame"
     readonly property bool vertical: root.grow === "left" || root.grow === "right"
     readonly property bool centred: (root.grow === "center" && root.style !== "curtain")
@@ -222,8 +221,8 @@ Item {
     // Sixteen levels to a mat4, in the row-major order the shader unpacks.
     function chunk(src, base) {
         var v = new Array(16);
-        for (var i = 0; i < 16; i++) {
-            var x = (src && base + i < src.length) ? src[base + i] : 0;
+        for (let i = 0; i < 16; i++) {
+            const x = (src && base + i < src.length) ? src[base + i] : 0;
             v[i] = (typeof x === "number" && x === x) ? x : 0;
         }
         return Qt.matrix4x4(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7],
@@ -243,10 +242,10 @@ Item {
                 pk = SpectrumMath.resample(pk, root.drawBands);
         }
         var n = Math.ceil(root.drawBands / 16);
-        for (var i = 0; i < n; i++)
+        for (let i = 0; i < n; i++)
             fx["lv" + i] = root.chunk(lv, i * 16);
         if (root.peakCaps)
-            for (var j = 0; j < n; j++)
+            for (let j = 0; j < n; j++)
                 fx["pk" + j] = root.chunk(pk, j * 16);
     }
 

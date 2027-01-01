@@ -26,7 +26,7 @@ cp tests/visualizer-render.qml "$HOME/probe/test.qml"
 timeout 35 quickshell -p "$HOME/probe/test.qml" 2>&1 | tee "$HOME/log"
 grep -q RENDER_PASS "$HOME/log"
 if grep -E 'ERROR|TypeError|Binding loop|ReferenceError|Unable to assign|Failed to create' "$HOME/log"; then exit 1; fi
-for style in curtain bars split dots segments wave ribbon line frame radial orb spiral aura mixed; do
+for style in curtain bars split dots segments wave ribbon line frame radial orb spiral pixel aura mixed; do
     file="$HOSHIRA_TEST_SHOTS/$style.png"
     [[ -s "$file" ]]
     if command -v magick >/dev/null; then

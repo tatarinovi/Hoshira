@@ -32,7 +32,7 @@ layout(std140, binding = 0) uniform buf {
     vec2 origin;
 
     float style;     // 0 bars 1 split 2 dots 3 segments 4 wave 5 ribbon
-                     // 6 curtain 7 line 8 frame 9 radial 10 orb 11 spiral
+                     // 6 curtain 7 line 8 frame 9 radial 10 orb 11 spiral 12 pixel
     float posMode;   // 0 bottom 1 top 2 center 3 left 4 right
     float bands;
     float maxLen;
@@ -173,7 +173,7 @@ void main() {
         axisLen = cw;
     }
 
-    bool polar = st >= 9;
+    bool polar = st >= 9 && st <= 11;
     bool frame = st == 8;
     bool centred = (pm == 2 && st != 6) || st == 1;
     float signedAcross = polar ? 0.0
@@ -356,6 +356,29 @@ void main() {
                                  vec2(barWp * 0.46, capH * 0.5), capH * 0.5);
             extraA += (1.0 - smoothstep(-aa, aa, sdp)) * 0.85;
         }
+    } else if (st == 12) {
+        // Pixel steps and stippled fill adapted from Trendorin/yami 4.0.1
+        // shell/src/widgets.rs graph ("line"). MIT, see LICENSES/Yami-MIT.txt.
+        // Evaluate both edges so the glow does not break at the slot centre.
+        int i = bandAt(along);
+        float dx = alongPx - (float(i) + 0.5) * slot;
+        float extent = centred ? maxLen * 0.5 : maxLen;
+        float dotPx = clamp(floor(slot / 6.0), 1.0, 3.0);
+        hot = lvAt(i);
+        float h = max(minLen, floor(hot * extent / dotPx + 0.5) * dotPx);
+        sd = abs(across - h);
+        for (int side = -1; side <= 1; side += 2) {
+            int adj = int(clamp(float(i + side), 0.0, bands - 1.0));
+            float h2 = max(minLen, floor(lvAt(adj) * extent / dotPx + 0.5) * dotPx);
+            float dy = max(min(h, h2) - across, across - max(h, h2));
+            sd = min(sd, max(slot * 0.5 - float(side) * dx, dy));
+        }
+        sd -= dotPx;
+        lift = 1.0;
+        vec2 cell = floor(vec2(alongPx, across) / dotPx);
+        float grid = max(mod(cell.x, 8.0), mod(cell.y, 8.0)) < 1.0 ? 0.24 : 0.0;
+        float ink = mod(cell.x + floor(cell.y * 0.5), 2.0) < 1.0 && mod(cell.y, 2.0) < 1.0 ? 0.35 : 0.0;
+        extraA = across < h ? ink : (across <= extent ? grid : 0.0);
     } else if (st == 9) {
         vec2 q = px - origin;
         float d = length(q);
