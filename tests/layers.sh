@@ -3,6 +3,7 @@
 set -euo pipefail
 runtime=${1:?absolute path to directory containing env and models}
 [[ "$runtime" == /* ]]
+"$runtime/env/bin/python" -IB tests/layer-input.py
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp/run XDG_CACHE_HOME=$tmp/cache XDG_CONFIG_HOME=$tmp/config XDG_DATA_HOME=$tmp/data XDG_STATE_HOME=$tmp/state

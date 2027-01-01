@@ -79,7 +79,7 @@ def render(source, models, dst, provider):
             raise ValueError("unexpected model")
     with Image.open(source) as original:
         w, h = original.size
-        if w * h > 40000000 or max(w,h) > 5 * min(w,h) or original.is_animated:
+        if w * h > 40000000 or max(w,h) > 5 * min(w,h) or getattr(original, "is_animated", False):
             raise ValueError("unsupported dimensions")
         image = ImageOps.exif_transpose(original).convert("RGB")
     w, h = image.size
