@@ -46,8 +46,7 @@ ColumnLayout {
                 required property var modelData
                 text: modelData[1]
                 connected: Tokens.expressive
-                // Keep the same reservation when selection moves between rows.
-                leftPadding: Tokens.expressive ? 30 : 9
+                leftPadding: Tokens.expressive ? (selected ? 30 : 14) : 9
                 rightPadding: Tokens.expressive ? 14 : 9
                 leadingGlyph: Tokens.expressive && selected ? "check" : ""
                 Accessible.role: Accessible.RadioButton
