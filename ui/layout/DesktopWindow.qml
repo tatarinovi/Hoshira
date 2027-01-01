@@ -49,7 +49,13 @@ PanelWindow { // qmllint disable uncreatable-type
         readonly property string effect: desktop.link.preferences.desktop_effect ?? ""
         id: atmosphere
         active: !!effect && desktop.visible && !desktop.link.desktop?.overview && !backdrop.reducedMotion
+                && !desktop.link.desktop?.perches?.[desktop.outputName]?.fullscreen
         sourceComponent: WeatherVeil { kind: atmosphere.effect }
+    }
+    WallLayers {
+        id: layers
+        link: desktop.link
+        path: desktop.wallpaper
     }
     OutputLight {
         link: desktop.link
@@ -61,6 +67,7 @@ PanelWindow { // qmllint disable uncreatable-type
     // The transparent bottom surface routes input to these same items.
     WidgetBoard {
         id: cards
+        foreground: !backdrop.transitioning && backdrop.front.source === backdrop.requested && !backdrop.amount ? layers.front : ""
         outputName: desktop.outputName
         luminanceGrid: desktop.link.luminanceMaps[desktop.outputName] ?? []
         visible: !desktop.link.desktop?.overview && !(desktop.tools.editing && desktop.tools.output === desktop.outputName)

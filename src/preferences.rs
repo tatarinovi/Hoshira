@@ -454,6 +454,8 @@ pub struct Preferences {
     pub gallery_folder: String,
     #[serde(default)]
     pub desktop_effect: String,
+    #[serde(default)]
+    pub wall_layers: std::collections::BTreeMap<String, String>,
     pub rotation_folder: String,
     pub rotation_minutes: u16,
 }
@@ -588,6 +590,7 @@ impl Default for Preferences {
             banner_seconds: 5,
             gallery_folder: String::new(),
             desktop_effect: String::new(),
+            wall_layers: Default::default(),
             rotation_folder: String::new(),
             rotation_minutes: 0,
         }
@@ -868,6 +871,16 @@ impl Preferences {
                 self.desktop_effect.as_str(),
                 "" | "snow" | "rain" | "sakura" | "fireflies"
             )
+            || self.wall_layers.len() > 32
+            || self.wall_layers.iter().any(|(file, token)| {
+                (file != "*" && !std::path::Path::new(file).is_absolute())
+                    || file.len() > 4096
+                    || file.chars().any(char::is_control)
+                    || token.len() != 64
+                    || !token
+                        .bytes()
+                        .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+            })
             || !matches!(self.rotation_minutes, 0 | 5..=1440)
             || self.rotation_minutes != 0 && self.rotation_folder.is_empty()
             || [&self.gallery_folder, &self.rotation_folder]

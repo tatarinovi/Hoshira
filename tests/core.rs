@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 48);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 48\n"));
+        assert_eq!(initial["ui_api"], 49);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 49\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -2790,4 +2790,20 @@ fn desktop_effects_are_opt_in() {
         ])["error"]["code"],
         "invalid_value"
     );
+}
+
+#[test]
+fn layer_cache_keys_are_not_paths() {
+    let mut s = Session::new();
+    s.start();
+    let token = "b".repeat(64);
+    for (file, key, ok) in [
+        ("*", "../unsafe", false),
+        ("relative", &token, false),
+        ("/a #1.png", &token, true),
+        ("*", &token, true),
+    ] {
+        let patch = json!({"wall_layers":{(file):key}}).to_string();
+        assert_eq!(s.call(&["config", "set", "preferences", &patch])["ok"], ok);
+    }
 }

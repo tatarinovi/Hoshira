@@ -6,6 +6,7 @@ import "../../design/Tone.js" as Tone
 
 Item {
     id: board
+    property url foreground: ""
     property string outputName: ""
     property var luminanceGrid: []
     required property var items
@@ -91,6 +92,22 @@ Item {
                     (board.y + y) / screen.height, width / screen.width, height / screen.height);
             }
             z: board.depth(index)
+            Loader {
+                anchors.fill: parent
+                active: card.visible && card.kind === "clock" && !!board.foreground.toString()
+                clip: true
+                z: 1
+                // Loader sizes its root to the card. Keep the image itself
+                // one level deeper so it can match the full wallpaper viewport.
+                sourceComponent: Item {
+                    LayerFront {
+                        viewport: board.parent
+                        offsetX: board.x + card.x
+                        offsetY: board.y + card.y
+                        source: board.foreground
+                    }
+                }
+            }
             border.width: board.editing ? 1 : 0
             border.color: Tokens.divider
             // Only the edit handles move in front. Keep the actual stacking visible.

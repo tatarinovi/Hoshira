@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Qt.labs.folderlistmodel
 import "../design"
 import "../modules"
+import "../modules/desktop"
 import "../services"
 
 ColumnLayout {
@@ -14,6 +15,7 @@ ColumnLayout {
     enabled: link.ready
     spacing: 16
     readonly property string sourcePath: gallerySource.current
+    WallLayers { id: layers; link: page.link; path: page.sourcePath }
     WallpaperGallery {
         id: gallerySource
         link: page.link
@@ -132,6 +134,19 @@ ColumnLayout {
                     path: page.sourcePath
                     radius: page.overview ? Math.round(blur.value) : 0
                 }
+                Item {
+                    anchors.fill: parent
+                    visible: !!layers.front.toString() && !page.overview && !preview.transitioning && preview.front.source === preview.requested
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: parent.height * .48
+                        text: "10:08"
+                        font.pixelSize: parent.width*.19
+                        font.bold: true
+                        color: "white"
+                    }
+                    LayerFront { viewport: preview; offsetX: 0; offsetY: 0; source: layers.front }
+                }
                 DropArea {
                     anchors.fill: parent
                     onDropped: drop => {
@@ -206,6 +221,32 @@ ColumnLayout {
             text: page.problem
             color: Tokens.warning
             wrapMode: Text.WordWrap
+        }
+    }
+    SettingsGroup {
+        heading: Tr.t("wallpapers.layers")
+        icon: "wallpaper"
+        description: Tr.t("wallpapers.layerInfo")
+        Flow {
+            Layout.fillWidth: true
+            spacing: Tokens.gap
+            ActionButton {
+                text: layers.busy ? Tr.t("wallpapers.cancelJob") : Tr.t("wallpapers.prepare")
+                visible: !layers.token || layers.failed || layers.busy
+                onClicked: layers.busy ? layers.cancel() : layers.start(true)
+            }
+            ActionButton {
+                visible: !!layers.token && !layers.busy
+                text: Tr.t("wallpapers.disableLayers")
+                onClicked: layers.save("")
+            }
+        }
+        PageText {
+            visible: layers.failed
+            Layout.fillWidth: true
+            text: Tr.t("wallpapers.layerFailure")
+            color: Tokens.warning
+            wrapMode: Text.Wrap
         }
     }
     SettingsGroup {

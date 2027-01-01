@@ -134,9 +134,15 @@ FocusScope {
             if(data.length===editor.draft.length && data.every((v,i)=>Object.keys(v).every(k=>v[k]===editor.draft[i][k])))editor.dismiss();
         }
     }
-    Rectangle {anchors.fill:parent;color:Tokens.scrim}
+    WallLayers {
+        id: previewLayers
+        link: editor.link
+        path: editor.link.wallpapers[editor.output] ?? editor.link.wallpapers["*"] ?? ""
+    }
+    Rectangle {anchors.fill:parent;color:Tokens.scrim;visible: !previewLayers.front.toString()}
     MouseArea {anchors.fill:parent;onClicked:editor.selected=-1}
     WidgetBoard {
+        foreground: previewLayers.front
         hideNotes: editor.hideNotes
         id: board
         outputName: editor.output
