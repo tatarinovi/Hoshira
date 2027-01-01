@@ -428,7 +428,23 @@ FocusScope {
                 }
             }
                 RowLayout {
-                    visible: !Tokens.expressive || editor.visualizing
+                    visible: Tokens.expressive
+                    Layout.fillWidth: true
+                    Caption { Layout.fillWidth:true; text:backgroundSwitch.text }
+                    QuickSwitch {
+                        id: backgroundSwitch
+                        objectName: "materialBackground"
+                        text: Tr.t("widgetEditor.showBackground")
+                        checkedState: editor.current?.material_background ?? (!editor.visualizing || editor.current?.opacity > 0)
+                        onClicked: {
+                            if (!editor.current) return;
+                            editor.remember();
+                            editor.change(editor.selected, {material_background: !checkedState});
+                        }
+                    }
+                }
+                RowLayout {
+                    visible: !Tokens.expressive
                     Caption {text:Tr.t("widgetEditor.background")+(editor.current?.opacity??0)+" %"}
                     LevelSlider {
                         Layout.fillWidth:true

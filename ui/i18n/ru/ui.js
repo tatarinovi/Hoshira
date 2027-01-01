@@ -3630,6 +3630,7 @@ var messages = {
     "widgetEditor.positionWidth": "Во вкладке «Положение» можно растянуть рисунок на всю ширину и выбрать высоту.",
     "widgetEditor.retry": "Повторить правку",
     "widgetEditor.screen": "Рисунок следует краям экрана.",
+    "widgetEditor.showBackground": "Показывать фон",
     "widgetEditor.showDate": "Показывать дату",
     "widgetEditor.showSeconds": "Секунды",
     "widgetEditor.showWeekday": "День недели",

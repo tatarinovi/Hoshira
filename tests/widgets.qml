@@ -124,6 +124,28 @@ ShellRoot {
                 editor.load();
             }
             function exercise(){
+                const prefs = Tokens.prefs;
+                Tokens.prefs = Object.assign({}, prefs, {component_style:"expressive"});
+                editor.add("clock");
+                const card = () => findChild(editor,"desktopCard-0");
+                const alpha = editor.current.opacity;
+                wait(60);
+                clickControl("materialBackground");
+                compare(card().color.a, 0);
+                compare(editor.current.opacity, alpha);
+                editor.add("weather");
+                verify(findChild(editor,"desktopCard-1").color.a > 0.99);
+                compare(card().color.a, 0);
+                editor.selected=0;
+                wait(60); // Let the clock options reposition the switch after selection.
+                clickControl("materialBackground");
+                verify(card().color.a > 0.99);
+                editor.undo();
+                compare(card().color.a, 0);
+                Tokens.prefs = prefs;
+                verify(!findChild(editor,"materialBackground").visible);
+                verify(Math.abs(card().color.a-alpha/100)<0.01);
+                editor.load();
                 clickControl("widgetCategory-2");
                 tryVerify(() => !!findChild(editor,"add-music-"));
                 clickControl("widgetCategory-0");

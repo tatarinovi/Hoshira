@@ -33,7 +33,15 @@ Rectangle {
     readonly property real effectiveLuma: wallpaperLuma * (1 - color.a)
         + (0.2126 * backing.r + 0.7152 * backing.g + 0.0722 * backing.b) * color.a
     readonly property color clockInk: effectiveLuma >= 0.47 ? "#0d1117" : "#ffffff"
-    color: paused ? "transparent" : Tokens.expressive && kind !== "visualizer" ? Tokens.surface : Qt.alpha(backing,spec.opacity/100)
+    // Preserve the opacity of existing visualizers until explicitly toggled.
+    color: {
+        if (paused) return "transparent";
+        if (!Tokens.expressive) return Qt.alpha(backing, spec.opacity/100);
+        if (spec.material_background === false) return "transparent";
+        if (kind === "visualizer" && spec.material_background === undefined)
+            return Qt.alpha(backing, spec.opacity/100);
+        return Tokens.surface;
+    }
     clip:kind!=="visualizer"
     component Line: Text {
         color: face.adaptive ? face.clockInk : Tokens.text
