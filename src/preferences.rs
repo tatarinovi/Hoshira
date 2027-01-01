@@ -129,6 +129,7 @@ pub enum WidgetFace {
     Stack,
     Arc,
     Month,
+    Vinyl,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -971,6 +972,7 @@ impl Widget {
         if let Some(face) = &self.face {
             let kind = match face {
                 WidgetFace::Month => "calendar",
+                WidgetFace::Vinyl => "music",
                 WidgetFace::Analog | WidgetFace::Stack | WidgetFace::Arc => "clock",
             };
             if self.kind != kind {
@@ -1016,4 +1018,17 @@ fn calendar_account() {
         saved.patch(serde_json::json!({"calendar":null})).unwrap(),
         prefs
     );
+}
+
+#[test]
+fn vinyl_face_only_for_music() {
+    let mut widget: Widget = serde_json::from_value(serde_json::json!({
+        "kind":"music", "face":"vinyl", "width":310, "height":158,
+        "x":0, "y":0, "opacity":70, "text":""
+    }))
+    .unwrap();
+    assert!(widget.valid_geometry());
+    assert_eq!(serde_json::to_value(&widget).unwrap()["face"], "vinyl");
+    widget.kind = "clock".into();
+    assert!(!widget.valid_geometry());
 }

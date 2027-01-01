@@ -66,7 +66,11 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: face.height < 180 ? 6 : 12
         active: face.shown && !!face.spec.face
-        sourceComponent: face.kind === "calendar" ? month : dial
+        sourceComponent: face.kind === "music" ? vinyl : face.kind === "calendar" ? month : dial
+        Component {
+            id: vinyl
+            VinylPlayer { player: face.player; playing: !!face.media.playing }
+        }
         Component {
             id: month
             WidgetMonth { now: face.clock.date; calendarLocale: face.locale }

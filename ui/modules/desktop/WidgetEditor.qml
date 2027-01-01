@@ -64,7 +64,8 @@ FocusScope {
          ["calendar", "month", Tr.t("widgetEditor.month"), "history"],
          ["calendar", "", Tr.t("common.date"), "history"]],
         [["weather", "", Tr.t("common.weather"), "brightness"]],
-        [["music", "", Tr.t("common.music"), "music"], ["visualizer","",Tr.t("widgetEditor.visualizer"),"performance"]],
+        [["music", "", Tr.t("common.music"), "music"],
+         ["music", "vinyl", Tr.t("widgetEditor.vinyl"), "music"], ["visualizer","",Tr.t("widgetEditor.visualizer"),"performance"]],
         [["note", "", Tr.t("common.note"), "edit"]]
     ]
     readonly property string selectedName: catalog.find(row => row[0] === current?.kind)?.[1] ?? ""
@@ -301,7 +302,14 @@ FocusScope {
                                 Layout.preferredWidth: 38
                                 Layout.fillHeight: true
                                 readonly property bool clockFace: choice.modelData[0] === "clock" && !!choice.modelData[1]
-                                Glyph { visible: !parent.clockFace; anchors.centerIn: parent; kind: choice.modelData[3]; size: 21; ink: Tokens.accent }
+                                readonly property bool vinyl: choice.modelData[1] === "vinyl"
+                                Loader {
+                                    active: parent.vinyl
+                                    width: 36; height: 26
+                                    anchors.centerIn: parent
+                                    sourceComponent: VinylSleeve { playing: true; picture: "" }
+                                }
+                                Glyph { visible: !parent.clockFace && !parent.vinyl; anchors.centerIn: parent; kind: choice.modelData[3]; size: 21; ink: Tokens.accent }
                                 Loader {
                                     anchors.centerIn: parent
                                     width: 144; height: 144; scale: 0.25
@@ -390,13 +398,15 @@ FocusScope {
                 }
             }
             Flow {
-                visible:editor.current?.kind==="clock" || editor.current?.kind==="calendar"
+                visible:editor.current?.kind==="clock" || editor.current?.kind==="calendar" || editor.current?.kind==="music"
                 Layout.fillWidth:true
                 spacing:6
                 Repeater {
                     model:editor.current?.kind==="clock"
                         ? [["",Tr.t("widgetEditor.standard")],["analog",Tr.t("widgetEditor.analog")],
                            ["stack",Tr.t("widgetEditor.stack")],["arc",Tr.t("widgetEditor.arc")]]
+                        : editor.current?.kind==="music"
+                        ? [["",Tr.t("widgetEditor.standard")],["vinyl",Tr.t("widgetEditor.vinyl")]]
                         : [["",Tr.t("widgetEditor.standard")],["month",Tr.t("widgetEditor.month")]]
                     ActionButton {
                         required property var modelData

@@ -3614,6 +3614,7 @@ var messages = {
     "widgetEditor.standard": "Обычный",
     "widgetEditor.analog": "Стрелки",
     "widgetEditor.stack": "В два ряда",
+    "widgetEditor.vinyl": "Пластинка",
     "widgetEditor.arc": "Шкала",
     "widgetEditor.month": "Месяц",
     "widgetEditor.add": "Добавить виджет «",
