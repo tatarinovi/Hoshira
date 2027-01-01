@@ -2,12 +2,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // Local distances are in rest-canvas pixels, independent of monitor scale.
-// Only movement INSIDE the head counts. Entering, hovering, idle movement,
+// Only movement over the head or chest counts. Entering, hovering, idle movement,
 // relocation and cursor warps cannot create affection.
 QtObject {
     id: stroke
     property bool earTargets: true
+    // Центр груди в той же системе координат, что и голова.
+    property point chestCenter: Qt.point(320, 274)
     property bool inside: false
+    property bool onHead: false
     property point previous: Qt.point(0, 0)
     property real pending: 0
     property real quiet: 2
@@ -40,6 +43,7 @@ QtObject {
     }
     function leave(): void {
         inside = false;
+        onHead = false;
         pending = 0;
     }
     function sample(x: real, y: real): void {
@@ -49,10 +53,14 @@ QtObject {
         const localY = y - nod + lift * 5;
         const dy = earTargets ? (localY - 119) / 91 : (localY - 129) / 81;
         const ear = earTargets && Math.abs(dx) < .78 && y >= 34 && y < 97;
-        if (!Number.isFinite(x + y) || (dx * dx + dy * dy > 1 && !ear)) {
+        const head = dx * dx + dy * dy <= 1 || ear;
+        const chestX = (x - chestCenter.x) / 78;
+        const chestY = (y - chestCenter.y) / 80;
+        if (!Number.isFinite(x + y) || (!head && chestX * chestX + chestY * chestY > 1)) {
             leave();
             return;
         }
+        onHead = head;
         if (inside) {
             const distance = Math.hypot(x - previous.x, y - previous.y);
             if (distance < 0.65) return;

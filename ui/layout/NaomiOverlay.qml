@@ -102,7 +102,7 @@ PanelWindow { // qmllint disable uncreatable-type
         property real nextChance: 0
         interval: 3500
         running: !!surface.chat?.aside.allowed && !surface.stroking && !carry.busy && !carry.pressed
-            && (surface.threeD ? strokes.tracking && strokes.inside : !!surface.actor?.cursorHere)
+            && (surface.threeD ? strokes.tracking && strokes.onHead : !!surface.actor?.cursorHere)
         onTriggered: {
             if (Date.now() < nextChance) return;
             nextChance = Date.now() + 3600000;
@@ -300,6 +300,14 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     HeadStroke {
         id: strokes
+        // В Dock.Rest грудь постепенно оказывается сбоку от головы.
+        // Локальная точка уже учитывает проекцию головы и масштаб выхода.
+        chestCenter: {
+            const recline = trip.dock ? trip.ease((trip.frame - 220) / 35) : 0;
+            const flat = trip.dock ? trip.ease((trip.frame - 265) / 55) : 0;
+            return Qt.point(320 + trip.direction * (114 * recline + 52 * flat),
+                282 - 48 * recline - 94 * flat);
+        }
         earTargets: !!surface.preferences.naomi_3d?.ears
         readonly property point local: carry.containsMouse
             ? Qt.point(carry.mouseX - scene.x - trip.headX, carry.mouseY - scene.y - trip.headY)
@@ -349,7 +357,7 @@ PanelWindow { // qmllint disable uncreatable-type
             swing: carry.roll,
             turn: carry.turn * 30, music: surface.musicPlaying,
             pet: surface.petting,
-            cursorNear: !trip.active && strokes.tracking && strokes.inside,
+            cursorNear: !trip.active && strokes.tracking && strokes.onHead,
             gazeX: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.x / surface.figureWidth - 1)) : 0,
             gazeY: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.y / surface.figureHeight - .38)) : 0,
             speaking: surface.chat?.reaction === "Responding",

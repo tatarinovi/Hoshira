@@ -80,9 +80,9 @@ ShellRoot {
             wait(1050);
             return item.busy ? "stuck" : "free";
         }
-        function stroke() {
+        function stroke(level) {
             const item = findChild(overlay.contentItem, "naomi-carry");
-            const mid = Math.round(item.width / 2), y = Math.round(item.height * .19);
+            const mid = Math.round(item.width / 2), y = Math.round(item.height * level / 100);
             mouseMove(item, mid, y);
             wait(200);
             if (overlay.petting) return "hover";
@@ -96,7 +96,7 @@ ShellRoot {
         }
     }
     IpcHandler {
-        function stroke():string { return input.stroke(); }
+        function stroke(level:int):string { return input.stroke(level); }
         function grab(hold:bool):string { return input.grab(hold); }
         target:"naomiTest"
         function mode():string {return !overlay.entered ? "waiting" : overlay.threeD ? "3D" : "flat";}
@@ -121,7 +121,10 @@ wait_for mode flat
 configure '{"naomi_3d":{"enabled":true,"outfit":"eclipse"}}'
 wait_for mode 3D
 shot eclipse
-result=$(call stroke)
+[[ $(call stroke 55) == miss ]]
+[[ $(call stroke 35) == pet ]]
+sleep 3
+result=$(call stroke 19)
 echo "stroke $result"
 [[ $result == pet ]]
 shot pet

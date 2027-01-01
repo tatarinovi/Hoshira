@@ -50,7 +50,10 @@ Item {
     readonly property real grasp: curl === 1 ? 1 : 0
     property point cursor: Qt.point(-1, -1)
     property bool cursorHere: false
-    readonly property HeadStroke stroke: HeadStroke { earTargets: figure.ears }
+    readonly property HeadStroke stroke: HeadStroke {
+        earTargets: figure.ears
+        chestCenter: Qt.point(320 + figure.lean.ribX - figure.lean.headX, 274)
+    }
     function feedCursor(): void {
         if (!held && cursorHere && canvas.scale > 0)
             stroke.sample((cursor.x - canvas.x) / canvas.scale + 110 - lean.headX,

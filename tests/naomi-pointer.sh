@@ -83,6 +83,22 @@ echo '1849 895' >&7
 expect '.here and .inside and (.x - .w + 56.8 | fabs) < 0.01 and (.y - .h + 244 | fabs) < 0.01'
 sleep .2
 expect '.intensity == 0'
+# На выходе с масштабом 125% проверяем живот и грудь по той же оси.
+echo '1849 1046' >&7
+expect '.here and (.inside | not)'
+echo '1849 945' >&7
+expect '.here and .inside and .intensity == 0'
+for i in {1..6}; do
+    echo '1838 945' >&7
+    sleep .04
+    echo '1855 945' >&7
+    sleep .04
+done
+expect '.intensity > 0.05'
+echo 'leave' >&7
+expect '(.inside | not) and .intensity < 0.01'
+echo '1849 895' >&7
+expect '.inside'
 for i in {1..8}; do
     echo '1838 895' >&7
     sleep .04
