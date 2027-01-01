@@ -130,6 +130,13 @@ ShellRoot {
                 for (const key of ["ui", "heading", "numbers", "mono"])
                     verify(findChild(page, "fontSample-" + key).visible);
                 compare(Tokens.monoFont, "monospace");
+                find(page,"Material").click();
+                tryVerify(() => second.fonts.ui === "Roboto" && second.fonts.heading === "Roboto"
+                    && second.fonts.numbers === "Roboto" && second.fonts.mono === "Roboto Mono");
+                tryCompare(Tokens, "monoFont", "Roboto Mono");
+                for (const role of ["uiFont", "headingFont", "numberFont"])
+                    compare(Tokens[role], "Roboto");
+                verify(!Tokens.expressive);
                 find(page,"Компактное").click();
                 tryVerify(() => second.fonts.ui === "Inter" && second.fonts.heading === "Onest");
                 findChild(page, "fontChoice-mono").click();

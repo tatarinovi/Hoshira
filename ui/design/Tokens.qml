@@ -47,8 +47,11 @@ QtObject {
     property var fonts: ({})
     readonly property FontLoader onest: FontLoader { source: Qt.resolvedUrl("../assets/fonts/Onest.ttf") }
     readonly property FontLoader inter: FontLoader { source: Qt.resolvedUrl("../assets/fonts/Inter.ttf") }
+    readonly property FontLoader roboto: FontLoader { source: Qt.resolvedUrl("../assets/fonts/Roboto.ttf") }
+    readonly property FontLoader robotoMono: FontLoader { source: Qt.resolvedUrl("../assets/fonts/RobotoMono.ttf") }
     readonly property var families: {
-        if (onest.status === FontLoader.Loading || inter.status === FontLoader.Loading)
+        if (onest.status === FontLoader.Loading || inter.status === FontLoader.Loading
+            || roboto.status === FontLoader.Loading || robotoMono.status === FontLoader.Loading)
             return [];
         return Qt.fontFamilies();
     }
