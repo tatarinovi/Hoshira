@@ -141,6 +141,19 @@ ShellRoot {
                 sample.visible = false;
                 editor.add("clock");
                 wait(75);
+                for (const style of ["stack", "arc", "analog"]) {
+                    clickControl("chooseFace-" + style);
+                    compare(editor.current.face, style);
+                    tryVerify(() => !!findChild(editor, style + "Dial"));
+                    verify(!findChild(editor, "widgetMain").visible);
+                }
+                verify(!findChild(editor, "secondHand").visible);
+                clickControl("show_seconds");
+                verify(findChild(editor, "secondHand").visible);
+                clickControl("show_seconds");
+                clickControl("chooseFace-");
+                verify(!("face" in editor.current));
+                verify(findChild(editor, "widgetMain").visible);
                 mouseClick(findChild(editor,"show_date"));
                 compare(editor.current.show_date,false);
                 mouseClick(findChild(editor,"show_weekday"));
@@ -158,6 +171,12 @@ ShellRoot {
                 editor.undo();
                 compare(editor.draft[0].show_date,false);
                 editor.add("calendar");
+                wait(40);
+                clickControl("chooseFace-month");
+                tryVerify(() => !!findChild(editor, "monthDial"));
+                const monthDial = findChild(editor, "monthDial");
+                compare(monthDial.today, time.date.getDate());
+                compare(monthDial.days, new Date(time.date.getFullYear(), time.date.getMonth()+1, 0).getDate());
                 editor.add("weather");
                 compare(editor.draft[0].x,0);
                 verify(editor.draft[1].x>0);

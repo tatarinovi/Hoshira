@@ -30,6 +30,16 @@ FocusScope {
         draft=draft.filter((v,i)=>i!==selected);
         selected=-1;
     }
+    function chooseFace(name:string):void {
+        if (!current || (current.face ?? "") === name) return;
+        remember();
+        const updated = draft.slice();
+        const card = Object.assign({}, current);
+        if (name) card.face = name;
+        else delete card.face;
+        updated[selected] = card;
+        draft = updated;
+    }
     function clockOption(key:string):bool {
         return current?.[key] ?? (key === "show_seconds" ? clock.showSeconds : key !== "local_contrast");
     }
@@ -252,6 +262,26 @@ FocusScope {
                     onChange: patch => {
                         if (patch.y === 0 || patch.y === 1000) editor.above = patch.y === 1000;
                         editor.change(editor.selected, patch);
+                    }
+                }
+            }
+            Flow {
+                visible:editor.current?.kind==="clock" || editor.current?.kind==="calendar"
+                Layout.fillWidth:true
+                spacing:6
+                Repeater {
+                    model:editor.current?.kind==="clock"
+                        ? [["",Tr.t("widgetEditor.standard")],["analog",Tr.t("widgetEditor.analog")],
+                           ["stack",Tr.t("widgetEditor.stack")],["arc",Tr.t("widgetEditor.arc")]]
+                        : [["",Tr.t("widgetEditor.standard")],["month",Tr.t("widgetEditor.month")]]
+                    ActionButton {
+                        required property var modelData
+                        objectName:"chooseFace-" + modelData[0]
+                        text:modelData[1]
+                        selected:(editor.current?.face ?? "") === modelData[0]
+                        Accessible.role:Accessible.RadioButton
+                        Accessible.checked:selected
+                        onClicked:editor.chooseFace(modelData[0])
                     }
                 }
             }

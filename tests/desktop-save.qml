@@ -44,7 +44,7 @@ ShellRoot {
                     editor.add("visualizer");
                     editor.change(1,{visualizer_style:"aura"});
                     editor.add("calendar");
-                    editor.change(2,{x:1000,y:1000,width:710,height:590});
+                    editor.change(2,{face:"month",x:1000,y:1000,width:710,height:590});
                     editor.add("note");
                     editor.writing=-1;
                     editor.reorder(3,2);
@@ -63,6 +63,7 @@ ShellRoot {
                 compare(editor.saved[1].visualizer_style,"aura");
                 compare(editor.saved[2].kind,"note");
                 compare(editor.saved[3].kind,"calendar");
+                compare(editor.saved[3].face,"month");
                 const graph = findChild(findChild(editor,"desktopCard-0"),"audioVisualizer");
                 tryCompare(graph,"width",2560);
                 compare(graph.height,605);

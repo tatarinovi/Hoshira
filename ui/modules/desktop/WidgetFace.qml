@@ -54,11 +54,33 @@ Rectangle {
                 && !!face.media.coreLink.desktop?.perches?.[face.outputName]?.fullscreen
         }
     }
+    Loader {
+        anchors.fill: parent
+        anchors.margins: face.height < 180 ? 6 : 12
+        active: face.shown && !!face.spec.face
+        sourceComponent: face.kind === "calendar" ? month : dial
+        Component {
+            id: month
+            WidgetMonth { now: face.clock.date; calendarLocale: face.locale }
+        }
+        Component {
+            id: dial
+            ClockDial {
+                spec: face.spec
+                clock: face.clock
+                calendarLocale: face.locale
+                ink: face.adaptive ? face.clockInk : Tokens.text
+                accent: face.adaptive ? face.clockInk : Tokens.accent
+                muted: face.adaptive ? face.clockInk : Tokens.muted
+                secondInk: face.adaptive ? face.clockInk : Tokens.warning
+            }
+        }
+    }
     ColumnLayout {
         anchors.fill: parent
         anchors.margins:12
         spacing:4
-        visible: face.kind!=="note" && face.kind!=="visualizer"
+        visible: !face.spec.face && face.kind!=="note" && face.kind!=="visualizer"
         Item { Layout.fillHeight:true }
         Line {
             objectName:"widgetWeekday"
