@@ -6,6 +6,7 @@ T.AbstractButton {
     id: action
     HoverHandler { enabled: action.enabled; cursorShape: Qt.PointingHandCursor }
     property bool selected: false
+    readonly property color buttonInk: Tokens.expressive && selected ? Tokens.primaryContainerInk : Tokens.text
     property string leadingGlyph: ""
     property string trailingGlyph: ""
     implicitWidth: Math.max(Tokens.itemHeight, contentItem.implicitWidth + Math.max(20, leftPadding + rightPadding))
@@ -17,14 +18,14 @@ T.AbstractButton {
         anchors.left: parent.left
         anchors.leftMargin: 8
         anchors.verticalCenter: parent.verticalCenter
-        sourceComponent: Glyph { ink: Tokens.accent; kind: action.leadingGlyph; size: 17 }
+        sourceComponent: Glyph { ink: Tokens.expressive ? action.buttonInk : Tokens.accent; kind: action.leadingGlyph; size: 17 }
     }
     Loader {
         active: !!action.trailingGlyph
         anchors.right: parent.right
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter
-        sourceComponent: Glyph { ink: Tokens.accent; kind: action.trailingGlyph; size: 17 }
+        sourceComponent: Glyph { ink: Tokens.expressive ? action.buttonInk : Tokens.accent; kind: action.trailingGlyph; size: 17 }
     }
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
@@ -41,10 +42,10 @@ T.AbstractButton {
             SpringAnimation { spring: 6; damping: 0.4; epsilon: 0.1 }
         }
         targetColor: Tokens.expressive
-            ? Qt.tint(action.selected ? Tokens.panelSelection : Tokens.container,
-                Qt.alpha(Tokens.text, action.down ? 0.17 : action.hovered ? 0.09 : 0))
+            ? Qt.tint(action.selected ? Tokens.primaryContainer : Tokens.surfaceHigh,
+                Qt.alpha(action.buttonInk, action.down ? 0.14 : action.visualFocus ? 0.1 : action.hovered ? 0.08 : 0))
             : action.down ? Tokens.selected : action.selected ? Tokens.panelSelection : action.hovered ? Tokens.hover : Tokens.surface
-        border.width: action.visualFocus ? 1 : 0
+        border.width: action.visualFocus ? (Tokens.expressive ? 2 : 1) : 0
         border.color: Tokens.focusRing
     }
     contentItem: Text {
@@ -52,7 +53,7 @@ T.AbstractButton {
         font.family: Tokens.uiFont
         font.pixelSize: Tokens.label
         font.weight: action.selected || Tokens.expressive ? Font.DemiBold : Font.Medium
-        color: Tokens.text
+        color: action.buttonInk
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         textFormat: Text.PlainText

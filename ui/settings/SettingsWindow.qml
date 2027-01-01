@@ -291,10 +291,11 @@ Window {
         width: window.standalone ? (window.narrow ? 224 : 288) : listWidth
         height: window.standalone ? 2*inset + search.implicitHeight +
             (window.searching ? 8 + Math.min(window.height - 110, Math.max(60,navigation.implicitHeight)) : 0) : parent.height
-        color: window.standalone && !window.searching ? "transparent" : Tokens.sidebar
-        radius: window.standalone ? Tokens.radius : 0
+        color: window.standalone && !window.searching ? "transparent"
+            : Tokens.expressive ? Tokens.surfaceLow : Tokens.sidebar
+        radius: window.standalone ? (Tokens.expressive ? Tokens.corner(24) : Tokens.radius) : 0
         border.width: window.standalone && window.searching ? 1 : 0
-        border.color: Tokens.divider
+        border.color: Tokens.expressive ? Tokens.outlineVariant : Tokens.divider
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: side.inset
@@ -321,7 +322,7 @@ Window {
                     visible: !search.text && search.width > 155
                     anchors {right: parent.right; rightMargin: 11; verticalCenter: parent.verticalCenter}
                     text: Tr.t("display.findShortcut")
-                    color: Qt.alpha(Tokens.text, 0.67)
+                    color: Tokens.expressive ? Tokens.muted : Qt.alpha(Tokens.text, 0.67)
                     font.pixelSize: Tokens.caption
                 }
                 ActionButton {
@@ -397,7 +398,7 @@ Window {
                                 Layout.fillWidth: true
                                 Layout.margins: window.compact ? 4 : 8
                                 implicitHeight: 1
-                                color: Qt.alpha(Tokens.text, 0.12)
+                                color: Tokens.expressive ? Tokens.outlineVariant : Qt.alpha(Tokens.text, 0.12)
                             }
                             function focusEntry(): void { entryButton.forceActiveFocus(Qt.TabFocusReason); }
                             NavItem {
@@ -450,7 +451,7 @@ Window {
             PageText {
                 text: window.section === 0 ? Nav.styleViews[window.stylePart][0] : window.pages[window.section][0]
                 heading: true
-                font.pixelSize: (window.narrow ? 20 : 24) + Tokens.delta
+                font.pixelSize: (Tokens.expressive ? (window.narrow ? 22 : 30) : (window.narrow ? 20 : 24)) + Tokens.delta
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 DragHandler { target: null; onActiveChanged: if (active) window.startSystemMove() }

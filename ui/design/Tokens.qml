@@ -38,7 +38,7 @@ QtObject {
         return readableAccent(Qt.hsla(distinct ? tintHue : (hue + 0.37) % 1, 0.73, 0.74, 1));
     }
     property color wallpaperTint: "#242d3b"
-    readonly property color tint: light ? Qt.hsla(Math.max(0, sourceTint.hslHue),
+    readonly property color tint: expressive ? surface : light ? Qt.hsla(Math.max(0, sourceTint.hslHue),
         Math.min(0.65, sourceTint.hslSaturation * 1.4), 0.935, 1) : boundedColor(sourceTint, 0.05, false)
     readonly property color sourceTint: prefs.auto_tint ? wallpaperTint : (prefs.tint ?? "#242d3b")
     readonly property int delta: (prefs.text_size ?? 14) - 14
@@ -47,8 +47,11 @@ QtObject {
     property var fonts: ({})
     readonly property FontLoader onest: FontLoader { source: Qt.resolvedUrl("../assets/fonts/Onest.ttf") }
     readonly property FontLoader inter: FontLoader { source: Qt.resolvedUrl("../assets/fonts/Inter.ttf") }
+    readonly property FontLoader roboto: FontLoader { source: Qt.resolvedUrl("../assets/fonts/Roboto.ttf") }
+    readonly property FontLoader robotoMono: FontLoader { source: Qt.resolvedUrl("../assets/fonts/RobotoMono.ttf") }
     readonly property var families: {
-        if (onest.status === FontLoader.Loading || inter.status === FontLoader.Loading)
+        if (onest.status === FontLoader.Loading || inter.status === FontLoader.Loading
+            || roboto.status === FontLoader.Loading || robotoMono.status === FontLoader.Loading)
             return [];
         return Qt.fontFamilies();
     }
@@ -61,26 +64,43 @@ QtObject {
     readonly property string monoFont: resolveFont(fonts.mono ?? "", "monospace")
     readonly property bool expressive: prefs.component_style === "expressive"
     readonly property bool edgeAttached: prefs.edge_attached ?? false
+    readonly property real edgeReach: Math.min(corner(12), gap * 1.5)
     readonly property int edgeGap: edgeAttached ? 0 : gap
     // Preserve the shape hierarchy at 12, including pill and sheet radii.
     function corner(base: real): real { return Math.max(0, base * radius / 12); }
-    readonly property color container: Qt.tint(panel, Qt.alpha(accent, light ? .11 : .14))
-    readonly property int title: (expressive ? 21 : 18) + delta
+    // Material tonal hierarchy. Map the user's seed hue to CIE L* targets,
+    // keeping neutral surfaces independent of the glass pigment and alpha.
+    function tone(level: real, saturation: real): color {
+        const value = level <= 8 ? level / 903.3 : Math.pow((level + 16) / 116, 3);
+        const hue = sourceAccent.hslHue;
+        return boundedColor(Qt.hsla(Math.max(0, hue), hue < 0 ? 0 : saturation, 0, 1), value, true);
+    }
+    readonly property color surfaceLow: expressive ? tone(light ? 96 : 10, .09) : panel
+    readonly property color surfaceHigh: expressive ? tone(light ? 92 : 17, .09) : panel
+    readonly property color surfaceHighest: expressive ? tone(light ? 90 : 22, .09) : panel
+    readonly property color primaryContainer: expressive ? tone(light ? 90 : 30, .55) : selected
+    readonly property color primaryContainerInk: expressive ? tone(light ? 20 : 95, .5) : text
+    readonly property color secondaryContainer: expressive ? tone(light ? 87 : 31, .22) : selected
+    readonly property color secondaryContainerInk: expressive ? tone(light ? 15 : 95, .22) : text
+    readonly property color outline: expressive ? tone(light ? 50 : 60, .09) : divider
+    readonly property color outlineVariant: expressive ? tone(light ? 80 : 30, .09) : Qt.alpha(text, .32)
+    readonly property color container: expressive ? primaryContainer : Qt.tint(panel, Qt.alpha(accent, light ? .11 : .14))
+    readonly property int title: (expressive ? 22 : 18) + delta
     readonly property int subtitle: 16 + delta
-    readonly property int label: 13 + delta
+    readonly property int label: (expressive ? 14 : 13) + delta
     readonly property int small: 11 + delta
     property int surfaceOpacity: 62
-    readonly property string glassMaterial: prefs.glass_material ?? "classic"
-    readonly property color glass: Qt.alpha(expressive ? Qt.tint(tint, Qt.alpha(accent, .09)) : tint, surfaceOpacity / 100)
-    readonly property color divider: Qt.alpha(text, 0.32)
+    readonly property string glassMaterial: expressive ? "classic" : (prefs.glass_material ?? "classic")
+    readonly property color glass: expressive ? surface : Qt.alpha(tint, surfaceOpacity / 100)
+    readonly property color divider: expressive ? outlineVariant : Qt.alpha(text, 0.32)
     readonly property int glyph: 20
-    readonly property color surface: Qt.alpha(Qt.tint(panel, Qt.alpha(text, 0.09)), 0.60)
+    readonly property color surface: expressive ? (tone(light ? 94 : 12, .09)) : Qt.alpha(Qt.tint(panel, Qt.alpha(text, 0.09)), 0.60)
     readonly property color hover: Qt.alpha(accent, light ? 0.10 : 0.18)
-    readonly property color text: Qt.tint(light ? "#101821" : "#f7f8fb", Qt.alpha(accent, 0.08))
-    readonly property color muted: Qt.tint(text, Qt.alpha(panel, 0.17))
-    readonly property color accent: readableAccent(sourceAccent)
+    readonly property color text: expressive ? (tone(light ? 10 : 90, .09)) : Qt.tint(light ? "#101821" : "#f7f8fb", Qt.alpha(accent, 0.08))
+    readonly property color muted: expressive ? (tone(light ? 30 : 80, .10)) : Qt.tint(text, Qt.alpha(panel, 0.17))
+    readonly property color accent: expressive ? (tone(light ? 36 : 80, Math.max(.42, sourceAccent.hslSaturation))) : readableAccent(sourceAccent)
     readonly property color sourceAccent: prefs.auto_accent ? wallpaperAccent : (prefs.accent ?? "#a8e6d2")
-    readonly property color warning: light ? "#992e1d" : "#ffb59f"
+    readonly property color warning: expressive ? (light ? "#ba1a1a" : "#ffb4ab") : light ? "#992e1d" : "#ffb59f"
     readonly property color recording: light ? "#c22037" : "#ff5966"
     readonly property int gap: prefs.spacing ?? 8
     readonly property int radius: prefs.radius ?? 12
@@ -130,25 +150,25 @@ QtObject {
         return 0.2126 * linear(value.r) + 0.7152 * linear(value.g) + 0.0722 * linear(value.b);
     }
     readonly property real luminance: brightness(accent)
-    readonly property color accentInk: luminance > 0.179 ? "#000000" : "#ffffff"
-    readonly property color track: Qt.tint(panel, Qt.alpha(muted, 0.32))
-    readonly property color sidebar: Qt.tint(panel, Qt.alpha(accent, 0.09))
+    readonly property color accentInk: expressive ? (tone(light ? 100 : 20, .52)) : luminance > 0.179 ? "#000000" : "#ffffff"
+    readonly property color track: expressive ? surfaceHighest : Qt.tint(panel, Qt.alpha(muted, 0.32))
+    readonly property color sidebar: expressive ? surfaceLow : Qt.tint(panel, Qt.alpha(accent, 0.09))
     readonly property color scrim: Qt.alpha(Qt.darker(panel, 2.4), 0.45)
-    readonly property color selected: light ? Qt.tint(tint, Qt.alpha(accent, 0.14)) : Qt.alpha(Qt.darker(accent, 2.4), 0.68)
-    readonly property color panelSelection: light ? Qt.tint(panel, Qt.alpha(accent, 0.18))
+    readonly property color selected: expressive ? secondaryContainer : light ? Qt.tint(tint, Qt.alpha(accent, 0.14)) : Qt.alpha(Qt.darker(accent, 2.4), 0.68)
+    readonly property color panelSelection: expressive ? primaryContainer : light ? Qt.tint(panel, Qt.alpha(accent, 0.18))
         : Qt.alpha(boundedColor(Qt.darker(accent, 2), 0.145, false), 0.76)
     readonly property color onSelectionSecondary: text
     // A selection overlays the sidebar. Its ink needs more contrast than a solid accent fill.
-    readonly property color fgAccent: light ? accent
+    readonly property color fgAccent: expressive ? accent : light ? accent
         : boundedColor(accent, (brightness(Qt.tint(sidebar, panelSelection)) + 0.05) * 4.55 - 0.05, true)
     readonly property color focusRing: fgAccent
     readonly property color overlayScrim: Qt.alpha("black", 0.60)
-    readonly property color panel: light ? Qt.tint(tint, Qt.rgba(1,1,1,0.54)) : Qt.tint(Qt.darker(tint, 1.6), Qt.alpha(accent, 0.055))
+    readonly property color panel: expressive ? (tone(light ? 98 : 6, .08)) : light ? Qt.tint(tint, Qt.rgba(1,1,1,0.54)) : Qt.tint(Qt.darker(tint, 1.6), Qt.alpha(accent, 0.055))
     readonly property var style: Qt.styleHints
     readonly property bool userReducedMotion: (prefs.motion ?? 100) === 0 || style.accessibility?.motionPreference === Qt.ReducedMotion
     readonly property bool reducedMotion: gamePauseMotion || userReducedMotion
     readonly property int islandHeight: 42
-    readonly property color islandBorder: Qt.alpha(text, 0.22)
+    readonly property color islandBorder: expressive ? outlineVariant : Qt.alpha(text, 0.22)
     // Copper coat and cream chest. The tail tip follows the shell accent.
     readonly property var fox: QtObject {
         readonly property color body: "#FF9746"

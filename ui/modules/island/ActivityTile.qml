@@ -16,8 +16,8 @@ Rectangle {
     readonly property bool recording: activityKey === "record"
     readonly property color tint: recording ? Tokens.warning : Tokens.accent
     readonly property int inset: width >= 300 ? 14 : 9
-    radius: Tokens.radius
-    color: Tokens.surface
+    radius: Tokens.expressive ? Tokens.corner(22) : Tokens.radius
+    color: Tokens.expressive ? Tokens.surfaceHigh : Tokens.surface
 
     RowLayout {
         anchors.fill: parent
@@ -114,7 +114,7 @@ Rectangle {
         Accessible.name: tile.recording ? Tr.t("common.stopRecording") : tile.activityKey === "kitty" ? Tr.t("activityTile.hideKitty") : Tr.t("common.openPrefix") + tile.info.title
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         background: HoverFill {
-            radius: tile.recording ? Math.min(10, Tokens.radius) : Tokens.radius
+            radius: tile.recording ? Math.min(10, Tokens.radius) : tile.radius
             targetColor: tile.recording ? Qt.alpha(tile.tint, action.hovered || action.visualFocus ? 0.24 : 0.12)
                 : action.hovered || action.visualFocus ? Tokens.hover : "transparent"
             Rectangle {

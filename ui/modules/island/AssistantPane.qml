@@ -367,7 +367,7 @@ FocusScope {
                 onSubmit: pane.submit()
                 z: 2
             }
-            color: Qt.alpha(Tokens.tint,0.7)
+            color: Tokens.expressive ? Tokens.surfaceHighest : Qt.alpha(Tokens.tint,0.7)
             radius: Tokens.corner(19)
             border.width: 1
             border.color: editor.activeFocus ? Qt.alpha(Tokens.accent,0.85) : Tokens.divider

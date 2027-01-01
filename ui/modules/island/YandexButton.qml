@@ -17,8 +17,9 @@ AbstractButton {
     readonly property color ink: accent ? Tokens.accentInk : button.hovered ? Tokens.accent : Tokens.text
     Hint { showing: button.hovered; text: button.text }
     background: HoverFill {
-        targetColor: button.accent ? Tokens.accent : button.hovered ? Tokens.hover : button.flat ? "transparent" : Tokens.surface
-        radius: Tokens.corner(Tokens.gap)
+        targetColor: button.accent ? Tokens.accent : button.hovered ? Tokens.hover : button.flat ? "transparent"
+            : Tokens.expressive ? Tokens.surfaceHighest : Tokens.surface
+        radius: Tokens.expressive ? Tokens.corner(button.down ? 9 : 16) : Tokens.corner(Tokens.gap)
         border.color: Tokens.accent
         border.width: button.visualFocus ? 1 : 0
     }

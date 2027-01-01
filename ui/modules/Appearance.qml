@@ -27,6 +27,8 @@ ColumnLayout {
         ];
         if (serif)
             items.push({title: Tr.t("appearance.portrait"), fonts: {ui: "Onest", heading: serif, numbers: "Onest", mono: mono}});
+        items.push({title: Tr.t("stylePage.expressive"),
+            fonts: {ui: "Roboto", heading: "Roboto", numbers: "Roboto", mono: "Roboto Mono"}});
         return items;
     }
     property var monoFamilies: []

@@ -277,7 +277,7 @@ ColumnLayout {
             visible: !!step
             Layout.fillWidth: true
             implicitHeight: details.implicitHeight + 24
-            color: Qt.alpha(Tokens.accent, 0.085)
+            color: Tokens.expressive ? Tokens.primaryContainer : Qt.alpha(Tokens.accent, 0.085)
             radius: Tokens.radius
             ColumnLayout {
                 id: details

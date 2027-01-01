@@ -82,8 +82,8 @@ FocusScope {
         lineHeight: 1
     }
     component Action: IslandAction {}
-    IslandCard { visible: root.split; width: root.pageWidth; height: root.height; color: Qt.alpha(Tokens.text, 0.055) }
-    IslandCard { visible: root.split; x: root.width - width; width: root.pageWidth; height: root.height; color: Qt.alpha(Tokens.text, 0.055) }
+    IslandCard { visible: root.split; width: root.pageWidth; height: root.height; color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.text, 0.055) }
+    IslandCard { visible: root.split; x: root.width - width; width: root.pageWidth; height: root.height; color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.text, 0.055) }
     ColumnLayout {
         objectName: "calendarMonthPage"
         x: root.split ? root.inset : -root.position * root.width

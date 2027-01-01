@@ -75,7 +75,7 @@ PanelWindow { // qmllint disable uncreatable-type
         anchors.margins: 6
         radius: Tokens.corner(32)
         antialiasing: true
-        color: Qt.alpha(Tokens.tint, 0.90)
+        color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint, 0.90)
         scale: Tokens.reducedMotion ? 1 : 0.93 + 0.07 * opacity
         opacity: lifetime.running ? 1 : 0
         Behavior on opacity {

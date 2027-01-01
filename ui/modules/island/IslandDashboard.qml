@@ -22,6 +22,8 @@ Flickable {
 
     readonly property bool popupOpen: music.popupOpen
     readonly property bool narrow: width < 540
+    readonly property int columnGap: Tokens.expressive ? 6 : 14
+    readonly property int rowGap: Tokens.expressive ? 6 : 12
     readonly property bool hasMeeting: !!datePane.meeting
     readonly property bool hasActivities: activities.keys.length > 0
     readonly property bool resting: (media.dashboardIdle ?? !music.playing) && !music.interacting
@@ -35,8 +37,8 @@ Flickable {
     readonly property int preferredHeight: Tokens.islandHeight + 24 + (fullCalendar
         ? calendarPage.height : mainHeight(hasMeeting, hasActivities, resting) + (hasActivities ? 84 : 0))
     function mainHeight(meeting: real, jobs: real, idle: real): real {
-        const tall = 284 + 35 * meeting - 12 * jobs + extra * 8 + (narrow ? 282 : 0);
-        const small = week.height + 12 + appointment.height + (narrow ? week.height + 14 + meeting * (appointment.height + 12) : 0);
+        const tall = 284 + 35 * meeting - 12 * jobs + extra * 8 + (narrow ? 268 + columnGap : 0);
+        const small = week.height + dashboard.rowGap + appointment.height + (narrow ? week.height + dashboard.columnGap + meeting * (appointment.height + dashboard.rowGap) : 0);
         return tall + (small - tall) * idle;
     }
     property real meetingReveal: hasMeeting ? 1 : 0
@@ -76,7 +78,7 @@ Flickable {
 
         MusicCard {
             id: music
-            width: dashboard.narrow ? home.width : Math.round((home.width - 14) * (0.52 - 0.08 * dashboard.meetingReveal))
+            width: dashboard.narrow ? home.width : Math.round((home.width - dashboard.columnGap) * (0.52 - 0.08 * dashboard.meetingReveal))
             readonly property real fullHeight: dashboard.narrow ? 268 : dashboard.mainHeight(dashboard.meetingReveal, dashboard.jobsReveal, 0)
             // Leave room for the forecast to move across before filling the left column.
             expansion: dashboard.narrow ? home.expansion
@@ -94,8 +96,8 @@ Flickable {
         }
         Item {
             id: context
-            x: dashboard.narrow ? 0 : music.width + 14
-            y: dashboard.narrow ? music.height + 14 : 0
+            x: dashboard.narrow ? 0 : music.width + dashboard.columnGap
+            y: dashboard.narrow ? music.height + dashboard.columnGap : 0
             width: home.width - x
             height: home.rowHeight - y
             AgendaWeek {
@@ -107,7 +109,7 @@ Flickable {
             }
             MeetingCard {
                 id: appointment
-                y: week.height + 12
+                y: week.height + dashboard.rowGap
                 width: parent.width
                 height: 86 + dashboard.extra * 3
                 calendar: datePane
@@ -128,7 +130,7 @@ Flickable {
             x: context.x * slide * slide * (3 - 2 * slide)
             y: context.y + appointment.y
                 + (1 - meeting) * (music.fullHeight - week.height) * progress * (1 - progress)
-                + meeting * (appointment.height + 12) * slide
+                + meeting * (appointment.height + dashboard.rowGap) * slide
             width: dashboard.narrow ? home.width : (home.width - x) * (1 - meeting) + strip * meeting
             height: Math.max(0, home.rowHeight - y)
             opacity: Math.min(1, width / 100)

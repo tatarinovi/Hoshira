@@ -4,7 +4,7 @@ import "../../design"
 
 // Composite the wallpaper and tint before applying one antialiased mask.
 // The low-resolution image stays fixed relative to the output during expansion.
-CardBackdrop {
+Item {
     id: background
     property string path: ""
     property real outputWidth: width
@@ -13,24 +13,55 @@ CardBackdrop {
     property real offsetY: 0
     property string material: Tokens.glassMaterial
     readonly property color tint: Tokens.glass
-    fill: software ? tint : Tokens.panel
-    GlassWallpaper {
-        id: picture
-        x: -background.offsetX
-        y: -background.offsetY
-        width: background.outputWidth
-        height: background.outputHeight
-        path: background.path
-    }
-    Glass {
+    property int joinedEdge: 0
+    property real radius: Tokens.radius
+    // Edge flares need the same backdrop pixels as the capsule. Paint the
+    // entire union in one pass instead of clipping it to the island rectangle.
+    Loader {
         anchors.fill: parent
-        visible: !background.software
-        material: background.material
-        radius: 0
-        corner: background.radius
-        masked: true
-        joinedEdge: background.joinedEdge
-        wallpaper: picture
-        offset: Qt.point(background.offsetX, background.offsetY)
+        sourceComponent: background.joinedEdge || Tokens.expressive ? attached : floating
+    }
+    Component {
+        id: attached
+        Glass {
+            material: background.material
+            radius: background.radius
+            joinedEdge: background.joinedEdge
+            compositeWallpaper: !Tokens.expressive
+            offset: Qt.point(background.offsetX, background.offsetY)
+            wallpaper: GlassWallpaper {
+                visible: false
+                enabledSource: !Tokens.expressive
+                width: background.outputWidth
+                height: background.outputHeight
+                path: background.path
+            }
+        }
+    }
+    Component {
+        id: floating
+        CardBackdrop {
+            id: card
+            radius: background.radius
+            fill: software ? background.tint : Tokens.panel
+            GlassWallpaper {
+                id: picture
+                x: -background.offsetX
+                y: -background.offsetY
+                width: background.outputWidth
+                height: background.outputHeight
+                path: background.path
+            }
+            Glass {
+                anchors.fill: parent
+                visible: !card.software
+                material: background.material
+                radius: 0
+                corner: background.radius
+                masked: true
+                wallpaper: picture
+                offset: Qt.point(background.offsetX, background.offsetY)
+            }
+        }
     }
 }

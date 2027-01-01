@@ -16,8 +16,8 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: contents.implicitHeight + 2 * inset
     radius: Tokens.corner(Tokens.expressive ? 24 : 16)
-    color: Tokens.expressive ? Tokens.container : Tokens.light ? Qt.tint(Tokens.panel, Qt.alpha("white", 0.68)) : Qt.alpha(Tokens.text, 0.052)
-    border.width: Tokens.light ? 1 : 0
+    color: Tokens.expressive ? Tokens.surfaceHigh : Tokens.light ? Qt.tint(Tokens.panel, Qt.alpha("white", 0.68)) : Qt.alpha(Tokens.text, 0.052)
+    border.width: Tokens.light && !Tokens.expressive ? 1 : 0
     border.color: Qt.alpha(Tokens.text, 0.10)
 
     ColumnLayout {
@@ -28,11 +28,23 @@ Rectangle {
         spacing: 12
         RowLayout {
             visible: !!group.heading
-            spacing: 8
-            Glyph { kind: group.icon; size: 18; ink: Tokens.muted }
+            spacing: Tokens.expressive ? 12 : 8
+            Rectangle {
+                implicitWidth: Tokens.expressive ? 36 : 18
+                implicitHeight: implicitWidth
+                radius: Tokens.corner(14)
+                color: Tokens.expressive ? Tokens.secondaryContainer : "transparent"
+                Glyph {
+                    anchors.centerIn: parent
+                    kind: group.icon
+                    size: Tokens.expressive ? 20 : 18
+                    ink: Tokens.expressive ? Tokens.secondaryContainerInk : Tokens.muted
+                }
+            }
             PageText {
                 Layout.fillWidth: true
                 heading: true
+                font.pixelSize: Tokens.expressive ? Tokens.subtitle + 2 : Tokens.subtitle
                 text: group.heading
                 wrapMode: Text.Wrap
             }
@@ -41,7 +53,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: !!text
             text: group.description
-            color: Qt.alpha(Tokens.text, 0.78)
+            color: Tokens.expressive ? Tokens.muted : Qt.alpha(Tokens.text, 0.78)
             wrapMode: Text.Wrap
         }
         ColumnLayout {

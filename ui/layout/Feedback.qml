@@ -29,7 +29,7 @@ PanelWindow { // qmllint disable uncreatable-type
     Rectangle {
         id:body
         anchors.fill:parent;anchors.margins:6
-        color:Qt.alpha(Tokens.tint,0.94)
+        color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint, 0.94)
         radius: Tokens.corner(18)
         opacity:hide.running?1:0
         Behavior on opacity {NumberAnimation {duration:Tokens.fade}}

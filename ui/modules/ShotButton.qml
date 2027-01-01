@@ -19,7 +19,7 @@ T.AbstractButton {
     opacity: enabled ? 1 : 0.42
     HoverHandler { enabled: button.enabled; cursorShape: Qt.PointingHandCursor }
     background: HoverFill {
-        radius: Tokens.radius
+        radius: Tokens.expressive ? Tokens.corner(height/2) : Tokens.radius
         targetColor: button.primary ? (button.hovered ? Qt.tint(Tokens.accent,Qt.alpha(Tokens.accentInk,0.12)) : Tokens.accent)
             : button.highlighted ? Tokens.panelSelection : button.hovered ? Tokens.hover : "transparent"
     }

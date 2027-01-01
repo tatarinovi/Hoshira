@@ -26,7 +26,7 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 radius: Tokens.corner(26)
-                color: Qt.alpha(Tokens.tint, 0.94)
+                color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint, 0.94)
                 Column {
                     anchors.centerIn: parent
                     PageText {

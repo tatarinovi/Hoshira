@@ -216,7 +216,7 @@ Item {
                     id: row
                     width: entry.width
                     height: 42 + Tokens.delta
-                    targetColor: over.hovered ? Tokens.hover : entry.active ? Qt.alpha(Tokens.accent, 0.1) : "transparent"
+                    targetColor: over.hovered ? Tokens.hover : entry.active && Tokens.expressive ? Tokens.primaryContainer : entry.active ? Qt.alpha(Tokens.accent, 0.1) : "transparent"
                     radius: Tokens.radius
                     Accessible.role: Accessible.Button
                     Accessible.name: Tr.t("clipboardPanel.copyPrefix") + caption.text

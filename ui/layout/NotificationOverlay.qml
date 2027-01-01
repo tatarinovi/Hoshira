@@ -76,7 +76,8 @@ PanelWindow { // qmllint disable uncreatable-type
         CardRegion { card: stack.tiles[1] }
         CardRegion { card: stack.tiles[2] }
     }
-    BackgroundEffect.blurRegion: Region {
+    BackgroundEffect.blurRegion: Tokens.expressive ? null : overlay.bannerBlur
+    readonly property Region bannerBlur: Region {
         CardRegion { card: stack.tiles[0]; blur: true }
         CardRegion { card: stack.tiles[1]; blur: true }
         CardRegion { card: stack.tiles[2]; blur: true }

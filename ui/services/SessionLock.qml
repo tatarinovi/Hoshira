@@ -139,7 +139,9 @@ Scope {
                     avatar: root.link.account.avatar
                     wallpaper: surface.backgroundUrl
                     accent: Tokens.accent
-                    tint: Tokens.tint
+                    materialStyle: Tokens.expressive
+                    fieldInk: Tokens.expressive ? Tokens.text : "white"
+                    tint: Tokens.expressive ? Tokens.surfaceHigh : Tokens.tint
                     readonly property bool canRetry: root.secured && !!root.problem && !pam.active && !retry.running
                     statusText: canRetry ? root.problem + Tr.t("sessionLock.enterScreenRetry") : root.problem
                     TapHandler {

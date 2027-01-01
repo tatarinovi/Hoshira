@@ -25,5 +25,6 @@ export WAYLAND_DISPLAY=wayland-0
 cp -r ui "$temp/probe"
 cp tests/glass-render.qml "$temp/probe/test.qml"
 timeout 18 quickshell -p "$temp/probe/test.qml" 2>&1 | tee "$temp/glass.log"
+grep -q EDGE_MATERIALS_PASS "$temp/glass.log"
 grep -q GLASS_PASS "$temp/glass.log"
 if grep -E 'ERROR|WARN:.*ShaderEffect|TypeError|Binding loop|ReferenceError|Unable to assign|Failed to create|Failed to build' "$temp/glass.log"; then exit 1; fi

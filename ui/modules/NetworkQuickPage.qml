@@ -135,7 +135,7 @@ ColumnLayout {
                 rightPadding: 7
                 background: Rectangle {
                     radius: Tokens.corner(9)
-                    color: Qt.alpha(chip.selected ? Tokens.accent : Tokens.text, chip.hovered ? 0.26 : chip.selected ? 0.18 : 0.08)
+                    color: Tokens.expressive ? (chip.selected ? Tokens.secondaryContainer : chip.hovered ? Tokens.surfaceHighest : Tokens.surfaceHigh) : Qt.alpha(chip.selected ? Tokens.accent : Tokens.text, chip.hovered ? 0.26 : chip.selected ? 0.18 : 0.08)
                     border.color: Tokens.accent
                     border.width: chip.visualFocus ? 1 : 0
                     Glyph { x: 6; anchors.verticalCenter: parent.verticalCenter; visible: chip.selected; kind: "check"; ink: Tokens.accent; size: 14 }
@@ -197,7 +197,7 @@ ColumnLayout {
             Layout.minimumHeight: networks.Layout.minimumHeight + 10
             visible: page.expanded
             implicitHeight: networks.implicitHeight + 10
-            color: Qt.alpha(Tokens.text, 0.065)
+            color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.text, 0.065)
             bottomLeftRadius: Tokens.radius
             bottomRightRadius: Tokens.radius
             ColumnLayout {

@@ -130,6 +130,13 @@ ShellRoot {
                 for (const key of ["ui", "heading", "numbers", "mono"])
                     verify(findChild(page, "fontSample-" + key).visible);
                 compare(Tokens.monoFont, "monospace");
+                find(page,"Material").click();
+                tryVerify(() => second.fonts.ui === "Roboto" && second.fonts.heading === "Roboto"
+                    && second.fonts.numbers === "Roboto" && second.fonts.mono === "Roboto Mono");
+                tryCompare(Tokens, "monoFont", "Roboto Mono");
+                for (const role of ["uiFont", "headingFont", "numberFont"])
+                    compare(Tokens[role], "Roboto");
+                verify(!Tokens.expressive);
                 find(page,"Компактное").click();
                 tryVerify(() => second.fonts.ui === "Inter" && second.fonts.heading === "Onest");
                 findChild(page, "fontChoice-mono").click();
@@ -168,11 +175,14 @@ ShellRoot {
                 compare(Tokens.sourceTint, colors.shade);
                 compare(Tokens.sourceAccent, colors.highlight);
                 checkColors();
-                mouseClick(find(page,"Выразительный"));
+                mouseClick(find(page,"Material"));
                 tryVerify(() => Tokens.expressive && second.preferences.component_style === "expressive");
                 mouseClick(find(page,"У края"));
                 tryVerify(() => Tokens.edgeAttached && second.preferences.edge_attached && Tokens.edgeGap === 0);
                 compare(Tokens.gap, 8);
+                verify(!findChild(page,"glass-lens").visible);
+                mouseClick(find(page,"Hoshira"));
+                tryVerify(() => !Tokens.expressive && Tokens.edgeAttached);
                 for (const material of ["frost", "lens", "prism", "glow", "classic", "lens"]) {
                     const choice = findChild(page, "glass-" + material);
                     mouseClick(choice);
@@ -181,7 +191,17 @@ ShellRoot {
                     compare(Tokens.sourceTint, colors.shade);
                     verify(core.preferences.auto_tint && core.preferences.auto_accent);
                 }
-                verify(Tokens.expressive && Tokens.edgeAttached);
+                mouseClick(find(page,"Material"));
+                tryVerify(() => Tokens.expressive && Tokens.edgeAttached);
+                compare(core.preferences.glass_material, "lens");
+                compare(Tokens.glassMaterial, "classic");
+                for (const fill of [Tokens.panel, Tokens.glass, Tokens.surface, Tokens.surfaceHigh,
+                        Tokens.surfaceLow, Tokens.surfaceHighest, Tokens.selected, Tokens.panelSelection])
+                    compare(fill.a, 1);
+                verify(contrast(Tokens.primaryContainerInk, Tokens.primaryContainer) >= 4.5);
+                verify(contrast(Tokens.secondaryContainerInk, Tokens.secondaryContainer) >= 4.5);
+                mouseClick(find(page,"Hoshira"));
+                tryVerify(() => !Tokens.expressive && Tokens.glassMaterial === "lens");
                 mouseClick(find(page,"Вручную"));
                 tryVerify(() => !core.preferences.auto_accent);
                 const extremes = ["#ffff00", "#00ff00", "#0000ff", "#000000", "#ffffff", "#ff00ff", "#8bd3ff"];

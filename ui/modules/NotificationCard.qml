@@ -21,11 +21,11 @@ Rectangle {
     readonly property var primary: live?.notice?.actions?.find(a => a.identifier === "default")
     readonly property int natural: Math.ceil(Math.max(84 + 3 * Tokens.delta, copy.implicitHeight + 24))
         + (actions.length ? 39 + Tokens.delta : 0)
-    color: Qt.alpha(Tokens.tint, folded ? 0.8 : 0.47 + Tokens.glass.a * 0.53)
-    border.color: Qt.alpha(Tokens.text, 0.10)
-    border.width: 1
+    color: Tokens.expressive ? (folded ? Tokens.surface : Tokens.surfaceHigh) : Qt.alpha(Tokens.tint, folded ? 0.8 : 0.47 + Tokens.glass.a * 0.53)
+    border.color: Tokens.expressive ? Tokens.outlineVariant : Qt.alpha(Tokens.text, 0.10)
+    border.width: Tokens.expressive ? 0 : 1
     x: (parent.width - width) / 2 + shift
-    property real visibilityFactor: present ? (folded ? 0.84 - 0.14 * depth : 1) : 0
+    property real visibilityFactor: present ? (folded && !Tokens.expressive ? 0.84 - 0.14 * depth : 1) : 0
     readonly property real travel: Math.min(1, Math.abs(shift) / Math.max(1, width))
     opacity: visibilityFactor * (1 - travel * travel)
     // Compositor blur is binary. Release it while the glass still covers the background.

@@ -26,12 +26,17 @@ ColumnLayout {
         Accessible.role: Accessible.Grouping
         Accessible.name: row.title
         Layout.fillWidth: true
-        spacing: 8
+        spacing: Tokens.expressive ? 5 : 8
         Repeater {
             model: row.options
             ActionButton {
                 required property var modelData
                 text: modelData[1]
+                implicitHeight: Tokens.itemHeight + (Tokens.expressive ? 8 : 4)
+                // Keep the same reservation when selection moves between rows.
+                leftPadding: Tokens.expressive ? 30 : 9
+                rightPadding: Tokens.expressive ? 14 : 9
+                leadingGlyph: Tokens.expressive && selected ? "check" : ""
                 Accessible.role: Accessible.RadioButton
                 selected: row.current === modelData[0]
                 onClicked: row.chosen(modelData[0])

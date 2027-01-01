@@ -15,7 +15,7 @@ ActionButton {
         Glyph { anchors.centerIn: parent; kind: iconButton.glyph; muted: iconButton.muted }
     }
     background: Rectangle {
-        radius: Tokens.radius
+        radius: Tokens.expressive ? Tokens.corner(height/2) : Tokens.radius
         color: iconButton.down ? Tokens.selected : iconButton.hovered || iconButton.visualFocus ? Tokens.hover : "transparent"
     }
 }

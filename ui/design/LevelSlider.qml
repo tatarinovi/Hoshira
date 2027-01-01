@@ -16,12 +16,32 @@ T.Slider {
         width: slider.availableWidth
         height: Tokens.expressive ? 12 : 5
         radius: Tokens.corner(height / 2)
-        color: Tokens.expressive ? Tokens.track : Tokens.hover
+        id: rail
+        // Leave the actual handle geometry in Qt's hands for pointer and keyboard input.
+        readonly property real thumb: slider.handle?.width ?? 0
+        readonly property real end: slider.visualPosition * Math.max(0, width - thumb)
+        color: Tokens.expressive ? "transparent" : Tokens.hover
         Rectangle {
-            width: slider.visualPosition * parent.width
+            visible: Tokens.expressive
+            x: Math.min(rail.width, rail.end + rail.thumb + 4)
+            width: Math.max(0, rail.width - x)
             height: parent.height
             radius: parent.radius
-            color: Tokens.accent
+            color: slider.mirrored ? Tokens.accent : Tokens.secondaryContainer
+            Rectangle {
+                visible: !slider.mirrored && parent.width > 11
+                anchors.right: parent.right
+                anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                width: 4; height: 4; radius: 2
+                color: Tokens.secondaryContainerInk
+            }
+        }
+        Rectangle {
+            width: Tokens.expressive ? Math.max(0, rail.end - 4) : slider.visualPosition * parent.width
+            height: parent.height
+            radius: parent.radius
+            color: Tokens.expressive && slider.mirrored ? Tokens.secondaryContainer : Tokens.accent
         }
     }
     handle: Rectangle {
@@ -32,7 +52,7 @@ T.Slider {
         implicitHeight: Tokens.expressive ? (slider.hovered || slider.pressed ? 28 : 24) : implicitWidth
         radius: width / 2
         color: slider.pressed || slider.visualFocus ? Tokens.text : Tokens.accent
-        border.width: Tokens.expressive ? 1 : 0
+        border.width: Tokens.expressive && slider.visualFocus ? 1 : 0
         border.color: Tokens.panel
         Behavior on implicitHeight {
             enabled: Tokens.expressive && !Tokens.reducedMotion

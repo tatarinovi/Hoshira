@@ -14,8 +14,13 @@ AbstractButton {
     focusPolicy: Qt.StrongFocus
     Accessible.name: text
     background: HoverFill {
-        radius: Tokens.corner(Tokens.gap)
-        targetColor: root.down ? Tokens.surface : root.hovered ? Tokens.hover : Qt.alpha(Tokens.panel, 0.28)
+        radius: Tokens.expressive ? Tokens.corner(root.down ? 10 : 18) : Tokens.corner(Tokens.gap)
+        Behavior on radius {
+            enabled: Tokens.expressive && !Tokens.reducedMotion
+            SpringAnimation { spring: 6; damping: .42; epsilon: .1 }
+        }
+        targetColor: Tokens.expressive ? (root.down ? Tokens.primaryContainer : root.hovered ? Tokens.surfaceHighest : Tokens.surfaceHigh)
+            : root.down ? Tokens.surface : root.hovered ? Tokens.hover : Qt.alpha(Tokens.panel, 0.28)
         border.width: root.visualFocus ? 2 : 0
         border.color: Tokens.accent
         opacity: root.enabled ? 1 : 0.35

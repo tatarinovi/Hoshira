@@ -47,7 +47,8 @@ Item {
         anchors.fill: parent
         source: root.player?.trackArtUrl || ""
         radius: Tokens.expressive ? Tokens.corner(22) : Tokens.radius
-        fill: Tokens.expressive ? Tokens.container : Tokens.surface
+        rightCorner: Tokens.expressive ? Tokens.corner(9) : radius
+        fill: Tokens.expressive ? Tokens.primaryContainer : Tokens.surface
     }
     Item {
         anchors.fill: parent
@@ -119,7 +120,8 @@ Item {
                 onClicked: sourceMenu.open()
                 background: Rectangle {
                     radius: Tokens.corner(Tokens.gap)
-                    color: sourceMenu.opened ? Qt.alpha(Tokens.accent, 0.16) : sourceButton.hovered ? Qt.alpha(Tokens.hover, 0.6) : Qt.alpha(Tokens.panel, 0.2)
+                    color: Tokens.expressive ? (sourceMenu.opened ? Tokens.secondaryContainer : sourceButton.hovered ? Tokens.surfaceHighest : Tokens.surfaceHigh)
+                        : sourceMenu.opened ? Qt.alpha(Tokens.accent, 0.16) : sourceButton.hovered ? Qt.alpha(Tokens.hover, 0.6) : Qt.alpha(Tokens.panel, 0.2)
                     border.width: sourceButton.visualFocus ? 1 : 0
                     border.color: Tokens.accent
                 }
@@ -138,7 +140,8 @@ Item {
                         }
                         text: sourceButton.text
                         font.pixelSize: Tokens.caption
-                        color: sourceMenu.opened ? Tokens.accent : Tokens.text
+                        color: Tokens.expressive ? (sourceMenu.opened ? Tokens.secondaryContainer : sourceButton.hovered ? Tokens.surfaceHighest : Tokens.surfaceHigh)
+                        : sourceMenu.opened ? Tokens.accent : Tokens.text
                         elide: Text.ElideRight
                         wrapMode: Text.NoWrap
                         verticalAlignment: Text.AlignVCenter
@@ -316,7 +319,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: font.pixelSize + 8
                         text: root.player?.trackTitle || (root.usingYandex ? Tr.t("common.yandexMusic") : root.player ? Tr.t("common.withoutNames") : Tr.t("musicCard.pause"))
-                        ink: Tokens.text
+                        ink: Tokens.expressive ? Tokens.primaryContainerInk : Tokens.text
                         font.family: Tokens.headingFont
                         font.weight: Font.DemiBold
                         font.pixelSize: Math.round(root.interpolate(Tokens.subtitle, Tokens.title + 2))
@@ -407,8 +410,8 @@ Item {
                     x: seek.leftPadding
                     y: (seek.height - height) / 2
                     width: seek.availableWidth
-                    height: 3
-                    radius: 1.5
+                    height: Tokens.expressive ? 8 : 3
+                    radius: height / 2
                     color: Tokens.divider
                     Rectangle {
                         height: parent.height
@@ -420,8 +423,8 @@ Item {
                 handle: Rectangle {
                     x: seek.leftPadding + seek.visualPosition * (seek.availableWidth - width)
                     y: (seek.height - height) / 2
-                    implicitWidth: seek.pressed || seek.hovered ? 12 : 9
-                    implicitHeight: implicitWidth
+                    implicitWidth: Tokens.expressive ? (seek.pressed ? 3 : 5) : seek.pressed || seek.hovered ? 12 : 9
+                    implicitHeight: Tokens.expressive ? 18 : implicitWidth
                     radius: width / 2
                     color: seek.pressed || seek.visualFocus ? Tokens.text : Tokens.accent
                     visible: seek.enabled
@@ -463,13 +466,13 @@ Item {
             Row {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: (controls.width - playButton.width) / 2 * (1 - root.expansion)
-                spacing: root.width < 280 ? 4 : 12
+                spacing: Tokens.expressive || root.width < 280 ? 4 : 12
                 YandexButton {
                     anchors.verticalCenter: parent.verticalCenter
                     symbol: "previousTrack"
                     visible: controls.rowOpacity > 0
                     opacity: controls.rowOpacity * (enabled ? 1 : 0.4)
-                    flat: true
+                    flat: !Tokens.expressive
                     text: Tr.t("common.previousTrack")
                     enabled: !!root.player?.canGoPrevious
                     onClicked: root.player.previous()
@@ -485,7 +488,11 @@ Item {
                     enabled: !!root.player?.canTogglePlaying
                     onClicked: root.player.togglePlaying()
                     background: HoverFill {
-                        radius: Tokens.corner(height / 2)
+                        radius: Tokens.corner(Tokens.expressive && playButton.down ? 9 : height / 2)
+                        Behavior on radius {
+                            enabled: Tokens.expressive && !Tokens.reducedMotion
+                            SpringAnimation { spring: 6; damping: .42; epsilon: .1 }
+                        }
                         targetColor: playButton.hovered ? Qt.tint(Tokens.accent, Qt.alpha(Tokens.accentInk, 0.10)) : Tokens.accent
                         border.width: playButton.visualFocus ? 2 : 0
                         border.color: Tokens.text
@@ -496,7 +503,7 @@ Item {
                     symbol: "nextTrack"
                     visible: controls.rowOpacity > 0
                     opacity: controls.rowOpacity * (enabled ? 1 : 0.4)
-                    flat: true
+                    flat: !Tokens.expressive
                     text: Tr.t("common.nextTrack")
                     enabled: !!root.player?.canGoNext
                     onClicked: root.player.next()

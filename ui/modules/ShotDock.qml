@@ -30,7 +30,7 @@ Item {
         fill: software ? Qt.tint(Tokens.panel, Tokens.glass) : Tokens.panel
         Loader {
             anchors.fill: parent
-            active: !pane.software && dock.visible && dock.frame.status === Image.Ready
+            active: !Tokens.expressive && !pane.software && dock.visible && dock.frame.status === Image.Ready
             sourceComponent: Item {
                 ShaderEffectSource {
                     id: patch
