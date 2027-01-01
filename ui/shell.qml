@@ -19,6 +19,14 @@ ShellRoot {
     FileShelf { id: fileShelf }
     readonly property string activeOutput: core.desktop?.workspaces?.find(w => w.focused)?.output ?? Quickshell.screens[0]?.name ?? ""
     readonly property string primaryOutput: Quickshell.screens.find(s => s.name === core.preferences.primary_output)?.name ?? activeOutput
+    Cosmos {
+        id: cosmos
+        connected: core.connected
+        snapshot: core.ready
+        desktop: !!core.desktop
+        surfaces: active ? outputs.instances : []
+        blocked: sessionLock.locking || polkit.pending || core.needsUpdate || !!core.errorMessage
+    }
     DevReload {}
     IpcHandler {
         target: "hoshiraSession"
@@ -42,11 +50,12 @@ ShellRoot {
         property: "canReact"
         value: naomi.animate && naomi.interactive
     }
-    Binding { target: core.naomiChat; property: "onDesktop"; value: naomi.visible }
+    Binding { target: core.naomiChat; property: "onDesktop"; value: naomi.visible && naomi.entered }
     NaomiDialogue { chat: core.naomiChat; display: naomi.visual; headBounds: naomi.headBounds }
     NaomiHistory { chat: core.naomiChat }
     NaomiOverlay {
         id: naomi
+        desktopReady: !cosmos.active
         link: core
         chat: core.naomiChat
         quiet: inbox.quiet || (core.gameQuiet && core.gameOn(pinned))
@@ -168,8 +177,21 @@ ShellRoot {
             readonly property var spaces: core.spaces.filter(w => w.output === displayName).sort((a, b) => a.index - b.index)
             readonly property var tasks: core.windows.filter(w => localIds.has(w.workspace))
             readonly property var localIds: new Set(spaces.filter(s => !core.preferences.current_workspace_only || s.active).map(s => s.id))
+            readonly property bool backdropReady: backdrop.backdropReady
+                && (!topPanel.visible || topFrame.presented)
+                && (!bottomPanel.visible || bottomFrame.presented)
+            component FirstFrame: Connections {
+                required property var panel
+                required property bool watching
+                property bool presented: false
+                target: watching && !presented ? panel.contentItem.Window.window : null
+                function onFrameSwapped(): void { presented = true; }
+            }
+            FirstFrame { id: topFrame; panel: topPanel; watching: cosmos.active }
+            FirstFrame { id: bottomFrame; panel: bottomPanel; watching: cosmos.active }
             DesktopWindow {
                 id: backdrop
+                starting: cosmos.active
                 link: core
                 tools: deskTools
                 primary: output.displayName === shell.primaryOutput
@@ -183,6 +205,7 @@ ShellRoot {
                 tools: deskTools
             }
             EdgePanel {
+                id: topPanel
                 top: true
                 display: output.modelData
                 layout: output.layout

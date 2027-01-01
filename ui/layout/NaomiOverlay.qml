@@ -136,9 +136,28 @@ PanelWindow { // qmllint disable uncreatable-type
         onTriggered: surface.destination = ""
     }
     readonly property ModularFigure actor: scene.item as ModularFigure
-    readonly property bool threeD: renderer.ready
+    property bool desktopReady: true
+    readonly property bool wants3D: preferences.naomi_3d?.enabled === true
+    readonly property bool threeD: wants3D && renderer.ready
+    readonly property bool prepared: shown && desktopReady && (wants3D ? threeD : !!actor?.ready)
+    property real reveal: 0
+    onPreparedChanged: {
+        entrance.stop();
+        if (prepared && animate) entrance.start();
+        else reveal = prepared ? 1 : 0;
+    }
+    onAnimateChanged: if (!animate && entrance.running) entrance.complete()
+    NumberAnimation {
+        id: entrance
+        target: surface
+        property: "reveal"
+        from: 0; to: 1
+        duration: 420
+        easing.type: Easing.OutCubic
+    }
+    readonly property bool entered: prepared && reveal === 1
     readonly property bool petting: threeD && animate && !carry.busy && !carry.pressed && petHold.running
-    readonly property bool interactive: threeD || (!!actor?.ready && !actor.software)
+    readonly property bool interactive: entered && (threeD || !actor?.software)
     readonly property EdgeLean lean: actor?.lean ?? null
     function pin(): void {
         if (!requested || selected) initialOutput = "";
@@ -175,8 +194,8 @@ PanelWindow { // qmllint disable uncreatable-type
         (preferences.naomi_fit_area ? (sh - 2 * (Tokens.islandHeight + 2 * Tokens.gap)) / 2
             : Math.max(246, Math.min(sh * 0.29, 440))) * (preferences.naomi_scale ?? 100) / 100)))
     // На Umbriel перемещаем 2.5D внутри одного слоя до конца возврата.
-    readonly property int figureWidth: Math.ceil(figureHeight * (threeD ? 680 : 420) / 1044)
-    readonly property int padding: threeD ? 0 : Math.ceil(figureHeight * 130 / 1044)
+    readonly property int figureWidth: Math.ceil(figureHeight * (wants3D ? 680 : 420) / 1044)
+    readonly property int padding: wants3D ? 0 : Math.ceil(figureHeight * 130 / 1044)
     implicitWidth: expanded && output ? output.width : figureWidth + 2 * padding
     // qmllint disable missing-property
     margins.left: carry.windowX
@@ -269,15 +288,15 @@ PanelWindow { // qmllint disable uncreatable-type
     NaomiRenderer {
         id: renderer
         stage: perch.umbriel && carry.stationary
-        outputName: surface.shown && surface.preferences.naomi_3d?.enabled ? surface.visual?.name ?? "" : ""
+        outputName: surface.shown && surface.wants3D ? surface.visual?.name ?? "" : ""
         // Запас для пальцев при подъёме рук. Прозрачная часть не принимает ввод.
         readonly property int clearance: Math.ceil(surface.figureHeight * .065)
-        bounds: Qt.rect((surface.threeD ? carry.figureX : carry.windowX) - clearance, carry.figureY,
+        bounds: Qt.rect(carry.figureX - clearance, carry.figureY,
             Math.ceil(surface.figureHeight * 680 / 1044) + 2 * clearance, surface.figureHeight)
         frame: !outputName ? null : ({
             profile: surface.preferences.naomi_3d,
             wallpaperAccent: Tokens.wallpaperAccent.toString(),
-            visible: true, animate: surface.animate, busy: carry.busy,
+            reveal: surface.reveal, visible: true, animate: surface.animate, busy: carry.busy,
             grip: carry.dragging && surface.animate,
             swing: carry.roll,
             turn: carry.turn * 30, music: surface.musicPlaying,
@@ -309,7 +328,9 @@ PanelWindow { // qmllint disable uncreatable-type
         height: surface.figureHeight
         x: surface.threeD ? 0 : carry.figureX - (transit.visible ? 0 : carry.windowX)
         y: surface.threeD ? 0 : carry.figureY - (transit.visible ? 0 : carry.windowY)
-        active: surface.shown && !surface.threeD
+        active: surface.shown && !surface.wants3D
+        opacity: surface.reveal
+        transform: Translate { y: (1 - surface.reveal) * surface.figureHeight }
         sourceComponent: ModularFigure {
             cursor: pointer.present ? Qt.point(carry.absolute.x - carry.figureX,
                 carry.absolute.y - carry.figureY) : Qt.point(-1, -1)
@@ -387,7 +408,7 @@ PanelWindow { // qmllint disable uncreatable-type
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         width: surface.implicitWidth
         height: surface.figureHeight
-        enabled: surface.shown && (surface.threeD || !!surface.actor?.ready)
+        enabled: surface.entered
         animated: surface.animate && surface.interactive
         // The helper reports output-local buffer pixels. The actual window
         // ratio can be fractional even when wl_output.scale is an integer.

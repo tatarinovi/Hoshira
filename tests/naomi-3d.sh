@@ -99,7 +99,7 @@ ShellRoot {
         function stroke():string { return input.stroke(); }
         function grab(hold:bool):string { return input.grab(hold); }
         target:"naomiTest"
-        function mode():string {return overlay.threeD ? "3D" : overlay.actor?.ready ? "flat" : "waiting";}
+        function mode():string {return !overlay.entered ? "waiting" : overlay.threeD ? "3D" : "flat";}
     }
 }
 QML
@@ -137,6 +137,6 @@ wait_for mode flat
 mv "$HOME/ui/assets/naomi/hoshira-naomi-3d" "$HOME/absent"
 configure '{"naomi_3d":{"enabled":true,"outfit":"nova"}}'
 sleep .5
-mode flat
+mode waiting
 if niri msg layers | grep -q 'hoshira-naomi-3d'; then exit 1; fi
 echo NAOMI_3D_PASS

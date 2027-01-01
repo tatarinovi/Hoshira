@@ -87,6 +87,7 @@ Scope {
         if (ready && !needsUpdate)
             send({v:1, op:"quiet_notifications", delay});
     }
+    readonly property bool connected: socket.connected
     property bool ready: false
     readonly property int requiredApi: 42
     property bool magnifierActive: false

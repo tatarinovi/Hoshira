@@ -8,7 +8,10 @@ Item {
     property rect figure
     WebEngineView {
         x: stage.figure.x
-        y: stage.figure.y
+        // Keep Chromium rendering while the shell waits for the first model frame.
+        property real reveal: 0
+        opacity: rendered ? reveal : 0
+        y: stage.figure.y + (1 - reveal) * stage.figure.height
         width: stage.figure.width
         height: stage.figure.height
         id: surface
@@ -28,7 +31,10 @@ Item {
         function sync(): void {
             if (rendered && payload) runJavaScript("window.naomiUpdate(" + payload + ")");
         }
-        onPayloadChanged: sync()
+        onPayloadChanged: {
+            if (payload && reveal < 1) reveal = JSON.parse(payload).reveal ?? 1;
+            sync();
+        }
         Timer {
             running: surface.payload !== ""
             interval: surface.rendered ? 2000 : 100
