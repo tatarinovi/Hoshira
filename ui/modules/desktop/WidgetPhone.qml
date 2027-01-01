@@ -10,6 +10,7 @@ import "../../i18n/Tr.js" as Tr
 
 Item {
     id: card
+    property color accent: Tokens.accent
     objectName: "desktopPhone"
     required property var link
     required property string output
@@ -19,7 +20,7 @@ Item {
     readonly property bool connected: !!device?.online
     readonly property bool actions: connected && service.restricted && height >= 92
     readonly property int charge: connected ? device.charge ?? -1 : -1
-    readonly property color ink: charge >= 0 && charge <= 15 && !device?.charging ? Tokens.warning : Tokens.accent
+    readonly property color ink: charge >= 0 && charge <= 15 && !device?.charging ? Tokens.warning : card.accent
     readonly property string title: !device || link.privateOn(output) ? Tr.t("phone.page") : device.name || Tr.t("phone.page")
     readonly property string detail: !service.online ? Tr.t("widgetPhone.off")
         : !device ? Tr.t("widgetPhone.pair") : !connected ? Tr.t("phone.offline")
@@ -33,7 +34,7 @@ Item {
         background: Rectangle {
             color: "transparent"
             border.width: details.visualFocus ? 1 : 0
-            border.color: Tokens.accent
+            border.color: card.accent
             radius: Tokens.radius
         }
         contentItem: Item {}

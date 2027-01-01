@@ -8,6 +8,7 @@ import "../island" as Island
 
 Item {
     id: forecast
+    property color accent: Tokens.accent
     objectName: "forecastDial"
     required property var weather
     readonly property bool ready: Number.isFinite(weather.temperature)
@@ -37,7 +38,7 @@ Item {
             height: width
             code: forecast.ready ? forecast.weather.code : 3
             night: forecast.weather.phase === "night"
-            ink: forecast.ready ? Tokens.accent : Tokens.muted
+            ink: forecast.ready ? forecast.accent : Tokens.muted
         }
         Label {
             id: degrees
@@ -100,7 +101,7 @@ Item {
                     width: parent.height * 0.34
                     height: width
                     code: day.modelData.code
-                    ink: Tokens.accent
+                    ink: forecast.accent
                     Accessible.name: day.modelData.summary
                 }
                 Label {

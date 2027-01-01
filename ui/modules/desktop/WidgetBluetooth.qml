@@ -8,6 +8,7 @@ import "../../i18n/Tr.js" as Tr
 
 Item {
     id: card
+    property color accent: Tokens.accent
     required property var status
     readonly property bool powered: !!status?.adapter?.enabled
     readonly property var connected: visible && powered
@@ -50,7 +51,7 @@ Item {
             Glyph {
                 kind: card.powered ? "bluetooth" : "bluetoothOff"
                 size: card.textSize + 6
-                ink: card.powered ? Tokens.accent : Tokens.muted
+                ink: card.powered ? card.accent : Tokens.muted
             }
             Label { text: Tr.t("display.bluetooth"); font.weight: Font.DemiBold }
             Label {
@@ -82,11 +83,11 @@ Item {
                 spacing: card.compact ? 5 : 8
                 readonly property real level: modelData.batteryAvailable && Number.isFinite(modelData.battery)
                     && modelData.battery >= 0 && modelData.battery <= 1 ? modelData.battery : -1
-                readonly property color ink: level <= 0.15 ? Tokens.warning : Tokens.accent
+                readonly property color ink: level <= 0.15 ? Tokens.warning : card.accent
                 Glyph {
                     kind: card.glyph(row.modelData.icon ?? "")
                     size: card.textSize + 4
-                    ink: Tokens.accent
+                    ink: card.accent
                 }
                 Label { text: row.modelData.name || Tr.t("display.bluetooth") }
                 Rectangle {

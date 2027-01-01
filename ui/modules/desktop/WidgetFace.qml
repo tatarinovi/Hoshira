@@ -31,7 +31,17 @@ Rectangle {
     readonly property bool shown: visible && !!Window.window?.visible
     readonly property var player: shown && !suspended && (kind === "music" || kind === "scene") ? media?.player ?? null : null
     readonly property var locale: Qt.locale(Tr.localeName)
-    radius: Math.min(24,Tokens.corner(18))
+    // Plate roles adapted from Trendorin/yami v4.0.1 shell/src/widgets.rs panel and plate_notch.
+    // MIT, Copyright (c) 2026 Trendorin and the yami contributors. See LICENSES/Yami-MIT.txt.
+    property color wallAccent: Tokens.wallpaperAccent
+    property color coverAccent: Tokens.accent
+    readonly property color widgetAccent: spec.widget_color === "wall" ? wallAccent
+        : spec.widget_color === "cover" ? coverAccent : spec.widget_color || Tokens.accent
+    readonly property bool plateEnabled: !(paused && kind === "visualizer")
+        && !(Tokens.expressive && spec.material_background === false)
+    radius: spec.plate_shape === "round" ? Math.min(36, Tokens.corner(32))
+        : spec.plate_shape === "square" || spec.plate_shape === "line" ? Tokens.corner(5)
+        : Math.min(24,Tokens.corner(18))
     property real wallpaperLuma: -1
     readonly property bool adaptive: !Tokens.expressive && kind === "clock" && !!spec.local_contrast && wallpaperLuma >= 0
     // Keep the user's alpha. A matching light/dark backing reinforces the
@@ -39,20 +49,57 @@ Rectangle {
     readonly property color backing: !adaptive ? Tokens.tint
         : Qt.tint(Tokens.tint, wallpaperLuma >= 0.47 ? Qt.rgba(1,1,1,0.86) : Qt.rgba(0,0,0,0.86))
     readonly property real effectiveLuma: wallpaperLuma * (1 - color.a)
-        + (0.2126 * backing.r + 0.7152 * backing.g + 0.0722 * backing.b) * color.a
+        + (0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b) * color.a
     readonly property color clockInk: effectiveLuma >= 0.47 ? "#0d1117" : "#ffffff"
+    readonly property color mainInk: kind === "clock" && !!spec.widget_color ? widgetAccent : Tokens.text
     // Preserve the opacity of existing visualizers until explicitly toggled.
     color: {
-        if (paused) return "transparent";
-        if (!Tokens.expressive) return Qt.alpha(backing, spec.opacity/100);
-        if (spec.material_background === false) return "transparent";
+        if (!plateEnabled || spec.plate_tone === "clear") return "transparent";
+        if (spec.plate_tone === "solid") return Tokens.panel;
+        if (spec.plate_tone === "tint") return Qt.alpha(Qt.tint(Tokens.panel, Qt.alpha(widgetAccent, 0.16)), 0.88);
+        if (spec.plate_tone === "glass" || !Tokens.expressive) return Qt.alpha(backing, spec.opacity/100);
         if (kind === "visualizer" && spec.material_background === undefined)
             return Qt.alpha(backing, spec.opacity/100);
         return Tokens.surface;
     }
     clip:kind!=="visualizer"
+    // Board order uses integer depths, so a sibling can extend outside the
+    // clipped content while still staying below the card and its edit handles.
+    Loader {
+        parent: face.parent
+        active: face.shown && face.plateEnabled && (face.spec.plate_shadow === "hard" || face.spec.plate_shadow === "soft")
+        z: face.z - 0.25
+        x: face.x
+        y: face.y
+        width: face.width
+        height: face.height
+        sourceComponent: WidgetPlateShadow {
+            objectName: "widgetShadow"
+            corner: face.radius
+            soft: face.spec.plate_shadow === "soft"
+        }
+    }
+    Loader {
+        anchors.fill: parent
+        active: face.plateEnabled && (!!face.spec.plate_tone || face.spec.plate_shape === "line")
+        sourceComponent: Rectangle {
+            objectName: "widgetOutline"
+            radius: face.radius
+            color: "transparent"
+            border.color: face.spec.plate_tone === "tint" ? Qt.alpha(face.widgetAccent, 0.65) : Tokens.divider
+            Rectangle {
+                visible: face.spec.plate_shape === "line"
+                x: 2
+                y: 4
+                width: 3
+                height: Math.max(0, parent.height - 8)
+                radius: 1.5
+                color: face.widgetAccent
+            }
+        }
+    }
     component Line: Text {
-        color: face.adaptive ? face.clockInk : Tokens.text
+        color: face.adaptive ? face.clockInk : face.mainInk
         font.family: Tokens.uiFont
         font.pixelSize: Tokens.body
         textFormat: Text.PlainText
@@ -103,11 +150,11 @@ Rectangle {
         }
         Component {
             id: bluetooth
-            WidgetBluetooth { status: face.status }
+            WidgetBluetooth { accent: face.widgetAccent; status: face.status }
         }
         Component {
             id: phone
-            WidgetPhone { link: face.link; output: face.outputName }
+            WidgetPhone { accent: face.widgetAccent; link: face.link; output: face.outputName }
         }
         Component {
             id: scene
@@ -137,15 +184,15 @@ Rectangle {
         }
         Component {
             id: vinyl
-            VinylPlayer { player: face.player; playing: !!face.media.playing }
+            VinylPlayer { player: face.player; playing: !!face.media?.playing }
         }
         Component {
             id: forecast
-            WidgetForecast { weather: face.weather }
+            WidgetForecast { accent: face.widgetAccent; weather: face.weather }
         }
         Component {
             id: month
-            WidgetMonth { now: face.clock.date; calendarLocale: face.locale }
+            WidgetMonth { accent: face.widgetAccent; now: face.clock.date; calendarLocale: face.locale }
         }
         Component {
             id: dial
@@ -153,8 +200,8 @@ Rectangle {
                 spec: face.spec
                 clock: face.clock
                 calendarLocale: face.locale
-                ink: face.adaptive ? face.clockInk : Tokens.text
-                accent: face.adaptive ? face.clockInk : Tokens.accent
+                ink: face.adaptive ? face.clockInk : face.mainInk
+                accent: face.adaptive ? face.clockInk : face.widgetAccent
                 muted: face.adaptive ? face.clockInk : Tokens.muted
                 secondInk: face.adaptive ? face.clockInk : Tokens.warning
             }
@@ -169,7 +216,7 @@ Rectangle {
         Line {
             objectName:"widgetWeekday"
             visible:face.kind!=="clock" || (face.spec.show_weekday ?? true)
-            color:face.adaptive ? face.clockInk : Tokens.accent
+            color:face.adaptive ? face.clockInk : face.widgetAccent
             font.pixelSize:face.kind==="clock"?Math.round(Tokens.body*face.labelScale):Tokens.body
             fontSizeMode:Text.HorizontalFit
             minimumPixelSize:10
@@ -257,7 +304,7 @@ Rectangle {
             width:parent.width
             wrapMode:Text.Wrap
             textFormat:Text.PlainText
-            color:Tokens.text
+            color:face.spec.widget_color ? face.widgetAccent : Tokens.text
             text:face.hideNotes ? Tr.t("widgetFace.note") : face.spec.text || Tr.t("common.note")
             font.family:Tokens.uiFont
             font.pixelSize:Tokens.body+2

@@ -7,9 +7,12 @@ import "../island/CalendarDays.js" as CalendarDays
 
 Item {
     id: month
+    property color accent: Tokens.accent
     objectName: "monthDial"
     required property date now
     required property var calendarLocale
+    readonly property color selectedInk: accent === Tokens.accent ? Tokens.accentInk
+        : Tokens.brightness(accent) > 0.179 ? "#000000" : "#ffffff"
     readonly property int year: now.getFullYear()
     readonly property int number: now.getMonth()
     readonly property int today: now.getDate()
@@ -60,12 +63,12 @@ Item {
             height: month.cellHeight - 1
             x: (cell % 7) * month.cellWidth + 1
             y: (2.25 + Math.floor(cell / 7)) * month.cellHeight
-            color: selected ? Tokens.accent : "transparent"
+            color: selected ? month.accent : "transparent"
             radius: Math.min(Tokens.corner(6), height / 3)
             Label {
                 anchors.centerIn: parent
                 text: parent.index + 1
-                color: parent.selected ? Tokens.accentInk : parent.weekend ? Tokens.warning : Tokens.text
+                color: parent.selected ? month.selectedInk : parent.weekend ? Tokens.warning : Tokens.text
             }
         }
     }
