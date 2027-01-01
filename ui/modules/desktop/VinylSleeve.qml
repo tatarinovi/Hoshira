@@ -49,6 +49,7 @@ Item {
         width: sleeve.side
         height: width
         color: Tokens.container
+        clip: true
         Glyph { anchors.centerIn: parent; kind: "music"; size: Math.round(parent.width * .44); ink: Tokens.accent; visible: !cover.ready }
         AlbumArt {
             id: cover

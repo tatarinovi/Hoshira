@@ -196,6 +196,9 @@ ShellRoot {
                 compare(day.text, month.charAt(0).toUpperCase() + month.slice(1) + " " + sample.clock.date.getFullYear());
                 sample.spec = {kind:"weather",opacity:70};
                 verify(sample.cityMissing);
+                sample.spec = {kind:"weather",face:"forecast",opacity:70};
+                verify(!sample.customFace);
+                verify(sample.cityMissing);
                 verify(findChild(sample,"widgetChooseCity").visible);
                 sample.editing = true;
                 tryVerify(() => !findChild(sample,"widgetChooseCity"));

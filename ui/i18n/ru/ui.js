@@ -3637,6 +3637,7 @@ var messages = {
     "widgetEditor.showWeekday": "День недели",
     "widgetEditor.untilEscCancel": "Черновик скрыт до конца демонстрации. Esc — отменить.",
     "widgetEditor.visualizer": "Визуализатор",
+    "widgetEditor.forecast": "Прогноз",
     "widgetEditor.time": "Время и дата",
     "widgetEditor.notes": "Заметки",
     "widgetEditor.widgets": "Виджеты  ·  ",

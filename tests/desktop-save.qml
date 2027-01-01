@@ -48,6 +48,8 @@ ShellRoot {
                     editor.add("note");
                     editor.writing=-1;
                     editor.reorder(3,2);
+                    editor.add("music", "vinyl");
+                    editor.add("weather", "forecast");
                     editor.save();
                     tryCompare(editor,"dismissed",true);
                     client.models = [{id:"demo/model"}];
@@ -64,6 +66,8 @@ ShellRoot {
                 compare(editor.saved[2].kind,"note");
                 compare(editor.saved[3].kind,"calendar");
                 compare(editor.saved[3].face,"month");
+                compare(editor.saved[4].face,"vinyl");
+                compare(editor.saved[5].face,"forecast");
                 const graph = findChild(findChild(editor,"desktopCard-0"),"audioVisualizer");
                 tryCompare(graph,"width",2560);
                 compare(graph.height,605);

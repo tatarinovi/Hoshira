@@ -63,7 +63,8 @@ FocusScope {
          ["clock", "", Tr.t("widgetEditor.standard"), "clock"],
          ["calendar", "month", Tr.t("widgetEditor.month"), "history"],
          ["calendar", "", Tr.t("common.date"), "history"]],
-        [["weather", "", Tr.t("common.weather"), "brightness"]],
+        [["weather", "", Tr.t("common.weather"), "brightness"],
+         ["weather", "forecast", Tr.t("widgetEditor.forecast"), "brightness"]],
         [["music", "", Tr.t("common.music"), "music"],
          ["music", "vinyl", Tr.t("widgetEditor.vinyl"), "music"], ["visualizer","",Tr.t("widgetEditor.visualizer"),"performance"]],
         [["note", "", Tr.t("common.note"), "edit"]]
@@ -131,6 +132,10 @@ FocusScope {
         remember();
         const card=Board.make(kind,draft.length,Tokens.surfaceOpacity);
         if (face) card.face = face;
+        if (face === "forecast") {
+            card.width = 384;
+            card.height = 184;
+        }
         if(kind==="clock")card.show_seconds=clock.showSeconds;
         if (kind === "visualizer") {
             card.height = Board.clamp(Math.round(height * 0.42),112,16384);
@@ -398,13 +403,15 @@ FocusScope {
                 }
             }
             Flow {
-                visible:editor.current?.kind==="clock" || editor.current?.kind==="calendar" || editor.current?.kind==="music"
+                visible:editor.current?.kind==="weather" || editor.current?.kind==="clock" || editor.current?.kind==="calendar" || editor.current?.kind==="music"
                 Layout.fillWidth:true
                 spacing:6
                 Repeater {
                     model:editor.current?.kind==="clock"
                         ? [["",Tr.t("widgetEditor.standard")],["analog",Tr.t("widgetEditor.analog")],
                            ["stack",Tr.t("widgetEditor.stack")],["arc",Tr.t("widgetEditor.arc")]]
+                        : editor.current?.kind==="weather"
+                        ? [["",Tr.t("widgetEditor.standard")],["forecast",Tr.t("widgetEditor.forecast")]]
                         : editor.current?.kind==="music"
                         ? [["",Tr.t("widgetEditor.standard")],["vinyl",Tr.t("widgetEditor.vinyl")]]
                         : [["",Tr.t("widgetEditor.standard")],["month",Tr.t("widgetEditor.month")]]

@@ -125,6 +125,7 @@ pub struct Widget {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum WidgetFace {
+    Forecast,
     Analog,
     Stack,
     Arc,
@@ -971,6 +972,7 @@ impl Widget {
     fn valid_geometry(&self) -> bool {
         if let Some(face) = &self.face {
             let kind = match face {
+                WidgetFace::Forecast => "weather",
                 WidgetFace::Month => "calendar",
                 WidgetFace::Vinyl => "music",
                 WidgetFace::Analog | WidgetFace::Stack | WidgetFace::Arc => "clock",

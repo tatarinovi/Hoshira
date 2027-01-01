@@ -10,6 +10,7 @@ Rectangle {
     property bool hideNotes: false
     property bool editing: false
     signal chooseCity()
+    readonly property bool customFace: !!spec.face && !cityMissing
     readonly property bool cityMissing: kind === "weather" && !weather.city
     required property var spec
     required property var clock
@@ -65,11 +66,15 @@ Rectangle {
     Loader {
         anchors.fill: parent
         anchors.margins: face.height < 180 ? 6 : 12
-        active: face.shown && !!face.spec.face
-        sourceComponent: face.kind === "music" ? vinyl : face.kind === "calendar" ? month : dial
+        active: face.shown && face.customFace
+        sourceComponent: face.kind === "weather" ? forecast : face.kind === "music" ? vinyl : face.kind === "calendar" ? month : dial
         Component {
             id: vinyl
             VinylPlayer { player: face.player; playing: !!face.media.playing }
+        }
+        Component {
+            id: forecast
+            WidgetForecast { weather: face.weather }
         }
         Component {
             id: month
@@ -92,7 +97,7 @@ Rectangle {
         anchors.fill: parent
         anchors.margins:12
         spacing:4
-        visible: !face.spec.face && face.kind!=="note" && face.kind!=="visualizer"
+        visible: !face.customFace && face.kind!=="note" && face.kind!=="visualizer"
         Item { Layout.fillHeight:true }
         Line {
             objectName:"widgetWeekday"

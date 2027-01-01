@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 50);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 50\n"));
+        assert_eq!(initial["ui_api"], 51);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 51\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -1899,6 +1899,8 @@ fn widget_clock_fields_survive_restart() {
     for (field, val) in [
         ("material_background", json!(1)),
         ("face", json!("month")),
+        ("face", json!("forecast")),
+        ("face", json!("vinyl")),
         ("face", json!("unknown")),
         ("show_date", json!(0)),
         ("show_weekday", json!("yes")),
