@@ -39,6 +39,15 @@ ShellRoot {
                 editor.load();
                 const phase = Quickshell.env("HOSHIRA_TEST_PHASE");
                 if (phase==="write") {
+                    editor.category = 4;
+                    tryVerify(() => !!findChild(editor,"desktopEffect-snow"));
+                    findChild(editor,"desktopEffect-snow").click();
+                    compare(editor.effect, "snow");
+                    compare(core.preferences.desktop_effect ?? "", "");
+                    editor.undo();
+                    compare(editor.effect, "");
+                    editor.redo();
+                    compare(editor.effect, "snow");
                     editor.add("visualizer");
                     editor.toggleLock(0);
                     editor.add("visualizer");
@@ -58,6 +67,7 @@ ShellRoot {
                     client.toggleSessionPin("ses_test");
                     tryVerify(()=>client.pinnedSessions.includes("ses_test"));
                 }
+                compare(core.preferences.desktop_effect, "snow");
                 compare(client.pinnedModels[0],"demo/model");
                 compare(client.pinnedSessions[0],"ses_test");
                 compare(editor.saved[0].visualizer_style,"curtain");

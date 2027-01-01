@@ -250,24 +250,6 @@ ColumnLayout {
         }
     }
     SettingsGroup {
-        heading: Tr.t("wallpapers.atmosphere")
-        icon: "wallpaper"
-        Flow {
-            Layout.fillWidth: true
-            spacing: Tokens.gap
-            Repeater {
-                model: ["", "snow", "rain", "sakura", "fireflies"]
-                ActionButton {
-                    required property string modelData
-                    required property int index
-                    text: [Tr.t("common.offShort"), Tr.t("wallpapers.snow"), Tr.t("wallpapers.rain"), Tr.t("wallpapers.sakura"), Tr.t("wallpapers.fireflies")][index]
-                    selected: (page.link.preferences.desktop_effect ?? "") === modelData
-                    onClicked: page.link.setOption("desktop_effect", modelData)
-                }
-            }
-        }
-    }
-    SettingsGroup {
         heading: Tr.t("wallpapers.gallery")
         icon: "wallpaper"
         RowLayout {

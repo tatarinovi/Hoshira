@@ -46,7 +46,7 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     Loader {
         anchors.fill: parent
-        readonly property string effect: desktop.link.preferences.desktop_effect ?? ""
+        readonly property string effect: desktop.tools.previewEffect
         id: atmosphere
         active: !!effect && desktop.visible && !desktop.link.desktop?.overview && !backdrop.reducedMotion
                 && !desktop.link.desktop?.perches?.[desktop.outputName]?.fullscreen

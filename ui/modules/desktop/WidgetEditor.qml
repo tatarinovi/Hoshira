@@ -17,6 +17,9 @@ FocusScope {
     signal dismiss()
     readonly property var saved: link.preferences.widgets?.[output] ?? []
     readonly property bool hideNotes: link.conceals("notes", output)
+    readonly property string savedEffect: link.preferences.desktop_effect ?? ""
+    property string initialEffect: ""
+    property string effect: ""
     property var initial: []
     property var draft: []
     property var history: []
@@ -88,22 +91,24 @@ FocusScope {
         if (current) chooseCategory(current.kind);
         if (visualizing && !edge) above = current.y >= 500;
     }
-    readonly property bool dirty:JSON.stringify(initial)!==JSON.stringify(draft)
-    readonly property bool conflict: !waiting && JSON.stringify(initial)!==JSON.stringify(saved)
+    readonly property bool dirty: initialEffect !== effect || JSON.stringify(initial)!==JSON.stringify(draft)
+    readonly property bool conflict: !waiting && (initialEffect !== savedEffect || JSON.stringify(initial)!==JSON.stringify(saved))
     readonly property var catalog:[["clock",Tr.t("common.clock"),"clock"],["calendar",Tr.t("common.date"),"history"],["weather",Tr.t("common.weather"),"brightness"],["music",Tr.t("common.music"),"music"],["visualizer",Tr.t("widgetEditor.visualizer"),"performance"],["note",Tr.t("common.note"),"edit"]]
     function load():void {
-        initial=saved;draft=saved;history=[];future=[];selected=-1;writing=-1;above=false;category=0;
+        initialEffect=savedEffect;effect=savedEffect;initial=saved;draft=saved;history=[];future=[];selected=-1;writing=-1;above=false;category=0;
     }
     Component.onCompleted:{load();if(initialIndex<draft.length)selected=initialIndex;forceActiveFocus();}
     NumberAnimation on opacity {from:0;to:1;duration:Tokens.editorMotion;easing.type:Easing.OutCubic}
-    function remember():void { history=history.slice(-39).concat([draft]);future=[]; }
+    function snapshot():var { return {items:draft,effect:effect}; }
+    function restore(state:var):void { draft=state.items;effect=state.effect;selected=-1; }
+    function remember():void { history=history.slice(-39).concat([snapshot()]);future=[]; }
     function undo():void {
         if(!history.length)return;
-        future=future.concat([draft]);draft=history[history.length-1];history=history.slice(0,-1);selected=-1;
+        future=future.concat([snapshot()]);restore(history[history.length-1]);history=history.slice(0,-1);selected=-1;
     }
     function redo():void {
         if(!future.length)return;
-        history=history.concat([draft]);draft=future[future.length-1];future=future.slice(0,-1);selected=-1;
+        history=history.concat([snapshot()]);restore(future[future.length-1]);future=future.slice(0,-1);selected=-1;
     }
     function change(index:int,patch:var):void {
         const updated=draft.slice();
@@ -151,9 +156,12 @@ FocusScope {
     function save():void {
         if(!dirty){dismiss();return;}
         if(conflict || waiting || !link.ready)return;
-        const map=Board.replaceOutput(link.preferences.widgets,output,draft);
+        const patch = {};
+        if (JSON.stringify(initial) !== JSON.stringify(draft))
+            patch.widgets = Board.replaceOutput(link.preferences.widgets,output,draft);
+        if (initialEffect !== effect) patch.desktop_effect = effect;
         waiting=true;
-        link.setOption("widgets",map);
+        link.send({v:1,op:"set",key:"preferences",value:patch});
         timeout.restart();
     }
     Timer {id:timeout;interval:4000;onTriggered:editor.waiting=false}
@@ -161,7 +169,7 @@ FocusScope {
         target: editor.link
         function onErrorMessageChanged(){if(editor.link.errorMessage)editor.waiting=false;}
         function onPreferencesChanged(){
-            if(!editor.waiting)return;
+            if(!editor.waiting || (editor.link.preferences.desktop_effect ?? "") !== editor.effect)return;
             const data=editor.link.preferences.widgets?.[editor.output] ?? [];
             if(data.length===editor.draft.length && data.every((v,i)=>Object.keys(v).every(k=>v[k]===editor.draft[i][k])))editor.dismiss();
         }
@@ -196,7 +204,7 @@ FocusScope {
         onSelect:index=>editor.selected=index
         onChange:(index,patch)=>editor.change(index,patch)
         onBeginMove:editor.remember()
-        onEndMove:if(editor.history.length && JSON.stringify(editor.history[editor.history.length-1])===JSON.stringify(editor.draft))editor.history=editor.history.slice(0,-1)
+        onEndMove:if(editor.history.length && JSON.stringify(editor.history[editor.history.length-1].items)===JSON.stringify(editor.draft))editor.history=editor.history.slice(0,-1)
         onEditText:index=>editor.editNote(index)
     }
     WidgetLayers {
@@ -338,12 +346,23 @@ FocusScope {
                         onClicked:editor.add(modelData[0],modelData[1])
                     }
                 }
-                ActionButton {
-                    visible: editor.category === 4
-                    leadingGlyph: "wallpaper"
-                    trailingGlyph: "next"
-                    text: Tr.t("wallpapers.atmosphere")
-                    onClicked: editor.link.openSettingField(2,Tr.t("wallpapers.atmosphere"),-1)
+                Repeater {
+                    model: editor.category === 4 ? ["", "snow", "rain", "sakura", "fireflies"] : []
+                    ActionButton {
+                        required property string modelData
+                        required property int index
+                        objectName: "desktopEffect-" + modelData
+                        text: [Tr.t("common.offShort"), Tr.t("wallpapers.snow"), Tr.t("wallpapers.rain"),
+                               Tr.t("wallpapers.sakura"), Tr.t("wallpapers.fireflies")][index]
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.checked: selected
+                        selected: editor.effect === modelData
+                        onClicked: {
+                            if (selected) return;
+                            editor.remember();
+                            editor.effect = modelData;
+                        }
+                    }
                 }
             }
             RowLayout {

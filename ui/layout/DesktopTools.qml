@@ -24,6 +24,7 @@ Scope {
     property string originalLayout:""
     readonly property var widgets:link.preferences.widgets?.[output] ?? []
     readonly property bool widgetMenu:page==="tools" && widgetIndex>=0
+    readonly property string previewEffect: (editorLoader.item as WidgetEditor)?.effect ?? link.preferences.desktop_effect ?? ""
     readonly property bool previewSeconds:(editorLoader.item as WidgetEditor)?.needsSeconds ?? false
     function contextMenu(target:string,point:point,index=-1):void {
         if(editing)return;
