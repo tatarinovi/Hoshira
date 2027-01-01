@@ -20,8 +20,11 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: Tokens.expressive
-        color: Qt.tint(Tokens.panel, Qt.alpha(Tokens.secondaryAccent, .14))
-        radius: Tokens.corner(20)
+        color: Tokens.secondaryContainer
+        radius: Tokens.corner(22)
+        topLeftRadius: Tokens.corner(9)
+        bottomLeftRadius: topLeftRadius
+        bottomRightRadius: topLeftRadius
     }
     RowLayout {
         width: parent.width
@@ -37,6 +40,7 @@ Item {
                 spacing: 8
                 IslandLabel {
                     anchors.verticalCenter: parent.verticalCenter
+                    color: Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.text
                     font.family: Tokens.headingFont
                     font.pixelSize: Tokens.title
                     font.weight: Font.DemiBold
@@ -46,7 +50,7 @@ Item {
                 Glyph { anchors.verticalCenter: parent.verticalCenter; kind: "shot_arrow"; size: 15; muted: true }
             }
             background: HoverFill {
-                radius: Tokens.corner(Tokens.gap)
+                radius: Tokens.expressive ? Tokens.corner(16) : Tokens.corner(Tokens.gap)
                 targetColor: title.hovered || title.visualFocus ? Tokens.hover : "transparent"
             }
         }
@@ -70,7 +74,7 @@ Item {
                 padding: 9
                 contentItem: Glyph { kind: arrow.index ? "next" : "back" }
                 background: HoverFill {
-                    radius: Tokens.corner(Tokens.gap)
+                    radius: Tokens.expressive ? Tokens.corner(16) : Tokens.corner(Tokens.gap)
                     targetColor: arrow.hovered || arrow.visualFocus ? Tokens.hover : "transparent"
                 }
             }
@@ -114,7 +118,7 @@ Item {
                         anchors.bottomMargin: 6
                         width: Math.min(day.width - 2, 32)
                         height: 31
-                        radius: Tokens.corner(Tokens.gap)
+                        radius: Tokens.expressive ? Tokens.corner(16) : Tokens.corner(Tokens.gap)
                         targetColor: day.today ? (day.dayOff ? week.calendar.dayOffInk : Tokens.accent)
                             : day.hovered || day.visualFocus ? Tokens.hover : "transparent"
                         border.width: day.visualFocus ? 1 : 0
@@ -126,7 +130,7 @@ Item {
                             font.pixelSize: Tokens.body
                             text: day.date.getDate()
                             color: day.today ? (day.dayOff ? (Tokens.light ? "white" : "#281016") : Tokens.accentInk)
-                                : day.dayOff ? week.calendar.dayOffInk : Tokens.text
+                                : day.dayOff ? week.calendar.dayOffInk : Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.text
                         }
                     }
                     Rectangle {

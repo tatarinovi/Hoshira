@@ -13,9 +13,11 @@ CardBackdrop {
     property real offsetY: 0
     property string material: Tokens.glassMaterial
     readonly property color tint: Tokens.glass
-    fill: software ? tint : Tokens.panel
+    fill: Tokens.expressive || software ? tint : Tokens.panel
+    flat: Tokens.expressive
     GlassWallpaper {
         id: picture
+        enabledSource: !Tokens.expressive
         x: -background.offsetX
         y: -background.offsetY
         width: background.outputWidth
@@ -24,7 +26,7 @@ CardBackdrop {
     }
     Glass {
         anchors.fill: parent
-        visible: !background.software
+        visible: !background.software && !Tokens.expressive
         material: background.material
         radius: 0
         corner: background.radius

@@ -5,6 +5,6 @@ import "../../design"
 
 Rectangle {
     antialiasing: true
-    radius: Tokens.radius
-    color: Qt.alpha(Tokens.hover, 0.35)
+    radius: Tokens.expressive ? Tokens.corner(20) : Tokens.radius
+    color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.hover, 0.35)
 }

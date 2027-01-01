@@ -8,19 +8,20 @@ import QtQuick.Effects
 CardBackdrop {
     id: root
     property url source
-    fill: Qt.alpha(Tokens.hover, 0.35)
+    fill: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.hover, 0.35)
+    flat: Tokens.expressive
     readonly property bool ready: artwork.ready
 
     // Blur an oversized image first. Clip the complete dimmed composition once,
     // so blur sampling never reads transparent pixels along the card contour.
     Item {
         anchors.fill: parent
-        visible: root.ready && !root.software
+        visible: root.ready && !root.direct
         AlbumArt {
             id: artwork
             anchors.fill: parent
             anchors.margins: -48
-            requestedSource: root.source
+            requestedSource: root.flat ? "" : root.source
             visible: false
         }
         MultiEffect {

@@ -31,8 +31,9 @@ Item {
         Accessible.name: countdown.text + ", " + text + ", " + time.text
         onClicked: if (card.meeting) card.openDate(new Date(card.meeting.from))
         background: HoverFill {
-            radius: Tokens.radius
-            targetColor: Qt.alpha(Tokens.accent, details.hovered || details.visualFocus ? 0.22 : 0.14)
+            radius: Tokens.expressive ? Tokens.corner(14) : Tokens.radius
+            targetColor: Tokens.expressive ? (details.hovered || details.visualFocus ? Tokens.surfaceHighest : Tokens.primaryContainer)
+                : Qt.alpha(Tokens.accent, details.hovered || details.visualFocus ? 0.22 : 0.14)
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 3; height: Math.max(0, parent.height - 30)

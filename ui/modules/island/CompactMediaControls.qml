@@ -64,7 +64,8 @@ Glass {
             c.lineWidth = 3;
             c.lineCap = "butt";
             c.beginPath();
-            c.roundedRect(1.5, 1.5, width - 3, height - 3, radius - 1.5, radius - 1.5);
+            const inner = Math.max(0, radius - 1.5);
+            c.roundedRect(1.5, 1.5, width - 3, height - 3, inner, inner);
             c.stroke();
         }
     }
@@ -84,8 +85,10 @@ Glass {
                 Accessible.name: modelData === "prev" ? Tr.t("common.previousTrack") : modelData === "next" ? Tr.t("common.nextTrack") : root.player && root.player.isPlaying ? Tr.t("common.pauseAction") : Tr.t("common.play")
                 enabled: !!root.player && (modelData === "prev" ? root.player.canGoPrevious : modelData === "next" ? root.player.canGoNext : root.player.canTogglePlaying)
                 background: Rectangle {
-                    radius: 8
-                    color: control.down || control.hovered ? Qt.alpha(Tokens.hover, 0.6) : "transparent"
+                    radius: Tokens.expressive ? Tokens.corner(16) : 8
+                    color: Tokens.expressive && control.modelData === "toggle"
+                        ? (control.down || control.hovered ? Tokens.surfaceHighest : Tokens.primaryContainer)
+                        : control.down || control.hovered ? Qt.alpha(Tokens.hover, 0.6) : "transparent"
                     border.width: control.visualFocus ? 1 : 0
                     border.color: Tokens.accent
                 }

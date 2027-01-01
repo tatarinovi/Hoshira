@@ -126,7 +126,7 @@ PanelWindow { // qmllint disable uncreatable-type
     GlassWallpaper {
         id: lensSource
         visible: false
-        enabledSource: Tokens.glassMaterial === "lens"
+        enabledSource: !Tokens.expressive && Tokens.glassMaterial === "lens"
         path: panel.link.wallpapers[panel.displayName] ?? panel.link.wallpapers["*"] ?? ""
         width: panel.width
         height: panel.displayHeight
@@ -153,7 +153,7 @@ PanelWindow { // qmllint disable uncreatable-type
     // Only the input mask expands to catch clicks outside modal content.
     mask: modalOpen ? fullInput : panelInput
     readonly property Region panelInput: Region {
-        regions: [glassRegion, panel.islandInput, panel.attachedInput]
+        regions: [panel.glassRegion, panel.islandInput, panel.attachedInput]
     }
     readonly property Region attachedInput: Region {
         x: Math.round(islandLoader.x)
@@ -169,8 +169,10 @@ PanelWindow { // qmllint disable uncreatable-type
         width: Math.round(bar.width)
         height: Math.round(dismiss.height)
     }
-    BackgroundEffect.blurRegion: Region {
-        id: glassRegion
+    // The same geometry also drives input. Preserve it while the opaque
+    // style releases its Wayland blur request.
+    BackgroundEffect.blurRegion: Tokens.expressive ? null : panel.glassRegion
+    readonly property Region glassRegion: Region {
         y: Math.round(bar.y)
         width: panel.capsules ? 0 : Math.round(bar.width)
         height: panel.barHeight
@@ -300,7 +302,8 @@ PanelWindow { // qmllint disable uncreatable-type
                 bottomInset: topInset
                 background: HoverFill {
                     radius: Math.min(height / 2, Tokens.corner(height / 2))
-                    targetColor: keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
+                    targetColor: Tokens.expressive && languages.visible ? Tokens.secondaryContainer
+                        : keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
                 }
                 Accessible.name: Tr.t("edgePanel.layout") + panel.indicators.keyboard
                 onClicked: languages.present(language)
@@ -352,7 +355,7 @@ PanelWindow { // qmllint disable uncreatable-type
                         Glyph {
                             id: symbol
                             kind: "ai_usage"
-                            ink: limits.visible ? Tokens.accent : Tokens.text
+                            ink: limits.visible ? (Tokens.expressive ? Tokens.onPrimaryContainer : Tokens.accent) : Tokens.text
                             anchors.verticalCenter: parent.verticalCenter
                             size: 18
                         }
@@ -370,7 +373,8 @@ PanelWindow { // qmllint disable uncreatable-type
                 }
                 background: HoverFill {
                     radius: Math.min(height / 2, Tokens.corner(height / 2))
-                    targetColor: badge.hovered || badge.visualFocus || limits.visible ? Tokens.hover : "transparent"
+                    targetColor: Tokens.expressive && limits.visible ? Tokens.primaryContainer
+                        : badge.hovered || badge.visualFocus || limits.visible ? Tokens.hover : "transparent"
                 }
                 onClicked: limits.present(usageSlot)
             }
@@ -407,7 +411,8 @@ PanelWindow { // qmllint disable uncreatable-type
                     }
                     background: Rectangle {
                         radius: Math.min(height / 2, Tokens.corner(height / 2))
-                        color: centerButton.hovered || centerButton.visualFocus || center.controls?.page === 0 ? Tokens.hover : "transparent"
+                        color: Tokens.expressive && center.controls?.page === 0 ? Tokens.primaryContainer
+                            : centerButton.hovered || centerButton.visualFocus || center.controls?.page === 0 ? Tokens.hover : "transparent"
                     }
                 }
             }

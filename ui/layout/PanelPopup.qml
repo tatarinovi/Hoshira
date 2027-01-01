@@ -16,7 +16,7 @@ Popup {
     modal: true
     dim: false
     margins: Tokens.edgeGap
-    padding: 16
+    padding: Tokens.expressive ? 18 : 16
     width: Math.min(414 + 14 * Math.max(0, Tokens.delta), parent.Screen.width - 16)
     height: Math.min(460, parent.Screen.height - 112)
     x: (parent.width - width) / 2
@@ -51,11 +51,12 @@ Popup {
     }
     // Wayland blur is binary. Drop the region before the first exit frame,
     // while glass still covers it. Never re-enable it on Qt's opacity reset.
-    readonly property bool blurVisible: !closing && fits && contentReady && opacity >= 0.85
+    readonly property bool blurVisible: !Tokens.expressive && !closing && fits && contentReady && opacity >= 0.85
     readonly property real slide: Tokens.reducedMotion || Tokens.edgeAttached ? 0 : (1 - opacity) * 3
     y: atTop ? parent.height + clearance - slide : slide - height - clearance
     background: Glass {
         wallpaper: popup.wallpaper
+        radius: Tokens.expressive ? Tokens.corner(28) : Tokens.radius
         // A concave fillet joins the two flat spans. Never draw over either
         // rounded end, even when Qt clamps a menu at an output boundary.
         Item {
