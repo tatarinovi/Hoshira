@@ -40,10 +40,12 @@ const pages = [
     [Tr.t("display.umbriel"), Tr.t("settings.overviewHotCornersAppsX11"), "modules", "UmbrielOverview"],
     [Tr.t("settings.umbrielAdvanced"), Tr.t("settings.searchConfigToml"), "settings", "UmbrielAdvanced"],
     [Tr.t("common.nightLight"), Tr.t("settings.temperatureScreen"), "night_light", "NightLight"],
-    [Tr.t("workspaces.communication"), Tr.t("settings.naomiChatDescription"), "chat", "NaomiCommunication"]
+    [Tr.t("workspaces.communication"), Tr.t("settings.naomiChatDescription"), "chat", "NaomiCommunication"],
+    [Tr.t("phone.page"), Tr.t("phone.summary"), "phone", "PhonePage"]
 ];
 
 const naomiChat = pages.findIndex(page => page[3] === "NaomiCommunication");
+const phone = pages.findIndex(page => page[3] === "PhonePage");
 const audio = pages.findIndex(page => page[3] === "AudioSettings");
 const games = pages.findIndex(page => page[3] === "GameSettings");
 const nightLight = pages.findIndex(page => page[3] === "NightLight");
@@ -59,7 +61,7 @@ const categories = [
     [Tr.t("common.desktop"), "panels", [1, 31, 3, 24, 9, 26, 21]],
     [Tr.t("common.apps"), "modules", [25, 10, 14, 27, 18, 28, 29]],
     [Tr.t("common.naomi"), "chat", [30, naomiChat]],
-    [Tr.t("settings.devices"), "monitor", [4, nightLight, audio, 11, 16, 22]],
+    [Tr.t("settings.devices"), "monitor", [4, nightLight, audio, phone, 11, 16, 22]],
     [Tr.t("settings.windowsAndInput"), "window", [5, 6, 12, 13, 7, 8, umbrielOverview, umbrielAdvanced]],
     [Tr.t("common.system"), "settings", [23, activity, 19]]
 ];
@@ -139,6 +141,7 @@ const searchTargets = umbriel => [
         [11,Tr.t("common.fourFinger"),Tr.t("settings.fourFingerGestures"),3],
         [11,Tr.t("common.dragScreen"),Tr.t("settings.gesturesScrollWidth"),3]
     ] : []),
+    [phone,Tr.t("phone.title"),Tr.t("phone.search")],
     [nightLight,Tr.t("common.nightLight"),Tr.t("settings.nightModeNightLightNightlight")],
     [nightLight,Tr.t("common.warm"),Tr.t("settings.temperatureScreenLight")],
     [nightLight,Tr.t("common.grayscale"),Tr.t("settings.grayscale")],

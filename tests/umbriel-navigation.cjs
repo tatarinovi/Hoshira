@@ -1,9 +1,11 @@
 const vm = require('node:vm')
 const assert = require('node:assert/strict')
 const nav = require('./qml-js.cjs')('ui/settings/Navigation.js')
-const {pages, order, account, umbrielOverview, umbrielAdvanced} =
-    vm.runInNewContext('({pages, order, account, umbrielOverview, umbrielAdvanced})', nav)
+const {pages, order, account, umbrielOverview, umbrielAdvanced, phone} =
+    vm.runInNewContext('({pages, order, account, umbrielOverview, umbrielAdvanced, phone})', nav)
 assert.equal(umbrielOverview, 34)
+assert.equal(pages[phone][3], "PhonePage")
+assert.equal(nav.category(phone), nav.category(4))
 assert.equal(umbrielAdvanced, 35)
 assert.equal(pages[umbrielOverview][3], 'UmbrielOverview')
 assert.equal(pages[umbrielAdvanced][3], 'UmbrielAdvanced')
@@ -38,6 +40,7 @@ for (const fork of [false, true]) {
     }
     for (const searchMode of [search, previous]) {
         for (const [query, expected] of [
+            ["KDE Connect", phone], ["Телефон", phone],
             ['Сеть', 16], ['Приложения', 25], ['Запуск и задачи', 25],
             ['Часы и погода', 3], ['Модули', 3], ['Панель задач', 25], ['Системный трей', 25],
             ['Всегда показывать пассивные значки трея', 25], ['Максимальная ширина кнопки приложения', 25],

@@ -81,6 +81,7 @@ const paths = {
     panels: frame + " M3 9 H21 M10 9 V20",
     wallpaper: frame + " M3 17 L8 12 L12 16 L17 10.5 L21 15 M8 8 H8.3",
     modules: "M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z M14 17 H20 M17 14 V20",
+    phone: "M8 2 H16 Q19 2 19 5 V19 Q19 22 16 22 H8 Q5 22 5 19 V5 Q5 2 8 2 Z M10.5 18.5 H13.5",
     monitor: screen + " M12 17 V21 M8 21 H16",
     window: frame + " M3 9 H21",
     keyboard: "M5 5 H19 Q22 5 22 8 V16 Q22 19 19 19 H5 Q2 19 2 16 V8 Q2 5 5 5 Z M6 9 h.15 M10 9 h.15 M14 9 h.15 M18 9 h.15 M6 12 h.15 M10 12 h.15 M14 12 h.15 M18 12 h.15 M8 15 H16",
