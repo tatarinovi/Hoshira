@@ -60,6 +60,12 @@ with tempfile.TemporaryDirectory() as tmp:
         assert action(cmd="hoshira-confirm", dev=dev, code="wrong") != 0
         assert action(cmd="hoshira-confirm", dev=dev, code=code) == 0
         wait(b, lambda d:d["paired"])
+        # Pairing and config reload must never grant sensitive plugins.
+        assert call(a, "reload")["ok"]
+        wait(a, lambda d:d["paired"] and d["online"])
+        for cmd in ["clip", "send", "text", "browse", "media", "notes-clear"]:
+            reply = call(a, cmd, dev=dev)
+            assert not reply["ok"] and "restricted" in reply["error"], cmd
         assert action(cmd="poke",dev=dev)==0
         with subprocess.Popen([hoshira,"__phone","watch"],env=a,stdout=subprocess.PIPE) as p:
             try:
