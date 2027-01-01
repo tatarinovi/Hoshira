@@ -1,0 +1,165 @@
+diff --git a/src/cfg.rs b/src/cfg.rs
+index 20b8e77..6fd3bcf 100644
+--- a/src/cfg.rs
++++ b/src/cfg.rs
+@@ -78,7 +78,15 @@ pub fn path() -> PathBuf {
+
+ impl Cfg {
+     pub fn load() -> Cfg {
+-        std::fs::read_to_string(path()).ok().map(|t| paths::lenient_json(&t)).unwrap_or_default()
++        // Only transport identity and service availability are inherited.
++        // A missing file or reload must never re-enable sync.
++        let saved: Cfg = std::fs::read_to_string(path()).ok().map(|t| paths::lenient_json(&t)).unwrap_or_default();
++        Cfg {
++            enabled: saved.enabled, name: saved.name,
++            notifications: false, clip_in: false, clip_out: false, calls: false, pause_on_call: false,
++            media_remote: false, volume_remote: false, find_me: false, send_battery: false,
++            low_battery: 0, commands: Vec::new(), ..Cfg::default()
++        }
+     }
+
+     /// имя для телефона: своё или хоста
+diff --git a/src/hub.rs b/src/hub.rs
+index bd42487..02acd3c 100644
+--- a/src/hub.rs
++++ b/src/hub.rs
+@@ -540,8 +540,8 @@ impl Hub {
+         if self.cfg.notifications {
+             d.send(&Packet::new("kdeconnect.notification.request", json!({"request": true})));
+         }
+-        d.send(&Packet::new("kdeconnect.mpris.request", json!({"requestPlayerList": true})));
+-        self.send_commands(id);
++
++
+         self.send_battery(true);
+         self.media_sync();
+     }
+@@ -586,6 +586,9 @@ impl Hub {
+             }
+             return;
+         }
++        if !matches!(p.kind.as_str(), "kdeconnect.battery" | "kdeconnect.connectivity_report" | "kdeconnect.ping") {
++            return;
++        }
+         match p.kind.as_str() {
+             "kdeconnect.battery" => self.on_battery(id, &p),
+             "kdeconnect.ping" => self.on_ping(id, &p),
+@@ -624,7 +627,7 @@ impl Hub {
+         let paired = self.trusted.contains_key(id);
+         if want {
+             match d.pair {
+-                Pair::Asked(..) => self.pair_done(id),
++                Pair::Asked(..) => self.pair_reject(id),
+                 Pair::Incoming(..) => {}
+                 Pair::No => {
+                     // чужой просит сопряжения: не больше двух вопросов на экране сразу, и тот, кому
+@@ -654,7 +657,7 @@ impl Hub {
+                     let n = self.nt.show(&Note {
+                         summary: &tf!("{} просит сопряжения", "{} wants to pair", "{} quer parear", name),
+                         body: &tf!("Код на обоих экранах должен совпасть: {}", "The code must be the same on both screens: {}", "O código deve ser o mesmo nas duas telas: {}", code),
+-                        actions: vec![("accept".into(), tr("принять").into()), ("reject".into(), tr("отклонить").into())],
++                        actions: vec![("reject".into(), tr("отклонить").into())],
+                         urgency: 2,
+                         ..Note::default()
+                     });
+@@ -688,7 +691,7 @@ impl Hub {
+             return Err(tr("устройство не на связи").into());
+         }
+         if let Pair::Incoming(..) = d.pair {
+-            return self.pair_accept(id);
++            return Err("Use the confirmation code".into());
+         }
+         let ts = now_s();
+         d.pair = Pair::Asked(ts, Instant::now());
+@@ -731,7 +734,7 @@ impl Hub {
+         self.nt.close(n);
+         self.trusted.insert(id.to_string(), t);
+         trust::save(&self.trusted);
+-        self.nt.show(&Note { summary: &tf!("{} сопряжён", "{} is paired", "{} pareado", name), body: &tr("файлы, уведомления, буфер обмена и музыка теперь ходят между устройствами"), ..Note::default() });
++        self.nt.show(&Note { summary: &tf!("{} сопряжён", "{} is paired", "{} pareado", name), body: "Hoshira", ..Note::default() });
+         self.dirty = true;
+         self.connected(id);
+     }
+@@ -808,9 +811,6 @@ impl Hub {
+         };
+         let Some(what) = self.shown.get(&nid).cloned() else { return };
+         match (what, act.as_deref(), reply) {
+-            (Shown::Pair(id), Some("accept"), _) => {
+-                let _ = self.pair_accept(&id);
+-            }
+             (Shown::Pair(id), Some("reject"), _) => self.pair_reject(&id),
+             (Shown::Phone(id, key), _, Some(text)) => self.note_reply(&id, &key, &text),
+             (Shown::Phone(id, key), Some(a), _) if a.starts_with("a:") => self.note_action(&id, &key, &a[2..]),
+@@ -880,7 +880,7 @@ impl Hub {
+             .iter()
+             .map(|x| json!({"id": x.id, "dev": x.dev, "name": x.name, "incoming": x.incoming, "done": x.done, "total": x.total, "state": x.state, "error": x.error, "path": x.path.as_ref().map(|p| p.display().to_string())}))
+             .collect();
+-        json!({"v": 1, "id": self.me.id, "name": self.cfg.device_name(), "port": self.lan.tcp_port, "devices": devs, "transfers": xfers, "firewall": self.firewall})
++        json!({"v": 1, "hoshiraRestricted": 1, "id": self.me.id, "name": self.cfg.device_name(), "port": self.lan.tcp_port, "devices": devs, "transfers": xfers, "firewall": self.firewall})
+     }
+
+     fn push(&mut self) {
+@@ -915,6 +915,9 @@ impl Hub {
+             Err(e) => json!({"ok": false, "error": e}),
+         };
+         let name = cmd["cmd"].as_str().unwrap_or("");
++        if !restricted_command(name) {
++            return ok(Err("Disabled in Hoshira restricted mode".into()));
++        }
+         match name {
+             "ping" => return json!({"ok": true, "version": env!("CARGO_PKG_VERSION")}),
+             "state" => return json!({"ok": true, "state": self.state()}),
+@@ -944,6 +947,16 @@ impl Hub {
+             }
+             _ => {}
+         }
++        let exact = cmd["dev"].as_str().unwrap_or("");
++        if !self.devs.contains_key(exact) { return ok(Err("Unknown device".into())); }
++        if name == "hoshira-confirm" {
++            let code = self.code(exact);
++            if code.len() != 8 || Some(code.as_str()) != cmd["code"].as_str() {
++                return ok(Err("Pairing confirmation changed".into()));
++            }
++            return ok(self.pair_accept(exact));
++        }
++        if name != "reject" && !self.paired(exact) { return ok(Err("Not paired".into())); }
+         let Some(id) = self.pick(cmd) else { return ok(Err(tr("ни одного устройства: открой KDE Connect на телефоне в той же сети").into())) };
+         if !self.paired(&id) && matches!(name, "send" | "text" | "clip") {
+             return ok(Err(tf!("устройство не сопряжено", "device is not paired", "o dispositivo não está pareado")));
+@@ -1125,3 +1138,17 @@ impl Hub {
+         crate::plug::reap_children();
+     }
+ }
++
++fn restricted_command(name: &str) -> bool {
++    matches!(name, "ping" | "state" | "reload" | "quit" | "announce" | "connect"
++        | "hoshira-confirm" | "reject" | "unpair" | "ring" | "poke")
++}
++
++#[cfg(test)]
++#[test]
++fn hoshira_restricts_commands() {
++    for name in ["accept", "pair", "send", "text", "clip", "browse", "media", "notes-clear"] {
++        assert!(!restricted_command(name));
++    }
++    assert!(restricted_command("hoshira-confirm"));
++}
+diff --git a/src/trust.rs b/src/trust.rs
+index 7519973..0012e0b 100644
+--- a/src/trust.rs
++++ b/src/trust.rs
+@@ -1,4 +1,4 @@
+-// Кто мы и кому верим. ~/.local/share/yami/connect (0700): свой ключ и сертификат (key.pem — 0600) и
++// Кто мы и кому верим. ~/.local/share/hoshira/yami-connect-restricted (0700): свой ключ и сертификат (key.pem — 0600) и
+ // devices.json — сопряжённые устройства с их сертификатами. Это данные, не настройки: в резервную копию
+ // настроек и в темы они не попадают.
+
+@@ -10,7 +10,7 @@ use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+ use std::path::{Path, PathBuf};
+
+ pub fn dir() -> PathBuf {
+-    yami_px::paths::data_dir().join("yami/connect")
++    yami_px::paths::data_dir().join("hoshira/yami-connect-restricted")
+ }
+
+ /// своя папка 0700 (создаётся и чинится)

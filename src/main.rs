@@ -29,6 +29,7 @@ mod output;
 mod output_desktop;
 mod output_system;
 mod performance;
+mod phone;
 mod preferences;
 mod preset;
 mod processes;
@@ -189,6 +190,7 @@ fn run() -> io::Result<ExitCode> {
     let words = args.as_deref().unwrap_or_default();
     // Streaming protocols are independent of whether stdout is a terminal.
     match words {
+        ["__phone", mode] => return Ok(phone::run(mode)),
         ["spectrum", ..] => return Ok(spectrum::run(&words[1..])),
         ["assistant-shell", rest @ ..] => return Ok(assistant_shell::run(rest)),
         ["assistant"] | ["assistant", "resume"] => return Ok(assistant::run(words.len() == 2)),
