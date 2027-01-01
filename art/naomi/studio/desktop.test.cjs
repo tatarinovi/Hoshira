@@ -102,3 +102,21 @@ function scene() {
     aa.begin(2000,2400);
     assert.equal(buffers,0);
 }
+
+// Наклон сохраняет проекцию захвата, ограничен и отключается вместе с движением.
+{
+    let m, pan;
+    const gl = {
+        uniformMatrix4fv(key, transpose, matrix) { m = matrix; },
+        uniform2f(key, x, y) { pan = [x,y]; }
+    };
+    for (const swing of [-4,-.5,0,.5,4]) {
+        desktop.desktopPose(gl, {}, {swing, animate:true}, 1.7, .95);
+        assert.ok(Math.abs(m[1]) <= .11);
+        assert.ok(Math.abs(m[4]*.82*1.7 + pan[0]) < 1e-8);
+        assert.ok(Math.abs(m[5]*.82*.95 + pan[1] - .82*.95) < 1e-8);
+    }
+    desktop.desktopPose(gl, {}, {swing:1, animate:false, turn:90}, 1, 1);
+    assert.equal(m[2],1);
+    assert.deepEqual(pan,[0,0]);
+}

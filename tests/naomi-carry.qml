@@ -3,6 +3,7 @@ import QtQuick
 import QtTest
 import Quickshell
 import "layout"
+import "modules/naomi"
 
 ShellRoot {
     NaomiOverlay {
@@ -23,10 +24,33 @@ ShellRoot {
             }
         }
     }
+    CarrySwing { id: swing }
     TestCase {
         id: gestures
         when: false
+        function checkSwing(fps) {
+            swing.reset();
+            const samples = [];
+            for (let frame=0; frame<fps*2; ++frame) {
+                const t = frame/fps;
+                const speed = t < .3 ? 3 : t < .6 ? -3 : 0;
+                swing.advance(speed/fps, 1/fps, t >= .6);
+                verify(Math.abs(swing.value) <= 1);
+                if ((frame+1) % (fps/10) === 0) samples.push(swing.value);
+            }
+            verify(samples[0] < -.1 && samples[3] > .1);
+            verify(Math.abs(swing.value) < .001);
+            return samples;
+        }
         function runAll() {
+            const baseline = checkSwing(30);
+            for (const fps of [60, 120, 240]) {
+                const run = checkSwing(fps);
+                verify(run.every((v,i) => Math.abs(v-baseline[i]) < .00001));
+            }
+            swing.advance(40, .01, false);
+            verify(Math.abs(swing.value) <= 1);
+            swing.reset();
             tryVerify(() => !!surface.actor?.ready);
             let actor = surface.actor;
             const input = findChild(surface.contentItem, "naomi-carry");

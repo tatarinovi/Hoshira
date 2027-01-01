@@ -236,6 +236,7 @@ PanelWindow { // qmllint disable uncreatable-type
             wallpaperAccent: Tokens.wallpaperAccent.toString(),
             visible: true, animate: surface.animate, busy: carry.busy,
             grip: carry.dragging && surface.animate,
+            swing: carry.roll,
             turn: carry.turn * 30, music: surface.musicPlaying,
             pet: surface.petting,
             cursorNear: strokes.tracking && strokes.inside,

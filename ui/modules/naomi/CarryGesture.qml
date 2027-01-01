@@ -43,8 +43,11 @@ MouseArea {
     property real elapsed: 0
     property real duration: 0
     property real rise: 0
-    property real velocity: 0
-    property real swing: 0
+    property real sampledX: 0
+    property real releaseLift: 0
+    readonly property CarrySwing pendulum: CarrySwing {}
+    readonly property real swing: animated && (dragging || returning) ? pendulum.value * (returning ? ease((duration-elapsed)/.2) : 1) : 0
+    readonly property real roll: swing * (dragging ? ease(elapsed/.34) : releaseLift)
     property real turn: 0
     property real turnFrom: 0
     readonly property bool turning: owner === Qt.RightButton
@@ -60,7 +63,8 @@ MouseArea {
         dragging = false;
         returning = false;
         turn = 0;
-        swing = velocity = 0;
+        pendulum.reset();
+        releaseLift = 0;
         trackingOutput = false;
         aborted();
     }
@@ -77,6 +81,7 @@ MouseArea {
         }
         grabOrigin = Qt.point(windowX, windowY);
         press = target = Qt.point(grabOrigin.x + event.x, grabOrigin.y + event.y);
+        sampledX = press.x;
         pickup = Qt.point((press.x - homeX) / figureWidth, (press.y - homeY) / height);
         location = Qt.point(homeX, homeY);
         trackingOutput = false;
@@ -130,6 +135,7 @@ MouseArea {
             reset();
             return;
         }
+        releaseLift = ease(elapsed/.34);
         start = location;
         const distance = Math.hypot(homeX - start.x, homeY - start.y);
         duration = .49 + Math.min(.41, distance / (height * 6));
@@ -180,28 +186,23 @@ MouseArea {
             return;
         }
         if (dragging) {
-            const next = gripPosition();
-            if (animated) velocity -= (next.x - location.x) / height * 18;
-            location = next;
+            // Измеряем путь до смены системы координат. Подъём рук,
+            // смена масштаба и движение слоя не возбуждают маятник.
+            const x = target.x + offset.x;
+            if (animated && !deferPose && dt > 0)
+                pendulum.advance((x - sampledX) / Math.max(1, height), dt, false);
+            if (dt > 0) sampledX = x;
+            location = gripPosition();
         } else if (returning) {
+            pendulum.advance(0, dt, true);
             const t = ease(elapsed / duration);
             location = Qt.point(start.x + (homeX - start.x) * t,
                 start.y + (homeY - start.y) * t - 4 * rise * t * (1 - t));
             if (t >= 1) reset();
         }
-        // A damped pendulum, excited by pointer displacement. Integrate
-        // in short steps so slow frames cannot destabilise the response.
-        let v = Math.max(-13, Math.min(13, velocity)), s = swing;
-        for (let rest = dt; rest > 0; rest -= .01) {
-            const h = Math.min(rest, .01);
-            v -= (83 * s + (dragging ? 6.8 : 13) * v) * h;
-            s = Math.max(-1, Math.min(1, s + v * h));
-        }
-        swing = s;
-        velocity = v;
     }
     FrameAnimation {
         running: carry.busy
-        onTriggered: carry.tick(Math.min(.05, frameTime))
+        onTriggered: carry.tick(carry.turning || carry.turn !== 0 ? Math.min(.05, frameTime) : frameTime)
     }
 }

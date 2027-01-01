@@ -70,6 +70,17 @@ function desktopAA(gl) {
     };
 }
 
+// Поворот вокруг общей точки кистей в проекции. Высота захвата
+// относительно центра модели совпадает с .23 - (-.59) для всех подошв.
+function desktopPose(gl, u, inputs, sx, sy) {
+    const yaw = Number.isFinite(inputs.turn) ? inputs.turn * Math.PI / 180 : 0;
+    const roll = inputs.animate && Number.isFinite(inputs.swing)
+        ? Math.max(-1, Math.min(1, inputs.swing)) * .11 : 0;
+    const c = Math.cos(yaw), s = Math.sin(yaw), a = Math.cos(roll), b = Math.sin(roll);
+    gl.uniformMatrix4fv(u.rotation, false, [a*c,b*c,s,0, -b,a,0,0, -a*s,-b*s,c,0, 0,0,0,1]);
+    gl.uniform2f(u.pan, sx*.82*b, sy*.82*(1-a));
+}
+
 async function startDesktop() {
     if (!gl) throw Error("Для Наоми нужен WebGL 2");
     const {draws, clips, pose, uniforms: u, states, file, bytes, length} = load("__WARDROBE__");
@@ -192,6 +203,7 @@ async function startDesktop() {
         animate(dt/1000, sole);
         gl.uniform1f(u.center, -.59 + sole);
         gl.uniform2f(u.scale, 2*px/w, 2*px/h);
+        desktopPose(gl, u, inputs, 2*px/w, 2*px/h);
         gl.uniform1f(u.outline, 0);
         draw(opaque);
         gl.enable(gl.CULL_FACE);
@@ -219,9 +231,6 @@ async function startDesktop() {
         Object.assign(inputs, signals);
         inputs.profile ??= {outfit: "eclipse"};
         dress();
-        const angle = Number.isFinite(inputs.turn) ? inputs.turn * Math.PI / 180 : 0;
-        const c = Math.cos(angle), s = Math.sin(angle);
-        gl.uniformMatrix4fv(u.rotation, false, [c,0,s,0, 0,1,0,0, -s,0,c,0, 0,0,0,1]);
         if (inputs.pet || inputs.speaking || inputs.cursorNear || inputs.busy) active = now;
         if (!inputs.visible) {
             cancelAnimationFrame(request);
