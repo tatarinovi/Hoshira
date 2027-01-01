@@ -229,7 +229,7 @@ Item {
     }
     width: closedWidth + (openWidth - closedWidth) * progress
     height: Tokens.islandHeight + (openHeight - Tokens.islandHeight) * progress
-    readonly property real radius: Tokens.islandHeight / 2 + (28 - Tokens.islandHeight / 2) * progress
+    readonly property real radius: Math.min(height / 2, Tokens.corner(Tokens.islandHeight / 2 + (28 - Tokens.islandHeight / 2) * progress))
     HoverHandler {
         id: hover
     }

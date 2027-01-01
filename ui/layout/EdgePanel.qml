@@ -78,19 +78,34 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property var plan: Layout.plan(slots, bar.width, Object.assign({}, statusWidths, {
         workspaces: desktops.natural, tasks: windows.natural, tray: trayLoader.natural,
         keyboard: language.natural, ai_usage: usageSlot.natural, game: Tokens.glyph + 4, control: Tokens.itemHeight, notifications: notices.natural, island: island?.naturalWidth ?? 352
-    }), Tokens.gap, capsules ? Tokens.gap : 0, Tokens.itemHeight, islandMedia.controlsVisible ? transport.implicitWidth : 0)
+    }), Tokens.gap, capsules ? Tokens.gap : 0, Tokens.itemHeight, islandMedia.controlsVisible ? transport.implicitWidth : 0, Tokens.edgeGap)
     readonly property var placement: Layout.place(plan, island?.closedWidth ?? 0)
     function covered(bounds: var): bool {
-        return opening && !!bounds && bounds.x < islandLoader.x + islandLoader.width + Tokens.gap
-            && bounds.x + bounds.width + Tokens.gap > islandLoader.x;
+        return opening && !!bounds && bounds.x < islandLoader.x + islandLoader.width + plan.separation
+            && bounds.x + bounds.width + plan.separation > islandLoader.x;
     }
+    readonly property int attachment: Tokens.edgeAttached && capsules ? (top ? 1 : -1) : 0
     readonly property bool capsules: link.panelStyle !== "solid"
-    readonly property int barHeight: hasIsland || capsules ? Tokens.islandHeight + 2 * Tokens.gap : Tokens.panelHeight
-    readonly property int maxHeight: Math.min(displayHeight - 2 * Tokens.gap,
+    readonly property int barHeight: hasIsland || capsules ? Tokens.islandHeight + 2 * Tokens.edgeGap : Tokens.panelHeight
+    readonly property int maxHeight: Math.min(displayHeight - 2 * Tokens.edgeGap,
         island?.assistantView ? Math.max(416,Math.min(612,Math.round(displayHeight*0.48)))
         : island?.launcherView ? 422 : Math.max(476, island?.homeView?.preferredHeight ?? 0))
     readonly property var island: islandLoader.item
     readonly property var trayMenu: limits.visible ? limits : languages.visible ? languages : inbox.visible ? inbox : center.visible ? center : (trayLoader.item as TrayStrip)?.currentMenu ?? null
+    // Compute the contact area from the actual trigger (including tray tiles)
+    // instead of assuming that a popup always belongs to the right-hand zone.
+    Binding {
+        target: panel.trayMenu ?? null
+        property: "anchorPill"
+        when: Tokens.edgeAttached && !!panel.trayMenu
+        value: {
+            const button = panel.trayMenu?.parent;
+            if (!button || !Tokens.edgeAttached) return null;
+            if (!panel.capsules) return { x: 0, width: bar.width };
+            const centerX = button.mapToItem(bar, button.width / 2, 0).x;
+            return panel.placement.pills.find(p => p.x <= centerX && centerX <= p.x + p.width) ?? null;
+        }
+    }
     readonly property bool modalOpen: searching || asking || !!trayMenu
     onLauncherOnOutputChanged: if (launcherOnOutput && trayMenu)
         trayMenu.close()
@@ -106,7 +121,7 @@ PanelWindow { // qmllint disable uncreatable-type
     visible: !!display && slots.some(names => names.length)
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: barHeight
-    implicitHeight: modalOpen ? displayHeight : opening ? maxHeight + 2 * Tokens.gap : barHeight
+    implicitHeight: modalOpen ? displayHeight : opening ? maxHeight + 2 * Tokens.edgeGap : barHeight
     color: "transparent"
     GlassWallpaper {
         id: lensSource
@@ -118,18 +133,33 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     WlrLayershell.keyboardFocus: (modalOpen || !!island?.shelfKeyboard) ? WlrKeyboardFocus.Exclusive : opening ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     component ZoneMask: Region {
+        id: capsuleMask
         required property int index
         readonly property var zone: panel.placement.pills[index]
         x: Math.round(zone?.x ?? 0)
         y: Math.round(bar.y + (bar.height - Tokens.islandHeight) / 2)
         width: panel.covered(zone) ? 0 : Math.round(zone?.width ?? 0)
         height: Tokens.islandHeight
-        radius: Tokens.islandHeight / 2
+        radius: Math.min(Tokens.islandHeight / 2, Tokens.corner(Tokens.islandHeight / 2))
+        // Extend blur and input to the attached corners without widening
+        // the rounded, workspace-facing half of the capsule.
+        Region {
+            x: capsuleMask.x
+            y: capsuleMask.y + (panel.top ? 0 : Math.floor(capsuleMask.height / 2))
+            width: panel.attachment ? capsuleMask.width : 0
+            height: Math.ceil(capsuleMask.height / 2)
+        }
     }
     // Only the input mask expands to catch clicks outside modal content.
     mask: modalOpen ? fullInput : panelInput
     readonly property Region panelInput: Region {
-        regions: [glassRegion, panel.islandInput]
+        regions: [glassRegion, panel.islandInput, panel.attachedInput]
+    }
+    readonly property Region attachedInput: Region {
+        x: Math.round(islandLoader.x)
+        y: Math.round(islandLoader.y + (panel.top ? 0 : islandLoader.height - height))
+        width: panel.attachment && panel.hasIsland ? Math.round(islandLoader.width) : 0
+        height: Math.ceil(islandLoader.height / 2)
     }
     readonly property Region islandInput: IslandRegion {
         surface: islandLoader
@@ -171,14 +201,14 @@ PanelWindow { // qmllint disable uncreatable-type
             y: Math.round(lyricClock.y)
             width: lyricClock.visible ? Math.round(lyricClock.width) : 0
             height: Tokens.islandHeight
-            radius: Tokens.islandHeight / 2
+            radius: Math.min(Tokens.islandHeight / 2, Tokens.corner(Tokens.islandHeight / 2))
         }
         Region {
             x: Math.round(transport.x)
             y: Math.round(transport.y)
             width: transport.visible ? Math.round(transport.width) : 0
             height: Tokens.islandHeight
-            radius: Tokens.islandHeight / 2
+            radius: Math.min(Tokens.islandHeight / 2, Tokens.corner(Tokens.islandHeight / 2))
         }
     }
     Shortcut {
@@ -214,6 +244,8 @@ PanelWindow { // qmllint disable uncreatable-type
             model: 4
             delegate: Glass {
                 required property int index
+                joinedEdge: panel.attachment
+                EdgeJoin { atTop: panel.top }
                 wallpaper: lensSource
                 offset: Qt.point(x, panel.top ? y : panel.displayHeight - bar.height + y)
                 readonly property var bounds: panel.placement.pills[index]
@@ -221,7 +253,7 @@ PanelWindow { // qmllint disable uncreatable-type
                 x: bounds?.x ?? 0
                 width: bounds?.width ?? 0
                 height: Tokens.islandHeight
-                radius: height / 2
+                radius: Math.min(height / 2, Tokens.corner(height / 2))
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -267,7 +299,7 @@ PanelWindow { // qmllint disable uncreatable-type
                 topInset: Math.max(0, (height - Tokens.itemHeight) / 2)
                 bottomInset: topInset
                 background: HoverFill {
-                    radius: height / 2
+                    radius: Math.min(height / 2, Tokens.corner(height / 2))
                     targetColor: keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
                 }
                 Accessible.name: Tr.t("edgePanel.layout") + panel.indicators.keyboard
@@ -337,7 +369,7 @@ PanelWindow { // qmllint disable uncreatable-type
                     }
                 }
                 background: HoverFill {
-                    radius: height / 2
+                    radius: Math.min(height / 2, Tokens.corner(height / 2))
                     targetColor: badge.hovered || badge.visualFocus || limits.visible ? Tokens.hover : "transparent"
                 }
                 onClicked: limits.present(usageSlot)
@@ -374,7 +406,7 @@ PanelWindow { // qmllint disable uncreatable-type
                         }
                     }
                     background: Rectangle {
-                        radius: height / 2
+                        radius: Math.min(height / 2, Tokens.corner(height / 2))
                         color: centerButton.hovered || centerButton.visualFocus || center.controls?.page === 0 ? Tokens.hover : "transparent"
                     }
                 }
@@ -522,15 +554,21 @@ PanelWindow { // qmllint disable uncreatable-type
             panel.trayMenu.close()
         readonly property var bounds: panel.placement.items.island
         // Reading Loader.width during item creation can re-enter x as implicit size changes.
-        x: !active || !item || !bounds ? Tokens.gap : Math.round(Math.max(Tokens.gap, Math.min(bar.width - width - Tokens.gap,
+        x: !active || !item || !bounds ? Tokens.edgeGap : Math.round(Math.max(Tokens.edgeGap, Math.min(bar.width - width - Tokens.edgeGap,
             bounds.x + (bounds.width - width) / 2)))
-        y: panel.top ? Tokens.gap : parent.height - height - Tokens.gap
+        y: panel.top ? Tokens.edgeGap : parent.height - height - Tokens.edgeGap
         sourceComponent: DynamicIsland {
             id: capsule
             packageProgress: panel.link.updates.progress
             onOpenUpdates: panel.link.openSettingField(23, "", -1)
             onOpenClockSettings: field => panel.link.openSettingField(3, field, -1)
             notifications: panel.indicators.notices
+            backdrop.joinedEdge: panel.attachment
+            EdgeJoin {
+                atTop: panel.top
+                visible: panel.capsules
+                ink: Qt.tint(Tokens.panel, Tokens.glass)
+            }
             backdrop.path: lensSource.path
             backdrop.outputWidth: panel.width
             backdrop.outputHeight: panel.displayHeight
@@ -544,7 +582,7 @@ PanelWindow { // qmllint disable uncreatable-type
             asking: panel.asking
             launcher: panel.launcher
             atTop: panel.top
-            availableWidth: bar.width - 2 * Tokens.gap
+            availableWidth: bar.width - 2 * Tokens.edgeGap
             availableHeight: panel.maxHeight
             compactLimit: panel.plan.widths.island
             outputName: panel.displayName
@@ -562,18 +600,20 @@ PanelWindow { // qmllint disable uncreatable-type
         wallpaper: lensSource
         offset: Qt.point(x, panel.top ? y : panel.displayHeight - panel.height + y)
         height: Tokens.islandHeight
-        radius: height / 2
+        radius: Math.min(height / 2, Tokens.corner(height / 2))
         width: Math.ceil(lyricTime.implicitWidth) + 32
-        y: bar.y + Tokens.gap
+        joinedEdge: panel.attachment
+        EdgeJoin { atTop: panel.top; visible: panel.capsules }
+        y: bar.y + Tokens.edgeGap
         readonly property real destination: {
             if (!panel.island?.showingLyrics) return -1;
             const occupied = panel.placement.pills.slice();
             if (transport.bounds) occupied.push(transport.bounds);
-            const left = islandLoader.x - Tokens.gap - width;
-            const right = islandLoader.x + islandLoader.width + Tokens.gap;
+            const left = islandLoader.x - panel.plan.separation - width;
+            const right = islandLoader.x + islandLoader.width + panel.plan.separation;
             for (const pos of [left, right]) {
-                if (pos >= Tokens.gap && pos + width + Tokens.gap <= bar.width &&
-                    occupied.every(p => pos + width + Tokens.gap <= p.x || p.x + p.width + Tokens.gap <= pos))
+                if (pos >= Tokens.edgeGap && pos + width + Tokens.edgeGap <= bar.width &&
+                    occupied.every(p => pos + width + panel.plan.separation <= p.x || p.x + p.width + panel.plan.separation <= pos))
                     return pos;
             }
             return -1;
@@ -608,6 +648,8 @@ PanelWindow { // qmllint disable uncreatable-type
         property real anchorX: 0
         onBoundsChanged: if (bounds) anchorX = bounds.x
         x: anchorX - (Tokens.reducedMotion ? 0 : (1 - reveal) * Tokens.gap)
-        y: bar.y + Tokens.gap
+        joinedEdge: panel.attachment
+        EdgeJoin { atTop: panel.top; visible: panel.capsules }
+        y: bar.y + Tokens.edgeGap
     }
 }

@@ -15,7 +15,7 @@ Popup {
     focus: true
     modal: true
     dim: false
-    margins: Tokens.gap
+    margins: Tokens.edgeGap
     padding: 16
     width: Math.min(414 + 14 * Math.max(0, Tokens.delta), parent.Screen.width - 16)
     height: Math.min(460, parent.Screen.height - 112)
@@ -23,7 +23,9 @@ Popup {
     // Keep scale fixed. Qt positions the popup once using the entry scale.
     // The trigger can be a small icon centered inside a taller panel.
     property real panelExtent: parent.height
-    readonly property real clearance: Tokens.gap + (panelExtent - parent.height) / 2
+    property var anchorPill: null
+    readonly property real bridge: Tokens.edgeAttached ? Math.min(16, Tokens.corner(12)) : Tokens.gap
+    readonly property real clearance: bridge + (panelExtent - parent.height) / 2
     readonly property Item surface: visible ? background?.parent ?? null : null
     // A layer resize and a D-Bus menu reply can both arrive after aboutToShow.
     // Fade from the later of those two events, retaining the current alpha on reversal.
@@ -50,10 +52,33 @@ Popup {
     // Wayland blur is binary. Drop the region before the first exit frame,
     // while glass still covers it. Never re-enable it on Qt's opacity reset.
     readonly property bool blurVisible: !closing && fits && contentReady && opacity >= 0.85
-    readonly property real slide: Tokens.reducedMotion ? 0 : (1 - opacity) * 3
+    readonly property real slide: Tokens.reducedMotion || Tokens.edgeAttached ? 0 : (1 - opacity) * 3
     y: atTop ? parent.height + clearance - slide : slide - height - clearance
     background: Glass {
         wallpaper: popup.wallpaper
+        // A concave fillet joins the two flat spans. Never draw over either
+        // rounded end, even when Qt clamps a menu at an output boundary.
+        Item {
+            id: neck
+            readonly property var pill: popup.anchorPill
+            readonly property real origin: popup.surface?.x ?? 0
+            readonly property real inset: Math.min(Tokens.corner(popup.panelExtent / 2), popup.panelExtent / 2)
+            readonly property real end: Math.min(parent.width - parent.radius,
+                (pill?.x ?? 0) + (pill?.width ?? 0) - origin - inset)
+            visible: Tokens.edgeAttached && !!pill && width >= height && height > 0
+            x: Math.max(parent.radius, (pill?.x ?? 0) - origin + inset)
+            width: Math.max(0, end - x)
+            height: popup.bridge
+            y: popup.atTop ? -height : parent.height
+            Rectangle {
+                anchors.centerIn: parent
+                height: parent.height
+                width: Math.max(0, parent.width - height)
+                color: Tokens.glass
+                EdgeJoin { atTop: true; reach: Math.min(12, neck.height / 2) }
+                EdgeJoin { atTop: false; reach: Math.min(12, neck.height / 2) }
+            }
+        }
         offset: Qt.point(popup.surface?.x ?? 0, popup.surface?.y ?? 0)
     }
     enter: Transition {
