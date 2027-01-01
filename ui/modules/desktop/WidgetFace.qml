@@ -100,13 +100,15 @@ Rectangle {
             }
         }
     }
+    readonly property int alignment: spec.content_align === "left" ? Text.AlignLeft
+        : spec.content_align === "right" ? Text.AlignRight : Text.AlignHCenter
     component Line: Text {
         color: face.adaptive ? face.clockInk : face.mainInk
         font.family: Tokens.uiFont
         font.pixelSize: Tokens.body
         textFormat: Text.PlainText
         elide: Text.ElideRight
-        horizontalAlignment: Text.AlignHCenter
+        horizontalAlignment: face.alignment
         Layout.fillWidth:true
     }
     Loader {
@@ -293,7 +295,8 @@ Rectangle {
         RowLayout {
             // Transport controls stay available on the desktop.
             visible:face.kind==="music" && !!face.player
-            Layout.alignment:Qt.AlignHCenter
+            Layout.alignment:face.spec.content_align === "left" ? Qt.AlignLeft
+                : face.spec.content_align === "right" ? Qt.AlignRight : Qt.AlignHCenter
             Repeater {
                 model: face.player && face.kind === "music" && !face.customFace ? 3 : 0
                 ActionButton {
@@ -321,6 +324,7 @@ Rectangle {
         boundsBehavior:Flickable.StopAtBounds
         Text {
             id:note
+            horizontalAlignment: face.spec.content_align ? face.alignment : Text.AlignLeft
             width:parent.width
             wrapMode:Text.Wrap
             textFormat:Text.PlainText

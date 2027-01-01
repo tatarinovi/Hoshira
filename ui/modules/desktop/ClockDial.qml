@@ -14,6 +14,9 @@ Item {
     required property color muted
     required property color secondInk
     readonly property bool seconds: spec.show_seconds ?? clock.showSeconds
+    readonly property bool alignLeft: spec.content_align === "left"
+    readonly property bool alignRight: spec.content_align === "right"
+    readonly property int align: alignLeft ? Text.AlignLeft : alignRight ? Text.AlignRight : Text.AlignHCenter
     readonly property bool digital: spec.face === "day" || spec.face === "digits" || spec.face === "outline"
     readonly property bool stacked: spec.face === "stack"
     readonly property bool analog: spec.face === "analog"
@@ -26,7 +29,8 @@ Item {
     readonly property bool caption: !digital && (!!day || !!dateLabel)
     readonly property int captionSize: Math.round(Math.min(26, Math.max(11, height / 10), width / 12))
     readonly property bool sideBySide: analog && caption && width > height + captionSize * 7
-    readonly property real bodyWidth: sideBySide ? height : width
+    readonly property real bodyWidth: sideBySide ? height
+        : (alignLeft || alignRight) && (stacked || analog) ? Math.min(width, availableHeight * (stacked ? 1.24 : 1)) : width
     readonly property real availableHeight: height - (caption && !sideBySide ? captionSize * 1.6 : 0)
     readonly property bool dayHeadline: spec.face === "day"
     readonly property string digitalSubtitle: [dayHeadline ? "" : day, dateLabel].filter(Boolean).join(" · ")
@@ -46,16 +50,17 @@ Item {
         font.pixelSize: Math.max(10, height * 0.8)
         minimumPixelSize: 9
         fontSizeMode: Text.Fit
-        horizontalAlignment: Text.AlignHCenter
+        horizontalAlignment: dial.stacked ? Text.AlignHCenter : dial.align
         verticalAlignment: Text.AlignVCenter
         textFormat: Text.PlainText
     }
 
     Label {
         visible: dial.caption
-        x: dial.sideBySide ? dial.bodyWidth + 6 : 0
+        x: dial.sideBySide && !dial.alignRight ? dial.bodyWidth + 6 : 0
+        horizontalAlignment: dial.align
         y: dial.sideBySide ? 0 : dial.bodyHeight + dial.inset
-        width: dial.width - x
+        width: dial.sideBySide ? dial.width - dial.bodyWidth - 6 : dial.width
         height: dial.height - y - dial.inset
         font.pixelSize: dial.captionSize
         font.family: Tokens.uiFont
@@ -63,6 +68,7 @@ Item {
         text: [dial.day, dial.dateLabel].filter(Boolean).join(dial.sideBySide ? "\n" : " · ")
     }
     Loader {
+        x: dial.alignRight ? dial.width - width : 0
         y: dial.inset
         width: dial.bodyWidth
         height: dial.bodyHeight
@@ -111,7 +117,7 @@ Item {
                 objectName: "clockSecondTicks"
                 visible: dial.seconds
                 height: visible ? 10 : 0
-                anchors.horizontalCenter: parent.horizontalCenter
+                x: dial.alignLeft ? 0 : (parent.width - width) * (dial.alignRight ? 1 : .5)
                 anchors.bottom: parent.bottom
                 spacing: 2
                 Repeater {
@@ -223,7 +229,7 @@ Item {
                 text: dial.clock.formatTime(false)
             }
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter
+                x: dial.alignLeft ? 0 : (parent.width - width) * (dial.alignRight ? 1 : .5)
                 y: height < parent.height ? parent.height - 12 : 0
                 spacing: 2
                 Repeater {

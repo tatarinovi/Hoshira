@@ -101,3 +101,92 @@ function moveLayer(items, order, first, second) {
     }
     return {items:next,selected};
 }
+
+// Size families adapted from Trendorin/yami widgets.rs preset_size (MIT, see above).
+// Apply once, using the same dimensions as a drag. Never store a second size mode.
+function preset(card, size, width, height) {
+    if (!card || card.locked) return null;
+    const viz = card.kind === "visualizer";
+    if (viz && ["frame","aura"].includes(card.visualizer_style)) return null;
+    const family = card.kind === "music" && ["strip","poster"].includes(card.face) ? card.face : card.kind;
+    const sets = {
+        clock: [[260,112],[360,128],[540,190]],
+        graph: [[220,112],[300,124],[440,180]],
+        network: [[220,112],[300,124],[440,180]],
+        poster: [[200,264],[260,324],[340,404]],
+        strip: [[420,112],[560,112],[720,128]],
+        music: [[340,124],[440,152],[560,196]],
+        scene: [[460,148],[680,220],[920,300]],
+        visualizer: [[280,112],[460,140],[760,220]],
+        calendar: [[236,220],[280,252],[350,316]],
+        weather: [[230,112],[300,150],[390,176]],
+        bluetooth: [[230,112],[300,120],[380,164]],
+        phone: [[230,112],[300,124],[380,150]]
+    };
+    const sizes = sets[family] ?? [[200,112],[300,140],[400,200]];
+    const automatic = size === "auto";
+    const [w,h] = sizes[automatic ? 1 : size];
+    const scale = automatic ? clamp(Math.min(width/1888,height/936),0.8,1.45) : 1;
+    const fit = Math.min(scale, width/w, height/h, viz || family === "scene" ? 16384 : 720/w);
+    const patch = {height:Math.max(112,Math.round(h*fit))};
+    if (!(viz && card.full_width)) patch.width=Math.max(family === "scene" ? 320 : 180,Math.round(w*fit));
+    return patch;
+}
+
+// Adapted from Yami 4.0.1 wallobj.rs place and cutout.rs occlusion (MIT).
+// Map a centre-cropped wallpaper thumbnail to the logical output. A summed
+// area table keeps the search independent of source resolution and display DPI.
+function coverage(data, cols, rows) {
+    const stride = cols + 1;
+    const sums = new Float32Array(stride * (rows+1));
+    for (let y=0; y<rows; ++y) {
+        let run=0;
+        for (let x=0; x<cols; ++x) {
+            run += data[(y*cols+x)*4+3]/255;
+            sums[(y+1)*stride+x+1]=sums[y*stride+x+1]+run;
+        }
+    }
+    return {cols,rows,stride,sums};
+}
+
+function suggest(card, items, width, height, map, marginX, marginY) {
+    if (!map || !card || card.hidden || card.locked || card.kind === "visualizer") return null;
+    const w=Math.min(card.width,width), h=Math.min(card.height,height);
+    if (w<=0 || h<=0) return null;
+    const {cols,rows,stride,sums}=map;
+    const sx=cols/(width+2*marginX), sy=rows/(height+2*marginY);
+    function area(x,y,r,b) {
+        const l=clamp(Math.round((x+marginX)*sx),0,cols-1);
+        const t=clamp(Math.round((y+marginY)*sy),0,rows-1);
+        const right=clamp(Math.round((r+marginX)*sx),l+1,cols);
+        const bottom=clamp(Math.round((b+marginY)*sy),t+1,rows);
+        return (sums[bottom*stride+right]+sums[t*stride+l]
+            -sums[t*stride+right]-sums[bottom*stride+l])/((right-l)*(bottom-t));
+    }
+    const blocked=items.filter(v=>v!==card && !v.hidden && v.kind!=="visualizer").map(v=>{
+        const x=position(v.x,Math.max(0,width-v.width)), y=position(v.y,Math.max(0,height-v.height));
+        return {x:x-w-10, y:y-h-10, right:x+v.width+10, bottom:y+v.height+10};
+    });
+    const depthClock=behind(card) && card.kind==="clock";
+    let best=null, cost=Infinity;
+    const nx=Math.max(1,Math.ceil((width-w)*sx)), ny=Math.max(1,Math.ceil((height-h)*sy));
+    for (let j=0; j<=ny; ++j) for (let i=0; i<=nx; ++i) {
+        const x=Math.round((width-w)*i/nx), y=Math.round((height-h)*j/ny);
+        if (blocked.some(r=>x>r.x && x<r.right && y>r.y && y<r.bottom)) continue;
+        const top=area(x,y,x+w,y+h*.65), base=area(x,y+h*.65,x+w,y+h);
+        let score=top*5 + (depthClock ? Math.abs(base-.24) : base) + j/ny*.09 + Math.abs(i/nx-.5)*(depthClock ? .32 : .06);
+        if (score>=cost) continue;
+        if (behind(card)) {
+            // Avoid hiding one digit or an entire control even with low total coverage.
+            let worst=0;
+            for (let k=0;k<6;++k) worst=Math.max(worst,area(x+w*k/6,y,x+w*(k+1)/6,y+h));
+            if (worst>(depthClock ? .40 : .15)) continue;
+            score+=Math.max(0,worst-.20)*3;
+        }
+        if (score<cost) {
+            best={x:snap(x,width-w),y:snap(y,height-h)};
+            cost=score;
+        }
+    }
+    return best;
+}

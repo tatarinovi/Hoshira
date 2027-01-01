@@ -121,7 +121,7 @@ jobs:
 
       - name: Check widget styles, graphs and music palettes offscreen
         run: |
-          for test in widget-plate widget-plot music-player album-palette; do
+          for test in widget-plate widget-placement widget-plot music-player album-palette; do
             runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash "tests/$test.sh" || exit 1
           done
 

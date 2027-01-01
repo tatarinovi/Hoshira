@@ -159,6 +159,24 @@ FocusScope {
         draft=move.items;
         selected=move.selected;
     }
+    function resizeOnce(size: var): void {
+        const dims = Board.preset(current, size, visualizing ? width : board.width, visualizing ? height : board.height);
+        if (!dims || (dims.height === current.height && (dims.width ?? current.width) === current.width)) return;
+        remember();
+        change(selected, dims);
+    }
+    function placement(card: var): var {
+        return Board.suggest(card, draft, board.width, board.height, coverage.map, board.x, board.y);
+    }
+    property bool noSpace: false
+    function arrange(): void {
+        const point = placement(current);
+        noSpace = !point;
+        if (!point || (point.x === current.x && point.y === current.y)) return;
+        remember();
+        change(selected, point);
+    }
+    onDraftChanged: noSpace = false
     function add(kind:string, face = ""):void {
         if(draft.length>=16)return;
         remember();
@@ -177,7 +195,11 @@ FocusScope {
         if(kind==="clock")card.show_seconds=clock.showSeconds;
         if (kind === "visualizer") {
             card.height = Board.clamp(Math.round(height * 0.42),112,16384);
-        } else Board.place(card,draft,board.width,board.height);
+        } else {
+            const point = placement(card);
+            if (point) Object.assign(card, point);
+            else Board.place(card,draft,board.width,board.height);
+        }
         draft=draft.concat([card]);
         selected=draft.length-1;
         if(kind==="note") editNote(selected);
@@ -211,6 +233,12 @@ FocusScope {
     }
     Rectangle {anchors.fill:parent;color:Tokens.scrim;visible: !previewLayers.front.toString()}
     MouseArea {anchors.fill:parent;onClicked:editor.selected=-1}
+    WidgetCoverage {
+        id: coverage
+        source: board.foreground
+        viewportWidth: editor.width
+        viewportHeight: editor.height
+    }
     WallpaperPalette {
         id: previewPalette
         source: !board.wantsWallAccent ? "" : previewLayers.path
@@ -437,7 +465,7 @@ FocusScope {
             contentHeight: options.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {}
-            Connections { target: editor; function onSelectedChanged(){ editor.styling=false; inspectorScroll.contentY=0; } }
+            Connections { target: editor; function onSelectedChanged(){ editor.styling=false; editor.noSpace=false; inspectorScroll.contentY=0; } }
             id: inspectorScroll
             ColumnLayout {
                 id: options
@@ -574,6 +602,35 @@ FocusScope {
                     Accessible.checked: selected
                     onClicked: editor.toggleLock(editor.selected)
                 }
+                }
+                RowLayout {
+                    visible: !editor.edge
+                    enabled: !editor.current?.locked
+                    Layout.fillWidth: true
+                    Caption { Layout.fillWidth: true; text: Tr.t("common.size") }
+                    Repeater {
+                        model: ["S","M","L",Tr.t("common.auto")]
+                        ActionButton {
+                            required property int index
+                            required property string modelData
+                            objectName: "widgetSize-" + index
+                            text: modelData
+                            onClicked: editor.resizeOnce(index === 3 ? "auto" : index)
+                        }
+                    }
+                }
+                ActionButton {
+                    objectName: "arrangeWidget"
+                    visible: !!coverage.map && !editor.visualizing
+                    enabled: !editor.current?.locked && !editor.current?.hidden
+                    text: Tr.t("widgetEditor.arrange")
+                    onClicked: editor.arrange()
+                }
+                Caption {
+                    visible: editor.noSpace
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: Tr.t("widgetEditor.noSpace")
                 }
                 Caption {
                     Layout.fillWidth:true;wrapMode:Text.Wrap

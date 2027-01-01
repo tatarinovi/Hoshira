@@ -11,7 +11,7 @@ ColumnLayout {
     spacing: 10
     readonly property bool graph: ["graph", "network"].includes(spec.kind)
     readonly property bool music: ["music", "scene"].includes(spec.kind)
-    readonly property var fields: ["plate_shape", "plate_tone", "plate_shadow", "widget_color",
+    readonly property var fields: ["content_align", "plate_shape", "plate_tone", "plate_shadow", "widget_color",
                                    "cover", "graph_style", "graph_animation", "spectrum_color"]
     component Choices: ColumnLayout {
         id: group
@@ -37,6 +37,13 @@ ColumnLayout {
                 }
             }
         }
+    }
+    Choices {
+        visible: ["clock","note"].includes(root.spec.kind) ||
+            (["weather","calendar","music"].includes(root.spec.kind) && !root.spec.face && !root.spec.cover)
+        title: Tr.t("widgetEditor.alignment")
+        field: "content_align"
+        entries: [["left",Tr.t("widgetEditor.left")],["center",Tr.t("common.center")],["right",Tr.t("widgetEditor.right")]]
     }
     Choices {
         visible: root.graph
