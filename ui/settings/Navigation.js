@@ -194,6 +194,7 @@ const searchTargets = umbriel => [
     [0,Tr.t("common.body"),Tr.t("settings.fontOnestFonts")], [0,Tr.t("common.titles"),Tr.t("settings.font")], [0,Tr.t("common.digits"),Tr.t("settings.interFont")],
     [0,Tr.t("common.opacityBackground"),Tr.t("settings.glassTransparency")], [0,Tr.t("common.sizeText"),Tr.t("settings.scaleShapeFont")],
     [0,Tr.t("stylePage.components"),Tr.t("stylePage.expressive")],
+    [0,Tr.t("stylePage.components"),Tr.t("zones.panelMode") + " · Dynamic / Line"],
     [0,Tr.t("stylePage.placement"),Tr.t("stylePage.edge")],
     [0,Tr.t("common.glass"),Tr.t("settings.glass")+" "+Tr.t("glassChoices.glow")],
     [0,Tr.t("common.radiusCorners"),Tr.t("settings.corners")], [0,Tr.t("common.spacing"),Tr.t("settings.margins")], [20,Tr.t("common.motionHoshira"),Tr.t("settings.durationSpeed")],

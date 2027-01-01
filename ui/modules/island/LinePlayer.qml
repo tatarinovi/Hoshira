@@ -20,7 +20,7 @@ Item {
     readonly property string title: player?.trackTitle || player?.identity || Tr.t("common.music")
     readonly property string artist: player?.trackArtist || (available ? player?.identity || "" : "")
     implicitWidth: expanded ? 328 : 216
-    implicitHeight: expanded ? 108 + Math.max(0, Tokens.delta * 2) : 44
+    implicitHeight: expanded ? 108 + Math.max(0, Tokens.delta * 2) : Tokens.lineHeight
     clip: true
 
     AbstractButton {

@@ -113,7 +113,7 @@ QtObject {
     readonly property int radius: prefs.radius ?? 12
     readonly property int body: 14 + delta
     readonly property int caption: 12 + delta
-    readonly property int lineHeight: 44
+    readonly property int lineHeight: 36
     readonly property int panelHeight: 38
     readonly property int itemHeight: 32
     readonly property int fieldPaddingX: 12

@@ -46,6 +46,22 @@ PanelWindow { // qmllint disable uncreatable-type
         link.gameOn(displayName))
     readonly property var enabledModules: Object.values(modulesByZone).reduce((all, names) => all.concat(names), [])
     readonly property bool detachedNotices: indicators.notices.own && enabledModules.includes("notifications")
+    readonly property bool eventsEnabled: line && enabledModules.includes("activities")
+    LiveActivities {
+        id: lineLive
+        readonly property bool allowTasks: panel.eventsEnabled && !quiet && panel.indicators.notices.canShowProgress
+            && !panel.link.conceals("notifications", panel.displayName)
+        recorder: panel.eventsEnabled ? panel.recorder : null
+        assistant: panel.eventsEnabled ? panel.assistant : null
+        update: panel.eventsEnabled ? panel.link.updates.progress : null
+        kitty: allowTasks ? panel.indicators.notices.kitty : null
+        tasks: allowTasks ? panel.indicators.notices.tasks.concat(panel.link.progressTasks) : []
+        quiet: !panel.eventsEnabled || !panel.link.ready || panel.link.needsUpdate || !!panel.link.errorMessage
+            || (panel.link.gameQuiet && panel.link.gameOn(panel.displayName))
+        compact: false
+        hasWeather: false
+        hasTrack: false
+    }
     readonly property var statusRows: {
         const rows = {};
         for (const row of indicators.rows) {
@@ -54,13 +70,15 @@ PanelWindow { // qmllint disable uncreatable-type
                 || (key === "mic" && !indicators.media.microphoneUsers.length)) continue;
             if (!rows[key]) rows[key] = row;
         }
-        if (line && recorder?.recording)
+        if (line && recorder?.recording && !lineLive.keys.includes("record"))
             rows.monitor = {icon:"monitor", title:Tr.t("common.recordingActive"), shortText:recorder.timerText,
                             value:Tr.t("common.stopRecording"), localRecording:true};
         return rows;
     }
-    readonly property var slots: ["left", "center", "right"].map(side => (modulesByZone[edge + side] ?? []).filter(name => {
+    readonly property var slots: (line ? ["left", "midleft", "center", "midright", "right"]
+        : ["left", "center", "right"]).map(side => (modulesByZone[edge + side] ?? []).filter(name => {
         switch (name) {
+        case "activities": return lineLive.keys.length > 0;
         case "workspaces": return spaces.length > 0;
         case "tasks": return tasks.length > 0;
         case "tray": return tray.items.length > 0;
@@ -81,6 +99,7 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int clockIndex: slots.findIndex(names => names.includes("island"))
     readonly property bool hasIsland: clockIndex >= 0
     readonly property var plan: Layout.plan(slots, bar.width, Object.assign({}, statusWidths, {
+        weather: weatherSlot.natural, activities: eventsSlot.natural,
         start: 44, clock: clockSlot.natural, player: playerSlot.natural,
         workspaces: desktops.natural, tasks: windows.natural, tray: trayLoader.natural,
         keyboard: language.natural, ai_usage: usageSlot.natural, game: Tokens.glyph + 4, control: Tokens.itemHeight, notifications: notices.natural, island: island?.naturalWidth ?? 352
@@ -369,6 +388,24 @@ PanelWindow { // qmllint disable uncreatable-type
             }
         }
         ModuleSlot {
+            id: weatherSlot
+            name: "weather"
+            sourceComponent: LineWeather {
+                weather: panel.weather
+                active: linePopup.visible && linePopup.parent === weatherSlot
+                onClicked: linePopup.showPage(weatherSlot, "weather")
+            }
+        }
+        ModuleSlot {
+            id: eventsSlot
+            name: "activities"
+            sourceComponent: LineActivities {
+                live: lineLive
+                active: linePopup.visible && linePopup.parent === eventsSlot
+                onClicked: linePopup.showPage(eventsSlot, "activities")
+            }
+        }
+        ModuleSlot {
             id: playerSlot
             name: "player"
             sourceComponent: LinePlayer {
@@ -581,8 +618,35 @@ PanelWindow { // qmllint disable uncreatable-type
         }
         preferredWidth: section === "yandex" ? 732 : view?.implicitWidth || 380
         preferredHeight: section === "yandex" ? 440 : view?.implicitHeight || 390
-        page: section === "start" ? startPage : section === "clock" ? clockPage : section === "player" ? playerPage : yandexPage
+        page: section === "start" ? startPage : section === "clock" ? clockPage : section === "player" ? playerPage
+            : section === "weather" ? weatherPage : section === "activities" ? eventsPage : yandexPage
         onOpened: if (section === "start" || section === "clock") view?.prepare()
+        Component {
+            id: weatherPage
+            LineWeatherPage {
+                weather: panel.weather
+                onDismiss: linePopup.close()
+                onChooseCity: {
+                    linePopup.close();
+                    panel.link.openSettingField(3, Tr.t("common.weather"), -1);
+                }
+            }
+        }
+        Component {
+            id: eventsPage
+            LineActivitiesPage {
+                live: lineLive
+                notifications: panel.indicators.notices
+                onDismiss: linePopup.close()
+                onActivate: key => {
+                    linePopup.close();
+                    if (key === "assistant") panel.assistant?.returnTo(panel.displayName);
+                    else if (key === "update") panel.link.openSettingField(23, "", -1);
+                    else if (key === "record") panel.recorder?.stop();
+                    else if (key === "kitty") lineLive.kitty?.dismiss();
+                }
+            }
+        }
         Component {
             id: startPage
             LineStart {

@@ -202,24 +202,6 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: Tr.t("zones.panelMode")
-        icon: "panels"
-        RowLayout {
-            PageText { Layout.fillWidth: true; text: Tr.t("zones.screens") }
-            Repeater {
-                model: ["dynamic", "line"]
-                ActionButton {
-                    required property string modelData
-                    objectName: "panelMode-" + modelData
-                    Accessible.role: Accessible.RadioButton
-                    text: modelData === "line" ? Tr.t("zones.line") : Tr.t("zones.dynamic")
-                    selected: (page.link.panelMode ?? "dynamic") === modelData
-                    onClicked: page.link.send({v:1, op:"set", key:"panel_mode", value:modelData})
-                }
-            }
-        }
-    }
-    SettingsGroup {
         heading: Tr.t("common.location")
         icon: "panels"
         OutputPicker {

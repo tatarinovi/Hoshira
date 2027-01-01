@@ -67,18 +67,35 @@ assert.equal(combined.bottom_right, undefined)
 assert.equal(line.bottom_left, undefined)
 assert.deepEqual(dynamic.top_center, ["island"])
 assert.equal(layout.withDock(line, {}).bottom_center, undefined)
-for (const width of [1280,1440,1920,2560]) {
-    const visible = [line.top_left, line.top_center, line.top_right.filter(n => !["offline","wired","bell"].includes(n))]
-    const sizes = {...natural, start:44, clock:200, player:216, workspaces:160, tray:96, ai_usage:48}
+for (const width of [1024,1280,1440,1920,2560]) for (const busy of [false,true]) {
+    const visible = [line.top_left, busy ? line.top_midleft : ["weather"], line.top_center, line.top_midright, line.top_right.filter(n => !["offline","wired","bell"].includes(n))]
+    const sizes = {...natural, start:44, weather:76, activities:182, clock:200, player:216, workspaces:160, tray:96, ai_usage:48}
     const plan = layout.plan(visible,width,sizes,8,0,32,116,8)
     const items = layout.place(plan,0).items
     assert.equal(items.transport, undefined)
     assert.equal(items.start.x, 8)
-    if (width >= 1920) assert.equal(items.clock.x + items.clock.width / 2, width / 2)
+    if (width >= 1440) assert.equal(items.clock.x + items.clock.width / 2, width / 2)
+    if (width >= 1920) assert.equal(items.player.width, sizes.player)
+    assert.equal(!!items.activities, busy)
     let end = 0
     for(const name of visible.flat()) {
         const item = items[name]
         assert.ok(item.x >= end && item.width > 0 && item.x + item.width <= width)
+        end = item.x + item.width
+    }
+}
+// Exercise hidden zones, uneven trays and user-defined orders in Line.
+for (let i = 0; i < 4000; ++i) {
+    const slots = [[], [], [], [], []]
+    for (const name of Object.values(line).flat())
+        if (pick(4)) slots[pick(5)].push(name)
+    const width = 800 + pick(2400)
+    const sizes = {...natural, start:44, weather:76, activities:182, clock:197, player:216}
+    const {items} = layout.place(layout.plan(slots,width,sizes,8,0,32,0,8),0)
+    assert.deepEqual(Object.keys(items), slots.flat())
+    let end = 8
+    for (const item of Object.values(items)) {
+        assert.ok(item.x >= end && item.width > 0 && item.x + item.width <= width - 8)
         end = item.x + item.width
     }
 }

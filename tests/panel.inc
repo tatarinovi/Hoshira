@@ -7,9 +7,12 @@
             return !linePopup.visible && !linePopup.view && startSlot.item && clockSlot.item && playerSlot.item
                 && !panel.island && !panel.capsules && bar.height === Tokens.lineHeight ? "ready" : "loading";
         }
+        function lineBusy(): bool { return !!eventsSlot.item; }
         function lineOpen(key: string): void {
             if (key === "start") startSlot.item.click();
             if (key === "clock") clockSlot.item.click();
+            if (key === "weather") weatherSlot.item.click();
+            if (key === "activities") eventsSlot.item.click();
             if (key === "player") playerSlot.item.openRequested();
             if (key === "close") linePopup.close();
         }
