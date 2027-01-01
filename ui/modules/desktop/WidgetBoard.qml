@@ -30,14 +30,14 @@ Item {
     signal endMove()
     Rectangle {
         z: 4 * board.items.length + 2
-        visible:board.editing && !board.selection?.locked && !board.fixedEdges && !board.selection?.full_width && board.selection?.x===500
+        visible:board.editing && !board.selection?.hidden && !board.selection?.locked && !board.fixedEdges && !board.selection?.full_width && board.selection?.x===500
         color:Tokens.accent; opacity:0.6
         anchors.horizontalCenter:parent.horizontalCenter
         width:1;height:parent.height
     }
     Rectangle {
         z: 4 * board.items.length + 2
-        visible:board.editing && !board.selection?.locked && !board.fixedEdges && board.selection?.y===500
+        visible:board.editing && !board.selection?.hidden && !board.selection?.locked && !board.fixedEdges && board.selection?.y===500
         color:Tokens.accent; opacity:0.6
         anchors.verticalCenter:parent.verticalCenter
         width:parent.width;height:1
@@ -46,6 +46,7 @@ Item {
         model:board.items.length
         WidgetFace {
             id: card
+            visible: !spec.hidden
             hideNotes: board.hideNotes
             editing: board.editing
             onChooseCity: if (!board.editing) board.chooseCity()
@@ -68,7 +69,7 @@ Item {
             y: Board.position(spec.y,areaH-height) - (visual ? board.y : 0)
             // Use output coordinates, including the board's safe-area margins.
             wallpaperLuma: {
-                if (kind !== "clock" || !spec.local_contrast) return -1;
+                if (spec.hidden || kind !== "clock" || !spec.local_contrast) return -1;
                 if (drag.start) return drag.start.luma;
                 const screen = board.parent;
                 if (!screen?.width || !screen.height) return -1;
@@ -89,7 +90,7 @@ Item {
                 readonly property bool chosen: board.selected===card.index
                 readonly property bool movable: !card.edges && !card.spec.locked
                 z: board.items.length * (card.visual ? 2 : 3) + (card.visual ? 0 : 1) + (chosen && movable ? board.items.length : card.index)
-                visible: board.editing
+                visible: board.editing && !card.spec.hidden
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 property point origin
                 property var start: null

@@ -23,7 +23,7 @@ FocusScope {
     property var future: []
     property int initialIndex:-1
     property int selected:-1
-    readonly property bool needsSeconds:draft.some(w=>w.kind==="clock" && w.show_seconds)
+    readonly property bool needsSeconds:draft.some(w=>!w.hidden && w.kind==="clock" && w.show_seconds)
     function removeSelected():void {
         if(!current)return;
         remember();
@@ -72,6 +72,11 @@ FocusScope {
         const updated=draft.slice();
         updated[index]=Object.assign({},updated[index],patch);
         draft=updated;
+    }
+    function toggleVisibility(index:int):void {
+        if (!draft[index]) return;
+        remember();
+        change(index,{hidden:!draft[index].hidden});
     }
     function toggleLock(index:int):void {
         if (!draft[index]) return;
@@ -156,6 +161,8 @@ FocusScope {
         above:editor.above
         toolbarHeight:tools.implicitHeight+28
         onPick:index=>{editor.selected=index;close();}
+        hideNotes: editor.hideNotes
+        onToggleVisibility:index=>editor.toggleVisibility(index)
         onToggleLock:index=>editor.toggleLock(index)
         onReorder:(first,second)=>editor.reorder(first,second)
         onClosed:editor.forceActiveFocus()

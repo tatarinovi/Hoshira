@@ -16,6 +16,8 @@ Popup {
     signal pick(int index)
     signal reorder(int first,int second)
     signal toggleLock(int index)
+    signal toggleVisibility(int index)
+    required property bool hideNotes
 
     readonly property var order: {
         const cards = [], effects = [];
@@ -80,8 +82,16 @@ Popup {
                     selected:row.modelData===layers.selected
                     leadingGlyph:row.info?.[2] ?? ""
                     text: (row.info?.[1] ?? "") + " " + (row.modelData+1)
-                        + (row.spec?.kind==="note" && row.spec.text ? " · "+row.spec.text.split("\n")[0] : "")
+                        + (!layers.hideNotes && row.spec?.kind==="note" && row.spec.text ? " · "+row.spec.text.split("\n")[0] : "")
                     onClicked: layers.pick(row.modelData)
+                }
+                PanelIcon {
+                    objectName:"widgetVisibility-"+row.modelData
+                    glyph:row.spec?.hidden ? "eyeOff" : "eye"
+                    text:row.spec?.hidden ? Tr.t("widgetLayers.show") : Tr.t("widgetLayers.hide")
+                    Accessible.role:Accessible.CheckBox
+                    Accessible.checked:!row.spec?.hidden
+                    onClicked:layers.toggleVisibility(row.modelData)
                 }
                 PanelIcon {
                     objectName:"widgetLock-"+row.modelData

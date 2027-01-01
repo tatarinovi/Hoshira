@@ -79,6 +79,13 @@ ShellRoot {
                 compare(editor.draft[1].kind,"clock");
                 verify(editor.draft[1].locked);
                 compare(editor.selected,1);
+                clickControl("widgetVisibility-1");
+                verify(editor.draft[1].hidden);
+                verify(editor.draft[1].locked);
+                verify(!findChild(editor,"desktopCard-1").visible);
+                clickControl("widgetVisibility-1");
+                verify(!editor.draft[1].hidden);
+                verify(findChild(editor,"desktopCard-1").visible);
                 const folder=Quickshell.env("HOSHIRA_TEST_SHOTS");
                 if(folder){
                     wait(100);
@@ -88,6 +95,10 @@ ShellRoot {
                 }
                 keyClick(Qt.Key_Escape);
                 tryCompare(popup,"opened",false);
+                editor.undo();
+                verify(editor.draft[1].hidden);
+                editor.undo();
+                verify(!editor.draft[1].hidden);
                 editor.undo();
                 compare(editor.draft[0].kind,"clock");
                 editor.redo();
@@ -166,6 +177,22 @@ ShellRoot {
                 compare(graph.bars,false);
                 editor.redo();
                 compare(graph.bars,true);
+                editor.toggleVisibility(0);
+                tryVerify(()=>!findChild(editor,"audioVisualizer"));
+                editor.undo();
+                tryVerify(()=>!!findChild(editor,"audioVisualizer"));
+                editor.load();
+                editor.add("clock");
+                editor.change(0,{show_seconds:true});
+                verify(editor.needsSeconds);
+                editor.toggleVisibility(0);
+                verify(!editor.needsSeconds);
+                editor.selected=-1;
+                mouseClick(editor,70,130);
+                compare(editor.selected,-1);
+                editor.add("weather");
+                compare(editor.draft[1].x,0);
+                compare(editor.draft[1].y,0);
                 console.log("WIDGET_PASS");
                 Qt.quit();
             }

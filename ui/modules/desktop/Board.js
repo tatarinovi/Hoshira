@@ -16,7 +16,7 @@ function make(kind,count,opacity) {
 // Occupied edges are better insertion candidates than a fixed grid on narrow screens.
 function place(card,items,width,height) {
     const w=width-card.width,h=height-card.height;
-    const rects=items.filter(v=>v.kind!=="visualizer").map(v=>{
+    const rects=items.filter(v=>!v.hidden && v.kind!=="visualizer").map(v=>{
         const left=position(v.x,width-v.width),top=position(v.y,height-v.height);
         return {left,top,right:left+v.width,bottom:top+v.height};
     });

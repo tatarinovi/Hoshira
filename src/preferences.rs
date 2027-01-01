@@ -93,6 +93,8 @@ pub struct Widget {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub locked: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub hidden: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub show_date: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub show_weekday: Option<bool>,

@@ -3623,6 +3623,8 @@ var messages = {
     "widgetFace.previous": "Предыдущий",
     "widgetFace.specifyCitySettings": "Укажите город в настройках",
     "widgetLayers.allow": "Разрешить перемещение",
+    "widgetLayers.hide": "Скрыть виджет",
+    "widgetLayers.show": "Показать виджет",
     "widgetLayers.layers": "Слои · от переднего к заднему",
     "widgetLayers.lowerLayer": "На слой ниже",
     "widgetLayers.pinPosition": "Закрепить положение",

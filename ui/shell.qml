@@ -111,7 +111,7 @@ ShellRoot {
         id: clock
         showSeconds: core.showSeconds
         widgetSeconds: deskTools.previewSeconds || Quickshell.screens.some(s =>
-            (core.preferences.widgets?.[s.name] ?? []).some(w => w.kind==="clock" && w.show_seconds))
+            (core.preferences.widgets?.[s.name] ?? []).some(w => !w.hidden && w.kind==="clock" && w.show_seconds))
         twelveHour: !!core.preferences.clock_12h
     }
     Notices {

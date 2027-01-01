@@ -10,7 +10,7 @@ Loader {
     required property bool editing
     readonly property var prefs: link.preferences
     active: !!outputName && (editing || prefs.theme_mode === "wallpaper"
-        || (prefs.widgets?.[outputName] ?? []).some(w => w.kind === "clock" && w.local_contrast))
+        || (prefs.widgets?.[outputName] ?? []).some(w => !w.hidden && w.kind === "clock" && w.local_contrast))
 
     property string published: ""
     function clear(): void {
