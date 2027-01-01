@@ -6,11 +6,15 @@ T.AbstractButton {
     id: action
     HoverHandler { enabled: action.enabled; cursorShape: Qt.PointingHandCursor }
     property bool selected: false
-    readonly property color buttonInk: Tokens.expressive && selected ? Tokens.primaryContainerInk : Tokens.text
+    property bool connected: false
+    property bool joinLeft: false
+    property bool joinRight: false
+    readonly property color buttonInk: Tokens.expressive && selected
+        ? (connected ? Tokens.accentInk : Tokens.primaryContainerInk) : Tokens.text
     property string leadingGlyph: ""
     property string trailingGlyph: ""
     implicitWidth: Math.max(Tokens.itemHeight, contentItem.implicitWidth + Math.max(20, leftPadding + rightPadding))
-    implicitHeight: Tokens.itemHeight + 4
+    implicitHeight: Tokens.expressive ? 40 : Tokens.itemHeight + 4
     leftPadding: leadingGlyph ? 29 : 9
     rightPadding: trailingGlyph ? 29 : 9
     Loader {
@@ -36,23 +40,35 @@ T.AbstractButton {
     Accessible.checked: Accessible.checkable && selected
     opacity: enabled ? 1 : 0.45
     background: HoverFill {
-        radius: Tokens.expressive ? Tokens.corner(action.down ? 8 : action.selected ? 12 : 18) : Tokens.radius
-        Behavior on radius {
-            enabled: Tokens.expressive && !Tokens.reducedMotion
-            SpringAnimation { spring: 6; damping: 0.4; epsilon: 0.1 }
+        // Only interior corners connect. Selection expands to a full pill.
+        property real outer: Tokens.corner(action.down && !action.connected ? 12 : height / 2)
+        property real inner: Tokens.corner(action.down ? 4 : action.selected ? height / 2 : 8)
+        radius: Tokens.expressive ? outer : Tokens.radius
+        topLeftRadius: Tokens.expressive && action.joinLeft ? inner : radius
+        bottomLeftRadius: topLeftRadius
+        topRightRadius: Tokens.expressive && action.joinRight ? inner : radius
+        bottomRightRadius: topRightRadius
+        component ShapeMotion: SpringAnimation {
+            spring: Tokens.springStiffness("fast")
+            damping: Tokens.springDamping("fast")
+            epsilon: 0.1
         }
+        Behavior on outer { enabled: Tokens.expressive && !Tokens.reducedMotion; ShapeMotion {} }
+        Behavior on inner { enabled: Tokens.expressive && !Tokens.reducedMotion; ShapeMotion {} }
+        readonly property color selectedFill: action.connected ? Tokens.accent : Tokens.primaryContainer
         targetColor: Tokens.expressive
-            ? Qt.tint(action.selected ? Tokens.primaryContainer : Tokens.surfaceHigh,
-                Qt.alpha(action.buttonInk, action.down ? 0.14 : action.visualFocus ? 0.1 : action.hovered ? 0.08 : 0))
+            ? Qt.tint(action.selected ? selectedFill : Tokens.surfaceHigh,
+                Qt.alpha(action.buttonInk, action.down ? 0.1 : action.visualFocus ? 0.1 : action.hovered ? 0.08 : 0))
             : action.down ? Tokens.selected : action.selected ? Tokens.panelSelection : action.hovered ? Tokens.hover : Tokens.surface
         border.width: action.visualFocus ? (Tokens.expressive ? 2 : 1) : 0
-        border.color: Tokens.focusRing
+        border.color: action.connected && action.selected && Tokens.expressive ? Tokens.accentInk : Tokens.focusRing
     }
     contentItem: Text {
         text: action.text
         font.family: Tokens.uiFont
-        font.pixelSize: Tokens.label
-        font.weight: action.selected || Tokens.expressive ? Font.DemiBold : Font.Medium
+        font.pixelSize: Tokens.expressive ? MaterialType.labelLarge.pixelSize : Tokens.label
+        font.letterSpacing: Tokens.expressive ? MaterialType.labelLarge.letterSpacing : 0
+        font.weight: Tokens.expressive ? MaterialType.labelLarge.weight : action.selected ? Font.DemiBold : Font.Medium
         color: action.buttonInk
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

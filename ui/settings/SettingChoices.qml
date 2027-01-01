@@ -26,13 +26,26 @@ ColumnLayout {
         Accessible.role: Accessible.Grouping
         Accessible.name: row.title
         Layout.fillWidth: true
-        spacing: Tokens.expressive ? 5 : 8
+        spacing: Tokens.expressive ? 2 : 8
+        // Flow may wrap the group on resize or when the label language changes.
+        onPositioningComplete: {
+            if (!Tokens.expressive) return;
+            for (let i = 0; i < choices.count; ++i) {
+                const button = choices.itemAt(i) as ActionButton;
+                if (!button) continue;
+                const joinsPrevious = choices.itemAt(i - 1)?.y === button.y;
+                const joinsNext = choices.itemAt(i + 1)?.y === button.y;
+                button.joinLeft = effectiveLayoutDirection === Qt.LeftToRight ? joinsPrevious : joinsNext;
+                button.joinRight = effectiveLayoutDirection === Qt.LeftToRight ? joinsNext : joinsPrevious;
+            }
+        }
         Repeater {
+            id: choices
             model: row.options
             ActionButton {
                 required property var modelData
                 text: modelData[1]
-                implicitHeight: Tokens.itemHeight + (Tokens.expressive ? 8 : 4)
+                connected: Tokens.expressive
                 // Keep the same reservation when selection moves between rows.
                 leftPadding: Tokens.expressive ? 30 : 9
                 rightPadding: Tokens.expressive ? 14 : 9
