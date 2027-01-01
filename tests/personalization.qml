@@ -10,6 +10,7 @@ import "settings/Navigation.js" as Nav
 
 ShellRoot {
     CoreLink { id: core }
+    LayerPlan { id: layerPlan; link: core }
     QtObject { id: speaker; property real volume: 0.4; property bool muted: false }
     QtObject {
         id: mediaMock
@@ -50,6 +51,7 @@ ShellRoot {
             focus: active
             anchors.fill: parent
             sourceComponent: WallpaperStrip {
+                plan: layerPlan
                 link: core
                 output: "DP-Test"
                 onDismiss: strip.active = false
