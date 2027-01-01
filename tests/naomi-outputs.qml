@@ -49,7 +49,7 @@ ShellRoot {
         function motion(enabled: bool): void { overlay.animate = enabled; }
         function status(): string {
             return JSON.stringify({home:overlay.pinned, visual:overlay.visual?.name,
-                ready:overlay.entered,
+                ready:overlay.entered, savedLeft:core.preferences.naomi_dock_left,
                 three:overlay.threeD, busy:!!probe.grip?.busy, left:overlay.figure.x === 0,
                 bottom:overlay.figure.y + overlay.figure.height === overlay.sh,
                 screens:Quickshell.screens.map(s => [s.name,s.x,s.y,s.width,s.height])});

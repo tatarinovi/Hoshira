@@ -176,7 +176,6 @@ const searchTargets = umbriel => [
     [30,Tr.t("common.headphones"),Tr.t("settings.naomiNaomiMusicPlayerPause")],
     [30,Tr.t("common.wardrobe3d"),Tr.t("settings.naomiNaomiOutfitEclipseNova")],
     [30,Tr.t("common.accent3d"),Tr.t("settings.naomiNaomiWardrobeColor")],
-    [30,Tr.t("common.screenNaomi"),Tr.t("settings.naomiMonitorPin")],
     [30,Tr.t("common.sizeNaomi"),Tr.t("settings.naomiScaleHeight")],
     [30,Tr.t("common.hideFullscreen"),Tr.t("settings.naomiNaomiGames")],
     [26,umbriel ? Tr.t("common.privacy") : Tr.t("common.sharingPrivacy"),Tr.t("settings.recordingScreenHideNaomiNotifications")],

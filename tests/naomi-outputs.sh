@@ -56,18 +56,24 @@ expect '.home=="HEADLESS-1" and .bottom and (.screens|length)==2'
 call status
 cross SECOND true
 call release true
-expect '.home=="HEADLESS-1" and .visual==.home and .bottom and (.busy|not)'
+expect '.home=="HEADLESS-1" and .visual==.home and .bottom and (.savedLeft|not) and (.busy|not)'
 cross SECOND true
 call release false
-expect '.home=="SECOND" and .bottom and .left and (.busy|not)'
+expect '.home=="SECOND" and .bottom and .left and .savedLeft and (.busy|not)'
 kill "$client"; wait "$client" || true
 kill "$core"; wait "$core" || true
 start again
-expect '.home=="SECOND" and .bottom'
+expect '.home=="SECOND" and .bottom and .left and .savedLeft'
 call motion false
+cross SECOND false
+call release false
+expect '.home=="SECOND" and .bottom and (.left|not) and (.savedLeft|not) and (.busy|not)'
+cross SECOND true
+call release false
+expect '.home=="SECOND" and .bottom and .left and .savedLeft and (.busy|not)'
 cross HEADLESS-1 false
 call release false
-expect '.home=="HEADLESS-1" and .bottom and (.left|not) and (.busy|not)'
+expect '.home=="HEADLESS-1" and .bottom and (.left|not) and (.savedLeft|not) and (.busy|not)'
 call motion true
 cross SECOND true
 niri msg remove-virtual-output SECOND

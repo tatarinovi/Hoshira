@@ -922,6 +922,7 @@ pub(crate) const SETTING_NAOMI_HEADPHONES: &str = "Наушники Наоми";
 pub(crate) const SETTING_NAOMI_HIDE_FULLSCREEN: &str = "Скрывать в полном экране";
 pub(crate) const SETTING_NAOMI_OUTFIT: &str = "Комплект Наоми";
 pub(crate) const SETTING_NAOMI_OUTPUT: &str = "Монитор Наоми";
+pub(crate) const SETTING_NAOMI_DOCK_LEFT: &str = "Наоми в левом нижнем углу";
 pub(crate) const SETTING_NAOMI_SCALE: &str = "Масштаб Наоми";
 pub(crate) const SETTING_NAOMI_UPPER: &str = "Верх Наоми";
 pub(crate) const SETTING_NIGHT_END: &str = "Выключение";

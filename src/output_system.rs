@@ -119,6 +119,7 @@ fn label(key: &str) -> &str {
         "ornaments" => tr::SETTING_ORNAMENTS,
         "naomi_enabled" => tr::SETTING_NAOMI_ENABLED,
         "naomi_output" => tr::SETTING_NAOMI_OUTPUT,
+        "naomi_dock_left" => tr::SETTING_NAOMI_DOCK_LEFT,
         "naomi_scale" => tr::SETTING_NAOMI_SCALE,
         "naomi_base" => tr::SETTING_NAOMI_BASE,
         "naomi_outfit" => tr::SETTING_NAOMI_OUTFIT,

@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 43);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 43\n"));
+        assert_eq!(initial["ui_api"], 44);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 44\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -325,6 +325,7 @@ fn naomi_preferences() {
     let defaults = json!({
         "naomi_enabled": false,
         "naomi_output": "",
+        "naomi_dock_left": false,
         "naomi_scale": 100,
         "naomi_base": false,
         "naomi_outfit": "cargo",
@@ -350,6 +351,7 @@ fn naomi_preferences() {
     let patch = |p: Value| s.call(&["config", "set", "preferences", &p.to_string()]);
     for invalid in [
         json!({"naomi_output":" "}),
+        json!({"naomi_dock_left":"left"}),
         json!({"naomi_output":"DP-3\n"}),
         json!({"naomi_output":"a".repeat(321)}),
         json!({"naomi_scale":59, "naomi_enabled":true}),
@@ -383,6 +385,7 @@ fn naomi_preferences() {
 
     let options = json!({
         "naomi_enabled": true, "naomi_output": "DP-3", "naomi_scale": 60,
+        "naomi_dock_left": true,
         "naomi_upper": "tank", "naomi_hide_fullscreen": false
     });
     assert_eq!(patch(options.clone())["changed"], true);

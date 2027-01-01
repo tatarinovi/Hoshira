@@ -472,10 +472,15 @@ PanelWindow { // qmllint disable uncreatable-type
         offset: surface.travel && surface.output ? Qt.point(surface.travel.x - surface.output.x,
             surface.travel.y - surface.output.y) : Qt.point(0, 0)
         onRoute: position => surface.route(position)
+        readonly property bool savedLeft: surface.preferences.naomi_dock_left ?? false
+        onSavedLeftChanged: dockLeft = savedLeft
+        Component.onCompleted: dockLeft = savedLeft
         onDropped: {
-            if (!surface.travel) return;
-            confirmation.start();
-            surface.link.setOption("naomi_output", surface.destination);
+            const name = surface.visual?.name;
+            if (!surface.link?.ready || !name || surface.travelBlocked) return;
+            if (surface.travel) confirmation.start();
+            surface.link.send({v: 1, op: "set", key: "preferences",
+                value: {naomi_output: name, naomi_dock_left: dockLeft}});
         }
         onAborted: if (!confirmation.running) surface.destination = ""
         poseOrigin: Qt.point(surface.figure.x, surface.figure.y)

@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import "../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import "../design"
 import "../services"
 
@@ -14,9 +13,6 @@ ColumnLayout {
     readonly property bool hiddenByPrivacy: !!prefs.naomi_enabled && link.umbriel && link.conceals("naomi", "")
     readonly property bool threeD: prefs.naomi_3d?.enabled ?? false
     onThreeDChanged: if (visible && !Tokens.reducedMotion) reveal.restart()
-    readonly property string output: prefs.naomi_output ?? ""
-    readonly property var connected: Quickshell.screens.map(screen => screen.name).filter(Boolean)
-    readonly property bool missing: !!output && !connected.includes(output)
     enabled: link.ready && !link.needsUpdate
     spacing: 16
 
@@ -150,23 +146,8 @@ ColumnLayout {
     }
 
     SettingsGroup {
-        heading: Tr.t("common.placement")
+        heading: Tr.t("naomiSettings.display")
         icon: "monitor"
-        SettingChoices {
-            title: Tr.t("common.screenNaomi")
-            current: page.output
-            options: [["", Tr.t("naomiSettings.activeEnabled")]]
-                .concat(page.connected.map(name => [name, name]))
-                .concat(page.missing ? [[page.output, page.output + Tr.t("common.disabledSuffix")]] : [])
-            onChosen: name => page.link.setOption("naomi_output", name)
-        }
-        PageText {
-            Layout.fillWidth: true
-            wrapMode: Text.Wrap
-            visible: page.missing
-            color: Tokens.warning
-            text: Tr.t("naomiSettings.connectMonitorSelect")
-        }
         SettingRange {
             title: Tr.t("common.sizeNaomi")
             minimum: 60

@@ -456,12 +456,7 @@ ShellRoot {
                 tryVerify(() => core.preferences.naomi_scale > 100);
                 reset(naomi, "Размер Наоми");
                 compare(core.preferences.naomi_scale, 100);
-                core.setOption("naomi_output","DP-Test");
-                tryCompare(naomi, "output", "DP-Test");
-                verify(naomi.missing && button(naomi,"DP-Test · отключён").selected);
-                reset(naomi,"Экран Наоми");
-                tryCompare(naomi, "output", "");
-                verify(button(naomi,"Активный при включении").selected);
+                verify(!find(naomi, obj => obj.title === "Экран Наоми"));
                 checkListening();
                 naomi.visible = false;
                 gamesPage.visible = true;

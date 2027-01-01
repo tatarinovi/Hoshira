@@ -334,6 +334,8 @@ pub struct Preferences {
     pub naomi_enabled: bool,
     #[serde(default)]
     pub naomi_output: String,
+    #[serde(default)]
+    pub naomi_dock_left: bool,
     #[serde(default = "naomi_scale")]
     pub naomi_scale: u8,
     #[serde(default)]
@@ -500,6 +502,7 @@ impl Default for Preferences {
             naomi_fit_area: true,
             naomi_enabled: false,
             naomi_output: String::new(),
+            naomi_dock_left: false,
             naomi_scale: naomi_scale(),
             naomi_base: false,
             naomi_outfit: naomi_outfit(),
