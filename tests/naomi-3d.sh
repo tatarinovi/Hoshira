@@ -96,6 +96,12 @@ ShellRoot {
             mouseMove(item, mid, y);
             wait(200);
             if (overlay.petting) return "hover";
+            for (let i=0; i<6; i++) {
+                mouseMove(item, mid - 15 + i*6, y);
+                wait(12);
+            }
+            wait(240);
+            if (overlay.petting) return "pass";
             for (let i=0; i<36; i++) {
                 mouseMove(item, mid + Math.round(18*Math.sin(i*.39)), y);
                 wait(18);

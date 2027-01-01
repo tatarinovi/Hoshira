@@ -99,7 +99,8 @@ ShellRoot {
             } else if (f < 20) actor.cursor = Qt.point(210, 50);
             actor.advance(1/30);
             if ((f === 20 && actor.stroke.energy !== 0) ||
-                (f === 34 && actor.stroke.attention < .5) ||
+                (f === 34 && actor.stroke.energy !== 0) ||
+                (f === 46 && actor.stroke.attention < .3) ||
                 (f === 90 && (actor.stroke.tilt > -.05 || actor.stroke.close < .4)) ||
                 (f === 111 && actor.stroke.close < .95) ||
                 (f === 242 && actor.stroke.tilt < .05) ||

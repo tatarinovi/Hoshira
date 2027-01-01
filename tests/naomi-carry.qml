@@ -25,6 +25,7 @@ ShellRoot {
         }
     }
     CarrySwing { id: swing }
+    HeadStroke { id: stroke }
     TestCase {
         id: gestures
         when: false
@@ -42,7 +43,32 @@ ShellRoot {
             verify(Math.abs(swing.value) < .001);
             return samples;
         }
+        function checkStroke(fps) {
+            // A quick pass covers enough distance, a slow drift takes enough time.
+            // Neither alone should start petting, even after hovering.
+            for (const y of [120, 274]) {
+                for (const [length, seconds] of [[120, .2], [60, .6]]) {
+                    stroke.sample(260, y);
+                    for (let i = 1; i <= seconds * fps; ++i) {
+                        stroke.sample(260 + length * i / (seconds * fps), y);
+                        stroke.advance(1 / fps);
+                        compare(stroke.energy, 0);
+                    }
+                    for (let i = 0; i < fps; ++i) stroke.advance(1 / fps);
+                    compare(stroke.intensity, 0);
+                    stroke.leave();
+                }
+                for (let i = 0; i < fps; ++i) {
+                    stroke.sample(320 + 30 * Math.sin(10 * i / fps), y);
+                    stroke.advance(1 / fps);
+                }
+                verify(stroke.intensity > .1);
+                stroke.leave();
+                for (let i = 0; i < 2 * fps; ++i) stroke.advance(1 / fps);
+            }
+        }
         function runAll() {
+            for (const fps of [30, 60, 120, 240]) checkStroke(fps);
             const baseline = checkSwing(30);
             for (const fps of [60, 120, 240]) {
                 const run = checkSwing(fps);

@@ -347,7 +347,7 @@ PanelWindow { // qmllint disable uncreatable-type
         onTriggered: {
             strokes.advance(Math.min(frameTime, .08));
             if (carry.pressed || carry.busy) petHold.stop();
-            else if (strokes.tracking && strokes.inside && strokes.quiet < .08 && strokes.intensity > .10)
+            else if (strokes.tracking && strokes.qualified && strokes.quiet < .08 && strokes.intensity > .10)
                 petHold.restart();
         }
     }

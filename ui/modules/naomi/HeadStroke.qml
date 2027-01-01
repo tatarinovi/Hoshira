@@ -13,6 +13,10 @@ QtObject {
     property bool onHead: false
     property point previous: Qt.point(0, 0)
     property real pending: 0
+    // A stroke needs sustained motion and about a tenth of the figure's height.
+    property real pathLength: 0
+    property real movingTime: 0
+    readonly property bool qualified: pathLength >= 105 && movingTime >= .30
     property real quiet: 2
     property real energy: 0
     property real intensity: 0
@@ -41,10 +45,15 @@ QtObject {
         const result = target + (value - target) * Math.exp(-dt / tau);
         return Math.abs(result) < 0.00001 ? 0 : result;
     }
+    function resetMotion(): void {
+        pending = 0;
+        pathLength = 0;
+        movingTime = 0;
+    }
     function leave(): void {
         inside = false;
         onHead = false;
-        pending = 0;
+        resetMotion();
     }
     function sample(x: real, y: real): void {
         // Crown, ears, temple locks. Follow the head lean but measure motion
@@ -63,19 +72,26 @@ QtObject {
         onHead = head;
         if (inside) {
             const distance = Math.hypot(x - previous.x, y - previous.y);
-            if (distance < 0.65) return;
+            if (distance < 4) return;
             if (distance < 105) pending += distance;
+            else resetMotion();
         }
         previous = Qt.point(x, y);
         inside = true;
     }
     function advance(dt: real): void {
         if (pending > 0) {
-            energy = Math.min(1, energy + Math.min(pending, 640 * dt) / 265);
+            // Count time between moves, never the pause before the first one.
+            if (pathLength > 0) movingTime = Math.min(.31, movingTime + Math.min(.08, quiet + dt));
+            pathLength = Math.min(105, pathLength + pending);
+            if (qualified) energy = Math.min(1, energy + Math.min(pending, 640 * dt) / 265);
             quiet = 0;
         } else {
             quiet += dt;
-            if (!inside || quiet > .19) energy = Math.max(0, energy - dt * (inside ? .65 : 1.02));
+            if (!inside || quiet > .19) {
+                if (pathLength > 0) resetMotion();
+                energy = Math.max(0, energy - dt * (inside ? .65 : 1.02));
+            }
         }
         pending = 0;
         intensity = follow(intensity, energy, dt, .062);
@@ -85,7 +101,7 @@ QtObject {
         const relax = ease(.69, .97, i);
         // Keep the last side through release. The short upward glance and
         // the averted gaze only happen on the way into the gesture.
-        const engaged = inside && quiet < .21;
+        const engaged = qualified && quiet < .21;
         if (engaged) {
             const direction = Math.tanh((previous.x - 320) / 29);
             side = follow(side, direction, dt, .23);
