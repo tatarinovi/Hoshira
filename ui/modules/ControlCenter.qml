@@ -68,7 +68,7 @@ ColumnLayout {
         property: "opacity"
         from: 0.1
         to: 1
-        duration: Tokens.revealMotion
+        duration: Tokens.expressive ? Tokens.effectDefault : Tokens.revealMotion
         easing.type: Easing.OutCubic
     }
     Component.onDestruction: reset()
@@ -93,13 +93,13 @@ ColumnLayout {
         implicitHeight: Tokens.expressive ? 68 + Math.max(0, Tokens.delta * 2) : 52
         property real rounding: Tokens.expressive
             ? Tokens.corner(down ? 12 : selected ? 32 : 19) : Tokens.radius
-        property real stateOpacity: !Tokens.expressive ? 0 : down ? .15 : hovered ? .08 : 0
-        Behavior on stateOpacity { NumberAnimation { duration: Tokens.fade } }
+        property real stateOpacity: !Tokens.expressive ? 0 : down || visualFocus ? .10 : hovered ? .08 : 0
+        Behavior on stateOpacity { NumberAnimation { duration: Tokens.expressive ? Tokens.effectFast : Tokens.fade } }
         readonly property color plate: Qt.tint(selected ? Tokens.accent : Tokens.surfaceHigh,
             Qt.alpha(selected ? Tokens.accentInk : Tokens.text, stateOpacity))
         Behavior on rounding {
             enabled: Tokens.expressive && !Tokens.reducedMotion
-            SpringAnimation { spring: 6; damping: 0.35; epsilon: 0.1 }
+            SpringAnimation { spring: Tokens.springStiffness("fast"); damping: Tokens.springDamping("fast"); epsilon: 0.1 }
         }
         Layout.preferredWidth: 1
         Accessible.name: text + (detail ? " · " + detail : "")
@@ -182,7 +182,7 @@ ColumnLayout {
             background: Rectangle {
                 radius: mainButton.rounding
                 color: Tokens.expressive ? "transparent" : mainButton.down ? Tokens.selected : mainButton.hovered ? Tokens.hover : "transparent"
-                border.width: mainButton.visualFocus ? 1 : 0
+                border.width: mainButton.visualFocus ? (Tokens.expressive ? 2 : 1) : 0
                 border.color: Tokens.expressive && mainButton.selected ? Tokens.accentInk : Tokens.focusRing
             }
             onClicked: card.activated()
@@ -206,7 +206,8 @@ ColumnLayout {
                 }
             }
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-            width: Math.max(24, Math.round(card.width / 10))
+            width: Math.max(Tokens.expressive ? 36 : 24, Math.round(card.width / 10))
+            stateInk: card.selected ? Tokens.accentInk : Tokens.text
             glyph: "next"
             text: card.settingsLabel
             onClicked: {

@@ -6,8 +6,9 @@ ActionButton {
     id: iconButton
     required property string glyph
     property bool muted: false
-    implicitWidth: 34
-    implicitHeight: 34
+    property color stateInk: Tokens.text
+    implicitWidth: Tokens.expressive ? 36 : 34
+    implicitHeight: Tokens.expressive ? 36 : 34
     leftPadding: 0
     rightPadding: 0
     Hint { showing: iconButton.hovered; text: iconButton.text }
@@ -15,7 +16,16 @@ ActionButton {
         Glyph { anchors.centerIn: parent; kind: iconButton.glyph; muted: iconButton.muted }
     }
     background: Rectangle {
-        radius: Tokens.expressive ? Tokens.corner(height/2) : Tokens.radius
-        color: iconButton.down ? Tokens.selected : iconButton.hovered || iconButton.visualFocus ? Tokens.hover : "transparent"
+        Behavior on radius {
+            enabled: Tokens.expressive && !Tokens.reducedMotion
+            SpringAnimation { spring: Tokens.springStiffness("fast"); damping: Tokens.springDamping("fast"); epsilon: .1 }
+        }
+        Behavior on color { enabled: Tokens.expressive; ColorAnimation { duration: Tokens.effectFast } }
+        radius: Tokens.expressive ? Tokens.corner(iconButton.down ? 8 : Math.min(width, height) / 2) : Tokens.radius
+        border.width: Tokens.expressive && iconButton.visualFocus ? 2 : 0
+        border.color: iconButton.stateInk
+        color: Tokens.expressive ? Qt.alpha(iconButton.stateInk,
+            iconButton.down || iconButton.visualFocus ? 0.10 : iconButton.hovered ? 0.08 : 0)
+            : iconButton.down ? Tokens.selected : iconButton.hovered || iconButton.visualFocus ? Tokens.hover : "transparent"
     }
 }

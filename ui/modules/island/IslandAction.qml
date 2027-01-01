@@ -17,7 +17,7 @@ AbstractButton {
         radius: Tokens.expressive ? Tokens.corner(root.down ? 10 : 18) : Tokens.corner(Tokens.gap)
         Behavior on radius {
             enabled: Tokens.expressive && !Tokens.reducedMotion
-            SpringAnimation { spring: 6; damping: .42; epsilon: .1 }
+            SpringAnimation { spring: Tokens.springStiffness("fast"); damping: Tokens.springDamping("fast"); epsilon: .1 }
         }
         targetColor: Tokens.expressive ? (root.down ? Tokens.primaryContainer : root.hovered ? Tokens.surfaceHighest : Tokens.surfaceHigh)
             : root.down ? Tokens.surface : root.hovered ? Tokens.hover : Qt.alpha(Tokens.panel, 0.28)

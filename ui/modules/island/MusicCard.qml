@@ -59,9 +59,9 @@ Item {
                 left: parent.left
                 right: parent.right
                 margins: 12 + 4 * root.space
-                topMargin: 8 + 6 * root.space
+                topMargin: Tokens.expressive ? 4 + 9 * root.space : 8 + 6 * root.space
             }
-            height: 24 + 6 * root.space
+            height: Tokens.expressive ? 32 : 24 + 6 * root.space
             spacing: 7
             Item {
                 property real reveal: root.playing ? 1 : 0
@@ -119,10 +119,20 @@ Item {
                 Accessible.description: Tr.t("musicCard.chooseActivePlayer")
                 onClicked: sourceMenu.open()
                 background: Rectangle {
-                    radius: Tokens.corner(Tokens.gap)
-                    color: Tokens.expressive ? (sourceMenu.opened ? Tokens.secondaryContainer : sourceButton.hovered ? Tokens.surfaceHighest : Tokens.surfaceHigh)
+                    radius: Tokens.expressive ? Tokens.corner(sourceButton.down || sourceMenu.visible ? 8 : height / 2) : Tokens.corner(Tokens.gap)
+                    Behavior on radius {
+                        enabled: Tokens.expressive && !Tokens.reducedMotion
+                        SpringAnimation { spring: Tokens.springStiffness("fast"); damping: Tokens.springDamping("fast"); epsilon: 0.1 }
+                    }
+                    property real stateOpacity: sourceButton.down || sourceButton.visualFocus ? .10 : sourceButton.hovered ? .08 : 0
+                    Behavior on stateOpacity {
+                        enabled: Tokens.expressive && !Tokens.reducedMotion
+                        NumberAnimation { duration: Tokens.effectFast }
+                    }
+                    color: Tokens.expressive ? Qt.tint(sourceMenu.visible ? Tokens.secondaryContainer : Tokens.surfaceHigh,
+                        Qt.alpha(sourceMenu.visible ? Tokens.secondaryContainerInk : Tokens.text, stateOpacity))
                         : sourceMenu.opened ? Qt.alpha(Tokens.accent, 0.16) : sourceButton.hovered ? Qt.alpha(Tokens.hover, 0.6) : Qt.alpha(Tokens.panel, 0.2)
-                    border.width: sourceButton.visualFocus ? 1 : 0
+                    border.width: sourceButton.visualFocus ? (Tokens.expressive ? 2 : 1) : 0
                     border.color: Tokens.accent
                 }
                 contentItem: Item {
@@ -142,7 +152,7 @@ Item {
                         text: sourceButton.text
                         font.pixelSize: Tokens.caption
                         color: Tokens.expressive
-                            ? (sourceMenu.opened ? Tokens.secondaryContainerInk : Tokens.text)
+                            ? (sourceMenu.visible ? Tokens.secondaryContainerInk : Tokens.text)
                             : (sourceMenu.opened ? Tokens.accent : Tokens.text)
                         elide: Text.ElideRight
                         wrapMode: Text.NoWrap
@@ -159,7 +169,12 @@ Item {
                         width: 12
                         height: 12
                         stroke: 1.7
-                        name: sourceMenu.opened ? "chevronUp" : "chevronDown"
+                        name: !Tokens.expressive && sourceMenu.opened ? "chevronUp" : "chevronDown"
+                        rotation: Tokens.expressive && sourceMenu.visible ? 180 : 0
+                        Behavior on rotation {
+                            enabled: Tokens.expressive && !Tokens.reducedMotion
+                            SpringAnimation { spring: Tokens.springStiffness("fast"); damping: Tokens.springDamping("fast"); epsilon: 0.2 }
+                        }
                         ink: sourceLabel.color
                     }
                 }
@@ -178,7 +193,7 @@ Item {
                             property: "opacity"
                             from: 0
                             to: 1
-                            duration: Tokens.reducedMotion ? 0 : Tokens.motion
+                            duration: Tokens.reducedMotion ? 0 : Tokens.expressive ? Tokens.effectFast : Tokens.motion
                         }
                     }
                     exit: Transition {
@@ -186,7 +201,7 @@ Item {
                             property: "opacity"
                             from: 1
                             to: 0
-                            duration: Tokens.reducedMotion ? 0 : Tokens.motion
+                            duration: Tokens.reducedMotion ? 0 : Tokens.expressive ? Tokens.effectFast : Tokens.motion
                         }
                     }
                     Instantiator {
@@ -199,7 +214,7 @@ Item {
                             text: modelData.identity || Tr.t("common.player")
                             checkable: true
                             checked: root.player === modelData
-                            implicitHeight: modelData.trackTitle ? 54 : 36
+                            implicitHeight: modelData.trackTitle ? 54 : Tokens.expressive ? 44 : 36
                             leftPadding: 10
                             rightPadding: 10
                             topPadding: 8
@@ -214,9 +229,16 @@ Item {
                                     root.playerSelected(modelData);
                             }
                             background: Rectangle {
-                                radius: Tokens.corner(Tokens.gap)
-                                color: sourceItem.checked ? Qt.alpha(Tokens.accent, sourceItem.highlighted ? 0.24 : 0.14) : sourceItem.highlighted ? Qt.alpha(Tokens.text, 0.08) : "transparent"
-                                border.width: sourceItem.visualFocus ? 1 : 0
+                                radius: Tokens.expressive ? Tokens.corner(sourceItem.down ? 8 : sourceItem.checked ? 24 : 12) : Tokens.corner(Tokens.gap)
+                                Behavior on radius {
+                                    enabled: Tokens.expressive && !Tokens.reducedMotion
+                                    SpringAnimation { spring: Tokens.springStiffness("fast"); damping: Tokens.springDamping("fast"); epsilon: 0.1 }
+                                }
+                                color: Tokens.expressive ? Qt.tint(sourceItem.checked ? Tokens.secondaryContainer : "transparent",
+                                    Qt.alpha(sourceItem.checked ? Tokens.secondaryContainerInk : Tokens.text,
+                                        sourceItem.down || sourceItem.visualFocus ? .10 : sourceItem.highlighted ? .08 : 0))
+                                    : sourceItem.checked ? Qt.alpha(Tokens.accent, sourceItem.highlighted ? 0.24 : 0.14) : sourceItem.highlighted ? Qt.alpha(Tokens.text, 0.08) : "transparent"
+                                border.width: sourceItem.visualFocus ? (Tokens.expressive ? 2 : 1) : 0
                                 border.color: Tokens.accent
                             }
                             contentItem: RowLayout {
@@ -236,7 +258,7 @@ Item {
                                         text: sourceItem.text
                                         font.pixelSize: 13
                                         lineHeight: 1
-                                        color: sourceItem.checked ? Tokens.accent : Tokens.text
+                                        color: sourceItem.checked ? (Tokens.expressive ? Tokens.secondaryContainerInk : Tokens.accent) : Tokens.text
                                         wrapMode: Text.NoWrap
                                         elide: Text.ElideRight
                                     }
@@ -494,9 +516,9 @@ Item {
                         radius: Tokens.corner(Tokens.expressive && playButton.down ? 9 : height / 2)
                         Behavior on radius {
                             enabled: Tokens.expressive && !Tokens.reducedMotion
-                            SpringAnimation { spring: 6; damping: .42; epsilon: .1 }
+                            SpringAnimation { spring: Tokens.springStiffness("fast"); damping: Tokens.springDamping("fast"); epsilon: .1 }
                         }
-                        targetColor: playButton.hovered ? Qt.tint(Tokens.accent, Qt.alpha(Tokens.accentInk, 0.10)) : Tokens.accent
+                        targetColor: Tokens.expressive && (playButton.down || playButton.visualFocus) ? Qt.tint(Tokens.accent, Qt.alpha(Tokens.accentInk, .10)) : playButton.hovered ? Qt.tint(Tokens.accent, Qt.alpha(Tokens.accentInk, 0.10)) : Tokens.accent
                         border.width: playButton.visualFocus ? 2 : 0
                         border.color: Tokens.text
                     }

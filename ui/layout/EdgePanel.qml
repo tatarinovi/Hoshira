@@ -381,10 +381,13 @@ PanelWindow { // qmllint disable uncreatable-type
                 implicitWidth: Math.max(Tokens.itemHeight, Math.ceil(contentItem.implicitWidth) + 12)
                 topInset: Math.max(0, (height - Tokens.itemHeight) / 2)
                 bottomInset: topInset
-                background: HoverFill {
-                    radius: Math.min(height / 2, Tokens.corner(height / 2))
-                    targetColor: Tokens.expressive && languages.visible ? Tokens.secondaryContainer
-                        : keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
+                background: PanelState {
+                    control: keyButton
+                    active: languages.visible
+                    container: Tokens.secondaryContainer
+                    ink: active ? Tokens.secondaryContainerInk : Tokens.text
+                    classicRadius: Math.min(height / 2, Tokens.corner(height / 2))
+                    classicColor: keyButton.hovered || languages.visible ? Tokens.hover : "transparent"
                 }
                 Accessible.name: Tr.t("edgePanel.layout") + panel.indicators.keyboard
                 onClicked: languages.present(language)
@@ -452,10 +455,13 @@ PanelWindow { // qmllint disable uncreatable-type
                         }
                     }
                 }
-                background: HoverFill {
-                    radius: Math.min(height / 2, Tokens.corner(height / 2))
-                    targetColor: Tokens.expressive && limits.visible ? Tokens.primaryContainer
-                        : badge.hovered || badge.visualFocus || limits.visible ? Tokens.hover : "transparent"
+                background: PanelState {
+                    control: badge
+                    active: limits.visible
+                    container: Tokens.primaryContainer
+                    ink: active ? Tokens.primaryContainerInk : Tokens.text
+                    classicRadius: Math.min(height / 2, Tokens.corner(height / 2))
+                    classicColor: badge.hovered || badge.visualFocus || limits.visible ? Tokens.hover : "transparent"
                 }
                 onClicked: limits.present(usageSlot)
             }
@@ -492,7 +498,10 @@ PanelWindow { // qmllint disable uncreatable-type
                     }
                     background: Rectangle {
                         radius: Math.min(height / 2, Tokens.corner(height / 2))
-                        color: Tokens.expressive && center.controls?.page === 0 ? Tokens.primaryContainer
+                        border.width: Tokens.expressive && centerButton.visualFocus ? 2 : 0
+                        border.color: Tokens.focusRing
+                        color: Tokens.expressive ? Qt.tint(center.controls?.page === 0 ? Tokens.primaryContainer : "transparent",
+                            Qt.alpha(Tokens.text, centerButton.down || centerButton.visualFocus ? .10 : centerButton.hovered ? .08 : 0))
                             : centerButton.hovered || centerButton.visualFocus || center.controls?.page === 0 ? Tokens.hover : "transparent"
                     }
                 }

@@ -49,10 +49,12 @@ Flickable {
                 width: Math.min(Tokens.taskWidth, Math.max(Tokens.itemHeight, label.implicitWidth + iconInset + Tokens.gap * 3))
                 hoverEnabled: true
                 onClicked: strip.activate(modelData.id)
-                background: HoverFill {
-                    radius: Tokens.corner(Tokens.expressive && entry.down ? 9 : height / 2)
-                    Behavior on radius { NumberAnimation { duration: Tokens.expressive ? Tokens.fade : 0; easing.type: Easing.OutCubic } }
-                    targetColor: entry.selected ? Tokens.panelSelection : entry.hovered ? Tokens.hover : "transparent"
+                HoverHandler { enabled: Tokens.expressive && entry.enabled; cursorShape: Qt.PointingHandCursor }
+                background: PanelState {
+                    control: entry
+                    active: entry.selected
+                    classicRadius: Tokens.corner(height / 2)
+                    classicColor: entry.selected ? Tokens.panelSelection : entry.hovered ? Tokens.hover : "transparent"
                 }
                 contentItem: Item {
                     TaskGlyph {
