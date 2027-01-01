@@ -67,6 +67,72 @@ TestCase {
         enabled3D: true
     }
 
+    function test_headset() {
+        for (const worn of [true,false]) {
+            for (const kind of [0, 2]) {
+                core.windows = [{id:"42", workspace:"a"}];
+                core.selected = "42";
+                trip.headphones = !worn;
+                trip.sequence = kind;
+                trip.begin();
+                compare(trip.sample.clip, kind === 0 ? "Edge.Back" : "Edge.Lean");
+                trip.advance(3.5);
+                trip.headphones = worn;
+                verify(trip.returning);
+                trip.advance(2);
+                verify(!trip.active);
+                compare(trip.center, trip.home);
+                core.windows = [];
+                core.selected = "";
+            }
+            for (const seconds of [2, 7.8, 8.6, 13]) {
+                trip.headphones = !worn;
+                trip.sequence = 1;
+                trip.begin();
+                trip.advance(seconds + (seconds > 6 ? trip.strides * 1.2 : 0));
+                trip.advance(.05);
+                const start = trip.center;
+                trip.headphones = worn;
+                verify(trip.returning);
+                compare(trip.center, start);
+                let fitting = false;
+                for (let i = 0; trip.active && i < 1000; ++i) {
+                    if (trip.fitting) {
+                        compare(trip.sample, null);
+                        fitting = true;
+                    }
+                    const previous = trip.center;
+                    trip.advance(1/30);
+                    verify(Math.abs(trip.center - previous) < 11);
+                }
+                compare(fitting, seconds > 7);
+                verify(!trip.active);
+                compare(trip.center, trip.home);
+                compare(trip.lift, 0);
+            }
+        }
+        trip.sequence = 0;
+    }
+
+    function test_interrupt() {
+        for (const grab of [false,true]) {
+            trip.sequence = 1;
+            trip.begin();
+            trip.advance(12 + trip.strides * 1.2);
+            trip.advance(.3);
+            verify(trip.sit === 1);
+            const x = trip.center;
+            trip.interrupt(grab);
+            compare(trip.sample, null);
+            if (!grab) {
+                compare(trip.center, x);
+                tryVerify(() => !trip.active);
+            }
+            verify(!trip.active);
+        }
+        trip.sequence = 0;
+    }
+
     function test_routes() {
         trip.begin();
         compare(trip.sample.clip, "Edge.Back");
@@ -79,8 +145,8 @@ TestCase {
             trip.sequence = 1;
             trip.begin();
             compare(trip.sample.clip, "Dock.Rest");
-            compare(trip.sample.sign, side ? 1 : -1);
-            trip.advance(12);
+            compare(trip.direction, side ? 1 : -1);
+            trip.advance(12 + trip.strides * 1.2);
             trip.advance(.1);
             compare(trip.sample.clip, "Dock.Breathe");
             fuzzyCompare(trip.center, 720, .01);
@@ -88,6 +154,10 @@ TestCase {
             panel.visible = false;
             verify(trip.returning);
             trip.advance(6);
+            compare(trip.sample.clip, "Turn.90");
+            trip.advance(2);
+            trip.advance(12 + trip.strides * 1.2);
+            trip.advance(2);
             compare(trip.center, trip.home);
             compare(trip.lift, 0);
             panel.visible = true;

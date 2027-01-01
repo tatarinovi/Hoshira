@@ -30,6 +30,7 @@ MouseArea {
     // grabOrigin и press всегда относятся к исходному выходу.
     // Смещение переводит отсчёт в локальные координаты цели.
     property point offset: Qt.point(0, 0)
+    property point poseOrigin: Qt.point(homeX, homeY)
     property point pickup
     property bool multiOutput: false
     signal route(point position)
@@ -82,8 +83,8 @@ MouseArea {
         grabOrigin = Qt.point(windowX, windowY);
         press = target = Qt.point(grabOrigin.x + event.x, grabOrigin.y + event.y);
         sampledX = press.x;
-        pickup = Qt.point((press.x - homeX) / figureWidth, (press.y - homeY) / height);
-        location = Qt.point(homeX, homeY);
+        location = poseOrigin;
+        pickup = Qt.point((press.x - location.x) / figureWidth, (press.y - location.y) / height);
         trackingOutput = false;
         owner = event.button;
     }

@@ -51,7 +51,7 @@ ShellRoot {
             swing.advance(40, .01, false);
             verify(Math.abs(swing.value) <= 1);
             swing.reset();
-            tryVerify(() => !!surface.actor?.ready);
+            tryVerify(() => surface.entered && !!surface.actor?.ready);
             let actor = surface.actor;
             const input = findChild(surface.contentItem, "naomi-carry");
             verify(!!input && !actor.software);
@@ -179,7 +179,7 @@ ShellRoot {
             surface.paused = true;
             tryVerify(() => !surface.visible && !surface.actor);
             surface.paused = false;
-            tryVerify(() => !!surface.actor?.ready);
+            tryVerify(() => surface.entered && !!surface.actor?.ready);
             actor = surface.actor;
             // Remapping the layer can lag the loader's cached textures.
             verify(waitForRendering(actor));

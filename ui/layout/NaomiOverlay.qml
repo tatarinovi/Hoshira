@@ -27,10 +27,12 @@ PanelWindow { // qmllint disable uncreatable-type
         onLeft: carry.dockLeft
         enabled3D: surface.threeD && surface.entered && surface.animate
         headphones: !!surface.preferences.naomi_3d?.headphones
-        engaged: carry.pressed || carry.busy || surface.musicPlaying || surface.petting
-            || !!surface.chat?.view || (surface.chat?.reaction ?? "Idle") !== "Idle"
+        readonly property bool addressed: surface.petting || !!surface.chat?.view
+            || (surface.chat?.reaction ?? "Idle") !== "Idle"
+        onAddressedChanged: if (addressed) interrupt(false)
+        engaged: carry.pressed || carry.busy || surface.musicPlaying || addressed
     }
-    readonly property rect figure: trip.active && !carry.busy
+    readonly property rect figure: trip.active && !carry.dragging && !carry.returning
         ? Qt.rect(Math.round(trip.center - figureWidth/2), Math.round(carry.homeY - trip.lift), figureWidth, figureHeight)
         : Qt.rect(carry.figureX, carry.figureY, figureWidth, figureHeight)
     // В холсте есть прозрачный запас под поднятые руки. Для диалога
@@ -40,7 +42,7 @@ PanelWindow { // qmllint disable uncreatable-type
         const crown = threeD ? (ears ? .08 : .115) : (ears ? .02 : .045);
         const radius = figure.height * (threeD ? .08 : .085);
         const center = figure.x + figure.width / 2 + (lean?.headX ?? 0) * figure.height / 1044;
-        return Qt.rect(center - radius, figure.y + crown * figure.height, 2 * radius, 2 * radius);
+        return Qt.rect(center + trip.headX - radius, figure.y + trip.headY + crown * figure.height, 2 * radius, 2 * radius);
     }
     readonly property real until: preferences.naomi_hidden_until ?? 0
     property real now: Date.now() / 1000
@@ -217,7 +219,8 @@ PanelWindow { // qmllint disable uncreatable-type
     // На Umbriel перемещаем 2.5D внутри одного слоя до конца возврата.
     readonly property int figureWidth: Math.ceil(figureHeight * (wants3D ? 680 : 420) / 1044)
     readonly property int padding: wants3D ? 0 : Math.ceil(figureHeight * 130 / 1044)
-    implicitWidth: expanded && output ? output.width : figureWidth + 2 * padding
+    readonly property int seatMargin: trip.dock ? Math.ceil(figureHeight * .25) : 0
+    implicitWidth: expanded && output ? output.width : figureWidth + 2 * (padding + seatMargin)
     // qmllint disable missing-property
     margins.left: carry.windowX
     margins.top: carry.windowY
@@ -246,11 +249,28 @@ PanelWindow { // qmllint disable uncreatable-type
         readonly property real center: (box.x + .5 * box.width) * (1 - yaw) + 210 * yaw + shift
         x: Math.round(scene.x + (center + (surface.threeD ? 130 : 0) - span / 2) * scale)
         y: Math.round(scene.y + box.y * scale)
-        width: carry.enabled && !carry.returning && !surface.travel ? Math.round(span * scale) : 0
+        width: carry.enabled && !carry.returning && !surface.travel
+            && box.y * scale < surface.figureHeight - trip.cut ? Math.round(span * scale) : 0
         height: Math.round(box.height * scale)
         radius: Math.round(Math.min(width, height) * .35)
     }
-    mask: Region {
+    mask: trip.sit >= .35 ? seatedMask : uprightMask
+    readonly property Region seatedMask: Region {
+        Region {
+            x: Math.round(scene.x + surface.figureWidth/2 + trip.headX - .08 * surface.figureHeight)
+            y: Math.round(.11 * surface.figureHeight + trip.headY)
+            width: Math.round(.16 * surface.figureHeight)
+            height: width
+            radius: width/2
+        }
+        Region {
+            x: Math.round(scene.x + surface.figureWidth/2 - .32*surface.figureHeight)
+            y: Math.round(surface.figureHeight * (.72 + .08 * trip.ease((trip.frame - 255)/60)))
+            width: Math.round(.68 * surface.figureHeight)
+            height: Math.round(.15*surface.figureHeight)
+        }
+    }
+    readonly property Region uprightMask: Region {
         Hit {
             profileWidth: 108
             shift: surface.lean?.headX ?? 0
@@ -281,8 +301,9 @@ PanelWindow { // qmllint disable uncreatable-type
     HeadStroke {
         id: strokes
         earTargets: !!surface.preferences.naomi_3d?.ears
-        readonly property point local: carry.containsMouse ? Qt.point(carry.mouseX, carry.mouseY)
-            : Qt.point(carry.absolute.x - carry.figureX, carry.absolute.y - carry.figureY)
+        readonly property point local: carry.containsMouse
+            ? Qt.point(carry.mouseX - scene.x - trip.headX, carry.mouseY - scene.y - trip.headY)
+            : Qt.point(carry.absolute.x - surface.figure.x - trip.headX, carry.absolute.y - surface.figure.y - trip.headY)
         readonly property bool tracking: surface.threeD && (carry.containsMouse || pointer.present)
             && !carry.busy && !carry.pressed && surface.animate
         onTrackingChanged: if (!tracking) leave()
@@ -310,8 +331,9 @@ PanelWindow { // qmllint disable uncreatable-type
         id: renderer
         stage: trip.active || (perch.umbriel && carry.stationary)
         outputName: surface.shown && surface.wants3D ? surface.visual?.name ?? "" : ""
-        // Запас для пальцев при подъёме рук. Прозрачная часть не принимает ввод.
-        readonly property int clearance: Math.ceil(surface.figureHeight * (trip.active ? .31 : .065))
+        // Меняется только область слоя. Размер холста WebEngine постоянный,
+        // иначе предыдущая текстура на один кадр сдвигается при вставании.
+        readonly property int clearance: Math.ceil(surface.figureHeight * (trip.dock || trip.fade > 0 ? .24 : .065))
         bounds: Qt.rect(surface.figure.x - clearance, surface.figure.y,
             Math.ceil(surface.figureHeight * 680 / 1044) + 2 * clearance, surface.figureHeight)
         frame: !outputName ? null : ({
@@ -325,7 +347,7 @@ PanelWindow { // qmllint disable uncreatable-type
             swing: carry.roll,
             turn: carry.turn * 30, music: surface.musicPlaying,
             pet: surface.petting,
-            cursorNear: strokes.tracking && strokes.inside,
+            cursorNear: !trip.active && strokes.tracking && strokes.inside,
             gazeX: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.x / surface.figureWidth - 1)) : 0,
             gazeY: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.y / surface.figureHeight - .38)) : 0,
             speaking: surface.chat?.reaction === "Responding",
@@ -350,8 +372,8 @@ PanelWindow { // qmllint disable uncreatable-type
         parent: transit.visible ? transit.contentItem : surface.contentItem
         width: surface.figureWidth
         height: surface.figureHeight
-        x: surface.threeD ? 0 : carry.figureX - (transit.visible ? 0 : carry.windowX)
-        y: surface.threeD ? 0 : carry.figureY - (transit.visible ? 0 : carry.windowY)
+        x: surface.threeD ? surface.figure.x - carry.windowX : carry.figureX - (transit.visible ? 0 : carry.windowX)
+        y: surface.threeD ? surface.figure.y - carry.windowY : carry.figureY - (transit.visible ? 0 : carry.windowY)
         active: surface.shown && !surface.wants3D
         opacity: surface.reveal
         transform: Translate { y: (1 - surface.reveal) * surface.figureHeight }
@@ -426,6 +448,9 @@ PanelWindow { // qmllint disable uncreatable-type
             surface.link.setOption("naomi_output", surface.destination);
         }
         onAborted: if (!confirmation.running) surface.destination = ""
+        poseOrigin: Qt.point(surface.figure.x, surface.figure.y)
+        onDraggingChanged: if (dragging) trip.interrupt(true)
+        onTurningChanged: if (turning && trip.active) trip.interrupt(false)
         fixedInput: surface.threeD
         hoverEnabled: surface.threeD
         gripHeight: surface.threeD ? .5 - .82 / 2.01 : 24 / 1044
@@ -446,7 +471,7 @@ PanelWindow { // qmllint disable uncreatable-type
         // Перемещается только видимый слой рендера. Перенастройка слоя
         // захвата на каждом событии блокирует доставку ввода на Umbriel.
         readonly property bool stationary: fixedInput && (dragging || returning)
-        windowX: surface.expanded ? 0 : stationary ? grabOrigin.x : Math.max(0, Math.min(surface.sw - surface.implicitWidth, surface.figure.x - surface.padding))
+        windowX: surface.expanded ? 0 : stationary ? grabOrigin.x : Math.max(0, Math.min(surface.sw - surface.implicitWidth, surface.figure.x - surface.padding - surface.seatMargin))
         windowY: surface.expanded ? 0 : stationary ? grabOrigin.y : Math.max(0, Math.min(surface.sh - surface.figureHeight, surface.figure.y))
     }
 }

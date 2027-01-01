@@ -15,16 +15,46 @@ Item {
     readonly property real px: size / 2.01
     property int sequence: 0
     property var goal: null
-    property real frame: 0
+    property real clock: 0
+    property int strides: 0
+    property string leg: "out"
+    property real pivot: 0
+    property real headsetTime: 0
+    readonly property bool fitting: leg === "turn" && pivot >= 180 && headsetTime > 0
+    property real departure: 0
+    property real altitude: 0
+    readonly property bool turning: leg === "turn" || leg === "finish"
+    readonly property int repeats: Math.min(strides, Math.max(0, Math.floor((clock - 73) / 36)))
+    readonly property real frame: Math.max(0, clock - repeats * 36)
     property real breath: 0
     property bool returning: false
     property bool wearing: false
-    readonly property bool active: !!goal
+    property real fade: 0
+    property point released
+    readonly property bool active: !!goal || fade > 0
+    // Пользовательский жест сразу получает риг. Возвращаем проекцию за
+    // время смешивания поз, не заставляя чат или поглаживание ждать похода.
+    function interrupt(grab: bool): void {
+        if (!active) return;
+        released = Qt.point(center, lift);
+        settle.stop();
+        goal = null;
+        fade = grab ? 0 : 1;
+        if (!grab) settle.start();
+    }
+    NumberAnimation {
+        id: settle
+        target: trip
+        property: "fade"
+        to: 0
+        duration: 600
+        easing.type: Easing.InOutCubic
+    }
     readonly property bool dock: goal?.clip === "Dock.Rest"
     readonly property bool windowPose: goal?.clip === "Edge.Lean"
     readonly property real end: dock ? 360 : windowPose ? 210 : 240
     readonly property real support: windowPose ? ease(Math.min(frame - 10, 196 - frame) / 46)
-        : dock ? ease((frame - 20) / 146) : ease(Math.min(frame - 10, 235 - frame) / 58)
+        : dock ? ease((clock - 20) / (146 + strides * 36)) : ease(Math.min(frame - 10, 235 - frame) / 58)
     // Координаты Root.x через 10 кадров из Dock.Rest (30 Гц).
     readonly property var path: [0,.001,.048,.101,.162,.244,.382,.569,.801,1.056,1.319,
         1.584,1.844,2.088,2.295,2.475,2.584,2.619]
@@ -35,15 +65,31 @@ Item {
     }
     readonly property real lie: dock ? ease((frame - 198) / 38) : 0
     readonly property real anchor: dock ? walk - .409 * lie : 0
-    readonly property real center: !goal ? home : dock
-        ? home + (goal.x + goal.sign * .409 * px - home) * walk / 2.619 - goal.sign * .409 * px * lie
-        : home + (goal.x - home) * support
-    readonly property real lift: goal ? goal.lift * support : 0
+    // Полный цикл ног между кадрами 73 и 109 проходит ещё 95 см.
+    readonly property real progress: (walk + repeats * .95) / (2.619 + strides * .95)
+    readonly property real center: !goal ? home + (released.x - home) * fade : !dock ? home + (goal.x - home) * support
+        : leg === "out" ? home + (goal.x + goal.sign * .409 * px - home) * progress - goal.sign * .409 * px * lie
+        : leg === "turn" ? departure : departure + (home - departure) * progress
+    readonly property real lift: !goal ? released.y * fade : leg === "out" ? goal.lift * support
+        : leg === "turn" ? altitude : altitude * (1 - support)
     readonly property real cut: windowPose ? support * (size / 2 + .08 * px) : 0
-    readonly property var sample: !goal ? null : ({
-        clip: breath > 0 ? "Dock.Breathe" : goal.clip, state: "idle", blendMs: 320,
-        elapsedMs: breath > 0 ? breath : frame / .03, anchor, sign: goal.sign, cut: cut / size
+    readonly property int direction: (goal?.sign ?? 1) * (leg === "home" || leg === "finish" ? -1 : 1)
+    // Разворачиваем модель в пространстве, сохраняя сторону пробора и аксессуаров.
+    readonly property real yaw: direction > 0 ? 0 : turning ? 180 * (1 - ease((pivot - 99) / 58))
+        : dock ? 180 * ease((frame - 7) / 40) : -180 * support
+    readonly property var sample: !goal || fitting ? null : ({
+        clip: turning ? "Turn.90" : breath > 0 ? "Dock.Breathe" : goal.clip,
+        state: "idle", blendMs: 320, yaw,
+        elapsedMs: turning ? pivot / .03 : breath > 0 ? breath : frame / .03,
+        anchor: turning ? 0 : anchor, cut: cut / size
     })
+
+    // Проекции центра лица по ключам Head, от стойки до опоры на затылок.
+    readonly property real sit: dock ? ease((frame - 194) / 46) : 0
+    readonly property real headX: dock ? direction * px * (-.91 * sit + .409 * lie - .18 * ease((frame - 250)/60))
+        : goal?.clip === "Edge.Back" ? direction * px * .132 * support : 0
+    readonly property real headY: px * (.31 * ease((frame-190)/20) + .82 * ease((frame-210)/26)
+        + .24 * ease((frame-270)/52)) * Number(dock)
 
     function ease(t: real): real {
         const x = Math.max(0, Math.min(t, 1));
@@ -82,22 +128,56 @@ Item {
             if (!candidate) continue;
             wearing = headphones;
             returning = false;
-            frame = breath = 0;
+            headsetTime = 0;
+            leg = "out";
+            clock = breath = 0;
+            strides = candidate.clip === "Dock.Rest"
+                ? extraSteps(Math.abs(candidate.x-home) / px + .409) : 0;
             goal = candidate;
             return;
         }
     }
+    function extraSteps(metres: real): int {
+        return Math.max(0, Math.round((metres - 2.619) / .95));
+    }
     function advance(seconds: real): void {
         if (!goal) return;
-        if (returning) {
+        if (turning) {
+            pivot = Math.min(180, pivot + seconds * 54);
+            if (pivot < 180) return;
+            if (leg === "finish") { goal = null; return; }
+            // Руки свободны уже здесь. На 5,2 с отдаём управление штатному
+            // автомату Headset, включая небольшой запас на смешивание.
+            if (fitting) {
+                headsetTime = Math.max(0, headsetTime - seconds);
+                if (headsetTime > 0) return;
+            }
+            clock = 0;
+            strides = extraSteps(Math.abs(departure - home) / px);
+            leg = "home";
+        } else if (leg === "home") {
+            clock = Math.min(193 + strides * 36, clock + seconds * 39);
+            if (frame >= 193) { leg = "finish"; pivot = 90; }
+        } else if (returning) {
             breath = 0;
-            frame = Math.max(0, frame - seconds * 60);
-            if (!frame) goal = null;
+            if (!dock || frame < 193) {
+                clock = Math.max(0, clock - seconds * 60);
+                if (!clock) goal = null;
+                return;
+            }
+            // Сначала снять вес с опоры, потом развернуться через Turn.90.
+            clock = Math.max(193 + 36 * strides, clock - seconds * 54);
+            if (frame <= 193) {
+                departure = center;
+                altitude = lift;
+                leg = "turn";
+                pivot = 90;
+            }
         } else if (dock && frame >= end) {
             breath += seconds * 1000;
             if (breath >= 16000) returning = true;
         } else {
-            frame = Math.min(end, frame + seconds * 30);
+            clock = Math.min(end + strides * 36, clock + seconds * 30);
             if (!dock && frame >= end) goal = null;
         }
     }
@@ -107,17 +187,24 @@ Item {
         if (!next || next.id !== goal.id || Math.abs(next.x - goal.x) > 1 || Math.abs(next.lift - goal.lift) > 1)
             returning = true;
     }
-    onHeadphonesChanged: if (active && wearing !== headphones) returning = true
+    onHeadphonesChanged: {
+        if (goal) {
+            returning = true;
+            headsetTime = wearing !== headphones || fitting ? 5.6 : 0;
+        }
+        pause.restart();
+    }
+    Timer { id: pause; interval: 5500 }
     onEngagedChanged: if (engaged && active) returning = true
-    onEnabled3DChanged: if (!enabled3D) goal = null
+    onEnabled3DChanged: if (!enabled3D) interrupt(true)
     Timer {
         interval: 35000
         repeat: true
-        running: trip.enabled3D && !trip.engaged && !trip.active && !trip.space.blocked
+        running: trip.enabled3D && !pause.running && !trip.engaged && !trip.active && !trip.space.blocked
         onTriggered: trip.begin()
     }
     FrameAnimation {
-        running: trip.active
+        running: !!trip.goal
         onTriggered: trip.advance(Math.min(frameTime, .08))
     }
 }

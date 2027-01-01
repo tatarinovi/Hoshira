@@ -99,7 +99,7 @@ async function startDesktop() {
     const opaque = draws.filter(d => !d.blend), translucent = draws.filter(d => d.blend);
     const contours = opaque.filter(d => d.lit && !/Lid/.test(d.name));
     const channels = new Map(), targets = [];
-    let loaded = false;
+    let loaded = false, wasAway = false, heading = 0, releaseYaw = 0, releasedAt = 0;
     let now = 0, last, request, start = 0, name, look, tint, hour, active = 0;
 
     function track(out, rotation = false) {
@@ -125,11 +125,20 @@ async function startDesktop() {
         const trip = inputs.animate && inputs.trip;
         // Во время маршрута не запускаем второй жест и не тратим время
         // анимации наушников, пока руки заняты опорой.
+        if (trip && !wasAway)
+            behavior.update({busy:true, headphones: inputs.profile.headphones, music:inputs.music}, now);
+        if (wasAway && !trip) {
+            releaseYaw = heading;
+            releasedAt = active = now;
+        }
+        wasAway = !!trip;
+        heading = trip?.yaw ?? (inputs.animate ? releaseYaw * (1 - clamp((now-releasedAt)/450,0,1)) : 0);
         const result = trip || behavior.update({
             hour, reaction: inputs.speaking ? "Responding" : inputs.thinking ? "Thinking" : inputs.reaction,
             music: !!inputs.music, petting: !!inputs.pet, animate: inputs.animate,
             headphones: inputs.profile.headphones,
-            busy: !!inputs.busy || (!!inputs.interaction && !inputs.speaking && !inputs.thinking), cursorNear: !!inputs.cursorNear, hairGesture: clips.has("Idle.Lock"),
+            busy: !!inputs.busy || (!!inputs.interaction && !inputs.speaking && !inputs.thinking),
+            cursorNear: !!inputs.cursorNear, hairGesture: clips.has("Idle.Lock"),
             inactiveMs: inputs.inactiveMs ?? now - active, emptyDesktop: !!inputs.emptyDesktop
         }, now);
         if (name !== result.clip) {
@@ -154,8 +163,10 @@ async function startDesktop() {
                 for (const {out, k, mesh, key} of targets)
                     out[k] = NaomiDialogue.weight(mesh, key, expression.controls);
             }
-            if (inputs.animate && now - start < result.blendMs) {
-                const t = (now - start)/result.blendMs, f = t*t*(3-2*t);
+            const blend = !trip && now - releasedAt < 650 && releasedAt > 0
+                ? Math.max(320, result.blendMs) : result.blendMs;
+            if (inputs.animate && now - start < blend) {
+                const t = (now - start)/blend, f = t*t*(3-2*t);
                 for (const {out, source, rotation} of channels.values()) {
                     const flip = rotation && out.reduce((v, q, i) => v + q*source[i], 0) < 0 ? -1 : 1;
                     for (let i = 0; i < out.length; ++i) out[i] = (1-f)*source[i] + flip*f*out[i];
@@ -211,11 +222,9 @@ async function startDesktop() {
         const px = Math.min(h/2.01, w/.98);
         const sole = look.outfit === "afterglow" ? .031 : look.outfit === "lunaria" ? .009 : 0;
         const ground = animate(dt/1000, sole);
-        const sign = inputs.trip?.sign === -1 ? -1 : 1;
-        gl.frontFace(sign < 0 ? gl.CW : gl.CCW);
         gl.uniform1f(u.center, -.59 + ground);
-        gl.uniform2f(u.scale, sign*2*px/w, 2*px/h);
-        desktopPose(gl, u, inputs, 2*px/w, 2*px/h);
+        gl.uniform2f(u.scale, 2*px/w, 2*px/h);
+        desktopPose(gl, u, {...inputs, turn: (inputs.turn ?? 0) + heading}, 2*px/w, 2*px/h);
         gl.uniform1f(u.outline, 0);
         const cut = Math.round((inputs.trip?.cut ?? 0)*viewport.h);
         if (cut > 0) {
