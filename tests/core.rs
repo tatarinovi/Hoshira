@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 56);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 56\n"));
+        assert_eq!(initial["ui_api"], 57);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 57\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -1897,7 +1897,7 @@ fn widget_appearance_round_trip() {
         ("visualizer", json!({"spectrum_color":"hue"})),
         (
             "clock",
-            json!({"plate_shadow":"soft","plate_tone":"clear","widget_color":"#1fa2CD"}),
+            json!({"content_align":"right","plate_shadow":"soft","plate_tone":"clear","widget_color":"#1fa2CD"}),
         ),
         ("clock", json!({})),
     ] {
@@ -1916,6 +1916,7 @@ fn widget_appearance_round_trip() {
     for (key, value) in [
         ("widget_color", "cover"),
         ("widget_color", "#12345G"),
+        ("content_align", "justify"),
         ("plate_shadow", "blur"),
         ("plate_shape", "point"),
         ("plate_tone", ""),

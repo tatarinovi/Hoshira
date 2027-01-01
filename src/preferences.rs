@@ -138,6 +138,8 @@ pub struct Widget {
     pub spectrum_color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub widget_color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_align: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -1023,9 +1025,17 @@ impl Widget {
         let graph = matches!(self.kind.as_str(), "graph" | "network");
         let player = matches!(self.kind.as_str(), "music" | "scene");
         let spectrum = matches!(self.kind.as_str(), "visualizer" | "scene");
-        self.widget_color
+        let text = matches!(
+            self.kind.as_str(),
+            "clock" | "calendar" | "weather" | "music" | "note"
+        );
+        self.content_align
             .as_deref()
-            .is_none_or(|c| c == "wall" || (player && c == "cover") || color(c))
+            .is_none_or(|v| text && matches!(v, "left" | "center" | "right"))
+            && self
+                .widget_color
+                .as_deref()
+                .is_none_or(|c| c == "wall" || (player && c == "cover") || color(c))
             && self
                 .plate_shape
                 .as_deref()
