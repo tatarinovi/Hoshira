@@ -19,6 +19,8 @@ Scope {
     property string verified: ""
     property string pending: ""
     property bool generating: false
+    property bool lookupEnabled: true
+    onLookupEnabledChanged: if (lookupEnabled) Qt.callLater(check)
     function save(value: string): void {
         const next = Object.assign({}, link.preferences.wall_layers ?? {});
         if (value) next[key] = value;
@@ -41,7 +43,7 @@ Scope {
             "layers", base+"/bin/python", script, src, base+"/models", root].concat(generate ? [] : ["--lookup"]);
         worker.running = true;
     }
-    function check(): void { start(false); }
+    function check(): void { if (lookupEnabled) start(false); }
     onIdentityChanged: {
         verified = "";
         failed = false;

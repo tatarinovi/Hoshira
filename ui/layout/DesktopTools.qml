@@ -95,6 +95,7 @@ Scope {
         onFailed: message => recorder.problem(message)
     }
     property string output:""
+    LayerPlan { id: layerPlan; link: tools.link }
     readonly property var display: Quickshell.screens.find(s=>s.name===output) ?? null
     readonly property bool editing: page==="widgets"
     onDisplayChanged: if(!display)page=""
@@ -364,6 +365,7 @@ Scope {
             active: tools.page === "wallpapers"
             focus: active
             sourceComponent: WallpaperStrip {
+                plan: layerPlan
                 link: tools.link
                 output: tools.output
                 onDismiss: tools.page = ""

@@ -9,6 +9,7 @@ import "../../services"
 FocusScope {
     id: strip
     required property CoreLink link
+    required property LayerPlan plan
     required property string output
     signal dismiss()
     signal failed(string message)
@@ -22,8 +23,10 @@ FocusScope {
 
     Component.onCompleted: {
         forceActiveFocus();
+        plan.open(output);
         gallerySource.load();
     }
+    Component.onDestruction: if (plan) plan.opened = false
     function shared(path: string): bool {
         return link.wallpapers["*"] === path && Object.keys(link.wallpapers).length === 1;
     }
@@ -58,7 +61,7 @@ FocusScope {
         id: gallerySource
         link: strip.link
         output: strip.output
-        onFailed: message => strip.failed(message)
+        onFailed: message => galleryProblem.text = message
         onListed: paths => {
             list.model = paths;
             list.currentIndex = Math.max(0, paths.indexOf(current));
@@ -118,6 +121,26 @@ FocusScope {
                 }
             }
         }
+    }
+
+    LayerInspector {
+        plan: strip.plan
+        wallpaper: lensSource
+        anchors.right: parent.right
+        anchors.rightMargin: 24
+        y: Math.max(12, (glass.y - height) / 2)
+        width: Math.min(364, strip.width - 48)
+        maxHeight: Math.max(100, glass.y - 24)
+    }
+    Text {
+        id: galleryProblem
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 48
+        color: Tokens.text
+        font.family: Tokens.uiFont
+        style: Text.Outline
+        styleColor: Tokens.panel
     }
 
     component Thumbnail: AbstractButton {
