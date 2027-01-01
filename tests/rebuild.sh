@@ -26,7 +26,11 @@ for arg in help --help -h; do
 done
 "$bin" help --json | jq -e '.commands | length > 40 and (map(.usage) | unique | length) == length'
 if RUSTC=/nonexistent/compiler "$bin" rebuild >failed; then exit 1;fi
-jq -e '.error.code=="build"' failed
+jq -e '.error.code=="build" and (.error.message | contains("unbound variable") | not)' failed
+if compgen -G "$lib/releases/.build.*" >/dev/null; then
+    echo "Failed build left a staging directory" >&2
+    exit 1
+fi
 [[ $(readlink "$lib/current") == "$old" ]]
 touch reject
 if "$bin" rebuild >failed; then exit 1; fi
