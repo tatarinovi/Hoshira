@@ -1,0 +1,642 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 50d28ca..77bbb31 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -395,6 +395,18 @@ version = "0.4.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
+
++[[package]]
++name = "hoshira-connect"
++version = "4.0.1"
++dependencies = [
++ "blocking",
++ "libc",
++ "serde",
++ "serde_json",
++ "yami-px",
++ "zbus",
++]
++
+ [[package]]
+ name = "image"
+ version = "0.25.10"
+@@ -910,18 +922,6 @@ dependencies = [
+  "memchr",
+ ]
+
+-[[package]]
+-name = "yami-connect"
+-version = "4.0.1"
+-dependencies = [
+- "blocking",
+- "libc",
+- "serde",
+- "serde_json",
+- "yami-px",
+- "zbus",
+-]
+-
+ [[package]]
+ name = "yami-px"
+ version = "3.0.3"
+diff --git a/Cargo.toml b/Cargo.toml
+index 4f53bfa..57daf47 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -1,13 +1,13 @@
+ [package]
+-name = "yami-connect"
++name = "hoshira-connect"
+ version = "4.0.1"
+ edition = "2021"
+-description = "Your phone and your desktop on one network: the KDE Connect protocol without KDE Connect (files, notifications, clipboard, media, battery, find my phone)"
++description = "Restricted KDE Connect companion for Hoshira, based on yami-connect"
+ license = "MIT"
+ publish = false
+
+ [[bin]]
+-name = "yami-connect"
++name = "hoshira-connect"
+ path = "src/main.rs"
+
+ [dependencies]
+diff --git a/src/cfg.rs b/src/cfg.rs
+index 20b8e77..48d56f0 100644
+--- a/src/cfg.rs
++++ b/src/cfg.rs
+@@ -1,5 +1,4 @@
+-// Настройки yami-connect: ~/.config/yami/connect.json. Шелл правит его во вкладке «телефон» и просит
+-// службу перечитать (`yami-connect reload`); руками — тоже можно, служба заметит при следующем чтении.
++// Optional $XDG_CONFIG_HOME/hoshira/connect.json. Restricted plugins stay disabled on reload.
+
+ use serde::{Deserialize, Serialize};
+ use std::path::PathBuf;
+@@ -73,12 +72,20 @@ impl Default for Cfg {
+ }
+
+ pub fn path() -> PathBuf {
+-    paths::module_settings("connect")
++    paths::config_dir().join("hoshira/connect.json")
+ }
+
+ impl Cfg {
+     pub fn load() -> Cfg {
+-        std::fs::read_to_string(path()).ok().map(|t| paths::lenient_json(&t)).unwrap_or_default()
++        // Only transport identity and service availability are inherited.
++        // A missing file or reload must never re-enable sync.
++        let saved: Cfg = std::fs::read_to_string(path()).ok().map(|t| paths::lenient_json(&t)).unwrap_or_default();
++        Cfg {
++            enabled: saved.enabled, name: saved.name,
++            notifications: false, clip_in: false, clip_out: false, calls: false, pause_on_call: false,
++            media_remote: false, volume_remote: false, find_me: false, send_battery: false,
++            low_battery: 0, commands: Vec::new(), ..Cfg::default()
++        }
+     }
+
+     /// имя для телефона: своё или хоста
+@@ -90,7 +97,7 @@ impl Cfg {
+         let host = std::fs::read_to_string("/etc/hostname").ok().map(|h| h.trim().to_string()).filter(|h| !h.is_empty()).or_else(|| std::env::var("HOSTNAME").ok());
+         let n = crate::proto::clean_name(&host.unwrap_or_default());
+         if n.is_empty() {
+-            "yami".into()
++            "Hoshira".into()
+         } else {
+             n
+         }
+diff --git a/src/hub.rs b/src/hub.rs
+index bd42487..cc476ad 100644
+--- a/src/hub.rs
++++ b/src/hub.rs
+@@ -217,25 +217,25 @@ pub fn now_s() -> i64 {
+ /// запустить службу: сокет, ключи, сеть; вернётся, когда попросят выйти
+ pub fn run() -> i32 {
+     if !crate::ssl::available() {
+-        eprintln!("yami-connect: {}", tr("нужна OpenSSL 3 (libssl.so.3): без неё телефон не подключить"));
++        eprintln!("hoshira-connect: {}", tr("нужна OpenSSL 3 (libssl.so.3): без неё телефон не подключить"));
+         return 1;
+     }
+     let (tx, rx) = mpsc::channel::<Ev>();
+     if let Err(e) = ipc::serve(tx.clone()) {
+-        eprintln!("yami-connect: {e}");
++        eprintln!("hoshira-connect: {e}");
+         return if e == "already running" { 0 } else { 1 };
+     }
+     let me = match trust::me() {
+         Ok(m) => Arc::new(m),
+         Err(e) => {
+-            eprintln!("yami-connect: {e}");
++            eprintln!("hoshira-connect: {e}");
+             return 1;
+         }
+     };
+     let ctx = match Ctx::new(&me.cert, &me.key) {
+         Ok(c) => Arc::new(c),
+         Err(e) => {
+-            eprintln!("yami-connect: TLS: {e}");
++            eprintln!("hoshira-connect: TLS: {e}");
+             return 1;
+         }
+     };
+@@ -248,7 +248,7 @@ pub fn run() -> i32 {
+     let lan = match Lan::start(ctx.clone(), ident, tx.clone()) {
+         Ok(l) => l,
+         Err(e) => {
+-            eprintln!("yami-connect: {e}");
++            eprintln!("hoshira-connect: {e}");
+             return 1;
+         }
+     };
+@@ -479,7 +479,7 @@ impl Hub {
+         if let Some(t) = self.trusted.get(&id) {
+             // сопряжённое устройство с чужим сертификатом — это не оно
+             if !trust::same_cert(t, &cert) {
+-                eprintln!("yami-connect: {} came with another certificate, refused", t.name);
++                eprintln!("hoshira-connect: {} came with another certificate, refused", t.name);
+                 return;
+             }
+             if t.version > peer.version {
+@@ -540,8 +540,8 @@ impl Hub {
+         if self.cfg.notifications {
+             d.send(&Packet::new("kdeconnect.notification.request", json!({"request": true})));
+         }
+-        d.send(&Packet::new("kdeconnect.mpris.request", json!({"requestPlayerList": true})));
+-        self.send_commands(id);
++
++
+         self.send_battery(true);
+         self.media_sync();
+     }
+@@ -586,6 +586,9 @@ impl Hub {
+             }
+             return;
+         }
++        if !matches!(p.kind.as_str(), "kdeconnect.battery" | "kdeconnect.connectivity_report" | "kdeconnect.ping") {
++            return;
++        }
+         match p.kind.as_str() {
+             "kdeconnect.battery" => self.on_battery(id, &p),
+             "kdeconnect.ping" => self.on_ping(id, &p),
+@@ -624,7 +627,7 @@ impl Hub {
+         let paired = self.trusted.contains_key(id);
+         if want {
+             match d.pair {
+-                Pair::Asked(..) => self.pair_done(id),
++                Pair::Asked(..) => self.pair_reject(id),
+                 Pair::Incoming(..) => {}
+                 Pair::No => {
+                     // чужой просит сопряжения: не больше двух вопросов на экране сразу, и тот, кому
+@@ -654,7 +657,7 @@ impl Hub {
+                     let n = self.nt.show(&Note {
+                         summary: &tf!("{} просит сопряжения", "{} wants to pair", "{} quer parear", name),
+                         body: &tf!("Код на обоих экранах должен совпасть: {}", "The code must be the same on both screens: {}", "O código deve ser o mesmo nas duas telas: {}", code),
+-                        actions: vec![("accept".into(), tr("принять").into()), ("reject".into(), tr("отклонить").into())],
++                        actions: vec![("reject".into(), tr("отклонить").into())],
+                         urgency: 2,
+                         ..Note::default()
+                     });
+@@ -688,7 +691,7 @@ impl Hub {
+             return Err(tr("устройство не на связи").into());
+         }
+         if let Pair::Incoming(..) = d.pair {
+-            return self.pair_accept(id);
++            return Err("Use the confirmation code".into());
+         }
+         let ts = now_s();
+         d.pair = Pair::Asked(ts, Instant::now());
+@@ -731,7 +734,7 @@ impl Hub {
+         self.nt.close(n);
+         self.trusted.insert(id.to_string(), t);
+         trust::save(&self.trusted);
+-        self.nt.show(&Note { summary: &tf!("{} сопряжён", "{} is paired", "{} pareado", name), body: &tr("файлы, уведомления, буфер обмена и музыка теперь ходят между устройствами"), ..Note::default() });
++        self.nt.show(&Note { summary: &tf!("{} сопряжён", "{} is paired", "{} pareado", name), body: "Hoshira", ..Note::default() });
+         self.dirty = true;
+         self.connected(id);
+     }
+@@ -808,9 +811,6 @@ impl Hub {
+         };
+         let Some(what) = self.shown.get(&nid).cloned() else { return };
+         match (what, act.as_deref(), reply) {
+-            (Shown::Pair(id), Some("accept"), _) => {
+-                let _ = self.pair_accept(&id);
+-            }
+             (Shown::Pair(id), Some("reject"), _) => self.pair_reject(&id),
+             (Shown::Phone(id, key), _, Some(text)) => self.note_reply(&id, &key, &text),
+             (Shown::Phone(id, key), Some(a), _) if a.starts_with("a:") => self.note_action(&id, &key, &a[2..]),
+@@ -880,7 +880,7 @@ impl Hub {
+             .iter()
+             .map(|x| json!({"id": x.id, "dev": x.dev, "name": x.name, "incoming": x.incoming, "done": x.done, "total": x.total, "state": x.state, "error": x.error, "path": x.path.as_ref().map(|p| p.display().to_string())}))
+             .collect();
+-        json!({"v": 1, "id": self.me.id, "name": self.cfg.device_name(), "port": self.lan.tcp_port, "devices": devs, "transfers": xfers, "firewall": self.firewall})
++        json!({"v": 1, "hoshiraRestricted": 1, "id": self.me.id, "name": self.cfg.device_name(), "port": self.lan.tcp_port, "devices": devs, "transfers": xfers, "firewall": self.firewall})
+     }
+
+     fn push(&mut self) {
+@@ -915,6 +915,9 @@ impl Hub {
+             Err(e) => json!({"ok": false, "error": e}),
+         };
+         let name = cmd["cmd"].as_str().unwrap_or("");
++        if !restricted_command(name) {
++            return ok(Err("Disabled in Hoshira restricted mode".into()));
++        }
+         match name {
+             "ping" => return json!({"ok": true, "version": env!("CARGO_PKG_VERSION")}),
+             "state" => return json!({"ok": true, "state": self.state()}),
+@@ -944,6 +947,16 @@ impl Hub {
+             }
+             _ => {}
+         }
++        let exact = cmd["dev"].as_str().unwrap_or("");
++        if !self.devs.contains_key(exact) { return ok(Err("Unknown device".into())); }
++        if name == "hoshira-confirm" {
++            let code = self.code(exact);
++            if code.len() != 8 || Some(code.as_str()) != cmd["code"].as_str() {
++                return ok(Err("Pairing confirmation changed".into()));
++            }
++            return ok(self.pair_accept(exact));
++        }
++        if name != "reject" && !self.paired(exact) { return ok(Err("Not paired".into())); }
+         let Some(id) = self.pick(cmd) else { return ok(Err(tr("ни одного устройства: открой KDE Connect на телефоне в той же сети").into())) };
+         if !self.paired(&id) && matches!(name, "send" | "text" | "clip") {
+             return ok(Err(tf!("устройство не сопряжено", "device is not paired", "o dispositivo não está pareado")));
+@@ -1125,3 +1138,17 @@ impl Hub {
+         crate::plug::reap_children();
+     }
+ }
++
++fn restricted_command(name: &str) -> bool {
++    matches!(name, "ping" | "state" | "reload" | "quit" | "announce" | "connect"
++        | "hoshira-confirm" | "reject" | "unpair" | "ring" | "poke")
++}
++
++#[cfg(test)]
++#[test]
++fn hoshira_restricts_commands() {
++    for name in ["accept", "pair", "send", "text", "clip", "browse", "media", "notes-clear"] {
++        assert!(!restricted_command(name));
++    }
++    assert!(restricted_command("hoshira-confirm"));
++}
+diff --git a/src/ipc.rs b/src/ipc.rs
+index ff145f2..2c99b09 100644
+--- a/src/ipc.rs
++++ b/src/ipc.rs
+@@ -1,4 +1,4 @@
+-// Разговор со службой: сокет $XDG_RUNTIME_DIR/yami-connect.sock (0600, только свой пользователь по
++// Разговор со службой: сокет $XDG_RUNTIME_DIR/hoshira-connect.sock (0600, только свой пользователь по
+ // SO_PEERCRED). Строка JSON — команда, строка JSON — ответ. Команда watch не кончается: служба шлёт
+ // всё состояние строкой при каждом изменении (так шелл рисует бар, всплывашку и виджет).
+
+@@ -12,7 +12,7 @@ use std::sync::mpsc::{self, Sender};
+ use std::time::Duration;
+
+ pub fn path() -> PathBuf {
+-    run_dir().join("yami-connect.sock")
++    run_dir().join("hoshira-connect.sock")
+ }
+
+ /// своя папка времени работы (сокет, точки монтирования телефона). Без XDG_RUNTIME_DIR —
+diff --git a/src/lan.rs b/src/lan.rs
+index 6d53821..0e4e7ca 100644
+--- a/src/lan.rs
++++ b/src/lan.rs
+@@ -219,15 +219,15 @@ impl Lan {
+                 Ok(c) => {
+                     let _ = tx.send(Ev::Net(Net::Linked(Box::new(c))));
+                 }
+-                Err(e) => eprintln!("yami-connect: {addr}:{port}: {e}"),
++                Err(e) => eprintln!("hoshira-connect: {addr}:{port}: {e}"),
+             }
+         });
+     }
+ }
+
+-/// YAMI_CONNECT_LOOPBACK=1: две службы на одной машине говорят только через 127.0.0.1 (проверка)
++/// HOSHIRA_CONNECT_LOOPBACK=1: две службы на одной машине говорят только через 127.0.0.1 (проверка)
+ fn loopback_test() -> bool {
+-    std::env::var_os("YAMI_CONNECT_LOOPBACK").is_some()
++    std::env::var_os("HOSHIRA_CONNECT_LOOPBACK").is_some()
+ }
+
+ fn udp_loop(udp: UdpSocket, ident: Arc<Mutex<Ident>>, tx: Sender<Ev>) {
+@@ -278,7 +278,7 @@ fn tcp_loop(listener: TcpListener, ctx: Arc<Ctx>, ident: Arc<Mutex<Ident>>, tx:
+                 Ok(c) => {
+                     let _ = tx.send(Ev::Net(Net::Linked(Box::new(c))));
+                 }
+-                Err(e) => eprintln!("yami-connect: from {addr}: {e}"),
++                Err(e) => eprintln!("hoshira-connect: from {addr}: {e}"),
+             }
+         });
+     }
+diff --git a/src/link.rs b/src/link.rs
+index f6d28f5..289915e 100644
+--- a/src/link.rs
++++ b/src/link.rs
+@@ -326,7 +326,7 @@ pub type Cancel = Arc<AtomicBool>;
+ mod tests {
+     #[test]
+     fn names() {
+-        let d = yami_px::paths::private_tmp("yami-connect-names").unwrap();
++        let d = yami_px::paths::private_tmp("hoshira-connect-names").unwrap();
+         assert_eq!(super::free_name(&d, "../../etc/passwd"), d.join("passwd"));
+         assert_eq!(super::free_name(&d, ".bashrc"), d.join("bashrc"));
+         std::fs::write(d.join("a.txt"), "").unwrap();
+diff --git a/src/main.rs b/src/main.rs
+index d17c671..281b99d 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,12 +1,4 @@
+-// yami-connect — телефон и этот компьютер в одной сети по протоколу KDE Connect, без самого KDE
+-// Connect: на телефон ставится обычное приложение KDE Connect, здесь — эта служба. Файлы в обе
+-// стороны, уведомления телефона с ответом, буфер обмена, музыка (пульт в обе стороны), заряд и
+-// сигнал, звонки, «найти телефон», команды с телефона, файлы телефона (sshfs). Работает сама по
+-// себе; шелл yami рисует её в баре, во всплывашке, виджете и вкладке настроек.
+-//
+-//   yami-connect               служба (одна на сеанс)
+-//   yami-connect status | pair | send FILE… | ring | …   команды службе (help)
+-
++// Restricted Hoshira derivative of Trendorin/yami-connect v4.0.1 (MIT).
+ mod cfg;
+ mod hub;
+ mod i18n;
+@@ -18,43 +10,23 @@ mod notes;
+ mod notify;
+ mod plug;
+ mod proto;
+-mod setup;
+ mod share;
+ mod ssl;
+ mod trust;
+
+ use serde_json::{json, Value};
+-use std::time::Duration;
+
+ pub use i18n::tr;
+
+-const HELP: &str = "yami-connect                         run the service (one per session; the yami shell starts it)
+-yami-connect status [--json]         this computer, devices, battery, what plays, transfers
+-yami-connect pair [DEVICE]           ask a device to pair (the code must match on both screens)
+-yami-connect accept | reject [DEVICE]   answer a pairing request
+-yami-connect unpair [DEVICE]         forget a device
+-yami-connect send FILE… [--to DEVICE]   send files
+-yami-connect text TEXT [--to DEVICE]    send text (a link opens on the phone)
+-yami-connect clip [DEVICE]           this clipboard to the phone
+-yami-connect ring [DEVICE]           make the phone ring, even when silent
+-yami-connect ping [TEXT] [--to DEVICE]   a message, or just «ping!»
+-yami-connect browse [DEVICE]         the phone's files in the file manager (needs sshfs)
+-yami-connect media play-pause|next|previous|player [DEVICE]
+-yami-connect connect ADDRESS         reach a device by its address when it is not found by itself
+-yami-connect reload | quit
+-yami-connect install | uninstall | deps
+-
+-DEVICE: a name, part of it or the id; none: the first paired one.
+-On the phone: the KDE Connect app (F-Droid, Google Play), the same network.
+-settings: ~/.config/yami/connect.json; keys and paired devices: ~/.local/share/yami/connect";
++const HELP: &str = "hoshira-connect run | status [--json] | reload | quit
++Pair a device from Hoshira settings using KDE Connect on the phone.
++Settings: ~/.config/hoshira/connect.json
++Keys and paired devices: ~/.local/share/hoshira/connect";
+
+ fn main() {
+     let args: Vec<String> = std::env::args().skip(1).collect();
+-    if let Some(c) = yami_px::install::dispatch(&setup::SPEC, &args) {
+-        std::process::exit(c);
+-    }
+-    i18n::set(&yami_px::look::Look::load("connect").lang);
+-    let Some(cmd) = args.first().map(String::as_str) else { std::process::exit(hub::run()) };
++    i18n::set("auto");
++    let cmd = args.first().map(String::as_str).unwrap_or("--help");
+     let code = match cmd {
+         "run" | "--service" => hub::run(),
+         "-h" | "--help" | "help" => {
+@@ -62,97 +34,36 @@ fn main() {
+             0
+         }
+         "--version" => {
+-            println!("yami-connect {}", env!("CARGO_PKG_VERSION"));
++            println!("hoshira-connect {}", env!("CARGO_PKG_VERSION"));
+             0
+         }
+         "status" => status(args.iter().any(|a| a == "--json")),
+-        _ => command(cmd, &args[1..]),
++        "reload" | "quit" => call(json!({"cmd":cmd})),
++        _ => {
++            eprintln!("{HELP}");
++            2
++        }
+     };
+     std::process::exit(code);
+ }
+
+-/// служба не запущена — завести её и дождаться сокета
+-fn ensure_running() -> bool {
+-    if ipc::call(&json!({"cmd": "ping"})).is_some() {
+-        return true;
+-    }
+-    let Ok(me) = std::env::current_exe() else { return false };
+-    if plug::spawn_keep(std::process::Command::new(me).arg("run")).is_none() {
+-        return false;
+-    }
+-    for _ in 0..30 {
+-        std::thread::sleep(Duration::from_millis(100));
+-        if ipc::call(&json!({"cmd": "ping"})).is_some() {
+-            return true;
+-        }
+-    }
+-    false
+-}
+-
+ fn call(cmd: Value) -> i32 {
+-    if !ensure_running() {
+-        eprintln!("yami-connect: {}", tr("служба не запустилась (yami-connect run покажет почему)"));
+-        return 1;
+-    }
+     match ipc::call(&cmd) {
+         Some(a) if a["ok"].as_bool() == Some(true) => 0,
+         Some(a) => {
+-            eprintln!("yami-connect: {}", a["error"].as_str().unwrap_or("?"));
++            eprintln!("hoshira-connect: {}", a["error"].as_str().unwrap_or("?"));
+             1
+         }
+         None => {
+-            eprintln!("yami-connect: {}", tr("служба не ответила"));
++            eprintln!("hoshira-connect: {}", tr("служба не ответила"));
+             1
+         }
+     }
+ }
+
+-fn command(cmd: &str, rest: &[String]) -> i32 {
+-    // --to DEVICE в любом месте; остальное — по команде
+-    let mut dev = String::new();
+-    let mut words = vec![];
+-    let mut it = rest.iter();
+-    while let Some(a) = it.next() {
+-        if a == "--to" {
+-            dev = it.next().cloned().unwrap_or_default();
+-        } else {
+-            words.push(a.clone());
+-        }
+-    }
+-    let first = words.first().cloned().unwrap_or_default();
+-    let target = if dev.is_empty() { first.clone() } else { dev.clone() };
+-    let v = match cmd {
+-        "pair" | "accept" | "reject" | "unpair" | "ring" | "clip" | "browse" | "unmount" => json!({"cmd": cmd, "dev": target}),
+-        "ping" => json!({"cmd": "poke", "dev": dev, "text": words.join(" ")}),
+-        "send" => {
+-            let files: Vec<String> = words.iter().map(|f| std::fs::canonicalize(f).map(|p| p.display().to_string()).unwrap_or_else(|_| f.clone())).collect();
+-            if files.is_empty() {
+-                eprintln!("yami-connect send FILE… [--to DEVICE]");
+-                return 2;
+-            }
+-            json!({"cmd": "send", "dev": dev, "files": files})
+-        }
+-        "text" => json!({"cmd": "text", "dev": dev, "text": words.join(" ")}),
+-        "media" => json!({"cmd": "media", "action": first, "dev": if dev.is_empty() { words.get(1).cloned().unwrap_or_default() } else { dev.clone() }}),
+-        "connect" => json!({"cmd": "connect", "addr": first}),
+-        // перечитать или выйти — только у запущенной службы
+-        "reload" | "quit" | "announce" => {
+-            if ipc::call(&json!({"cmd": "ping"})).is_none() {
+-                return 0;
+-            }
+-            json!({"cmd": cmd})
+-        }
+-        _ => {
+-            eprintln!("yami-connect: {}: {cmd}\n\n{HELP}", tr("неизвестная команда"));
+-            return 2;
+-        }
+-    };
+-    call(v)
+-}
+-
+ fn status(raw: bool) -> i32 {
+     let Some(a) = ipc::call(&json!({"cmd": "state"})) else {
+-        eprintln!("yami-connect: {}", tr("служба не запущена: yami-connect run"));
++        eprintln!("hoshira-connect: {}", tr("служба не запущена: yami-connect run").replace("yami-connect", "hoshira-connect"));
+         return 1;
+     };
+     let s = &a["state"];
+diff --git a/src/notes.rs b/src/notes.rs
+index 17e5b56..8aa4792 100644
+--- a/src/notes.rs
++++ b/src/notes.rs
+@@ -37,7 +37,7 @@ impl Drop for IconSlot {
+ }
+
+ fn icons_dir() -> PathBuf {
+-    yami_px::paths::cache_dir().join("yami/connect/icons")
++    yami_px::paths::cache_dir().join("hoshira/connect/icons")
+ }
+
+ /// почистить кеш значков при старте: старше 30 дней или больше 32 МБ
+diff --git a/src/notify.rs b/src/notify.rs
+index 1d97d82..89d5d1f 100644
+--- a/src/notify.rs
++++ b/src/notify.rs
+@@ -40,7 +40,7 @@ pub struct Note<'a> {
+
+ impl Default for Note<'_> {
+     fn default() -> Self {
+-        Note { app: "yami-connect", icon: "phone", summary: "", body: "", actions: vec![], reply: None, image: None, urgency: 1, replaces: 0, resident: false }
++        Note { app: "hoshira-connect", icon: "phone", summary: "", body: "", actions: vec![], reply: None, image: None, urgency: 1, replaces: 0, resident: false }
+     }
+ }
+
+@@ -88,7 +88,7 @@ impl Notifier {
+         let mut actions: Vec<&str> = n.actions.iter().flat_map(|(k, v)| [k.as_str(), v.as_str()]).collect();
+         let mut hints: HashMap<&str, Value> = HashMap::new();
+         hints.insert("urgency", Value::from(n.urgency));
+-        hints.insert("desktop-entry", Value::from("yami-connect"));
++        hints.insert("desktop-entry", Value::from("hoshira-connect"));
+         if n.resident {
+             hints.insert("resident", Value::from(true));
+         }
+diff --git a/src/plug.rs b/src/plug.rs
+index 7d2e283..ada65a1 100644
+--- a/src/plug.rs
++++ b/src/plug.rs
+@@ -392,7 +392,7 @@ impl Hub {
+             return self.send_commands(id);
+         }
+         if p.has("setup") {
+-            spawn(Command::new("yami-shell").args(["msg", "settings", "phone"]));
++            // No remote settings activation.
+             return;
+         }
+         let key = p.str("key");
+@@ -524,7 +524,7 @@ impl Hub {
+ }
+
+ fn mount_path(id: &str, token: u64) -> PathBuf {
+-    crate::ipc::run_dir().join("yami-connect").join(format!("{id}-{}-{token}", std::process::id()))
++    crate::ipc::run_dir().join("hoshira-connect").join(format!("{id}-{}-{token}", std::process::id()))
+ }
+
+ fn show_folder(p: &Path) {
+diff --git a/src/proto.rs b/src/proto.rs
+index 4d8bccc..345151d 100644
+--- a/src/proto.rs
++++ b/src/proto.rs
+@@ -140,7 +140,7 @@ pub fn valid_id(id: &str) -> bool {
+ }
+
+ /// имя устройства, как его чистят оба приложения: без кавычек и знаков препинания, до 32 знаков; и без
+-/// управляющих знаков и смены направления текста — имя печатает `yami-connect status` в терминал
++/// управляющих знаков и смены направления текста — имя печатает `hoshira-connect status` в терминал
+ pub fn clean_name(s: &str) -> String {
+     s.chars()
+         .filter(|c| !"\"',;:.!?()[]<>".contains(*c) && !c.is_control() && !('\u{200b}'..='\u{200f}').contains(c) && !('\u{202a}'..='\u{202e}').contains(c) && !('\u{2066}'..='\u{2069}').contains(c))
+diff --git a/src/share.rs b/src/share.rs
+index 9aa666d..078728d 100644
+--- a/src/share.rs
++++ b/src/share.rs
+@@ -282,7 +282,7 @@ mod tests {
+
+     #[test]
+     fn transfers_with_the_same_name_keep_both_files() {
+-        let dir = yami_px::paths::private_tmp("yami-connect-share").unwrap();
++        let dir = yami_px::paths::private_tmp("hoshira-connect-share").unwrap();
+         let name = "report.txt";
+         let (first, first_name, mut a) = reserve_part(&dir, name).unwrap();
+         let (second, second_name, mut b) = reserve_part(&dir, name).unwrap();
+diff --git a/src/ssl.rs b/src/ssl.rs
+index 0d202dc..f5b1075 100644
+--- a/src/ssl.rs
++++ b/src/ssl.rs
+@@ -21,7 +21,7 @@ macro_rules! lib {
+                     // SAFETY: имя — строка с нулём на конце, h — открытая библиотека
+                     let p = unsafe { libc::dlsym(h, concat!($name, "\0").as_ptr().cast()) };
+                     if p.is_null() {
+-                        eprintln!("yami-connect: OpenSSL has no {}", $name);
++                        eprintln!("hoshira-connect: OpenSSL has no {}", $name);
+                         return None;
+                     }
+                     // SAFETY: тип взят из заголовков OpenSSL 3/4 для этого символа
+@@ -127,7 +127,7 @@ fn lib() -> Option<&'static Lib> {
+                 return Lib::load(h);
+             }
+         }
+-        eprintln!("yami-connect: no OpenSSL 3 or newer (libssl.so.3) found");
++        eprintln!("hoshira-connect: no OpenSSL 3 or newer (libssl.so.3) found");
+         None
+     })
+     .as_ref()
+diff --git a/src/trust.rs b/src/trust.rs
+index 7519973..27e7c26 100644
+--- a/src/trust.rs
++++ b/src/trust.rs
+@@ -1,4 +1,4 @@
+-// Кто мы и кому верим. ~/.local/share/yami/connect (0700): свой ключ и сертификат (key.pem — 0600) и
++// Кто мы и кому верим. ~/.local/share/hoshira/connect (0700): свой ключ и сертификат (key.pem — 0600) и
+ // devices.json — сопряжённые устройства с их сертификатами. Это данные, не настройки: в резервную копию
+ // настроек и в темы они не попадают.
+
+@@ -10,7 +10,7 @@ use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+ use std::path::{Path, PathBuf};
+
+ pub fn dir() -> PathBuf {
+-    yami_px::paths::data_dir().join("yami/connect")
++    yami_px::paths::data_dir().join("hoshira/connect")
+ }
+
+ /// своя папка 0700 (создаётся и чинится)

@@ -1,4 +1,4 @@
-"""Two real yami-connect builds in a fresh Linux network namespace, no desktop."""
+"""Real hoshira-connect and upstream yami-connect in a fresh Linux network namespace, no desktop."""
 import json
 import os
 from pathlib import Path
@@ -13,16 +13,21 @@ if os.readlink("/proc/self/ns/net") == os.environ["HOST_NET_NS"] or socket.if_na
 hoshira, restricted, stock = sys.argv[1:]
 children = []
 with tempfile.TemporaryDirectory() as tmp:
+    def endpoint(env):
+        home = Path(env["HOME"])
+        return home / ("hoshira-connect.sock" if home.name == "pc" else "yami-connect.sock")
+
     def start(role, binary):
         home = Path(tmp, role)
         home.mkdir(mode=0o700)
         env = dict(HOME=str(home), XDG_RUNTIME_DIR=str(home), PATH="/nonexistent",
                    DBUS_SESSION_BUS_ADDRESS="unix:path=/nonexistent",
-                   DBUS_SYSTEM_BUS_ADDRESS="unix:path=/nonexistent", YAMI_CONNECT_LOOPBACK="1")
+                   DBUS_SYSTEM_BUS_ADDRESS="unix:path=/nonexistent")
+        env["HOSHIRA_CONNECT_LOOPBACK" if role == "pc" else "YAMI_CONNECT_LOOPBACK"] = "1"
         proc = subprocess.Popen([binary, "run"], env=env)
         children.append(proc)
         for _ in range(100):
-            if (home / 'yami-connect.sock').is_socket():
+            if endpoint(env).is_socket():
                 return env
             time.sleep(.05)
         raise RuntimeError("No socket")
@@ -30,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def call(env, cmd, **args):
         with socket.socket(socket.AF_UNIX) as sock:
             sock.settimeout(4)
-            sock.connect(env["HOME"] + "/yami-connect.sock")
+            sock.connect(str(endpoint(env)))
             sock.sendall((json.dumps(dict(cmd=cmd, **args))+"\n").encode())
             return json.loads(sock.makefile().readline())
 
@@ -60,6 +65,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert action(cmd="hoshira-confirm", dev=dev, code="wrong") != 0
         assert action(cmd="hoshira-confirm", dev=dev, code=code) == 0
         wait(b, lambda d:d["paired"])
+        home = Path(a["HOME"])
+        assert not (home / "yami-connect.sock").exists()
+        assert not (home / ".local/share/yami/connect").exists()
+        assert (home / ".local/share/hoshira/connect/devices.json").is_file()
         # Pairing and config reload must never grant sensitive plugins.
         assert call(a, "reload")["ok"]
         wait(a, lambda d:d["paired"] and d["online"])

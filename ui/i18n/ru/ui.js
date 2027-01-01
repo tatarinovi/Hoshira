@@ -13,12 +13,12 @@ function plural(value) {
 
 var messages = {
     "phone.page": "Телефон",
-    "phone.title": "Телефон · KDE Connect",
+    "phone.title": "Телефон · hoshira-connect",
     "phone.summary": "Сопряжение и подключённые устройства",
-    "phone.search": "Android KDE Connect yami-connect телефон",
-    "phone.off": "Служба yami-connect недоступна. Для сопряжения нужна отдельная сборка с ограничением обмена. Hoshira не запускает её автоматически.",
+    "phone.search": "Android KDE Connect hoshira-connect телефон",
+    "phone.off": "Служба hoshira-connect недоступна. Запустите hoshira-connect run. Hoshira не запускает её автоматически.",
     "phone.safe": "Откройте KDE Connect на телефоне в той же сети и запросите сопряжение с этим компьютером. Синхронизация буфера, уведомлений и файлов выключена.",
-    "phone.readOnly": "Подключена обычная версия yami-connect. Доступен только просмотр. Обменом данными управляет сама служба.",
+    "phone.readOnly": "Служба не подтвердила защищённый режим. Доступен только просмотр.",
     "phone.discover": "Поиск в сети",
     "phone.address": "Локальный IPv4 телефона",
     "phone.failed": "Действие отклонено. Проверьте адрес и состояние устройства.",

@@ -13,7 +13,7 @@ fn socket() -> io::Result<UnixStream> {
     let dir = env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(format!("/run/user/{uid}")));
-    let file = dir.join("yami-connect.sock");
+    let file = dir.join("hoshira-connect.sock");
     let home = fs::symlink_metadata(&dir)?;
     let meta = fs::symlink_metadata(&file)?;
     if !dir.is_absolute()
