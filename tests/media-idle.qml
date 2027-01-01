@@ -99,6 +99,17 @@ ShellRoot {
                 still();
                 controls.showing = true;
                 tryVerify(() => paints > 0 && canvas.amount > 0);
+                const line = findChild(controls, "attachedMediaProgress");
+                verify(!line.visible);
+                controls.joinedEdge = 1;
+                verify(!canvas.visible && line.visible);
+                compare(line.y + line.height, controls.height);
+                compare(line.x, controls.radius);
+                verify(line.width > 0 && line.x + line.width <= controls.width - controls.radius);
+                controls.joinedEdge = -1;
+                compare(line.y, 0);
+                controls.joinedEdge = 0;
+                verify(canvas.visible && !line.visible);
                 first.visible = true;
                 tryVerify(() => shared.ticks > 2 && first.content === "Один");
                 second.active = true;

@@ -34,6 +34,9 @@ Glass {
         id: progress
 
         objectName: "compactMediaProgress"
+        visible: !root.joinedEdge
+        readonly property real corner: root.radius
+        onCornerChanged: if (visible) requestPaint()
         anchors.fill: parent
         readonly property real amount: width > 0 ? Math.round(root.trackProgress * width) / width : 0
         property color wash: Qt.alpha(Tokens.accent, 0.055)
@@ -50,7 +53,7 @@ Glass {
             c.reset();
             if (width <= 0 || height <= 0 || amount <= 0)
                 return;
-            const radius = Math.min(root.radius, width / 2, height / 2);
+            const radius = Math.min(corner, width / 2, height / 2);
             c.beginPath();
             c.roundedRect(0, 0, width, height, radius, radius);
             c.clip();
@@ -68,6 +71,18 @@ Glass {
             c.roundedRect(1.5, 1.5, width - 3, height - 3, inner, inner);
             c.stroke();
         }
+    }
+    // Attached panels flare into the screen. Keep progress on the straight
+    // part of the opposite edge, clear of both shoulders and button fills.
+    Rectangle {
+        objectName: "attachedMediaProgress"
+        visible: root.joinedEdge !== 0 && root.trackProgress > 0
+        x: root.radius
+        width: Math.round((root.width - 2 * root.radius) * root.trackProgress)
+        height: 2
+        y: root.joinedEdge === 1 ? root.height - height : 0
+        radius: Math.min(width / 2, Tokens.corner(1))
+        color: progress.ink
     }
     Row {
         anchors.centerIn: parent
