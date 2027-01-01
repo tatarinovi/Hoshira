@@ -60,6 +60,7 @@ ShellRoot {
             mouseRelease(actor,x-25,y+20);
             tryVerify(() => !grip.busy);
             compare(chat.view,"");
+            verify(!surface.touching);
             mousePress(actor,x,y,Qt.RightButton);
             mouseMove(actor,x-22,y,20,Qt.RightButton);
             mouseRelease(actor,x-22,y,Qt.RightButton);
@@ -96,7 +97,17 @@ ShellRoot {
                 compare(dialogue.mask, dialogue.emptyHit);
             tryVerify(() => !dialogue.visible);
             compare(radial.reveal, 0);
+            mousePress(actor,x,y);
+            wait(grip.pressAndHoldInterval + 150);
+            mouseRelease(actor,x,y);
+            verify(!surface.touching);
+            compare(chat.view, "");
             mouseClick(actor,x,y);
+            verify(surface.touching);
+            compare(chat.view, "");
+            compare(actor.stroke.energy, 0);
+            tryVerify(() => !surface.touching);
+            mouseClick(actor,x,y,Qt.RightButton);
             tryVerify(() => chat.view === "menu" && dialogue.contentItem.Window.active);
             mouseClick(findChild(dialogue.contentItem,"naomi-option-0"),48,25);
             tryVerify(() => chat.view === "quick" && dialogue.visible);

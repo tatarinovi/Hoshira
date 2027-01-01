@@ -11,6 +11,7 @@ Item {
     property bool ears: true
     property bool playing: true
     property bool held: false
+    property real touch: 0
     property real turn: 0
     readonly property EdgeLean lean: EdgeLean {
         stroke: figure.stroke
@@ -219,10 +220,10 @@ Item {
                 property vector4d region: Qt.vector4d(modelData.x, modelData.y, partCode,
                     outerArm ? (figure.garment === "iris" ? 2 : 1) : key === "bracelet" ? 3 : fingers ? 4 :
                         extended && figure.garment === "iris" ? 5 : 0)
-                property vector4d pose: Qt.vector4d(figure.stroke.tilt, figure.stroke.nod,
+                property vector4d pose: Qt.vector4d(figure.stroke.tilt, figure.stroke.nod - 3 * figure.touch,
                     key === "ear_r" ? figure.stroke.farEar : figure.stroke.ears, figure.stroke.hair - figure.stroke.tilt)
-                property vector4d mood: Qt.vector4d(figure.stroke.attention, figure.stroke.brow,
-                    figure.stroke.smile, figure.stroke.warmth)
+                property vector4d mood: Qt.vector4d(Math.max(figure.stroke.attention, figure.touch), Math.max(figure.stroke.brow, .65 * figure.touch),
+                    Math.max(figure.stroke.smile, figure.touch), Math.max(figure.stroke.warmth, .55 * figure.touch))
                 property vector4d bodyPose: Qt.vector4d(figure.stroke.reach, figure.stroke.hug,
                     figure.stroke.lift, figure.stroke.drape)
                 property vector2d music: Qt.vector2d(figure.wear, figure.take)

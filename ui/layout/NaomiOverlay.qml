@@ -27,7 +27,7 @@ PanelWindow { // qmllint disable uncreatable-type
         onLeft: carry.dockLeft
         enabled3D: surface.threeD && surface.entered && surface.animate
         headphones: !!surface.preferences.naomi_3d?.headphones
-        readonly property bool addressed: surface.petting || !!surface.chat?.view
+        readonly property bool addressed: surface.touching || surface.petting || !!surface.chat?.view
             || (surface.chat?.reaction ?? "Idle") !== "Idle"
         onAddressedChanged: if (addressed) interrupt(false)
         engaged: carry.pressed || carry.busy || surface.musicPlaying || addressed
@@ -169,7 +169,10 @@ PanelWindow { // qmllint disable uncreatable-type
         if (prepared && animate) entrance.start();
         else reveal = prepared ? 1 : 0;
     }
-    onAnimateChanged: if (!animate && entrance.running) entrance.complete()
+    onAnimateChanged: {
+        if (!animate) cancelTouch();
+        if (!animate && entrance.running) entrance.complete();
+    }
     NumberAnimation {
         id: entrance
         target: surface
@@ -179,6 +182,19 @@ PanelWindow { // qmllint disable uncreatable-type
         easing.type: Easing.OutCubic
     }
     readonly property bool entered: prepared && reveal === 1
+    // Касание не накапливает энергию поглаживания и не запускает его реплику.
+    property real touch: 0
+    readonly property bool touching: tap.running
+    SequentialAnimation {
+        id: tap
+        NumberAnimation { target: surface; property: "touch"; to: 1; duration: 135; easing.type: Easing.OutQuad }
+        NumberAnimation { target: surface; property: "touch"; to: 0; duration: 620; easing.type: Easing.InOutSine }
+    }
+    function cancelTouch(): void {
+        tap.stop();
+        touch = 0;
+    }
+    onEnteredChanged: if (!entered) cancelTouch()
     readonly property bool petting: threeD && animate && !carry.busy && !carry.pressed && petHold.running
     readonly property bool interactive: entered && (threeD || !actor?.software)
     readonly property EdgeLean lean: actor?.lean ?? null
@@ -356,7 +372,7 @@ PanelWindow { // qmllint disable uncreatable-type
             grip: carry.dragging && surface.animate,
             swing: carry.roll,
             turn: carry.turn * 30, music: surface.musicPlaying,
-            pet: surface.petting,
+            pet: surface.petting, touch: surface.touch,
             cursorNear: !trip.active && strokes.tracking && strokes.onHead,
             gazeX: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.x / surface.figureWidth - 1)) : 0,
             gazeY: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.y / surface.figureHeight - .38)) : 0,
@@ -386,7 +402,7 @@ PanelWindow { // qmllint disable uncreatable-type
         y: surface.threeD ? surface.figure.y - carry.windowY : carry.figureY - (transit.visible ? 0 : carry.windowY)
         active: surface.shown && !surface.wants3D
         opacity: surface.reveal
-        transform: Translate { y: (1 - surface.reveal) * surface.figureHeight }
+        transform: Translate { y: (1 - surface.reveal - .012 * surface.touch) * surface.figureHeight }
         sourceComponent: ModularFigure {
             cursor: pointer.present ? Qt.point(carry.absolute.x - carry.figureX,
                 carry.absolute.y - carry.figureY) : Qt.point(-1, -1)
@@ -402,6 +418,7 @@ PanelWindow { // qmllint disable uncreatable-type
             lean.moving: carry.dragging || carry.returning || carry.turn !== 0
                 || (carry.turning && carry.target.x !== carry.press.x)
             lean.addressed: (surface.chat?.reaction ?? "Idle") !== "Idle"
+            touch: surface.touch
             playing: surface.animate
             base: surface.preferences.naomi_base ?? false
             outfit: surface.preferences.naomi_outfit ?? "cargo"
@@ -424,6 +441,7 @@ PanelWindow { // qmllint disable uncreatable-type
         function onPressed(event) {
             if (!event.accepted) return;
             if (button !== Qt.NoButton) { moved = true; return; }
+            surface.cancelTouch();
             button = event.button;
             origin = Qt.point(event.x, event.y);
             moved = false;
@@ -436,13 +454,15 @@ PanelWindow { // qmllint disable uncreatable-type
             moved = true;
             surface.chat?.aside.offer("carry.started");
         }
+        function onPressAndHold() { moved = true; }
         function onAborted() { button = Qt.NoButton; }
         function onCanceled() { button = Qt.NoButton; }
         function onReleased(event) {
             if (button !== event.button) return;
             button = Qt.NoButton;
-            if (!moved && surface.chat && Math.hypot(event.x - origin.x, event.y - origin.y) < 5)
-                surface.chat.toggle("menu");
+            if (moved || Math.hypot(event.x - origin.x, event.y - origin.y) >= 5) return;
+            if (event.button === Qt.RightButton) surface.chat?.toggle("menu");
+            else if (event.button === Qt.LeftButton && surface.animate) tap.restart();
         }
     }
     CarryGesture {

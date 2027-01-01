@@ -80,6 +80,16 @@ ShellRoot {
             wait(1050);
             return item.busy ? "stuck" : "free";
         }
+        function tap() {
+            const item = findChild(overlay.contentItem, "naomi-carry");
+            const x = item.width/2, y = item.height*.46;
+            mousePress(item,x,y);
+            wait(90);
+            if (overlay.touching) return false;
+            mouseRelease(item,x,y);
+            wait(160);
+            return overlay.touch > .8 && !overlay.petting && !core.naomiChat.view;
+        }
         function stroke(level) {
             const item = findChild(overlay.contentItem, "naomi-carry");
             const mid = Math.round(item.width / 2), y = Math.round(item.height * level / 100);
@@ -96,6 +106,7 @@ ShellRoot {
         }
     }
     IpcHandler {
+        function tap():bool { return input.tap(); }
         function stroke(level:int):string { return input.stroke(level); }
         function grab(hold:bool):string { return input.grab(hold); }
         target:"naomiTest"
@@ -121,6 +132,8 @@ wait_for mode flat
 configure '{"naomi_3d":{"enabled":true,"outfit":"eclipse"}}'
 wait_for mode 3D
 shot eclipse
+[[ $(call tap) == true ]]
+shot touch
 [[ $(call stroke 55) == miss ]]
 [[ $(call stroke 35) == pet ]]
 sleep 3

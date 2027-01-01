@@ -81,7 +81,7 @@ function desktopPose(gl, u, inputs, sx, sy) {
     gl.uniformMatrix4fv(u.rotation, false, [a*c,b*c,s,0, -b,a,0,0, -a*s,-b*s,c,0, 0,0,0,1]);
     const wall = inputs.trip?.wall;
     const travel = wall ? wall.distance * wall.progress : 0;
-    gl.uniform2f(u.pan, sx*(.82*b + travel), sy*.82*(1-a));
+    gl.uniform2f(u.pan, sx*(.82*b + travel), sy*(.82*(1-a) + .024*(inputs.touch || 0)));
 }
 
 async function startDesktop() {
@@ -135,7 +135,9 @@ async function startDesktop() {
         }
         wasAway = !!trip;
         heading = trip?.yaw ?? (inputs.animate ? releaseYaw * (1 - clamp((now-releasedAt)/450,0,1)) : 0);
+        const touch = inputs.animate && !inputs.busy && !inputs.speaking && !inputs.thinking ? inputs.touch : 0;
         const result = trip || behavior.update({
+            forceState: touch ? "listening" : undefined,
             hour, reaction: inputs.speaking ? "Responding" : inputs.thinking ? "Thinking" : inputs.reaction,
             music: !!inputs.music, petting: !!inputs.pet, animate: inputs.animate,
             headphones: inputs.profile.headphones,
@@ -149,6 +151,10 @@ async function startDesktop() {
             start = now;
         }
         const expression = face.update({state: result.state, gazeX: inputs.gazeX, gazeZ: -inputs.gazeY}, now);
+        if (touch) {
+            expression.controls["Face.Content"] = .6 * touch;
+            expression.controls["Face.SoftSmile"] = .26 + .34 * touch;
+        }
         // Оболочка передаёт только признак речи, без текста переписки.
         if (inputs.speaking) expression.controls["Jaw.Open"] = .24 + .16*Math.sin(now*.028) + .08*Math.sin(now*.051);
         const phone = NaomiHeadset.handles(name);
