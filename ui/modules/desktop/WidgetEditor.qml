@@ -9,6 +9,8 @@ import "Board.js" as Board
 
 FocusScope {
     id: editor
+    readonly property alias shelfSurface: shelf
+    readonly property alias inspectorSurface: inspector
     required property CoreLink link
     property var status: null
     required property string output
@@ -324,7 +326,7 @@ FocusScope {
         Hint { showing: historyButton.hovered || historyButton.visualFocus; text: historyButton.text }
     }
     component Card: Rectangle {
-        color:Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint,0.98);radius:Tokens.corner(18)
+        color:Tokens.liquidGlass ? "transparent" : Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint,0.98);radius:Tokens.corner(18)
         anchors.horizontalCenter:parent.horizontalCenter
         MouseArea {anchors.fill:parent}
     }

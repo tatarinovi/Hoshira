@@ -60,7 +60,7 @@ Rectangle {
         anchors.rightMargin: -glass.flare - glass.shadowPad
         anchors.topMargin: glass.joinedEdge === -1 ? -glass.sideReach : -glass.shadowPad
         anchors.bottomMargin: glass.joinedEdge === 1 ? -glass.sideReach : -glass.shadowPad
-        active: GraphicsInfo.api !== GraphicsInfo.Software
+        active: GraphicsInfo.api !== GraphicsInfo.Software && !(Tokens.liquidGlass && glass.tint.a === 0)
             && (glass.flare > 0 || glass.compositeWallpaper || (!Tokens.expressive && glass.material !== "classic"))
         sourceComponent: ShaderEffect {
             readonly property real halo: glass.shadowPad

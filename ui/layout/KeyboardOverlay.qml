@@ -6,8 +6,8 @@ import Quickshell.Wayland
 import "../design"
 import "../services"
 
-// One click-through surface for all OSDs. Keep the existing layer namespace.
-PanelWindow { // qmllint disable uncreatable-type
+// One click-through surface for all OSDs. Only the visible card is part of the native lens.
+GlassWindow {
     id: overlay
     required property StatusService service
     required property string displayName
@@ -32,9 +32,16 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     onBlockedChanged: if (blocked) output = ""
     screen: Quickshell.screens.find(s => s.name === output) ?? Quickshell.screens[0] ?? null
-    visible: !!output && !blocked
+    requestedVisible: !!output && !blocked
+    liquidRegion: Region {
+        x: Math.round((overlay.width - width) / 2)
+        y: Math.round((overlay.height - height) / 2)
+        width: osd.opacity > 0 ? Math.round(osd.width * osd.scale) : 0
+        height: Math.round(osd.height * osd.scale)
+        radius: Math.round(osd.radius * osd.scale)
+    }
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "hoshira-keyboard"
+    normalNamespace: "hoshira-keyboard"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     mask: Region {}
@@ -71,11 +78,12 @@ PanelWindow { // qmllint disable uncreatable-type
     Timer { id: lifetime; interval: overlay.options.duration_ms ?? 950; onTriggered: finish.restart() }
     Timer { id: finish; interval: Math.max(1, Tokens.keyboardFade); onTriggered: overlay.output = "" }
     Rectangle {
+        id: osd
         anchors.fill: parent
         anchors.margins: 6
         radius: Tokens.corner(32)
         antialiasing: true
-        color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint, 0.90)
+        color: Tokens.liquidGlass ? "transparent" : Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint, 0.90)
         scale: Tokens.reducedMotion ? 1 : 0.93 + 0.07 * opacity
         opacity: lifetime.running ? 1 : 0
         Behavior on opacity {

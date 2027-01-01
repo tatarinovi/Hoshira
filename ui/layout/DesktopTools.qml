@@ -242,19 +242,20 @@ Scope {
             feedback.present(recorder.status);
         }
     }
-    PanelWindow { // qmllint disable uncreatable-type
-        visible: recorder.countdown > 0
+    GlassWindow {
+        requestedVisible: recorder.countdown > 0
         screen: tools.display ?? Quickshell.screens[0] ?? null
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "hoshira-countdown"
+        normalNamespace: "hoshira-countdown"
+        liquidRegion: Region { width: 120; height: 120; radius: 60 }
         color: "transparent"
         implicitWidth: 120
         implicitHeight: 120
         Rectangle {
             anchors.fill: parent
             radius: width/2
-            color: Qt.tint(Tokens.panel, Tokens.glass)
+            color: Tokens.liquidGlass ? "transparent" : Qt.tint(Tokens.panel, Tokens.glass)
             Text {
                 anchors.centerIn: parent
                 id:countLabel
@@ -322,14 +323,29 @@ Scope {
             }
         }
     }
-    PanelWindow { // qmllint disable uncreatable-type
+    GlassWindow {
         id:overlay
-        visible:!!tools.page && !!tools.display && tools.page !== "screenshot"
+        requestedVisible:!!tools.page && !!tools.display && tools.page !== "screenshot"
         screen:tools.display ?? Quickshell.screens[0] ?? null
         anchors {left:true;right:true;top:true;bottom:true}
         exclusionMode:ExclusionMode.Ignore
         WlrLayershell.layer:WlrLayer.Overlay
-        WlrLayershell.namespace:"hoshira-tools"
+        normalNamespace: "hoshira-tools"
+        component ToolRegion: Region {
+            required property var surface
+            x: Math.round(surface?.x ?? 0)
+            y: Math.round((surface?.y ?? 0) + (surface?.lensOffset ?? 0))
+            width: surface?.visible ? Math.round(surface.width) : 0
+            height: surface?.visible ? Math.round(surface.height) : 0
+            radius: Math.round(surface?.radius ?? 0)
+        }
+        liquidRegion: Region {
+            ToolRegion { surface: card }
+            ToolRegion { surface: (wallpaperLoader.item as WallpaperStrip)?.stripSurface }
+            ToolRegion { surface: (wallpaperLoader.item as WallpaperStrip)?.layerSurface }
+            ToolRegion { surface: (editorLoader.item as WidgetEditor)?.shelfSurface }
+            ToolRegion { surface: (editorLoader.item as WidgetEditor)?.inspectorSurface }
+        }
         WlrLayershell.keyboardFocus:visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         color:"transparent"
         MouseArea {
@@ -364,6 +380,7 @@ Scope {
             }
         }
         Loader {
+            id: wallpaperLoader
             anchors.fill: parent
             active: tools.page === "wallpapers"
             focus: active
@@ -388,7 +405,7 @@ Scope {
         Glass {
             id:card
             wallpaper: lensSource
-            border.width: material === "classic" ? 1 : 0
+            border.width: !Tokens.liquidGlass && material === "classic" ? 1 : 0
             border.color: Qt.alpha(Tokens.accent, 0.16)
             visible:!!tools.page && !tools.editing && !tools.selecting && tools.page!=="wallpapers"
             focus:visible
@@ -404,7 +421,7 @@ Scope {
             width:Math.min(parent.width-24,tools.widgetMenu?302:tools.page==="tools"?390:414)
             height:Math.min(parent.height-24,tools.widgetMenu?186:tools.page==="tools"?302:462)
             radius: Tokens.corner(22)
-            tint:Qt.alpha(Tokens.tint,Math.max(0.86,Tokens.surfaceOpacity/100))
+            tint:Tokens.liquidGlass ? "transparent" : Qt.alpha(Tokens.tint,Math.max(0.86,Tokens.surfaceOpacity/100))
             Keys.onEscapePressed:tools.page=""
             onVisibleChanged:if(visible){forceActiveFocus();if(!Tokens.reducedMotion)reveal.restart();}
             NumberAnimation {id:reveal;target:card;property:"opacity";from:0;to:1;duration:Tokens.revealMotion}

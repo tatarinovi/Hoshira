@@ -8,6 +8,8 @@ import "../../services"
 
 FocusScope {
     id: strip
+    readonly property alias stripSurface: glass
+    readonly property alias layerSurface: layerInspector
     required property CoreLink link
     required property LayerPlan plan
     required property string output
@@ -84,7 +86,7 @@ FocusScope {
     Glass {
         id: glass
         wallpaper: lensSource
-        border.width: material === "classic" ? 1 : 0
+        border.width: !Tokens.liquidGlass && material === "classic" ? 1 : 0
         border.color: Qt.alpha(Tokens.accent, 0.16)
         radius: Tokens.corner(20)
         visible: !maskEditor.active && list.count > 0
@@ -101,7 +103,8 @@ FocusScope {
             duration: Tokens.wallpaperStrip
             easing.type: Easing.OutCubic
         }
-        transform: Translate { y: (1 - glass.opacity) * 12 }
+        readonly property real lensOffset: (1 - opacity) * 12
+        transform: Translate { y: glass.lensOffset }
         MouseArea { anchors.fill: parent }
         ListView {
             id: list
@@ -143,6 +146,7 @@ FocusScope {
         }
     }
     LayerInspector {
+        id: layerInspector
         visible: !maskEditor.active
         enabled: !strip.pending && !maskEditor.active
         onEditMask: maskEditor.active = true

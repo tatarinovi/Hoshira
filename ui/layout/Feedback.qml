@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../design"
 
-PanelWindow { // qmllint disable uncreatable-type
+GlassWindow {
     id: notice
     property string message:""
     property string actionText: ""
@@ -16,24 +16,31 @@ PanelWindow { // qmllint disable uncreatable-type
         hide.restart();
     }
     Timer {id:hide;interval:notice.actionText ? 10000 : 2300}
-    visible:body.opacity>0 || hide.running
+    requestedVisible:body.opacity>0 || hide.running
     color:"transparent"
     implicitWidth:Math.min(560,label.implicitWidth+74+(button.visible ? button.width+10 : 0))
     implicitHeight:notice.actionText ? 72 : 64
     anchors.bottom:true
     exclusionMode:ExclusionMode.Normal
-    WlrLayershell.namespace:"hoshira-feedback"
+    normalNamespace:"hoshira-feedback"
+    liquidRegion: Region {
+        x: Math.round(body.x)
+        y: Math.round(body.y + movement.y)
+        width: Math.round(body.width)
+        height: Math.round(body.height)
+        radius: body.radius
+    }
     WlrLayershell.layer:WlrLayer.Overlay
     WlrLayershell.keyboardFocus:WlrKeyboardFocus.None
     mask:Region { item: button.visible && hide.running ? button : null }
     Rectangle {
         id:body
         anchors.fill:parent;anchors.margins:6
-        color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint, 0.94)
+        color: Tokens.liquidGlass ? "transparent" : Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint, 0.94)
         radius: Tokens.corner(18)
         opacity:hide.running?1:0
         Behavior on opacity {NumberAnimation {duration:Tokens.fade}}
-        transform:Translate {y:Tokens.reducedMotion ? 0 : (1-body.opacity)*6}
+        transform:Translate {id:movement; y:Tokens.reducedMotion ? 0 : (1-body.opacity)*6}
         Glyph {anchors.left:parent.left;anchors.leftMargin:14;anchors.verticalCenter:parent.verticalCenter;kind:"check";ink:Tokens.accent}
         ActionButton {
             id:button

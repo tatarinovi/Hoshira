@@ -6,7 +6,7 @@ import "../services"
 import "../modules"
 import "../design"
 
-PanelWindow { // qmllint disable uncreatable-type
+GlassWindow {
     id: overlay
     required property WindowSwitcher controller
     readonly property int count: controller.entries.length
@@ -18,8 +18,13 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int first: Math.max(0, Math.min(count - slotsShown, controller.index - Math.floor(slotsShown / 2)))
     readonly property bool overflow: count > slotsShown
     screen: controller.monitor
-    visible: controller.revealed
-    WlrLayershell.namespace: "hoshira-switcher"
+    requestedVisible: controller.revealed
+    normalNamespace: "hoshira-switcher"
+    liquidRegion: Region {
+        width: Math.round(overlay.width)
+        height: Math.round(overlay.height)
+        radius: Tokens.radius * 2
+    }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
@@ -29,7 +34,7 @@ PanelWindow { // qmllint disable uncreatable-type
     Rectangle {
         anchors.fill: parent
         radius: Tokens.radius * 2
-        color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.panel, 0.95)
+        color: Tokens.liquidGlass ? "transparent" : Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.panel, 0.95)
         Item {
             id: strip
             anchors.fill: parent

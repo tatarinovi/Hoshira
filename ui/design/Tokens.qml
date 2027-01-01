@@ -103,7 +103,7 @@ QtObject {
     readonly property bool liquidGlass: nativeGlass && !expressive && prefs.glass_material === "liquid-glass"
     readonly property string glassMaterial: expressive || prefs.glass_material === "liquid-glass"
         ? "classic" : (prefs.glass_material ?? "classic")
-    readonly property color glass: expressive ? surface : Qt.alpha(tint, surfaceOpacity / 100)
+    readonly property color glass: liquidGlass ? "transparent" : expressive ? surface : Qt.alpha(tint, surfaceOpacity / 100)
     readonly property color divider: expressive ? outlineVariant : Qt.alpha(text, 0.32)
     readonly property int glyph: 20
     readonly property color surface: expressive ? scheme.surfaceContainer : Qt.alpha(Qt.tint(panel, Qt.alpha(text, 0.09)), 0.60)

@@ -7,7 +7,7 @@ import "../modules"
 import "../services"
 import "BannerPlacement.js" as Placement
 
-PanelWindow { // qmllint disable uncreatable-type
+GlassWindow {
     id: overlay
     required property Notices notices
     required property string activeOutput
@@ -27,12 +27,12 @@ PanelWindow { // qmllint disable uncreatable-type
 
     readonly property var display: Quickshell.screens.find(s => s.name === destination.output) ?? null
     screen: display
-    visible: false
+    requestedVisible: false
     // A layer-surface map can synchronously initialize child bindings.
     function updateSurface(): void {
         const shown = !notices.concealed && !!destination.output && stack.painted;
         pinned = shown ? destination.output : "";
-        visible = shown;
+        requestedVisible = shown;
     }
     Connections {
         target: overlay.notices
@@ -58,15 +58,8 @@ PanelWindow { // qmllint disable uncreatable-type
                             (display?.width ?? 400) - 2 * Tokens.gap)
     implicitHeight: Math.min(stack.maximumHeight, (display?.height ?? 640) - inset - Tokens.gap)
     exclusionMode: ExclusionMode.Ignore
-    readonly property bool nativeLens: Tokens.liquidGlass
-    property string bannerNamespace: "hoshira-notifications"
-    WlrLayershell.namespace: bannerNamespace
-    onNativeLensChanged: {
-        const shown = visible;
-        visible = false;
-        bannerNamespace = nativeLens ? "hoshira-liquid-notifications" : "hoshira-notifications";
-        if (shown) Qt.callLater(updateSurface);
-    }
+    normalNamespace: "hoshira-notifications"
+    liquidNamespace: "hoshira-liquid-notifications"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     color: "transparent"
@@ -77,7 +70,7 @@ PanelWindow { // qmllint disable uncreatable-type
         property bool blur: false
         x: Math.round(stack.x + card.x)
         y: Math.round(card.y)
-        width: (blur ? card.blurVisible : card.opacity > 0.02) ? Math.round(card.width) : 0
+        width: (blur && !overlay.nativeLens ? card.blurVisible : card.opacity > 0.02) ? Math.round(card.width) : 0
         height: Math.round(card.height)
         radius: stack.corner
     }
@@ -86,7 +79,8 @@ PanelWindow { // qmllint disable uncreatable-type
         CardRegion { card: stack.tiles[1] }
         CardRegion { card: stack.tiles[2] }
     }
-    BackgroundEffect.blurRegion: Tokens.expressive ? null : overlay.bannerBlur
+    normalRegion: overlay.bannerBlur
+    liquidRegion: overlay.bannerBlur
     readonly property Region bannerBlur: Region {
         CardRegion { card: stack.tiles[0]; blur: true }
         CardRegion { card: stack.tiles[1]; blur: true }

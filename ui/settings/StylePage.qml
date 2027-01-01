@@ -210,7 +210,7 @@ ColumnLayout {
         }
         Rectangle { visible: !Tokens.expressive; Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.10); Layout.topMargin: 8; Layout.bottomMargin: 8 }
         SettingRange {
-            visible: !Tokens.expressive
+            visible: !Tokens.expressive && !Tokens.liquidGlass
             title: Tr.t("common.opacityBackground")
             minimum: 0
             maximum: 100

@@ -51,7 +51,7 @@ Popup {
     }
     // Wayland blur is binary. Drop the region before the first exit frame,
     // while glass still covers it. Never re-enable it on Qt's opacity reset.
-    readonly property bool blurVisible: !Tokens.expressive && !closing && fits && contentReady && opacity >= 0.85
+    readonly property bool blurVisible: !Tokens.expressive && fits && contentReady && (Tokens.liquidGlass ? opacity > 0.02 : !closing && opacity >= 0.85)
     readonly property real slide: Tokens.reducedMotion || Tokens.edgeAttached ? 0 : (1 - opacity) * 3
     y: atTop ? parent.height + clearance - slide : slide - height - clearance
     // The bridge and both touch points share the same tangent coordinates.

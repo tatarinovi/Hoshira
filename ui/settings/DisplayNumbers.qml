@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "../design"
+import "../layout"
 
 Scope {
     id: numbers
@@ -11,14 +12,16 @@ Scope {
     Timer { id: hide; interval: 2600 }
     Variants {
         model: hide.running ? Quickshell.screens.filter(s => numbers.connectors.includes(s.name)) : []
-        PanelWindow { // qmllint disable uncreatable-type
+        GlassWindow {
             id: badge
             required property var modelData
             screen: modelData
             implicitWidth: 178
             implicitHeight: 140
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "hoshira-display-id"
+            normalNamespace: "hoshira-display-id"
+            requestedVisible: true
+            liquidRegion: Region { width: 178; height: 140; radius: Tokens.corner(26) }
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             exclusionMode: ExclusionMode.Ignore
             mask: Region {}
@@ -26,7 +29,7 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 radius: Tokens.corner(26)
-                color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint, 0.94)
+                color: Tokens.liquidGlass ? "transparent" : Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint, 0.94)
                 Column {
                     anchors.centerIn: parent
                     PageText {

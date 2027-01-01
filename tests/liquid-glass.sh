@@ -38,8 +38,8 @@ export PATH="$tmp/bin:$PATH"
 start_core
 cp -r ui "$tmp/"
 sed -i '/^    LoginSync {/d;s/city: core.preferences.weather_city ?? ""/city: ""/' "$tmp/ui/shell.qml"
-sed -i '/^    id: shell$/a\    IpcHandler { target: "liquidTest"; function choose(): void { core.prepareLiquid(true); } }' "$tmp/ui/shell.qml"
-quickshell -p "$tmp/ui" >"$tmp/ui.log" 2>&1 & ui=$!
+sed -i '/^    id: shell$/a\    IpcHandler { target: "liquidTest"; function choose(): void { core.prepareLiquid(true); } function tools(): void { deskTools.open("tools", "HEADLESS-1"); } }' "$tmp/ui/shell.qml"
+WAYLAND_DEBUG=client quickshell -p "$tmp/ui" >"$tmp/ui.log" 2>&1 & ui=$!
 trap 'kill "$ui" 2>/dev/null || :; wait "$ui" || :; cleanup' EXIT
 panels() {
     for _ in {1..80}; do
@@ -56,6 +56,27 @@ panels() {
 panels quickshell
 quickshell ipc --pid "$ui" call liquidTest choose
 panels hoshira-liquid-panel
+# A matching namespace alone does not prove that the new wl_surface has
+# received the shaped effect. Verify both outputs and the desktop menu.
+quickshell ipc --pid "$ui" call liquidTest tools
+masks=false
+for attempt in {1..60}; do
+    if python3 - "$tmp/ui.log" <<'PYTEST'
+import re, sys
+surfaces, effects, masked = set(), {}, set()
+for line in open(sys.argv[1], errors="replace"):
+    if 'get_layer_surface(' in line and '"hoshira-liquid-panel"' in line:
+        surfaces.add(re.search(r'wl_surface#(\d+)', line)[1])
+    if m := re.search(r'get_background_effect\(new id ext_background_effect_surface_v1#(\d+), wl_surface#(\d+)', line):
+        effects[m[1]] = m[2]
+    if m := re.search(r'ext_background_effect_surface_v1#(\d+)\.set_blur_region\(wl_region#', line):
+        masked.add(effects.get(m[1]))
+sys.exit(not (len(surfaces) >= 3 and surfaces <= masked))
+PYTEST
+    then masks=true; break; fi
+    sleep .05
+done
+[[ $masks == true ]] || { echo "Missing Liquid Glass clip"; exit 1; }
 cmp "$tmp/config.toml" "$config.hoshira-backup"
 "$cli" --json umbriel liquid-glass | jq -e '.ok and (.changed|not)'
 "$cli" --json umbriel liquid-status | jq -e '.ok'
