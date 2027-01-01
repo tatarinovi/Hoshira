@@ -124,6 +124,16 @@ ShellRoot {
                 editor.load();
             }
             function exercise(){
+                clickControl("widgetCategory-2");
+                tryVerify(() => !!findChild(editor,"add-music-"));
+                clickControl("widgetCategory-0");
+                tryVerify(() => findChild(editor,"add-clock-stack")?.x > 0);
+                clickControl("add-clock-stack");
+                compare(editor.current.face,"stack");
+                verify(findChild(editor,"widgetInspector").visible);
+                editor.undo();
+                compare(editor.draft.length,0);
+                editor.load();
                 const date=findChild(sample,"widgetDate"), day=findChild(sample,"widgetWeekday");
                 const smallDate=date.font.pixelSize, smallDay=day.font.pixelSize;
                 sample.width=520;sample.height=316;

@@ -53,6 +53,25 @@ FocusScope {
     property int writing:-1
     property bool waiting:false
     property bool above:false
+    property bool inspectLeft:false
+    property int category:0
+    readonly property var categories:[Tr.t("widgetEditor.time"), Tr.t("common.weather"), Tr.t("common.music"), Tr.t("widgetEditor.notes"), Tr.t("settings.effects")]
+    readonly property var choices:[
+        [["clock", "analog", Tr.t("widgetEditor.analog"), "clock"],
+         ["clock", "stack", Tr.t("widgetEditor.stack"), "clock"],
+         ["clock", "arc", Tr.t("widgetEditor.arc"), "clock"],
+         ["clock", "", Tr.t("widgetEditor.standard"), "clock"],
+         ["calendar", "month", Tr.t("widgetEditor.month"), "history"],
+         ["calendar", "", Tr.t("common.date"), "history"]],
+        [["weather", "", Tr.t("common.weather"), "brightness"]],
+        [["music", "", Tr.t("common.music"), "music"], ["visualizer","",Tr.t("widgetEditor.visualizer"),"performance"]],
+        [["note", "", Tr.t("common.note"), "edit"]]
+    ]
+    readonly property string selectedName: catalog.find(row => row[0] === current?.kind)?.[1] ?? ""
+    function chooseCategory(kind:string):void {
+        const idx = choices.findIndex(row => row.some(v => v[0] === kind));
+        if (idx >= 0) category = idx;
+    }
     readonly property var current:draft[selected] ?? null
     readonly property var visualizers: draft.map((card,i) => card.kind === "visualizer" ? i : -1).filter(i => i >= 0)
     readonly property bool visualizing: current?.kind === "visualizer"
@@ -60,12 +79,15 @@ FocusScope {
     readonly property int shownWidth: edge || (visualizing && current.full_width)
         ? width : Math.min(width, current?.width ?? 0)
     readonly property int shownHeight: edge ? height : Math.min(height, current?.height ?? 0)
-    onSelectedChanged: if (visualizing && !edge) above = current.y >= 500
+    onSelectedChanged: {
+        if (current) chooseCategory(current.kind);
+        if (visualizing && !edge) above = current.y >= 500;
+    }
     readonly property bool dirty:JSON.stringify(initial)!==JSON.stringify(draft)
     readonly property bool conflict: !waiting && JSON.stringify(initial)!==JSON.stringify(saved)
     readonly property var catalog:[["clock",Tr.t("common.clock"),"clock"],["calendar",Tr.t("common.date"),"history"],["weather",Tr.t("common.weather"),"brightness"],["music",Tr.t("common.music"),"music"],["visualizer",Tr.t("widgetEditor.visualizer"),"performance"],["note",Tr.t("common.note"),"edit"]]
     function load():void {
-        initial=saved;draft=saved;history=[];future=[];selected=-1;writing=-1;
+        initial=saved;draft=saved;history=[];future=[];selected=-1;writing=-1;above=false;category=0;
     }
     Component.onCompleted:{load();if(initialIndex<draft.length)selected=initialIndex;forceActiveFocus();}
     NumberAnimation on opacity {from:0;to:1;duration:Tokens.editorMotion;easing.type:Easing.OutCubic}
@@ -103,10 +125,11 @@ FocusScope {
         draft=next;
         selected=second;
     }
-    function add(kind:string):void {
+    function add(kind:string, face = ""):void {
         if(draft.length>=16)return;
         remember();
         const card=Board.make(kind,draft.length,Tokens.surfaceOpacity);
+        if (face) card.face = face;
         if(kind==="clock")card.show_seconds=clock.showSeconds;
         if (kind === "visualizer") {
             card.height = Board.clamp(Math.round(height * 0.42),112,16384);
@@ -221,13 +244,32 @@ FocusScope {
         MouseArea {anchors.fill:parent}
     }
     Card {
-        width:Math.min(editor.width-24,760);height:tools.implicitHeight+28
-        y:editor.above?12:editor.height-height-12
+        id: shelf
+        objectName: "widgetShelf"
+        Accessible.name: Tr.t("widgetEditor.widgets")+editor.output
+        width: Math.min(editor.width-24,1230)
+        height: tools.implicitHeight+28
+        y: editor.above ? 12 : editor.height-height-12
         ColumnLayout {
-            id:tools
-            anchors.centerIn:parent;width:parent.width-28;spacing:9
+            id: tools
+            anchors.centerIn: parent
+            width: parent.width-28
+            spacing: 10
             RowLayout {
-                Caption {text:Tr.t("widgetEditor.widgets")+editor.output; font.weight:Font.DemiBold; Layout.fillWidth:true;elide:Text.ElideRight}
+                Layout.fillWidth:true
+                spacing:5
+                Repeater {
+                    model: editor.categories
+                    ActionButton {
+                        required property string modelData
+                        required property int index
+                        objectName: "widgetCategory-" + index
+                        text: modelData
+                        selected: editor.category === index
+                        onClicked: editor.category = index
+                    }
+                }
+                Item { Layout.fillWidth:true }
                 ActionButton {
                     objectName: "widgetLayers"
                     visible: !!editor.draft.length
@@ -240,19 +282,95 @@ FocusScope {
                 ActionButton {text:Tr.t("common.cancel");onClicked:editor.dismiss()}
                 ActionButton {text:Tr.t("common.done");selected:true;enabled:editor.link.ready && !editor.waiting && !editor.conflict;onClicked:editor.save()}
             }
+            Rectangle { Layout.fillWidth:true; implicitHeight:1; color:Tokens.divider }
             Flow {
-                Layout.fillWidth:true;spacing:6
+                Layout.fillWidth:true
+                spacing:6
                 Repeater {
-                    model:editor.catalog
+                    model: editor.choices[editor.category] ?? []
                     ActionButton {
                         required property var modelData
-                        text:"+ " + modelData[1];leadingGlyph:modelData[2]
-                        Accessible.name: Tr.t("widgetEditor.add") + modelData[1] + "»"
+                        id: choice
+                        objectName: "add-" + modelData[0] + "-" + modelData[1]
+                        text: modelData[2]
+                        implicitWidth: Math.min(198, Math.max(145, (tools.width-30)/6))
+                        implicitHeight: 54
+                        contentItem: RowLayout {
+                            spacing: 7
+                            Item {
+                                Layout.preferredWidth: 38
+                                Layout.fillHeight: true
+                                readonly property bool clockFace: choice.modelData[0] === "clock" && !!choice.modelData[1]
+                                Glyph { visible: !parent.clockFace; anchors.centerIn: parent; kind: choice.modelData[3]; size: 21; ink: Tokens.accent }
+                                Loader {
+                                    anchors.centerIn: parent
+                                    width: 144; height: 144; scale: 0.25
+                                    active: parent.clockFace
+                                    sourceComponent: ClockDial {
+                                        spec: ({face:choice.modelData[1],show_date:false,show_weekday:false,show_seconds:false})
+                                        clock: editor.clock
+                                        calendarLocale: Qt.locale(Tr.localeName)
+                                        ink: Tokens.text; accent: Tokens.accent; muted: Tokens.muted; secondInk: Tokens.warning
+                                    }
+                                }
+                            }
+                            Caption { Layout.fillWidth:true; text:choice.text; elide:Text.ElideRight; font.pixelSize:Tokens.label }
+                            Glyph { kind:"plus"; size:16; ink:Tokens.muted }
+                        }
+                        Accessible.name: Tr.t("widgetEditor.add") + modelData[2] + "»"
                         enabled:editor.draft.length<16
-                        onClicked:editor.add(modelData[0])
+                        onClicked:editor.add(modelData[0],modelData[1])
                     }
                 }
+                ActionButton {
+                    visible: editor.category === 4
+                    leadingGlyph: "wallpaper"
+                    trailingGlyph: "next"
+                    text: Tr.t("wallpapers.atmosphere")
+                    onClicked: editor.link.openSettingField(2,Tr.t("wallpapers.atmosphere"),-1)
+                }
             }
+            RowLayout {
+                visible: editor.conflict || !!editor.link.errorMessage
+                Caption { Layout.fillWidth:true; wrapMode:Text.Wrap; color:Tokens.warning
+                    text:editor.conflict ? Tr.t("widgetEditor.layout") : editor.link.errorMessage }
+                ActionButton {visible:editor.conflict;text:Tr.t("widgetEditor.load");onClicked:editor.load()}
+            }
+        }
+    }
+    Rectangle {
+        id: inspector
+        objectName: "widgetInspector"
+        visible: !!editor.current
+        width: Math.min(editor.width-32, editor.visualizing ? 600 : 412)
+        height: Math.min(editor.height-shelf.height-56, options.implicitHeight+32)
+        x: editor.inspectLeft ? 16 : editor.width-width-16
+        y: editor.above ? shelf.y+shelf.height+14 : 16
+        radius: Tokens.corner(20)
+        color: shelf.color
+        MouseArea { anchors.fill:parent }
+        Flickable {
+            anchors.fill:parent
+            anchors.margins:16
+            clip:true
+            contentWidth: width
+            contentHeight: options.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
+            Connections { target: editor; function onSelectedChanged(){ inspectorScroll.contentY=0; } }
+            id: inspectorScroll
+            ColumnLayout {
+                id: options
+                width: inspectorScroll.width
+                spacing: 10
+                RowLayout {
+                    Caption { Layout.fillWidth:true; text:editor.selectedName; font.pixelSize: Tokens.title; font.weight:Font.DemiBold }
+                    ActionButton { leadingGlyph:editor.inspectLeft?"next":"back"; Accessible.name:Tr.t("widgetEditor.panel"); onClicked:editor.inspectLeft=!editor.inspectLeft }
+                    ActionButton { leadingGlyph:"close"; Accessible.name:Tr.t("common.close"); onClicked:editor.selected=-1 }
+                }
+                Caption { text: editor.output + "   ·   " + editor.shownWidth+" × "+editor.shownHeight; color:Tokens.muted }
+                Rectangle { Layout.fillWidth:true; implicitHeight:1; color:Tokens.divider }
+                Caption { text:Tr.t("common.appearance");font.weight:Font.DemiBold }
             Loader {
                 active: editor.visualizing
                 visible: active
@@ -309,19 +427,20 @@ FocusScope {
                     }
                 }
             }
-            RowLayout {
-                visible:!!editor.current
-                Caption {text:editor.shownWidth+" × "+editor.shownHeight}
-                Caption {visible: opacitySlider.visible; text:Tr.t("widgetEditor.background")+(editor.current?.opacity??0)+" %"}
-                LevelSlider {
-                    Layout.fillWidth:true
-                    id: opacitySlider
-                    visible: !Tokens.expressive || editor.current?.kind === "visualizer"
-                    from:0;to:100;stepSize:1
-                    value:editor.current?.opacity??0
-                    onPressedChanged:if(pressed)editor.remember()
-                    onMoved:if(editor.current)editor.change(editor.selected,{opacity:Math.round(value)})
+                RowLayout {
+                    visible: !Tokens.expressive || editor.visualizing
+                    Caption {text:Tr.t("widgetEditor.background")+(editor.current?.opacity??0)+" %"}
+                    LevelSlider {
+                        Layout.fillWidth:true
+                        from:0;to:100;stepSize:1
+                        value:editor.current?.opacity??0
+                        onPressedChanged:if(pressed)editor.remember()
+                        onMoved:if(editor.current)editor.change(editor.selected,{opacity:Math.round(value)})
+                    }
                 }
+                Rectangle { Layout.fillWidth:true; implicitHeight:1; color:Tokens.divider }
+                RowLayout {
+                    Caption {Layout.fillWidth:true;text:Tr.t("common.position");font.weight:Font.DemiBold}
                 ActionButton {
                     objectName:"lockPosition"
                     leadingGlyph:"lock"
@@ -331,22 +450,18 @@ FocusScope {
                     Accessible.checked: selected
                     onClicked: editor.toggleLock(editor.selected)
                 }
-                ActionButton {text:Tr.t("common.text");visible:editor.current?.kind==="note";enabled:!editor.hideNotes;onClicked:editor.editNote(editor.selected)}
-                ActionButton {
-                    text:Tr.t("common.delete");leadingGlyph:"trash"
-                    onClicked:editor.removeSelected()
                 }
-            }
-            RowLayout {
                 Caption {
                     Layout.fillWidth:true;wrapMode:Text.Wrap
-                    color:editor.conflict || editor.link.errorMessage ? Tokens.warning : Tokens.muted
-                    font.pixelSize:Tokens.caption
-                    text: editor.conflict ? Tr.t("widgetEditor.layout") : editor.link.errorMessage
-                        || (editor.current?.locked ? Tr.t("widgetEditor.positionSize") : editor.edge ? Tr.t("widgetEditor.screen") : editor.visualizing ? Tr.t("widgetEditor.positionWidth")
-                            : Tr.t("widgetEditor.dragShift"))
+                    color:Tokens.muted;font.pixelSize:Tokens.caption
+                    text:editor.current?.locked ? Tr.t("widgetEditor.positionSize") : editor.edge ? Tr.t("widgetEditor.screen") : editor.visualizing ? Tr.t("widgetEditor.positionWidth") : Tr.t("widgetEditor.dragShift")
                 }
-                ActionButton {visible:editor.conflict;text:Tr.t("widgetEditor.load");onClicked:editor.load()}
+                RowLayout {
+                    ActionButton {text:Tr.t("common.text");visible:editor.current?.kind==="note";enabled:!editor.hideNotes;onClicked:editor.editNote(editor.selected)}
+                    ActionButton {text:Tr.t("common.delete");leadingGlyph:"trash";onClicked:editor.removeSelected()}
+                    Item { Layout.fillWidth:true }
+                    ActionButton {text:Tr.t("common.done");selected:true;enabled:editor.link.ready && !editor.waiting && !editor.conflict;onClicked:editor.save()}
+                }
             }
         }
     }

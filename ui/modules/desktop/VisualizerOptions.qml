@@ -123,7 +123,7 @@ ColumnLayout {
         id: gallery
         visible: options.tab === 0
         Layout.fillWidth: true
-        columns: 7
+        columns: options.width < 660 ? 5 : 7
         columnSpacing: 6
         rowSpacing: 6
         Repeater {
