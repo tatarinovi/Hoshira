@@ -8,6 +8,8 @@ export XDG_DATA_HOME=$tmp/data XDG_CACHE_HOME=$tmp/cache PIPEWIRE_RUNTIME_DIR=$t
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=$tmp/stub DBUS_SESSION_BUS_ADDRESS=unix:path=$tmp/stub
 export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET SESSION_MANAGER KDE_FULL_SESSION QT_QPA_PLATFORMTHEME
+unset UMBRIEL_SOCKET XDG_SESSION_DESKTOP
+export XDG_CURRENT_DESKTOP=niri
 mkdir -m700 "$tmp/run" -p "$XDG_CONFIG_HOME/niri/cfg"
 cp -r ui "$tmp/"
 cp tests/launcher-shortcuts.qml "$tmp/ui/test.qml"
