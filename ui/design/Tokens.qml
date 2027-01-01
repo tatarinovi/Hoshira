@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import "MaterialColors.js" as MaterialColors
 import "Tone.js" as Tone
 import "Motion.js" as Motion
 
@@ -30,6 +31,7 @@ QtObject {
     property color wallpaperSecondary: "transparent"
     // A cool/warm contrast for monochrome wallpapers and manual palettes.
     readonly property color secondaryAccent: {
+        if (expressive) return scheme.tertiary;
         if (prefs.auto_accent && wallpaperSecondary.a > 0) return readableAccent(wallpaperSecondary);
         const hue = accent.hslHue < 0 ? 0.53 : accent.hslHue;
         const tintHue = tint.hslHue;
@@ -68,22 +70,27 @@ QtObject {
     readonly property int edgeGap: edgeAttached ? 0 : gap
     // Preserve the shape hierarchy at 12, including pill and sheet radii.
     function corner(base: real): real { return Math.max(0, base * radius / 12); }
-    // Material tonal hierarchy. Map the user's seed hue to CIE L* targets,
-    // keeping neutral surfaces independent of the glass pigment and alpha.
-    function tone(level: real, saturation: real): color {
-        const value = level <= 8 ? level / 903.3 : Math.pow((level + 16) / 116, 3);
-        const hue = sourceAccent.hslHue;
-        return boundedColor(Qt.hsla(Math.max(0, hue), hue < 0 ? 0 : saturation, 0, 1), value, true);
-    }
-    readonly property color surfaceLow: expressive ? tone(light ? 96 : 10, .09) : panel
-    readonly property color surfaceHigh: expressive ? tone(light ? 92 : 17, .09) : panel
-    readonly property color surfaceHighest: expressive ? tone(light ? 90 : 22, .09) : panel
-    readonly property color primaryContainer: expressive ? tone(light ? 90 : 30, .55) : selected
-    readonly property color primaryContainerInk: expressive ? tone(light ? 20 : 95, .5) : text
-    readonly property color secondaryContainer: expressive ? tone(light ? 87 : 31, .22) : selected
-    readonly property color secondaryContainerInk: expressive ? tone(light ? 15 : 95, .22) : text
-    readonly property color outline: expressive ? tone(light ? 50 : 60, .09) : divider
-    readonly property color outlineVariant: expressive ? tone(light ? 80 : 30, .09) : Qt.alpha(text, .32)
+    readonly property var scheme: MaterialColors.roles(linear(sourceAccent.r), linear(sourceAccent.g),
+                                                       linear(sourceAccent.b), light)
+    readonly property color surfaceLow: expressive ? scheme.surfaceContainerLow : panel
+    readonly property color surfaceHigh: expressive ? scheme.surfaceContainerHigh : panel
+    readonly property color surfaceHighest: expressive ? scheme.surfaceContainerHighest : panel
+    readonly property color primaryContainer: expressive ? scheme.primaryContainer : selected
+    readonly property color primaryContainerInk: expressive ? scheme.onPrimaryContainer : text
+    readonly property color secondaryContainer: expressive ? scheme.secondaryContainer : selected
+    readonly property color secondaryContainerInk: expressive ? scheme.onSecondaryContainer : text
+    readonly property color outline: expressive ? scheme.outline : divider
+    readonly property color outlineVariant: expressive ? scheme.outlineVariant : Qt.alpha(text, .32)
+    readonly property color secondary: expressive ? scheme.secondary : secondaryAccent
+    readonly property color secondaryInk: expressive ? scheme.onSecondary : accentInk
+    readonly property color tertiary: expressive ? scheme.tertiary : secondaryAccent
+    readonly property color tertiaryInk: expressive ? scheme.onTertiary : accentInk
+    readonly property color tertiaryContainer: expressive ? scheme.tertiaryContainer : selected
+    readonly property color tertiaryContainerInk: expressive ? scheme.onTertiaryContainer : text
+    readonly property color errorContainer: expressive ? scheme.errorContainer : selected
+    readonly property color errorContainerInk: expressive ? scheme.onErrorContainer : warning
+    readonly property color inverseSurface: expressive ? scheme.inverseSurface : text
+    readonly property color inverseInk: expressive ? scheme.inverseOnSurface : panel
     readonly property color container: expressive ? primaryContainer : Qt.tint(panel, Qt.alpha(accent, light ? .11 : .14))
     readonly property int title: (expressive ? 22 : 18) + delta
     readonly property int subtitle: 16 + delta
@@ -94,13 +101,13 @@ QtObject {
     readonly property color glass: expressive ? surface : Qt.alpha(tint, surfaceOpacity / 100)
     readonly property color divider: expressive ? outlineVariant : Qt.alpha(text, 0.32)
     readonly property int glyph: 20
-    readonly property color surface: expressive ? (tone(light ? 94 : 12, .09)) : Qt.alpha(Qt.tint(panel, Qt.alpha(text, 0.09)), 0.60)
-    readonly property color hover: Qt.alpha(accent, light ? 0.10 : 0.18)
-    readonly property color text: expressive ? (tone(light ? 10 : 90, .09)) : Qt.tint(light ? "#101821" : "#f7f8fb", Qt.alpha(accent, 0.08))
-    readonly property color muted: expressive ? (tone(light ? 30 : 80, .10)) : Qt.tint(text, Qt.alpha(panel, 0.17))
-    readonly property color accent: expressive ? (tone(light ? 36 : 80, Math.max(.42, sourceAccent.hslSaturation))) : readableAccent(sourceAccent)
+    readonly property color surface: expressive ? scheme.surfaceContainer : Qt.alpha(Qt.tint(panel, Qt.alpha(text, 0.09)), 0.60)
+    readonly property color hover: Qt.alpha(accent, expressive ? .08 : light ? 0.10 : 0.18)
+    readonly property color text: expressive ? scheme.onSurface : Qt.tint(light ? "#101821" : "#f7f8fb", Qt.alpha(accent, 0.08))
+    readonly property color muted: expressive ? scheme.onSurfaceVariant : Qt.tint(text, Qt.alpha(panel, 0.17))
+    readonly property color accent: expressive ? scheme.primary : readableAccent(sourceAccent)
     readonly property color sourceAccent: prefs.auto_accent ? wallpaperAccent : (prefs.accent ?? "#a8e6d2")
-    readonly property color warning: expressive ? (light ? "#ba1a1a" : "#ffb4ab") : light ? "#992e1d" : "#ffb59f"
+    readonly property color warning: expressive ? scheme.error : light ? "#992e1d" : "#ffb59f"
     readonly property color recording: light ? "#c22037" : "#ff5966"
     readonly property int gap: prefs.spacing ?? 8
     readonly property int radius: prefs.radius ?? 12
@@ -112,6 +119,27 @@ QtObject {
     readonly property int taskWidth: prefs.task_width ?? 174
     function duration(key: string): int {
         return reducedMotion ? 0 : Math.round((prefs.motion_durations?.[key] ?? Motion.defaults[key]) * timing);
+    }
+    // Expressive motion. Effects remain bounded, spatial changes may overshoot.
+    readonly property var curveFast: [.31,.94,.34,1,1,1]
+    readonly property var curveDefault: [.34,.80,.34,1,1,1]
+    readonly property var curveSlow: [.34,.88,.34,1,1,1]
+    readonly property var spatialFastCurve: [.42,1.67,.21,.90,1,1]
+    readonly property var spatialDefaultCurve: [.38,1.21,.22,1,1,1]
+    readonly property var spatialSlowCurve: [.39,1.29,.35,.98,1,1]
+    readonly property int effectFast: Math.round(fade * 150 / Motion.defaults.fade)
+    readonly property int effectDefault: Math.round(fade * 200 / Motion.defaults.fade)
+    readonly property int effectSlow: Math.round(fade * 300 / Motion.defaults.fade)
+    readonly property int spatialFast: Math.round(revealMotion * 350 / Motion.defaults.revealMotion)
+    readonly property int spatialDefault: Math.round(revealMotion * 500 / Motion.defaults.revealMotion)
+    readonly property int spatialSlow: Math.round(revealMotion * 650 / Motion.defaults.revealMotion)
+    // Qt spring units differ from Android stiffness and damping ratios.
+    function springStiffness(speed: string): real {
+        const scale = Math.max(.5, spatialFast / 350);
+        return Math.min(5, (speed === "fast" ? 4.5 : speed === "slow" ? 1.4 : 2.5) / (scale * scale));
+    }
+    function springDamping(speed: string): real {
+        return Math.min(.95, (speed === "fast" ? .42 : speed === "slow" ? .30 : .38) / Math.max(.5, spatialFast / 350));
     }
     readonly property int fade: duration("fade")
     readonly property int revealMotion: duration("revealMotion")
@@ -150,7 +178,7 @@ QtObject {
         return 0.2126 * linear(value.r) + 0.7152 * linear(value.g) + 0.0722 * linear(value.b);
     }
     readonly property real luminance: brightness(accent)
-    readonly property color accentInk: expressive ? (tone(light ? 100 : 20, .52)) : luminance > 0.179 ? "#000000" : "#ffffff"
+    readonly property color accentInk: expressive ? scheme.onPrimary : luminance > 0.179 ? "#000000" : "#ffffff"
     readonly property color track: expressive ? surfaceHighest : Qt.tint(panel, Qt.alpha(muted, 0.32))
     readonly property color sidebar: expressive ? surfaceLow : Qt.tint(panel, Qt.alpha(accent, 0.09))
     readonly property color scrim: Qt.alpha(Qt.darker(panel, 2.4), 0.45)
@@ -159,11 +187,11 @@ QtObject {
         : Qt.alpha(boundedColor(Qt.darker(accent, 2), 0.145, false), 0.76)
     readonly property color onSelectionSecondary: text
     // A selection overlays the sidebar. Its ink needs more contrast than a solid accent fill.
-    readonly property color fgAccent: expressive ? accent : light ? accent
+    readonly property color fgAccent: expressive ? primaryContainerInk : light ? accent
         : boundedColor(accent, (brightness(Qt.tint(sidebar, panelSelection)) + 0.05) * 4.55 - 0.05, true)
     readonly property color focusRing: fgAccent
     readonly property color overlayScrim: Qt.alpha("black", 0.60)
-    readonly property color panel: expressive ? (tone(light ? 98 : 6, .08)) : light ? Qt.tint(tint, Qt.rgba(1,1,1,0.54)) : Qt.tint(Qt.darker(tint, 1.6), Qt.alpha(accent, 0.055))
+    readonly property color panel: expressive ? scheme.surface : light ? Qt.tint(tint, Qt.rgba(1,1,1,0.54)) : Qt.tint(Qt.darker(tint, 1.6), Qt.alpha(accent, 0.055))
     readonly property var style: Qt.styleHints
     readonly property bool userReducedMotion: (prefs.motion ?? 100) === 0 || style.accessibility?.motionPreference === Qt.ReducedMotion
     readonly property bool reducedMotion: gamePauseMotion || userReducedMotion

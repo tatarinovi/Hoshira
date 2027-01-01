@@ -200,6 +200,10 @@ ShellRoot {
                     compare(fill.a, 1);
                 verify(contrast(Tokens.primaryContainerInk, Tokens.primaryContainer) >= 4.5);
                 verify(contrast(Tokens.secondaryContainerInk, Tokens.secondaryContainer) >= 4.5);
+                verify(contrast(Tokens.tertiaryContainerInk, Tokens.tertiaryContainer) >= 4.5);
+                verify(contrast(Tokens.errorContainerInk, Tokens.errorContainer) >= 4.5);
+                verify(contrast(Tokens.inverseInk, Tokens.inverseSurface) >= 4.5);
+                verify(contrast(Tokens.accentInk, Tokens.accent) >= 4.5);
                 mouseClick(find(page,"Hoshira"));
                 tryVerify(() => !Tokens.expressive && Tokens.glassMaterial === "lens");
                 mouseClick(find(page,"Вручную"));
