@@ -334,7 +334,9 @@ PanelWindow { // qmllint disable uncreatable-type
         // Меняется только область слоя. Размер холста WebEngine постоянный,
         // иначе предыдущая текстура на один кадр сдвигается при вставании.
         readonly property int clearance: Math.ceil(surface.figureHeight * (trip.dock || trip.fade > 0 ? .24 : .065))
-        bounds: Qt.rect(surface.figure.x - clearance, surface.figure.y,
+        // Оба шага у стены помещаются в холст. Позиция корпуса и
+        // опорной ноги должна меняться в одном кадре WebGL.
+        bounds: Qt.rect((trip.wall ? carry.homeX : surface.figure.x) - clearance, surface.figure.y,
             Math.ceil(surface.figureHeight * 680 / 1044) + 2 * clearance, surface.figureHeight)
         frame: !outputName ? null : ({
             profile: surface.preferences.naomi_3d,

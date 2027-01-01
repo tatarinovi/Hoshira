@@ -54,7 +54,7 @@ Item {
     readonly property bool windowPose: goal?.clip === "Edge.Lean"
     readonly property real end: dock ? 360 : windowPose ? 210 : 240
     readonly property real support: windowPose ? ease(Math.min(frame - 10, 196 - frame) / 46)
-        : dock ? ease((clock - 20) / (146 + strides * 36)) : ease(Math.min(frame - 10, 235 - frame) / 58)
+        : dock ? ease((clock - 20) / (146 + strides * 36)) : ease(Math.min(frame - 15, 231 - frame) / 50)
     // Координаты Root.x через 10 кадров из Dock.Rest (30 Гц).
     readonly property var path: [0,.001,.048,.101,.162,.244,.382,.569,.801,1.056,1.319,
         1.584,1.844,2.088,2.295,2.475,2.584,2.619]
@@ -76,10 +76,12 @@ Item {
     readonly property int direction: (goal?.sign ?? 1) * (leg === "home" || leg === "finish" ? -1 : 1)
     // Разворачиваем модель в пространстве, сохраняя сторону пробора и аксессуаров.
     readonly property real yaw: direction > 0 ? 0 : turning ? 180 * (1 - ease((pivot - 99) / 58))
-        : dock ? 180 * ease((frame - 7) / 40) : -180 * support
+        : dock ? 180 * ease((frame - 7) / 40) : -180 * ease(Math.min(frame - 9, 236 - frame) / 58)
+    readonly property bool wall: goal?.clip === "Edge.Back"
     readonly property var sample: !goal || fitting ? null : ({
         clip: turning ? "Turn.90" : breath > 0 ? "Dock.Breathe" : goal.clip,
         state: "idle", blendMs: 320, yaw,
+        wall: wall ? {distance: (goal.x - home) / px, progress: support} : null,
         elapsedMs: turning ? pivot / .03 : breath > 0 ? breath : frame / .03,
         anchor: turning ? 0 : anchor, cut: cut / size
     })

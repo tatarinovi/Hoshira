@@ -79,7 +79,9 @@ function desktopPose(gl, u, inputs, sx, sy) {
         ? Math.max(-1, Math.min(1, inputs.swing)) * .11 : 0;
     const c = Math.cos(yaw), s = Math.sin(yaw), a = Math.cos(roll), b = Math.sin(roll);
     gl.uniformMatrix4fv(u.rotation, false, [a*c,b*c,s,0, -b,a,0,0, -a*s,-b*s,c,0, 0,0,0,1]);
-    gl.uniform2f(u.pan, sx*.82*b, sy*.82*(1-a));
+    const wall = inputs.trip?.wall;
+    const travel = wall ? wall.distance * wall.progress : 0;
+    gl.uniform2f(u.pan, sx*(.82*b + travel), sy*.82*(1-a));
 }
 
 async function startDesktop() {
@@ -154,6 +156,7 @@ async function startDesktop() {
         const press = phone ? clamp((NaomiHeadset.position(name, elapsed, durationsMs) - 2900)/600, 0, 1)
             : Number(headset.visible);
         for (const c of channels.values()) c.out.set(c.raw);
+        let drop = 0;
         pose(clips.get(name), elapsed/1000, press, false, () => {
             // Смешиваем с последним показанным кадром, не изменяя ключи клипа.
             for (const c of channels.values()) c.raw.set(c.out);
@@ -178,12 +181,13 @@ async function startDesktop() {
             }
             grip.overlay();
         }, () => {
+            if (name === "Edge.Back") drop = barefoot.wallStep(elapsed * .03, trip.wall, heading);
             if (name === "Dock.Rest" && look.outfit === "afterglow") barefoot.adjust(elapsed * .03);
             const hold = inputs.grip && inputs.animate;
             // Та же точка в проекции, что gripHeight у CarryGesture.
             grip.adjust(hold ? 0 : null, hold ? .23 + sole : null, dt);
         });
-        return name === "Dock.Breathe" ? 0 : name === "Dock.Rest" ? sole * barefoot.landing(elapsed * .03) : sole;
+        return name === "Dock.Breathe" ? 0 : name === "Dock.Rest" ? sole * barefoot.landing(elapsed * .03) : sole + drop;
     }
 
     function draw(list, outline = false) {
@@ -222,6 +226,7 @@ async function startDesktop() {
         const px = Math.min(h/2.01, w/.98);
         const sole = look.outfit === "afterglow" ? .031 : look.outfit === "lunaria" ? .009 : 0;
         const ground = animate(dt/1000, sole);
+        gl.uniform2f(u.anchor, 0, inputs.trip?.wall ? -.059 : 0);
         gl.uniform1f(u.center, -.59 + ground);
         gl.uniform2f(u.scale, 2*px/w, 2*px/h);
         desktopPose(gl, u, {...inputs, turn: (inputs.turn ?? 0) + heading}, 2*px/w, 2*px/h);

@@ -83,3 +83,43 @@ for (const [knee, ankle] of [[[.2, .1], [0, .031]], [[0, -.35], [0, -.8]], [[0, 
     for (const index of [0, 218, 264, 360, NaN]) adjust(index);
     assert.deepEqual(states, before);
 }
+
+// При повороте у стены опора должна оставаться в координатах экрана.
+// Проверяем лодыжку и носок при смене ноги, включая обратный ход.
+// Походка из GLB начинается с ноги R на обоих краях.
+for (const sign of [1,-1]) {
+    const ease = t => Math.min(1, Math.max(0,t))**2 * (3 - 2*Math.min(1, Math.max(0,t)));
+    const planted = new Map();
+    for (let f = 10; f < 236; f += .5) {
+        if (f >= 67 && f <= 179) { planted.clear(); continue; }
+        const {states, wallStep} = fixture();
+        const progress = ease(Math.min(f - 15, 231 - f)/50);
+        const distance = sign * .38;
+        const yaw = sign === 1 ? 0 : -180 * ease(Math.min(f - 9, 236 - f)/58);
+        for (let i = 0; i < 2; i++) {
+            const side = i ? 1 : -1;
+            const [hip,knee,foot,toe] = states.slice(i*5);
+            hip.world.set([0,-.61,-.059],12);
+            knee.world.set([-.06,-.975,-.059],12);
+            const phase = side > 0 ? Math.min((f-40)/25,(207-f)/25) : Math.min((f-15)/25,(231-f)/24);
+            const angle = -Math.PI/2 * ease(phase);
+            ops.compose({translation:[0,-1.405,-.059], scale:[1,1,1], local:foot.world,
+                rotation:[0, Math.sin(angle/2), 0, Math.cos(angle/2)]});
+            toe.local.set([0,0,.12],12);
+        }
+        const drop = wallStep(f, {distance,progress}, yaw);
+        assert.ok(drop >= 0 && drop < .08);
+        const angle = yaw*Math.PI/180;
+        let contacts = 0;
+        for (const i of [2,7]) {
+            const foot = states[i].world;
+            if (foot[13]-drop > -1.40499) { planted.delete(i); continue; }
+            contacts++;
+            const projection = [foot,states[i+1].world].map(m =>
+                Math.cos(angle)*m[12] - Math.sin(angle)*(m[14]+.059) + distance*progress);
+            if (planted.has(i)) projection.forEach((x,j) => close(x,planted.get(i)[j]));
+            else planted.set(i,projection);
+        }
+        assert.ok(contacts >= 1, 'Нет опоры на кадре ' + f);
+    }
+}
