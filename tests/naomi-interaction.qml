@@ -74,6 +74,28 @@ ShellRoot {
             tryCompare(radial, "reveal", 1);
             verify(Math.abs(radial.x + radial.width + 6 - surface.headBounds.x) < 1);
             shot("menu");
+            function scrollTimer(item, delta) {
+                const root = dialogue.contentItem;
+                const pos = item.mapToItem(root, item.width/2, item.height/2);
+                mouseMove(root, pos.x, pos.y);
+                mouseWheel(root, pos.x, pos.y, 0, delta);
+            }
+            const hideButton = findChild(radial, "naomi-option-3");
+            const prev = findChild(radial, "naomi-hide-prev");
+            const next = findChild(radial, "naomi-hide-next");
+            compare(hideButton.text, "Спрятать на час");
+            mouseClick(next, next.width/2, next.height/2);
+            compare(hideButton.text, "Спрятать на 5 минут");
+            scrollTimer(hideButton, 120);
+            tryCompare(hideButton, "text", "Спрятать на 10 минут");
+            scrollTimer(next, 120);
+            tryCompare(hideButton, "text", "Спрятать на 30 минут");
+            scrollTimer(hideButton, -120);
+            tryCompare(radial, "minutes", 10);
+            mouseClick(prev, prev.width/2, prev.height/2);
+            compare(radial.minutes, 5);
+            compare(chat.view, "menu");
+            verify(!surface.hidden);
             const more = findChild(radial, "naomi-more");
             const star = findChild(more, "naomi-star");
             mouseMove(more, more.width/2, more.height/2);
@@ -265,8 +287,12 @@ ShellRoot {
             tryVerify(() => !surface.visible && surface.hidden);
             core.setOption("naomi_hidden_until", Math.floor(Date.now()/1000)+2);
             tryVerify(() => surface.visible && !surface.hidden);
-            chat.hide(900);
+            chat.show("menu");
+            tryVerify(() => dialogue.visible && radial.reveal === 1);
+            const now = Math.floor(Date.now()/1000);
+            mouseClick(hideButton, hideButton.width/2, hideButton.height/2);
             tryVerify(() => surface.hidden);
+            verify(surface.until >= now + 300 && surface.until <= Math.floor(Date.now()/1000) + 300);
             chat.restore();
             tryVerify(() => !surface.hidden);
             chat.show("quick");

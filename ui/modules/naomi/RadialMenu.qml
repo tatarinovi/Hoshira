@@ -9,6 +9,12 @@ Item {
     id: ring
     required property NaomiChat chat
     property bool more: false
+    readonly property list<int> durations: [5, 10, 30, 60]
+    property int durationIndex: 3
+    readonly property int minutes: durations[durationIndex]
+    function step(direction: int): void {
+        durationIndex = (durationIndex + direction + durations.length) % durations.length;
+    }
     readonly property bool opened: chat.view === "menu"
     property real reveal: opened ? 1 : 0
     opacity: reveal
@@ -84,8 +90,9 @@ Item {
             required property int index
             required property var modelData
             objectName: "naomi-option-" + index
-            text: modelData[0]
-            width: ring.width * (index === 3 ? .44 : .34)
+            readonly property bool timerChoice: index === 3
+            text: timerChoice && ring.minutes !== 60 ? Tr.t("naomiMenu.hideMinutes").arg(ring.minutes) : modelData[0]
+            width: ring.width * (timerChoice ? .64 : .34)
             height: ring.height * .23
             x: (ring.width - width) * (1 + modelData[2]) / 2
             y: (ring.height - height) * (1 + modelData[3]) / 2
@@ -111,9 +118,44 @@ Item {
                     }
                 }
             }
+            Repeater {
+                model: choice.timerChoice ? 2 : 0
+                ActionButton {
+                    id: arrow
+                    required property int index
+                    objectName: index ? "naomi-hide-next" : "naomi-hide-prev"
+                    text: index ? Tr.t("naomiMenu.nextDuration") : Tr.t("naomiMenu.prevDuration")
+                    width: Math.min(40, choice.width * .18)
+                    height: choice.height - 12
+                    y: 6
+                    x: index ? choice.width - width - 6 : 6
+                    background: HoverFill {
+                        radius: Tokens.radius
+                        targetColor: arrow.hovered || arrow.visualFocus || arrow.down ? Tokens.hover : "transparent"
+                    }
+                    contentItem: Glyph { kind: arrow.index ? "next" : "back"; ink: Tokens.accent; size: 20 }
+                    onClicked: ring.step(index ? 1 : -1)
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.NoButton
+                enabled: choice.timerChoice && choice.enabled
+                property real remainder: 0
+                onVisibleChanged: remainder = 0
+                onWheel: event => {
+                    remainder += event.angleDelta.y / 120;
+                    const steps = Math.trunc(remainder);
+                    if (steps) {
+                        ring.step(steps % ring.durations.length);
+                        remainder -= steps;
+                    }
+                    event.accepted = true;
+                }
+            }
             onClicked: {
                 if (!index) ring.chat.show("quick");
-                else if (index === 3) ring.chat.hide(3600);
+                else if (timerChoice) ring.chat.hide(ring.minutes * 60);
                 else ring.chat.settings(false, index === 1);
             }
         }
