@@ -1,0 +1,61 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import Quickshell
+import "design"
+import "modules/desktop"
+
+ShellRoot {
+    Window {
+        width: 120
+        height: 120
+        visible: true
+        AlbumPalette { id: artwork }
+        TestCase {
+            id: test
+            when: false
+            Timer {
+                running: true
+                interval: 200
+                onTriggered: {
+                    try { test.runChecks(); }
+                    catch (e) { console.error(e.stack); Qt.exit(1); }
+                }
+            }
+            function runChecks() {
+                compare(artwork.accent, Tokens.accent);
+                compare(artwork.secondary, Tokens.secondaryAccent);
+                const loader = artwork.children[0];
+                verify(!loader.item);
+                let changes = 0;
+                artwork.accentChanged.connect(() => ++changes);
+                artwork.picture = "file://" + Quickshell.env("HOME") + "/ui/duo.svg";
+                tryVerify(() => loader.item.sampled.toString().length > 0);
+                wait(Tokens.effectSlow + 100);
+                verify(artwork.accent.r > artwork.accent.b);
+                verify(artwork.secondary.b > artwork.secondary.r);
+                verify(changes > (Tokens.reducedMotion ? 0 : 1));
+                let paints = 0;
+                loader.item.paint.connect(() => ++paints);
+                artwork.picture = "file://" + Quickshell.env("HOME") + "/ui/duo.svg";
+                wait(150);
+                compare(paints, 0);
+                Tokens.prefs = {motion:0};
+                artwork.picture = Qt.resolvedUrl("grey.svg");
+                tryCompare(artwork, "accent", Tokens.accent);
+                compare(artwork.secondary, Tokens.secondaryAccent);
+                artwork.picture = "file://" + Quickshell.env("HOME") + "/ui/duo.svg";
+                artwork.picture = Qt.resolvedUrl("green.svg");
+                tryVerify(() => artwork.accent.g > artwork.accent.b && artwork.accent.g > artwork.accent.r
+                    && artwork.accent !== Tokens.accent);
+                compare(artwork.secondary, Tokens.secondaryAccent);
+                artwork.picture = "";
+                verify(!loader.item);
+                compare(artwork.accent, Tokens.accent);
+                compare(artwork.secondary, Tokens.secondaryAccent);
+                console.log("ALBUM_PALETTE_PASS");
+                Qt.exit(0);
+            }
+        }
+    }
+}
