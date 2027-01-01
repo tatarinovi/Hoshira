@@ -5,19 +5,19 @@ import "../services"
 
 ColumnLayout {
     id: cards
-    required property string executable
+    required property PhoneLink phoneLink
     required property bool anonymous
     signal openSettings()
     spacing: 6
     readonly property int count: rows.count
-    PhoneLink { id: phoneLink; executable: cards.executable }
+    PhoneClient { phone: cards.phoneLink }
     Repeater {
         id: rows
-        model: phoneLink.devices.filter(device => device.paired)
+        model: cards.phoneLink.devices.filter(device => device.paired)
         PhoneCard {
             required property var modelData
             Layout.fillWidth: true
-            phone: phoneLink
+            phone: cards.phoneLink
             device: modelData
             anonymous: cards.anonymous
             onOpenSettings: cards.openSettings()

@@ -69,6 +69,15 @@ Scope {
     property bool noticeIcons: false
     property bool performanceSupported: false
     property var samples: []
+    property int performanceClients: 0
+    readonly property PhoneLink phone: PhoneLink { executable: root.executable }
+    Timer {
+        running: root.performanceClients > 0 && root.ready && root.performanceSupported
+        triggeredOnStart: true
+        repeat: true
+        interval: 2000
+        onTriggered: root.send({v: 1, op: "performance"})
+    }
     property var progressTasks: []
     signal historyReceived(var history)
     property string executable: ""
@@ -89,7 +98,7 @@ Scope {
     }
     readonly property bool connected: socket.connected
     property bool ready: false
-    readonly property int requiredApi: 52
+    readonly property int requiredApi: 53
     property bool magnifierActive: false
     property string magnifierError: ""
     function magnifierAction(action: string): void {

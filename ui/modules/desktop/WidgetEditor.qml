@@ -10,6 +10,7 @@ import "Board.js" as Board
 FocusScope {
     id: editor
     required property CoreLink link
+    property var status: null
     required property string output
     required property var clock
     required property var media
@@ -58,7 +59,8 @@ FocusScope {
     property bool above:false
     property bool inspectLeft:false
     property int category:0
-    readonly property var categories:[Tr.t("widgetEditor.time"), Tr.t("common.weather"), Tr.t("common.music"), Tr.t("widgetEditor.notes"), Tr.t("settings.effects")]
+    readonly property var categories:[Tr.t("widgetEditor.time"), Tr.t("common.weather"), Tr.t("common.music"), Tr.t("widgetEditor.notes"), Tr.t("settings.effects"), Tr.t("common.system"), Tr.t("settings.devices")]
+    readonly property var metrics: [["cpu","CPU"],["gpu","GPU"],["ram","RAM"],["swap","Swap"],["temp",Tr.t("widgetEditor.temp")]]
     readonly property var choices:[
         [["clock", "analog", Tr.t("widgetEditor.analog"), "clock"],
          ["clock", "stack", Tr.t("widgetEditor.stack"), "clock"],
@@ -73,7 +75,10 @@ FocusScope {
          ["weather", "forecast", Tr.t("widgetEditor.forecast"), "brightness"]],
         [["music", "", Tr.t("common.music"), "music"],
          ["music", "vinyl", Tr.t("widgetEditor.vinyl"), "music"], ["visualizer","",Tr.t("widgetEditor.visualizer"),"performance"]],
-        [["note", "", Tr.t("common.note"), "edit"]]
+        [["note", "", Tr.t("common.note"), "edit"]],
+        [],
+        metrics.map(m => ["graph",m[0],m[1],"performance"]).concat([["network","",Tr.t("common.network"),"wifi"]]),
+        [["bluetooth","",Tr.t("display.bluetooth"),"bluetooth"],["phone","",Tr.t("phone.page"),"phone"]]
     ]
     readonly property string selectedName: catalog.find(row => row[0] === current?.kind)?.[1] ?? ""
     function chooseCategory(kind:string):void {
@@ -88,12 +93,12 @@ FocusScope {
         ? width : Math.min(width, current?.width ?? 0)
     readonly property int shownHeight: edge ? height : Math.min(height, current?.height ?? 0)
     onSelectedChanged: {
-        if (current) chooseCategory(current.kind);
+        if (draft[selected]) chooseCategory(draft[selected].kind);
         if (visualizing && !edge) above = current.y >= 500;
     }
     readonly property bool dirty: initialEffect !== effect || JSON.stringify(initial)!==JSON.stringify(draft)
     readonly property bool conflict: !waiting && (initialEffect !== savedEffect || JSON.stringify(initial)!==JSON.stringify(saved))
-    readonly property var catalog:[["clock",Tr.t("common.clock"),"clock"],["calendar",Tr.t("common.date"),"history"],["weather",Tr.t("common.weather"),"brightness"],["music",Tr.t("common.music"),"music"],["visualizer",Tr.t("widgetEditor.visualizer"),"performance"],["note",Tr.t("common.note"),"edit"]]
+    readonly property var catalog:[["graph",Tr.t("common.systemLoad"),"performance"],["network",Tr.t("common.network"),"wifi"],["bluetooth",Tr.t("display.bluetooth"),"bluetooth"],["phone",Tr.t("phone.page"),"phone"],["clock",Tr.t("common.clock"),"clock"],["calendar",Tr.t("common.date"),"history"],["weather",Tr.t("common.weather"),"brightness"],["music",Tr.t("common.music"),"music"],["visualizer",Tr.t("widgetEditor.visualizer"),"performance"],["note",Tr.t("common.note"),"edit"]]
     function load():void {
         initialEffect=savedEffect;effect=savedEffect;initial=saved;draft=saved;history=[];future=[];selected=-1;writing=-1;above=false;category=0;
     }
@@ -140,6 +145,10 @@ FocusScope {
         remember();
         const card=Board.make(kind,draft.length,Tokens.surfaceOpacity);
         if (face) card.face = face;
+        if (["graph","network","bluetooth","phone"].includes(kind)) {
+            card.width = 312;
+            card.height = kind === "phone" ? 132 : 156;
+        }
         if (face === "forecast") {
             card.width = 384;
             card.height = 184;
@@ -185,6 +194,8 @@ FocusScope {
         foreground: previewLayers.front
         hideNotes: editor.hideNotes
         id: board
+        link: editor.link
+        status: editor.status
         outputName: editor.output
         luminanceGrid: editor.link.luminanceMaps[editor.output] ?? []
         anchors.fill:parent
@@ -275,18 +286,22 @@ FocusScope {
             RowLayout {
                 Layout.fillWidth:true
                 spacing:5
-                Repeater {
-                    model: editor.categories
-                    ActionButton {
-                        required property string modelData
-                        required property int index
-                        objectName: "widgetCategory-" + index
-                        text: modelData
-                        selected: editor.category === index
-                        onClicked: editor.category = index
+                Flow {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 150
+                    spacing: 5
+                    Repeater {
+                        model: editor.categories
+                        ActionButton {
+                            required property string modelData
+                            required property int index
+                            objectName: "widgetCategory-" + index
+                            text: modelData
+                            selected: editor.category === index
+                            onClicked: editor.category = index
+                        }
                     }
                 }
-                Item { Layout.fillWidth:true }
                 ActionButton {
                     objectName: "widgetLayers"
                     visible: !!editor.draft.length
@@ -352,6 +367,7 @@ FocusScope {
                         required property string modelData
                         required property int index
                         objectName: "desktopEffect-" + modelData
+                        Accessible.description: Tr.t("wallpapers.atmosphere")
                         text: [Tr.t("common.offShort"), Tr.t("wallpapers.snow"), Tr.t("wallpapers.rain"),
                                Tr.t("wallpapers.sakura"), Tr.t("wallpapers.fireflies")][index]
                         Accessible.role: Accessible.RadioButton
@@ -425,11 +441,11 @@ FocusScope {
                 }
             }
             Flow {
-                visible:editor.current?.kind==="weather" || editor.current?.kind==="clock" || editor.current?.kind==="calendar" || editor.current?.kind==="music"
+                visible:editor.current?.kind==="graph" || editor.current?.kind==="weather" || editor.current?.kind==="clock" || editor.current?.kind==="calendar" || editor.current?.kind==="music"
                 Layout.fillWidth:true
                 spacing:6
                 Repeater {
-                    model:editor.current?.kind==="clock"
+                    model:editor.current?.kind==="graph" ? editor.metrics : editor.current?.kind==="clock"
                         ? [["",Tr.t("widgetEditor.standard")],["analog",Tr.t("widgetEditor.analog")],
                            ["stack",Tr.t("widgetEditor.stack")],["arc",Tr.t("widgetEditor.arc")],
                            ["digits",Tr.t("widgetEditor.digits")],["outline",Tr.t("widgetEditor.outline")],
@@ -443,7 +459,7 @@ FocusScope {
                         required property var modelData
                         objectName:"chooseFace-" + modelData[0]
                         text:modelData[1]
-                        selected:(editor.current?.face ?? "") === modelData[0]
+                        selected:(editor.current?.face ?? (editor.current?.kind === "graph" ? "cpu" : "")) === modelData[0]
                         Accessible.role:Accessible.RadioButton
                         Accessible.checked:selected
                         onClicked:editor.chooseFace(modelData[0])

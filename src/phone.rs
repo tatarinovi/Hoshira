@@ -65,7 +65,9 @@ fn devices(state: &Value) -> Option<Value> {
         let capabilities:Vec<_>=["ring","clip","browse","share","media"].into_iter()
             .filter(|k|dev["can"][k]==true).collect();
         let charge=dev["battery"]["charge"].as_u64().filter(|v|paired && online && *v<=100);
-        Some(json!({"id":id,"name":name,"paired":paired,"online":online,"code":code,"can":capabilities,"charge":charge}))
+        let charging=dev["battery"]["charging"].as_bool().filter(|_|charge.is_some());
+        let signal=dev["signal"]["strength"].as_u64().filter(|v|paired && online && *v<=4);
+        Some(json!({"id":id,"name":name,"paired":paired,"online":online,"code":code,"can":capabilities,"charge":charge,"charging":charging,"signal":signal}))
     }).take(128).collect();
     Some(json!({"devices":list,"restricted":restricted}))
 }
@@ -150,7 +152,16 @@ mod tests {
         assert_eq!(action(&state, &req), Some(req.clone()));
         req["code"] = json!("1234FFFF");
         assert!(action(&state, &req).is_none());
+        state["devices"][0]["battery"] = json!({"charge":0,"charging":true});
+        state["devices"][0]["signal"] = json!({"strength":3});
+        let hidden = devices(&state).unwrap();
+        for key in ["charge", "charging", "signal"] {
+            assert!(hidden["devices"][0][key].is_null());
+        }
         state["devices"][0]["paired"] = json!(true);
+        let trusted = devices(&state).unwrap();
+        assert_eq!(trusted["devices"][0]["charging"], true);
+        assert_eq!(trusted["devices"][0]["signal"], 3);
         for cmd in [
             "send",
             "text",

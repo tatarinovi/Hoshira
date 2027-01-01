@@ -12,6 +12,16 @@ function plural(value) {
 }
 
 var messages = {
+    "widgetBluetooth.none": "Нет подключений",
+    "widgetBluetooth.count": "Подключено %1",
+    "widgetNetwork.bytes": "Б/с",
+    "widgetNetwork.kib": "КиБ/с",
+    "widgetNetwork.mib": "МиБ/с",
+    "widgetNetwork.gib": "ГиБ/с",
+    "widgetPhone.off": "Включить Connect",
+    "widgetPhone.pair": "Сопряжение",
+    "widgetPhone.charging": " · зарядка",
+    "widgetEditor.temp": "Температура",
     "phone.page": "Телефон",
     "phone.title": "Телефон · hoshira-connect",
     "phone.summary": "Сопряжение и подключённые устройства",
@@ -3585,7 +3595,7 @@ var messages = {
     "wallpapers.disableLayers": "Отключить слои",
     "wallpapers.cancelJob": "Отменить расчёт",
     "wallpapers.layerFailure": "Слои недоступны. Проверьте изображение, локальные модели и окружение ONNX, затем повторите расчёт.",
-    "wallpapers.atmosphere": "Эффекты рабочего стола",
+    "wallpapers.atmosphere": "Эффекты на всех экранах",
     "wallpapers.snow": "Снег",
     "wallpapers.rain": "Дождь",
     "wallpapers.sakura": "Сакура",

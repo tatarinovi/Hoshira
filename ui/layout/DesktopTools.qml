@@ -17,6 +17,7 @@ Scope {
     required property CoreLink link
     required property string activeOutput
     required property var timeSource
+    property var status: null
     required property var weather
     required property var media
     property point origin:Qt.point(-1,-1)
@@ -356,6 +357,7 @@ Scope {
             active:tools.editing
             focus:active
             sourceComponent:WidgetEditor {
+                status: tools.status
                 initialIndex:tools.widgetIndex
                 output:tools.output;link:tools.link;clock:tools.timeSource;weather:tools.weather;media:tools.media
                 onDismiss:tools.page=""

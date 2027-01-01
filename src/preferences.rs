@@ -125,6 +125,11 @@ pub struct Widget {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum WidgetFace {
+    Cpu,
+    Gpu,
+    Ram,
+    Swap,
+    Temp,
     Forecast,
     Analog,
     Digits,
@@ -785,7 +790,16 @@ impl Preferences {
                     || items.iter().any(|w| {
                         !matches!(
                             w.kind.as_str(),
-                            "clock" | "calendar" | "note" | "weather" | "music" | "visualizer"
+                            "clock"
+                                | "calendar"
+                                | "note"
+                                | "weather"
+                                | "music"
+                                | "visualizer"
+                                | "graph"
+                                | "network"
+                                | "bluetooth"
+                                | "phone"
                         ) || (w.kind != "clock"
                             && (w.show_date.is_some()
                                 || w.show_weekday.is_some()
@@ -976,6 +990,11 @@ impl Widget {
     fn valid_geometry(&self) -> bool {
         if let Some(face) = &self.face {
             let kind = match face {
+                WidgetFace::Cpu
+                | WidgetFace::Gpu
+                | WidgetFace::Ram
+                | WidgetFace::Swap
+                | WidgetFace::Temp => "graph",
                 WidgetFace::Forecast => "weather",
                 WidgetFace::Month => "calendar",
                 WidgetFace::Vinyl => "music",

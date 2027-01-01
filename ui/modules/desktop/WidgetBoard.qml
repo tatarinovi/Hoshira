@@ -6,6 +6,8 @@ import "../../design/Tone.js" as Tone
 
 Item {
     id: board
+    property var link: null
+    property var status: null
     property url foreground: ""
     property string outputName: ""
     property var luminanceGrid: []
@@ -61,6 +63,8 @@ Item {
         model:board.items.length
         WidgetFace {
             id: card
+            link: board.link
+            status: board.status
             visible: !spec.hidden
             hideNotes: board.hideNotes
             editing: board.editing

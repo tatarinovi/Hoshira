@@ -11,7 +11,7 @@ unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET NIRI_SOCKET SESSION_MANAGER KDE_FUL
 mkdir -m700 "$tmp/run" "$tmp/modules" "$tmp/services"
 cp -r ui/{design,assets,i18n} "$tmp/"
 cp ui/modules/Performance{Page,Plot}.qml "$tmp/modules/"
-cp ui/services/TopProcesses.qml "$tmp/services/"
+cp ui/services/{TopProcesses,PerformanceClient}.qml "$tmp/services/"
 cp tests/performance-top.qml "$tmp/shell.qml"
 cat > "$tmp/services/CoreLink.qml" <<'QML'
 import QtQuick
@@ -20,6 +20,7 @@ QtObject {
     property string executable: Quickshell.env("HOME") + "/sampler"
     property bool ready: true
     property bool performanceSupported: true
+    property int performanceClients: 0
     property var samples: [{time_ms:1000,cpu:50,gpu:30,ram:{used:1024,total:4096}}]
     function send(message) {}
 }

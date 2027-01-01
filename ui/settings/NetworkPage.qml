@@ -21,7 +21,10 @@ ColumnLayout {
         previewImages: false
         onChosen: location => page.wireguard.importProfile(pathOf(location))
     }
-    PhoneNetwork { onDevices: page.openPhone() }
+    PhoneNetwork {
+        onDevices: page.openPhone()
+        onActiveChanged: if (active) page.wireguard.link.phone.attach()
+    }
     SettingsGroup {
         heading: Tr.t("display.wireGuard")
         icon: "lock"

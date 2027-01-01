@@ -13,12 +13,9 @@ ColumnLayout {
     readonly property var last: points[points.length - 1]
     spacing: Tokens.gap
 
-    Timer {
-        running: page.visible && page.link.ready && page.link.performanceSupported
-        triggeredOnStart: true
-        repeat: true
-        interval: 2000
-        onTriggered: page.link.send({v: 1, op: "performance"})
+    Loader {
+        active: page.visible
+        sourceComponent: PerformanceClient { link: page.link }
     }
 
     component Label: Text {

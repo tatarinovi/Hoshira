@@ -26,7 +26,8 @@ ColumnLayout {
     readonly property string reading: current == null ? "—" : Math.round(current) + (thermal ? " °C" : " %")
     readonly property string detail: {
         if (memory && current != null) {
-            const usage = latest[field];
+            const usage = latest?.[field];
+            if (!(usage?.total > 0) || !Number.isFinite(usage.used)) return "";
             return gib(usage.used) + " / " + gib(usage.total) + Tr.t("common.gib");
         }
         const temperature = metric === "gpu" ? latest?.gpu_temp : metric === "cpu" ? latest?.cpu_temp : null;

@@ -9,25 +9,26 @@ ColumnLayout {
     id: page
     required property CoreLink link
     spacing: 16
-    PhoneLink { id: phone; executable: page.link.executable }
+    readonly property PhoneLink phone: link.phone
+    PhoneClient { phone: page.phone }
     SettingsGroup {
         heading: Tr.t("phone.title")
         icon: "phone"
-        description: !phone.online ? Tr.t("phone.off") : phone.restricted ? Tr.t("phone.safe") : Tr.t("phone.readOnly")
+        description: !page.phone.online ? Tr.t("phone.off") : page.phone.restricted ? Tr.t("phone.safe") : Tr.t("phone.readOnly")
         ActionButton {
-            visible: !phone.online
+            visible: !page.phone.online
             text: Tr.t("common.refresh")
-            onClicked: phone.attach()
+            onClicked: page.phone.attach()
         }
         Flow {
             Layout.fillWidth: true
             spacing: 8
-            visible: phone.restricted
-            enabled: !phone.busy
+            visible: page.phone.restricted
+            enabled: !page.phone.busy
             ActionButton {
                 objectName: "phoneDiscover"
                 text: Tr.t("phone.discover")
-                onClicked: phone.act("announce", {})
+                onClicked: page.phone.act("announce", {})
             }
             Field {
                 id: addr
@@ -41,19 +42,19 @@ ColumnLayout {
                 id: connect
                 text: Tr.t("common.connect")
                 enabled: !!addr.text.trim()
-                onClicked: phone.act("connect", {addr:addr.text.trim()})
+                onClicked: page.phone.act("connect", {addr:addr.text.trim()})
             }
         }
         PageText {
-            visible: phone.online && (phone.failed || !phone.devices.length)
+            visible: page.phone.online && (page.phone.failed || !page.phone.devices.length)
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            color: phone.failed ? Tokens.warning : Tokens.muted
-            text: phone.failed ? Tr.t("phone.failed") : Tr.t("phone.empty")
+            color: page.phone.failed ? Tokens.warning : Tokens.muted
+            text: page.phone.failed ? Tr.t("phone.failed") : Tr.t("phone.empty")
         }
     }
     Repeater {
-        model: phone.devices
+        model: page.phone.devices
         delegate: SettingsGroup {
             id: card
             required property var modelData
@@ -82,35 +83,35 @@ ColumnLayout {
             }
             Flow {
                 Layout.fillWidth: true
-                visible: phone.restricted && (!!card.device.code || card.device.paired)
-                enabled: !phone.busy
+                visible: page.phone.restricted && (!!card.device.code || card.device.paired)
+                enabled: !page.phone.busy
                 spacing: 8
                 ActionButton {
                     objectName: "phoneConfirm"
                     visible: !!card.device.code
                     text: Tr.t("phone.match")
-                    onClicked: phone.act("hoshira-confirm", {dev:card.device.id, code:card.device.code})
+                    onClicked: page.phone.act("hoshira-confirm", {dev:card.device.id, code:card.device.code})
                 }
                 ActionButton {
                     visible: !!card.device.code
                     text: Tr.t("phone.reject")
-                    onClicked: phone.act("reject",{dev:card.device.id})
+                    onClicked: page.phone.act("reject",{dev:card.device.id})
                 }
                 ActionButton {
                     visible: card.trusted
                     text: Tr.t("phone.ping")
-                    onClicked: phone.act("poke",{dev:card.device.id})
+                    onClicked: page.phone.act("poke",{dev:card.device.id})
                 }
                 ActionButton {
                     visible: card.trusted && card.device.can.includes("ring")
                     text: Tr.t("phone.ring")
-                    onClicked: phone.act("ring",{dev:card.device.id})
+                    onClicked: page.phone.act("ring",{dev:card.device.id})
                 }
                 ActionButton {
                     visible: card.device.paired
                     text: card.asking ? Tr.t("phone.forgetConfirm") : Tr.t("phone.forget")
                     onClicked: {
-                        if (card.asking) phone.act("unpair",{dev:card.device.id});
+                        if (card.asking) page.phone.act("unpair",{dev:card.device.id});
                         card.asking = !card.asking;
                     }
                 }

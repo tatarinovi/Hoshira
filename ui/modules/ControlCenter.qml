@@ -337,7 +337,7 @@ ColumnLayout {
                     active: center.page === 0 && center.sessionActive
                     visible: !!(item as PhoneCards)?.count
                     sourceComponent: PhoneCards {
-                        executable: center.link.executable
+                        phoneLink: center.link.phone
                         anonymous: center.link.privateOn(center.outputName)
                         onOpenSettings: {
                             center.closePanel();

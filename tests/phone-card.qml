@@ -3,6 +3,7 @@ import QtQuick
 import QtTest
 import Quickshell
 import "modules"
+import "services"
 ShellRoot {
     Window {
         visible: true
@@ -14,7 +15,7 @@ ShellRoot {
             anchors.centerIn: parent
             width: 360
             anonymous: false
-            executable: Quickshell.env("HOME") + "/mock"
+            phoneLink: PhoneLink { executable: Quickshell.env("HOME") + "/mock" }
             onOpenSettings: opened++
         }
         TestCase {

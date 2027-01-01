@@ -3,6 +3,7 @@ import "../../i18n/Tr.js" as Tr
 import QtQuick
 import QtQuick.Layouts
 import "../../design"
+import "../../services"
 import "../island/CalendarDays.js" as CalendarDays
 
 Rectangle {
@@ -10,7 +11,12 @@ Rectangle {
     property bool hideNotes: false
     property bool editing: false
     signal chooseCity()
-    readonly property bool customFace: !!spec.face && !cityMissing
+    property var link: null
+    property var status: null
+    readonly property bool monitoring: kind === "network" || kind === "graph"
+    readonly property bool suspended: !editing && (monitoring || kind === "phone" || kind === "bluetooth")
+        && !!link?.desktop?.perches?.[outputName]?.fullscreen
+    readonly property bool customFace: monitoring || kind === "phone" || kind === "bluetooth" || (!!spec.face && !cityMissing)
     readonly property bool cityMissing: kind === "weather" && !weather.city
     required property var spec
     required property var clock
@@ -54,6 +60,10 @@ Rectangle {
         Layout.fillWidth:true
     }
     Loader {
+        active: face.shown && !face.suspended && face.monitoring && !!face.link
+        sourceComponent: PerformanceClient { link: face.link }
+    }
+    Loader {
         anchors.fill: parent
         active: face.kind === "visualizer" && !face.paused && face.shown
         sourceComponent: AudioVisualizer {
@@ -66,8 +76,35 @@ Rectangle {
     Loader {
         anchors.fill: parent
         anchors.margins: face.height < 180 ? 6 : 12
-        active: face.shown && face.customFace
-        sourceComponent: face.kind === "weather" ? forecast : face.kind === "music" ? vinyl : face.kind === "calendar" ? month : dial
+        active: face.shown && !face.suspended && face.customFace
+        sourceComponent: {
+            switch (face.kind) {
+            case "graph": return graph;
+            case "network": return network;
+            case "bluetooth": return bluetooth;
+            case "phone": return face.link ? phone : null;
+            case "weather": return forecast;
+            case "music": return vinyl;
+            case "calendar": return month;
+            default: return dial;
+            }
+        }
+        Component {
+            id: graph
+            WidgetGraph { samples: face.link?.samples ?? []; metric: face.spec.face ?? "cpu" }
+        }
+        Component {
+            id: network
+            WidgetNetwork { samples: face.link?.samples ?? [] }
+        }
+        Component {
+            id: bluetooth
+            WidgetBluetooth { status: face.status }
+        }
+        Component {
+            id: phone
+            WidgetPhone { link: face.link; output: face.outputName }
+        }
         Component {
             id: vinyl
             VinylPlayer { player: face.player; playing: !!face.media.playing }

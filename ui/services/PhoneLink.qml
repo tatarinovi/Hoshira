@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Subscribe only for the lifetime of a visible phone page or control center. No daemon activation or polling.
+// One event stream across settings, the control center and all active widget boards.
 Scope {
     id: service
     required property string executable
@@ -13,8 +13,20 @@ Scope {
     property bool failed: false
     property string pending: ""
     readonly property bool busy: !!pending || send.running
+    property int clients: 0
+    function acquire(): void {
+        ++clients;
+        attach();
+    }
+    function release(): void {
+        --clients;
+        Qt.callLater(stopIfUnused);
+    }
+    function stopIfUnused(): void {
+        if (!clients && watch.running) watch.running = false;
+    }
     function attach(): void {
-        if (!watch.running && executable) watch.running = true;
+        if (clients && !watch.running && executable) watch.running = true;
     }
     function act(command: string, options: var): void {
         if (!online || !restricted || busy) return;
@@ -22,7 +34,7 @@ Scope {
         pending = JSON.stringify(Object.assign({cmd: command}, options));
         send.running = true;
     }
-    Component.onCompleted: attach()
+    onExecutableChanged: Qt.callLater(attach)
     Process {
         id: watch
         command: [service.executable, "__phone", "watch"]

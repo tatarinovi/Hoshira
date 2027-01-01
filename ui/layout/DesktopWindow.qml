@@ -67,6 +67,8 @@ PanelWindow { // qmllint disable uncreatable-type
     // The transparent bottom surface routes input to these same items.
     WidgetBoard {
         id: cards
+        link: desktop.link
+        status: desktop.tools.status
         foreground: !backdrop.transitioning && backdrop.front.source === backdrop.requested && !backdrop.amount ? layers.front : ""
         outputName: desktop.outputName
         luminanceGrid: desktop.link.luminanceMaps[desktop.outputName] ?? []

@@ -59,6 +59,15 @@ ShellRoot {
                     editor.reorder(3,2);
                     editor.add("music", "vinyl");
                     editor.add("weather", "forecast");
+                    editor.add("graph","cpu");
+                    editor.chooseFace("swap");
+                    editor.add("network");
+                    editor.add("bluetooth");
+                    editor.add("phone");
+                    tryCompare(core,"performanceClients",2);
+                    editor.toggleVisibility(6);
+                    tryCompare(core,"performanceClients",1);
+                    editor.toggleVisibility(6);
                     editor.save();
                     tryCompare(editor,"dismissed",true);
                     client.models = [{id:"demo/model"}];
@@ -78,6 +87,12 @@ ShellRoot {
                 compare(editor.saved[3].face,"month");
                 compare(editor.saved[4].face,"vinyl");
                 compare(editor.saved[5].face,"forecast");
+                compare(editor.saved[6].face,"swap");
+                compare(editor.saved[7].kind,"network");
+                compare(editor.saved[8].kind,"bluetooth");
+                compare(editor.saved[9].kind,"phone");
+                tryCompare(core.phone,"clients",1);
+                tryCompare(core,"performanceClients",2);
                 const graph = findChild(findChild(editor,"desktopCard-0"),"audioVisualizer");
                 tryCompare(graph,"width",2560);
                 compare(graph.height,605);
