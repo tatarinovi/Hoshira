@@ -23,6 +23,7 @@ ShellRoot {
         width: 690
         height: 1700
         color: Tokens.panel
+        Hint { id: hint; showing: false; text: "Проверка" }
         StylePage { id: page; width: parent.width; link: core }
         Image {
             id: stripe; source: Qt.resolvedUrl("stripe.ppm"); width: 160; height: 20
@@ -195,6 +196,15 @@ ShellRoot {
                 tryVerify(() => Tokens.expressive && Tokens.edgeAttached);
                 compare(core.preferences.glass_material, "lens");
                 compare(Tokens.glassMaterial, "classic");
+                for (const light of [true, false, true]) {
+                    if (Tokens.light !== light)
+                        mouseClick(find(page, light ? "Светлая" : "Тёмная"));
+                    tryVerify(() => Tokens.light === light);
+                    compare(hint.background.color, Tokens.surfaceHigh);
+                    compare(hint.contentItem.color, Tokens.text);
+                    verify((Tokens.brightness(hint.background.color) > .5) === light);
+                    verify(contrast(hint.contentItem.color, hint.background.color) >= 4.5);
+                }
                 for (const fill of [Tokens.panel, Tokens.glass, Tokens.surface, Tokens.surfaceHigh,
                         Tokens.surfaceLow, Tokens.surfaceHighest, Tokens.selected, Tokens.panelSelection])
                     compare(fill.a, 1);
