@@ -79,13 +79,26 @@ Scope {
                 const data = JSON.parse(reply.text);
                 if (code || !data.ok || !["hoshira","pacman","aur"].every(key => Array.isArray(data.sources?.[key]?.items))) {
                     service.issue = data.error?.message || Tr.t("updateService.failedReadList");
-                } else service.sources = data.sources;
+                } else {
+                    service.sources = data.sources;
+                    if (service.operation !== "status" && Array.isArray(data.new_updates))
+                        service.announce(data.new_updates);
+                }
             } catch (_) {
                 service.issue = Tr.t("updateService.errorCheckHoshira");
             }
             service.operation = "";
             service.plan();
         }
+    }
+    function announce(changed: var): void {
+        if (!changed.some(key => available(key))) return;
+        const parts = [];
+        if (available("hoshira")) parts.push("Hoshira");
+        if (available("pacman")) parts.push("Arch Linux · " + sources.pacman.items.length);
+        if (available("aur")) parts.push("AUR · " + sources.aur.items.length);
+        Quickshell.execDetached(["notify-send", "-a", "Hoshira", "-i", "system-software-update",
+            Tr.t("updateService.available"), parts.join("   /   ")]);
     }
     function available(key: string): bool {
         return !issue && (key !== "aur" || aur) && sources[key]?.state === "available" && !sources[key].stale;

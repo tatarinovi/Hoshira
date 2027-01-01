@@ -3432,6 +3432,7 @@ var messages = {
     "umbrielWorkspaces.removeList": "Снять пустой список",
     "umbrielWorkspaces.rules": "Именованные столы и правила",
     "umbrielWorkspaces.rulesFilesRecording": "Правила подключённых файлов отключены пустым списком. Добавление первой записи вернёт их.",
+    "updateService.available": "Доступны обновления",
     "updateService.check": "Последняя проверка · ",
     "updateService.checkingUpdates": "Проверяем обновления…",
     "updateService.checks": "Проверок ещё не было",
