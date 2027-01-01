@@ -122,7 +122,7 @@ probe previews true
 until_ok state "4:true:true:true:true"
 sample gallery
 sources=$(probe sources true)
-[[ $(probe thumbnails) == 13 ]]
+[[ $(probe thumbnails) == 14 ]]
 before=$(probe frames)
 advanced(){ (( $(probe frames) >= before + 5 )); }
 until_ok advanced

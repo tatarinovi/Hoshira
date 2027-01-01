@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 51);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 51\n"));
+        assert_eq!(initial["ui_api"], 52);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 52\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -1773,8 +1773,9 @@ fn desktop_widgets_migrate_and_validate() {
     }
     bars["visualizer_style"] = json!("bars");
     bars["hidden"] = json!(true);
-    let saved =
-        json!({"widgets":{"DP-1":[card.clone(),wave,bars],"DP-2":[]},"weather_city":"Казань"});
+    let mut pixel = bars.clone();
+    pixel["visualizer_style"] = json!("pixel");
+    let saved = json!({"widgets":{"DP-1":[card.clone(),wave,bars,pixel],"DP-2":[]},"weather_city":"Казань"});
     assert_eq!(
         s.call(&["config", "set", "preferences", &saved.to_string()])["changed"],
         true

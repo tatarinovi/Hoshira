@@ -89,7 +89,7 @@ Scope {
     }
     readonly property bool connected: socket.connected
     property bool ready: false
-    readonly property int requiredApi: 51
+    readonly property int requiredApi: 52
     property bool magnifierActive: false
     property string magnifierError: ""
     function magnifierAction(action: string): void {

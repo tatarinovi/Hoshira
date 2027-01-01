@@ -3522,6 +3522,7 @@ var messages = {
     "userAccount.failedOpenSystemKde": "Не удалось открыть системный модуль пользователей KDE",
     "visualizerOptions.aura": "Аура",
     "visualizerOptions.bars": "Столбики",
+    "visualizerOptions.pixel": "Пиксели",
     "visualizerOptions.center": "Посередине",
     "visualizerOptions.curtain": "Занавес",
     "visualizerOptions.dots": "Точки",

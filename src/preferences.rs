@@ -139,6 +139,7 @@ pub enum WidgetFace {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum VisualizerStyle {
+    Pixel,
     Wave,
     Bars,
     Split,

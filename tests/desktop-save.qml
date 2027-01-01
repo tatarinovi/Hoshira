@@ -24,7 +24,7 @@ ShellRoot {
             anchors.fill: parent
             link: core
             output: "TEST"
-            clock: ({date:new Date()})
+            clock: ClockSource { showSeconds: false }
             media: ({player:null})
             weather: ({})
             property bool dismissed: false
