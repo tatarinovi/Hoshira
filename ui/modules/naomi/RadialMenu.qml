@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Shapes
 import "../../design"
 import "../../services"
 import "../../i18n/Tr.js" as Tr
@@ -29,22 +30,43 @@ Item {
         border.color: Qt.alpha(Tokens.accent, .75)
     }
     ActionButton {
-        id: portrait
+        id: moreButton
+        objectName: "naomi-more"
+        readonly property bool highlighted: hovered || visualFocus
         enabled: !ring.more
         anchors.centerIn: parent
         width: Math.min(parent.width * .23, parent.height * .38)
         height: width
-        Accessible.name: Tr.t("common.naomi")
+        text: Tr.t("naomiMenu.more")
         background: Rectangle {
             radius: width / 2
-            color: Tokens.panel
+            color: moreButton.highlighted ? Tokens.panelSelection : Tokens.panel
             border.color: Tokens.accent
-            border.width: portrait.hovered || portrait.visualFocus ? 3 : 1
+            border.width: moreButton.highlighted ? 3 : 1
         }
-        contentItem: Image {
-            source: "../../assets/naomi/wardrobe/eclipse.png"
-            sourceClipRect: Qt.rect(76, 0, 82, 82)
-            fillMode: Image.PreserveAspectFit
+        contentItem: Item {
+            Shape {
+                objectName: "naomi-star"
+                anchors.centerIn: parent
+                width: 100
+                height: 100
+                scale: moreButton.width / 100
+                rotation: Tokens.reducedMotion ? 0 : (moreButton.highlighted ? 24 : 0) - 32 * (1 - ring.reveal)
+                Behavior on rotation {
+                    enabled: ring.reveal === 1 && !Tokens.reducedMotion
+                    NumberAnimation { duration: Tokens.menuReveal; easing.type: Easing.OutCubic }
+                }
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: Tokens.accent
+                    PathSvg { path: "M50 20 C54 41 57 46 78 50 C57 54 54 59 50 80 C46 59 43 54 22 50 C43 46 46 41 50 20 Z" }
+                }
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: Tokens.text
+                    PathSvg { path: "M70 22 Q71 30 78 31 Q71 32 70 40 Q69 32 62 31 Q69 30 70 22 Z M31 60 L34 66 L31 72 L28 66 Z" }
+                }
+            }
         }
         onClicked: ring.more = true
     }

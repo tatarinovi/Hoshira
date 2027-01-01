@@ -1671,6 +1671,7 @@ var messages = {
     "naomiHistory.search": "Поиск по сообщениям",
     "naomiMenu.dialog": "Диалог",
     "naomiMenu.hideHour": "Спрятать на час",
+    "naomiMenu.more": "Ещё действия Наоми",
     "naomiMenu.oneHour": "На час",
     "naomiMenu.resumeChat": "Продолжить диалог",
     "naomiMenu.settingsNaomi": "Настройки Наоми",
