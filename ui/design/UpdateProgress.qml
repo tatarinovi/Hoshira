@@ -6,9 +6,19 @@ Rectangle {
     required property var step
     readonly property bool counted: !!step?.total
     property bool reducedMotion: Tokens.reducedMotion
-    implicitHeight: 6
-    radius: height / 2
-    color: Qt.alpha(Tokens.accent, 0.17)
+    implicitHeight: Tokens.expressive ? 8 : 6
+    radius: Tokens.expressive ? Tokens.corner(height / 2) : height / 2
+    color: Tokens.expressive ? Tokens.secondaryContainer : Qt.alpha(Tokens.accent, 0.17)
+    Rectangle {
+        anchors.right: parent.right
+        anchors.rightMargin: Math.max(0, (track.height - width) / 2)
+        anchors.verticalCenter: parent.verticalCenter
+        visible: Tokens.expressive && track.counted && track.width > track.height
+        width: Math.min(4, track.height)
+        height: width
+        radius: width / 2
+        color: Tokens.accent
+    }
     Rectangle {
         objectName: "upgradeFill"
         property real portion: track.counted ? track.step.current / track.step.total : 0

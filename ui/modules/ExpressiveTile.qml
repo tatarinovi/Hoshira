@@ -14,6 +14,7 @@ Item {
     required property string statusText
     required property bool selected
     required property bool hovered
+    required property bool pressed
     readonly property bool wide: width >= 104
     readonly property color ink: selected ? Tokens.accentInk : Tokens.text
 
@@ -22,13 +23,18 @@ Item {
         x: root.wide ? 6 : Math.round((parent.width - width) / 2)
         anchors.verticalCenter: parent.verticalCenter
         size: 23
+        scale: root.pressed ? .84 : root.hovered ? 1.08 : 1
+        Behavior on scale {
+            enabled: !Tokens.reducedMotion
+            SpringAnimation { spring: 6; damping: 0.42; epsilon: 0.005 }
+        }
         ink: root.ink
         kind: root.buttonIcon
     }
     Column {
         visible: root.wide
         anchors.left: mark.right
-        anchors.leftMargin: 10
+        anchors.leftMargin: 9
         anchors.right: parent.right
         anchors.rightMargin: 4
         anchors.verticalCenter: parent.verticalCenter
@@ -53,7 +59,7 @@ Item {
             font.family: Tokens.uiFont
             font.pixelSize: Tokens.caption
             color: root.ink
-            opacity: 0.84
+            opacity: 0.88
         }
     }
     Hint {

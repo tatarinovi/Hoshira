@@ -95,7 +95,7 @@ ColumnLayout {
             ? Tokens.corner(down ? 12 : selected ? 32 : 19) : Tokens.radius
         property real stateOpacity: !Tokens.expressive ? 0 : down ? .15 : hovered ? .08 : 0
         Behavior on stateOpacity { NumberAnimation { duration: Tokens.fade } }
-        readonly property color plate: Qt.tint(selected ? Tokens.accent : Tokens.container,
+        readonly property color plate: Qt.tint(selected ? Tokens.accent : Tokens.surfaceHigh,
             Qt.alpha(selected ? Tokens.accentInk : Tokens.text, stateOpacity))
         Behavior on rounding {
             enabled: Tokens.expressive && !Tokens.reducedMotion
@@ -122,6 +122,7 @@ ColumnLayout {
                 statusText: tile.detail
                 selected: tile.selected
                 hovered: tile.hovered
+                pressed: tile.down
             }
         }
         Component {
@@ -191,7 +192,9 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             width: 1
             height: 22
-            color: Tokens.expressive && card.selected ? Qt.alpha(Tokens.accentInk, 0.35) : Tokens.divider
+            color: Tokens.expressive
+                ? (card.selected ? Qt.alpha(Tokens.accentInk, 0.35) : Tokens.outlineVariant)
+                : Tokens.divider
         }
         PanelIcon {
             id: arrowButton
@@ -328,77 +331,87 @@ ColumnLayout {
                         onActivated: center.link.setOption("game_mode", mode === "on" ? "off" : mode === "off" ? "auto" : "on")
                     }
                 }
-                ColumnLayout {
+                Rectangle {
+                    id: group
+                    readonly property int inset: Tokens.expressive ? 10 : 0
                     Layout.fillWidth: true
                     Layout.topMargin: 3
-                    spacing: 5
-                    Repeater {
-                        model: 2
+                    implicitHeight: levels.implicitHeight + 2 * inset
+                    radius: Tokens.expressive ? Tokens.corner(24) : 0
+                    color: Tokens.expressive ? Tokens.surfaceLow : "transparent"
+                    ColumnLayout {
+                        id: levels
+                        anchors.fill: parent
+                        anchors.margins: group.inset
+                        spacing: Tokens.expressive ? 7 : 5
+                        Repeater {
+                            model: 2
+                            RowLayout {
+                                id: channel
+                                required property int index
+                                readonly property bool input: index === 1
+                                readonly property var node: input ? center.audio.microphone : center.audio.sink
+                                readonly property bool available: input ? center.audio.inputAvailable : center.audio.available
+                                readonly property bool muted: input ? center.audio.inputMuted : center.audio.muted
+                                readonly property real level: available ? node.audio.volume : 0
+                                readonly property string title: input ? Tr.t("common.microphone") : Tr.t("common.sound")
+                                Layout.fillWidth: true
+                                PanelIcon {
+                                    glyph: channel.input ? "mic" : "sound"
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.NoButton
+                                        enabled: !channel.input && channel.available
+                                        onWheel: event => center.audio.scrollVolume(event.angleDelta.y)
+                                    }
+                                    muted: channel.muted
+                                    enabled: channel.available
+                                    text: channel.title + (channel.muted ? Tr.t("common.enableSuffix") : Tr.t("common.disableSuffix"))
+                                    onClicked: channel.input ? center.audio.toggleInput() : center.audio.toggleMuted()
+                                }
+                                LevelSlider {
+                                    Layout.fillWidth: true
+                                    enabled: channel.available
+                                    value: channel.level
+                                    Accessible.name: channel.title
+                                    onMoved: channel.input ? center.audio.inputVolume(value) : center.audio.setVolume(value)
+                                }
+                                ValueButton {
+                                    text: channel.available ? Math.round(channel.level * 100) + " %" : "—"
+                                    onClicked: center.page = 4
+                                    Accessible.name: channel.title + Tr.t("controlCenter.selectionDevices")
+                                }
+                            }
+                        }
                         RowLayout {
-                            id: channel
-                            required property int index
-                            readonly property bool input: index === 1
-                            readonly property var node: input ? center.audio.microphone : center.audio.sink
-                            readonly property bool available: input ? center.audio.inputAvailable : center.audio.available
-                            readonly property bool muted: input ? center.audio.inputMuted : center.audio.muted
-                            readonly property real level: available ? node.audio.volume : 0
-                            readonly property string title: input ? Tr.t("common.microphone") : Tr.t("common.sound")
                             Layout.fillWidth: true
                             PanelIcon {
-                                glyph: channel.input ? "mic" : "sound"
+                                glyph: "brightness"
+                                text: Tr.t("controlCenter.displayBrightness")
+                                onClicked: center.page = 2
                                 MouseArea {
                                     anchors.fill: parent
                                     acceptedButtons: Qt.NoButton
-                                    enabled: !channel.input && channel.available
-                                    onWheel: event => center.audio.scrollVolume(event.angleDelta.y)
+                                    onWheel: event => event.accepted = quickLight.scroll(event.angleDelta.y, event.pixelDelta.y)
                                 }
-                                muted: channel.muted
-                                enabled: channel.available
-                                text: channel.title + (channel.muted ? Tr.t("common.enableSuffix") : Tr.t("common.disableSuffix"))
-                                onClicked: channel.input ? center.audio.toggleInput() : center.audio.toggleMuted()
                             }
-                            LevelSlider {
-                                Layout.fillWidth: true
-                                enabled: channel.available
-                                value: channel.level
-                                Accessible.name: channel.title
-                                onMoved: channel.input ? center.audio.inputVolume(value) : center.audio.setVolume(value)
-                            }
+                            BrightnessSlider { id: quickLight; backlight: center.backlight; output: center.outputName }
                             ValueButton {
-                                text: channel.available ? Math.round(channel.level * 100) + " %" : "—"
-                                onClicked: center.page = 4
-                                Accessible.name: channel.title + Tr.t("controlCenter.selectionDevices")
+                                text: quickLight.label
+                                onClicked: center.page = 2
+                                Accessible.name: Tr.t("controlCenter.displaysBrightness")
                             }
                         }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        PanelIcon {
-                            glyph: "brightness"
-                            text: Tr.t("controlCenter.displayBrightness")
-                            onClicked: center.page = 2
-                            MouseArea {
-                                anchors.fill: parent
-                                acceptedButtons: Qt.NoButton
-                                onWheel: event => event.accepted = quickLight.scroll(event.angleDelta.y, event.pixelDelta.y)
-                            }
+                        Caption {
+                            Layout.fillWidth: true
+                            visible: !!center.backlight.errorText
+                            text: center.backlight.errorText
+                            wrapMode: Text.Wrap
+                            color: Tokens.warning
                         }
-                        BrightnessSlider { id: quickLight; backlight: center.backlight; output: center.outputName }
-                        ValueButton {
-                            text: quickLight.label
-                            onClicked: center.page = 2
-                            Accessible.name: Tr.t("controlCenter.displaysBrightness")
-                        }
-                    }
-                    Caption {
-                        Layout.fillWidth: true
-                        visible: !!center.backlight.errorText
-                        text: center.backlight.errorText
-                        wrapMode: Text.Wrap
-                        color: Tokens.warning
                     }
                 }
-                Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Tokens.divider }
+                Rectangle { visible: !Tokens.expressive; Layout.fillWidth: true; implicitHeight: 1; color: Tokens.divider }
                 RowLayout {
                     Layout.fillWidth: true
                     ActionButton {
@@ -407,21 +420,26 @@ ColumnLayout {
                         text: Tr.t("common.notifications")
                         onClicked: { center.closePanel(); center.notices.openCenter(center.outputName); }
                         background: Rectangle {
-                            radius: Tokens.radius
-                            color: history.hovered || history.visualFocus ? Tokens.hover : "transparent"
+                            radius: Tokens.expressive ? Tokens.corner(history.down ? 12 : 20) : Tokens.radius
+                            color: Tokens.expressive ? Qt.tint(Tokens.secondaryContainer,
+                                Qt.alpha(Tokens.onSecondaryContainer, history.down ? .14 : history.hovered ? .08 : 0))
+                                : history.hovered || history.visualFocus ? Tokens.hover : "transparent"
+                            border.width: Tokens.expressive && history.visualFocus ? 2 : 0
+                            border.color: Tokens.focusRing
                         }
                         contentItem: RowLayout {
                             spacing: Tokens.gap
-                            Glyph { kind: "bell"; muted: false }
-                            LabelText { text: history.text }
+                            Glyph { kind: "bell"; muted: false; ink: Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.text }
+                            LabelText { text: history.text; color: Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.text }
                             Rectangle {
                                 visible: center.link.unreadCount > 0
                                 implicitHeight: 22
                                 implicitWidth: Math.max(22, count.implicitWidth + 10)
                                 radius: 11
-                                color: Tokens.panelSelection
+                                color: Tokens.expressive ? Tokens.accent : Tokens.panelSelection
                                 LabelText {
                                     id: count
+                                    color: Tokens.expressive ? Tokens.accentInk : Tokens.text
                                     anchors.centerIn: parent
                                     font.family: Tokens.numberFont
                                     text: center.link.unreadCount
