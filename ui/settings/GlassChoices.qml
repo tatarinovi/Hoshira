@@ -15,7 +15,8 @@ ColumnLayout {
         ["classic", Tr.t("glassChoices.classic"), Tr.t("glassChoices.tintWithout")],
         ["frost", Tr.t("glassChoices.frost"), Tr.t("glassChoices.light")],
         ["lens", Tr.t("glassChoices.lens"), Tr.t("glassChoices.wallpaper")],
-        ["prism", Tr.t("glassChoices.prism"), Tr.t("glassChoices.edgeHighlights")]
+        ["prism", Tr.t("glassChoices.prism"), Tr.t("glassChoices.edgeHighlights")],
+        ["glow", Tr.t("glassChoices.glow"), Tr.t("glassChoices.glowDetail")]
     ]
     spacing: 8
     Layout.fillWidth: true
@@ -39,7 +40,7 @@ ColumnLayout {
             anchors.centerIn: parent
             width: Math.max(0, parent.width - 16)
             height: 36
-            radius: height / 2
+            radius: Tokens.corner(height / 2)
             wallpaper: sample
             material: sampleFrame.material
             Text {
@@ -72,7 +73,7 @@ ColumnLayout {
         Accessible.role: Accessible.Grouping
         Accessible.name: row.title
         Layout.fillWidth: true
-        columns: width >= 460 + Tokens.delta * 20 ? 4 : 2
+        columns: width >= 525 + Tokens.delta * 24 ? 5 : width >= 336 ? 3 : 2
         columnSpacing: 8
         rowSpacing: 8
         Repeater {

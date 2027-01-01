@@ -35,8 +35,15 @@ T.AbstractButton {
     Accessible.checked: Accessible.checkable && selected
     opacity: enabled ? 1 : 0.45
     background: HoverFill {
-        radius: Tokens.radius
-        targetColor: action.down ? Tokens.selected : action.selected ? Tokens.panelSelection : action.hovered ? Tokens.hover : Tokens.surface
+        radius: Tokens.expressive ? Tokens.corner(action.down ? 8 : action.selected ? 12 : 18) : Tokens.radius
+        Behavior on radius {
+            enabled: Tokens.expressive && !Tokens.reducedMotion
+            SpringAnimation { spring: 6; damping: 0.4; epsilon: 0.1 }
+        }
+        targetColor: Tokens.expressive
+            ? Qt.tint(action.selected ? Tokens.panelSelection : Tokens.container,
+                Qt.alpha(Tokens.text, action.down ? 0.17 : action.hovered ? 0.09 : 0))
+            : action.down ? Tokens.selected : action.selected ? Tokens.panelSelection : action.hovered ? Tokens.hover : Tokens.surface
         border.width: action.visualFocus ? 1 : 0
         border.color: Tokens.focusRing
     }
@@ -44,7 +51,7 @@ T.AbstractButton {
         text: action.text
         font.family: Tokens.uiFont
         font.pixelSize: Tokens.label
-        font.weight: action.selected ? Font.DemiBold : Font.Medium
+        font.weight: action.selected || Tokens.expressive ? Font.DemiBold : Font.Medium
         color: Tokens.text
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

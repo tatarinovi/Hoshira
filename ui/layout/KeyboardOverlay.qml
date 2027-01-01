@@ -73,7 +73,7 @@ PanelWindow { // qmllint disable uncreatable-type
     Rectangle {
         anchors.fill: parent
         anchors.margins: 6
-        radius: 32
+        radius: Tokens.corner(32)
         antialiasing: true
         color: Qt.alpha(Tokens.tint, 0.90)
         scale: Tokens.reducedMotion ? 1 : 0.93 + 0.07 * opacity

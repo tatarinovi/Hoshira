@@ -164,7 +164,7 @@ ColumnLayout {
                         Layout.maximumWidth: Math.max(108, summary.width * 0.43)
                         implicitWidth: cap.implicitWidth + 16
                         implicitHeight: 28
-                        radius: 8
+                        radius: Tokens.corner(8)
                         color: Qt.alpha(Tokens.text, 0.075)
                         PageText {
                             id: cap

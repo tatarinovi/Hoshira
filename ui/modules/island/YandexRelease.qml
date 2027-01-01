@@ -85,7 +85,7 @@ ColumnLayout {
                 accent: true
                 onClicked: panel.play()
                 background: HoverFill {
-                    radius: width / 2
+                    radius: Tokens.corner(width / 2)
                     targetColor: playButton.hovered ? Qt.tint(Tokens.accent, Qt.alpha(Tokens.accentInk,0.14)) : Tokens.accent
                     border.width: playButton.visualFocus ? 1 : 0
                     border.color: Tokens.accentInk

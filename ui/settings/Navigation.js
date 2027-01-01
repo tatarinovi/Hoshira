@@ -62,7 +62,7 @@ const categories = [
     [Tr.t("common.system"), "settings", [23, activity, 19]]
 ];
 const styleViews = [
-    [Tr.t("settings.themeAndColors"), "palette", [Tr.t("common.theme"), Tr.t("common.switchTheme"), Tr.t("common.colorSource"), Tr.t("common.opacityBackground"), Tr.t("common.glass"), Tr.t("common.accent"), Tr.t("common.tintGlass")]],
+    [Tr.t("settings.themeAndColors"), "palette", [Tr.t("stylePage.components"), Tr.t("stylePage.placement"), Tr.t("common.theme"), Tr.t("common.switchTheme"), Tr.t("common.colorSource"), Tr.t("common.opacityBackground"), Tr.t("common.glass"), Tr.t("common.accent"), Tr.t("common.tintGlass")]],
     [Tr.t("settings.fontsAndSizes"), "keyboard", [Tr.t("common.fonts"), Tr.t("common.body"), Tr.t("common.titles"), Tr.t("common.digits"), Tr.t("common.monospace"), Tr.t("common.sizeText"), Tr.t("common.radiusCorners"), Tr.t("common.spacing")]]
 ];
 function stylePart(label) {
@@ -194,7 +194,9 @@ const searchTargets = umbriel => [
     [26,Tr.t("common.screenshots"),Tr.t("settings.screenshotScreenColorSizeThickness")],
     [0,Tr.t("common.body"),Tr.t("settings.fontOnestFonts")], [0,Tr.t("common.titles"),Tr.t("settings.font")], [0,Tr.t("common.digits"),Tr.t("settings.interFont")],
     [0,Tr.t("common.opacityBackground"),Tr.t("settings.glassTransparency")], [0,Tr.t("common.sizeText"),Tr.t("settings.scaleShapeFont")],
-    [0,Tr.t("common.glass"),Tr.t("settings.glass")],
+    [0,Tr.t("stylePage.components"),Tr.t("stylePage.expressive")],
+    [0,Tr.t("stylePage.placement"),Tr.t("stylePage.edge")],
+    [0,Tr.t("common.glass"),Tr.t("settings.glass")+" "+Tr.t("glassChoices.glow")],
     [0,Tr.t("common.radiusCorners"),Tr.t("settings.corners")], [0,Tr.t("common.spacing"),Tr.t("settings.margins")], [20,Tr.t("common.motionHoshira"),Tr.t("settings.durationSpeed")],
     [0,Tr.t("common.switchTheme"),Tr.t("settings.modeBrightnessWallpaper")],
     [0,Tr.t("common.fonts"),Tr.t("settings.fontsSizes")],[0,Tr.t("common.theme"),Tr.t("settings.themeColorsLightDarkLight")],

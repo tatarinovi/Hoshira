@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 42);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 42\n"));
+        assert_eq!(initial["ui_api"], 43);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 43\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -2300,12 +2300,13 @@ fn appearance_policy_and_feature_preferences() {
     let before = prefs(&s);
     assert_eq!(before["theme_mode"], "manual");
     assert_eq!(before["glass_material"], "classic");
+    assert_eq!(before["component_style"], "classic");
+    assert_eq!(before["edge_attached"], false);
     let mut old = s.call(&["config", "get"])["config"].clone();
     s.stop();
-    old["preferences"]
-        .as_object_mut()
-        .unwrap()
-        .remove("glass_material");
+    for key in ["glass_material", "component_style", "edge_attached"] {
+        old["preferences"].as_object_mut().unwrap().remove(key);
+    }
     old["surface_opacity"] = json!(47);
     fs::write(s.path(), old.to_string()).unwrap();
     s.start();
@@ -2314,6 +2315,8 @@ fn appearance_policy_and_feature_preferences() {
     for patch in [
         json!({"glass_material":"unknown","theme":"light"}),
         json!({"glass_material":1}),
+        json!({"component_style":"unknown","radius":0}),
+        json!({"edge_attached":"true"}),
         json!({"theme_mode":"random"}),
         json!({"attachment_limit_mb":0}),
         json!({"attachment_limit_mb":2001}),
@@ -2328,7 +2331,7 @@ fn appearance_policy_and_feature_preferences() {
         assert_eq!(prefs(&s), before);
     }
     let patch = json!({
-        "glass_material":"lens",
+        "glass_material":"glow","component_style":"expressive","edge_attached":true,"radius":0,
         "attachment_limit_mb":25,"theme_mode":"schedule","light_start":1230,"dark_start":390,
         "game_scope":"game","game_pause_sound":false,
         "notice_rules":{"Example":{"banner":true,"history":true,"sound":false,"progress":false}},
@@ -2349,7 +2352,15 @@ fn appearance_policy_and_feature_preferences() {
         true
     );
     let reset = prefs(&s);
-    for key in ["theme_mode", "light_start", "dark_start", "glass_material"] {
+    for key in [
+        "theme_mode",
+        "light_start",
+        "dark_start",
+        "glass_material",
+        "component_style",
+        "edge_attached",
+        "radius",
+    ] {
         assert_eq!(reset[key], before[key]);
     }
     assert_eq!(reset["widgets"], after["widgets"]);

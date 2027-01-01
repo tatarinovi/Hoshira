@@ -18,7 +18,7 @@ Glass {
     implicitHeight: Tokens.islandHeight
     width: implicitWidth
     height: implicitHeight
-    radius: height / 2
+    radius: Math.min(height / 2, Tokens.corner(height / 2))
     antialiasing: true
     visible: reveal > 0.001
     enabled: showing

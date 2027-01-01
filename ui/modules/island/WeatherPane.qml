@@ -111,7 +111,7 @@ ColumnLayout {
                             id: tabButton
                             readonly property bool highlighted: pane.weekly === (index===1)
                             background: Rectangle {
-                                radius: Tokens.gap
+                                radius: Tokens.corner(Tokens.gap)
                                 color: tabButton.highlighted ? Qt.alpha(Tokens.accent,.28) : tabButton.hovered ? Tokens.hover : "transparent"
                             }
                             onClicked: pane.weekly = index===1
@@ -163,7 +163,7 @@ ColumnLayout {
                             required property int index
                             width: week.width
                             height: week.height / week.days.length
-                            radius: Tokens.gap
+                            radius: Tokens.corner(Tokens.gap)
                             color: index === 0 ? Qt.alpha(Tokens.accent,.11) : "transparent"
                             RowLayout {
                                 anchors.fill: parent

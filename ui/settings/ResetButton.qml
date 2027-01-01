@@ -20,7 +20,7 @@ T.AbstractButton {
     Accessible.ignored: !enabled
     background: Rectangle {
         color: reset.hovered || reset.down ? Tokens.hover : "transparent"
-        radius: width / 2
+        radius: Tokens.corner(width / 2)
         border.color: Tokens.accent
         border.width: reset.visualFocus ? 1 : 0
     }

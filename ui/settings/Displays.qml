@@ -423,7 +423,7 @@ ColumnLayout {
             height: 36
             contentItem: PageText { text: option.modelData; font: picker.font; color: Tokens.text }
             background: Rectangle {
-                radius: Tokens.gap
+                radius: Tokens.corner(Tokens.gap)
                 color: option.index === picker.highlightedIndex ? Tokens.panelSelection : "transparent"
             }
         }

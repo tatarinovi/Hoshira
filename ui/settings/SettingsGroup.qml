@@ -15,8 +15,8 @@ Rectangle {
     readonly property int inset: Math.max(16, Tokens.gap + 8)
     Layout.fillWidth: true
     implicitHeight: contents.implicitHeight + 2 * inset
-    radius: Tokens.radius + 4
-    color: Tokens.light ? Qt.tint(Tokens.panel, Qt.alpha("white", 0.68)) : Qt.alpha(Tokens.text, 0.052)
+    radius: Tokens.corner(Tokens.expressive ? 24 : 16)
+    color: Tokens.expressive ? Tokens.container : Tokens.light ? Qt.tint(Tokens.panel, Qt.alpha("white", 0.68)) : Qt.alpha(Tokens.text, 0.052)
     border.width: Tokens.light ? 1 : 0
     border.color: Qt.alpha(Tokens.text, 0.10)
 

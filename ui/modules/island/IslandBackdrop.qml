@@ -29,6 +29,7 @@ CardBackdrop {
         radius: 0
         corner: background.radius
         masked: true
+        joinedEdge: background.joinedEdge
         wallpaper: picture
         offset: Qt.point(background.offsetX, background.offsetY)
     }

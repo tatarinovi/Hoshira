@@ -398,7 +398,7 @@ Scope {
             y:atPointer ? place(tools.origin.y,parent.height,height) : (parent.height-height)/2
             width:Math.min(parent.width-24,tools.widgetMenu?302:tools.page==="tools"?390:414)
             height:Math.min(parent.height-24,tools.widgetMenu?186:tools.page==="tools"?302:462)
-            radius:Tokens.radius+10
+            radius: Tokens.corner(22)
             tint:Qt.alpha(Tokens.tint,Math.max(0.86,Tokens.surfaceOpacity/100))
             Keys.onEscapePressed:tools.page=""
             onVisibleChanged:if(visible){forceActiveFocus();if(!Tokens.reducedMotion)reveal.restart();}

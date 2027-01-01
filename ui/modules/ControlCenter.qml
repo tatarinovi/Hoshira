@@ -90,33 +90,60 @@ ColumnLayout {
         required property string glyph
         property string detail: ""
         property bool more: true
-        implicitHeight: 52
+        implicitHeight: Tokens.expressive ? 68 + Math.max(0, Tokens.delta * 2) : 52
+        property real rounding: Tokens.expressive
+            ? Tokens.corner(down ? 12 : selected ? 32 : 19) : Tokens.radius
+        property real stateOpacity: !Tokens.expressive ? 0 : down ? .15 : hovered ? .08 : 0
+        Behavior on stateOpacity { NumberAnimation { duration: Tokens.fade } }
+        readonly property color plate: Qt.tint(selected ? Tokens.accent : Tokens.container,
+            Qt.alpha(selected ? Tokens.accentInk : Tokens.text, stateOpacity))
+        Behavior on rounding {
+            enabled: Tokens.expressive && !Tokens.reducedMotion
+            SpringAnimation { spring: 6; damping: 0.35; epsilon: 0.1 }
+        }
         Layout.preferredWidth: 1
         Accessible.name: text + (detail ? " · " + detail : "")
-        Hint { showing: tile.hovered && label.truncated; text: tile.text }
         background: Rectangle {
-            radius: Tokens.radius
-            color: tile.down ? Tokens.selected : tile.selected ? Tokens.panelSelection : Qt.alpha(Tokens.text, tile.hovered ? 0.18 : 0.09)
-            border.width: tile.visualFocus || tile.hovered ? 1 : 0
-            border.color: Tokens.divider
-            Behavior on color { ColorAnimation { duration: Tokens.fade } }
+            radius: tile.rounding
+            color: Tokens.expressive ? tile.plate
+                : tile.down ? Tokens.selected : tile.selected ? Tokens.panelSelection : Qt.alpha(Tokens.text, tile.hovered ? 0.18 : 0.09)
+            border.width: Tokens.expressive ? (tile.visualFocus ? 2 : 0) : tile.visualFocus || tile.hovered ? 1 : 0
+            border.color: Tokens.expressive ? (tile.selected ? Tokens.accentInk : Tokens.focusRing) : Tokens.divider
+            Behavior on color { enabled: !Tokens.expressive; ColorAnimation { duration: Tokens.fade } }
         }
-        contentItem: RowLayout {
-            spacing: 7
-            Glyph { kind: tile.glyph; muted: false }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                LabelText {
-                    id: label
-                    Layout.fillWidth: true
-                    text: tile.text
-                    font.pixelSize: Tokens.label
-                    font.weight: Font.Medium
-                }
-                Caption { visible: !!tile.detail; text: tile.detail }
+        contentItem: Loader {
+            sourceComponent: Tokens.expressive ? expressiveTile : standardTile
+        }
+        Component {
+            id: expressiveTile
+            ExpressiveTile {
+                buttonIcon: tile.glyph
+                name: tile.text
+                statusText: tile.detail
+                selected: tile.selected
+                hovered: tile.hovered
             }
-            Glyph { visible: tile.more; kind: "next"; muted: false; scale: 0.75 }
+        }
+        Component {
+            id: standardTile
+            RowLayout {
+                spacing: 7
+                Glyph { kind: tile.glyph; muted: false }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    LabelText {
+                        id: label
+                        Hint { parent: tile; showing: tile.hovered && label.truncated; text: tile.text }
+                        Layout.fillWidth: true
+                        text: tile.text
+                        font.pixelSize: Tokens.label
+                        font.weight: Font.Medium
+                    }
+                    Caption { visible: !!tile.detail; text: tile.detail }
+                }
+                Glyph { visible: tile.more; kind: "next"; muted: false; scale: 0.75 }
+            }
         }
     }
     component ModeTile: Rectangle {
@@ -135,9 +162,9 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         implicitHeight: mainButton.implicitHeight
-        radius: Tokens.radius
-        color: selected ? Tokens.panelSelection : Qt.alpha(Tokens.text, 0.09)
-        Behavior on color { ColorAnimation { duration: Tokens.fade } }
+        radius: mainButton.rounding
+        color: Tokens.expressive ? mainButton.plate : selected ? Tokens.panelSelection : Qt.alpha(Tokens.text, 0.09)
+        Behavior on color { enabled: !Tokens.expressive; ColorAnimation { duration: Tokens.fade } }
         Tile {
             id: mainButton
             rightPadding: 3
@@ -152,10 +179,10 @@ ColumnLayout {
             Accessible.description: card.hint
             Hint { showing: mainButton.hovered && !!card.hint; text: card.hint }
             background: Rectangle {
-                radius: Tokens.radius
-                color: mainButton.down ? Tokens.selected : mainButton.hovered ? Tokens.hover : "transparent"
+                radius: mainButton.rounding
+                color: Tokens.expressive ? "transparent" : mainButton.down ? Tokens.selected : mainButton.hovered ? Tokens.hover : "transparent"
                 border.width: mainButton.visualFocus ? 1 : 0
-                border.color: Tokens.focusRing
+                border.color: Tokens.expressive && mainButton.selected ? Tokens.accentInk : Tokens.focusRing
             }
             onClicked: card.activated()
         }
@@ -164,10 +191,17 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             width: 1
             height: 22
-            color: Tokens.divider
+            color: Tokens.expressive && card.selected ? Qt.alpha(Tokens.accentInk, 0.35) : Tokens.divider
         }
         PanelIcon {
             id: arrowButton
+            contentItem: Item {
+                Glyph {
+                    anchors.centerIn: parent
+                    kind: arrowButton.glyph
+                    ink: Tokens.expressive && card.selected ? Tokens.accentInk : Tokens.text
+                }
+            }
             anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
             width: Math.max(24, Math.round(card.width / 10))
             glyph: "next"
@@ -191,7 +225,7 @@ ColumnLayout {
             text: center.titles[center.page] ?? ""
             font.family: Tokens.headingFont
             font.weight: Font.DemiBold
-            font.pixelSize: Tokens.title
+            font.pixelSize: Tokens.title + (Tokens.expressive ? 5 : 0)
             Layout.fillWidth: true
         }
         PanelIcon {
@@ -232,8 +266,8 @@ ColumnLayout {
                 spacing: 10
                 GridLayout {
                     columns: 2
-                    columnSpacing: 10
-                    rowSpacing: 10
+                    columnSpacing: Tokens.expressive ? 6 : 10
+                    rowSpacing: Tokens.expressive ? 6 : 10
                     Layout.fillWidth: true
                     Tile {
                         glyph: center.network?.icon ?? "wifi"

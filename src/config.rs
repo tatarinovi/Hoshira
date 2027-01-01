@@ -162,6 +162,8 @@ impl Config {
                 next.preferences = crate::preferences::Preferences {
                     theme: prefs.theme,
                     glass_material: prefs.glass_material,
+                    component_style: prefs.component_style,
+                    edge_attached: prefs.edge_attached,
                     theme_mode: prefs.theme_mode,
                     light_start: prefs.light_start,
                     dark_start: prefs.dark_start,

@@ -10,6 +10,12 @@ Rectangle {
     property point offset: Qt.point(x, y)
     // IslandBackdrop clips the finished composition once, including its wallpaper.
     property bool masked: false
+    // 1 top, -1 bottom. The shader and software path share the join.
+    property int joinedEdge: 0
+    topLeftRadius: joinedEdge === 1 ? 0 : radius
+    topRightRadius: topLeftRadius
+    bottomLeftRadius: joinedEdge === -1 ? 0 : radius
+    bottomRightRadius: bottomLeftRadius
     property real corner: radius
     radius: Tokens.radius
     color: surface.item && (surface.item as ShaderEffect).status !== ShaderEffect.Error ? "transparent" : tint
@@ -19,7 +25,8 @@ Rectangle {
         anchors.fill: parent
         active: glass.material !== "classic" && GraphicsInfo.api !== GraphicsInfo.Software
         sourceComponent: ShaderEffect {
-            readonly property real variantId: glass.material === "frost" ? 1 : glass.material === "lens" ? 2 : 3
+            readonly property real variantId: glass.material === "frost" ? 1 : glass.material === "lens" ? 2 : glass.material === "glow" ? 4 : 3
+            readonly property real joinSide: glass.joinedEdge
             readonly property vector2d extent: Qt.vector2d(width, height)
             readonly property real rounding: glass.corner
             readonly property real clipped: glass.masked ? 1 : 0
@@ -29,7 +36,7 @@ Rectangle {
             readonly property color secondary: Tokens.secondaryAccent
             HoverHandler {
                 id: pointer
-                enabled: !Tokens.reducedMotion
+                enabled: !Tokens.reducedMotion && glass.material !== "glow"
                 blocking: false
             }
             readonly property point glint: pointer.enabled && pointer.hovered ? pointer.point.position : Qt.point(-1000, -1000)

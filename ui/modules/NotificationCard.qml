@@ -228,7 +228,7 @@ Rectangle {
                 background: Rectangle {
                     color: choice.index ? Tokens.hover : Tokens.accent
                     opacity: choice.down ? 0.72 : choice.hovered ? 0.88 : 1
-                    radius: height / 2
+                    radius: Tokens.corner(height / 2)
                 }
                 contentItem: Label {
                     text: choice.text

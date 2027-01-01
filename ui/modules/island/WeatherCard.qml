@@ -24,6 +24,7 @@ AbstractButton {
     HoverHandler { cursorShape: Qt.PointingHandCursor }
     background: CardBackdrop {
         id: backdrop
+        radius: Tokens.expressive ? Tokens.corner(20) : Tokens.radius
         fill: forecast.ready ? "#17273c" : Tokens.surface
         WeatherScene {
             anchors.fill: parent

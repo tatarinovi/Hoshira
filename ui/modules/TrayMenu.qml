@@ -119,7 +119,7 @@ PanelPopup {
                     targetColor: action.down ? Tokens.selected : action.hovered ? Tokens.hover : "transparent"
                     border.width: action.activeFocus ? 1 : 0
                     border.color: Tokens.focusRing
-                    radius: Tokens.gap
+                    radius: Tokens.corner(Tokens.gap)
                 }
                 contentItem: Item {
                     Rectangle {

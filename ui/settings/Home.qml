@@ -41,7 +41,7 @@ ColumnLayout {
         id: banner
         Layout.fillWidth: true
         implicitHeight: Math.max(120, Math.min(184, Math.round(page.width / 20) * 4))
-        radius: Tokens.radius + 4
+        radius: Tokens.corner(16)
         Image {
             id: picture
             objectName: "homeWallpaper"

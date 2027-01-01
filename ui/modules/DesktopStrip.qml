@@ -50,7 +50,7 @@ Flickable {
                 hoverEnabled: true
                 onClicked: strip.activate(modelData.id)
                 background: HoverFill {
-                    radius: height / 2
+                    radius: Tokens.corner(height / 2)
                     targetColor: entry.selected ? Tokens.panelSelection : entry.hovered ? Tokens.hover : "transparent"
                 }
                 contentItem: Item {

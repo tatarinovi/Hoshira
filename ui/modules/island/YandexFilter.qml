@@ -12,7 +12,7 @@ AbstractButton {
     implicitHeight: 28 + Math.max(0, Tokens.delta)
     HoverHandler { cursorShape: Qt.PointingHandCursor }
     background: HoverFill {
-        radius: height / 2
+        radius: Tokens.corner(height / 2)
         targetColor: control.selected ? Tokens.accent : control.hovered || control.visualFocus ? Tokens.hover : "transparent"
         border.width: control.visualFocus ? 1 : 0
         border.color: Tokens.text

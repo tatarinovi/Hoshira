@@ -221,7 +221,7 @@ ColumnLayout {
                     lineHeight: 1
                 }
                 Rectangle {
-                    width: 32; height: width; radius: width / 2
+                    width: 32; height: width; radius: Tokens.corner(width / 2)
                     color: Tokens.accent
                     YandexIcon { anchors.centerIn: parent; kind: "play"; size: 17; ink: Tokens.accentInk }
                 }

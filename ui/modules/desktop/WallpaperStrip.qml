@@ -80,7 +80,7 @@ FocusScope {
         wallpaper: lensSource
         border.width: material === "classic" ? 1 : 0
         border.color: Qt.alpha(Tokens.accent, 0.16)
-        radius: Tokens.radius + 8
+        radius: Tokens.corner(20)
         visible: list.count > 0
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom

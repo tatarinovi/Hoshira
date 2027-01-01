@@ -20,6 +20,17 @@ assert.deepEqual([...moved.bottom_left], ["game", "control"])
 assert.deepEqual([...moved.top_right], ["tray"])
 assert.deepEqual([...layout.withGame({bottom_center:["tasks"]}, true).bottom_right], ["game"])
 assert.equal(Object.keys(layout.withGame({}, true)).length, 0)
+// The outer margin changes independently of the inset and item gap.
+for (const outer of [8, 0]) {
+    const rows = [["workspaces"], ["island"], ["control","notifications"]]
+    const plan = layout.plan(rows, 1920, natural, 8, 8, 32, 0, outer)
+    const {items, pills} = layout.place(plan, 410)
+    assert.equal(pills[0].x, outer)
+    assert.equal(pills[1].x + pills[1].width, 1920 - outer)
+    assert.equal(items.workspaces.x, outer + 8)
+    assert.equal(items.island.x, 755)
+    assert.equal(items.notifications.x - items.control.x, natural.control + 8)
+}
 const keys = Object.keys(natural)
 let seed = 51
 function pick(n) {
@@ -27,7 +38,7 @@ function pick(n) {
     return Math.floor(seed / 4294967296 * n)
 }
 
-for (let i = 0; i < 15000; ++i) {
+for (const outer of [8, 0]) for (let i = 0; i < 15000; ++i) {
     const slots = [[], [], []]
     const pending = keys.slice()
     while (pending.length) {
@@ -36,14 +47,14 @@ for (let i = 0; i < 15000; ++i) {
     }
     const width = 320 + pick(3120)
     const media = pick(2) ? 116 : 0
-    const plan = layout.plan(slots, width, natural, 8, pick(2) ? 8 : 0, 32, media)
+    const plan = layout.plan(slots, width, natural, 8, pick(2) ? 8 : 0, 32, media, outer)
     const {items, pills} = layout.place(plan, Math.min(plan.widths.island, 352 + pick(97)))
     assert.ok(pills.length <= 4)
     assert.deepEqual(Object.keys(items).filter(key => key !== "transport"), slots.flat())
     if (items.transport) assert.ok(media && items.island)
-    let end = 0
+    let end = outer
     for (const item of Object.values(items)) {
-        assert.ok(item.x >= end && item.width > 0 && item.x + item.width <= width)
+        assert.ok(item.x >= end && item.width > 0 && item.x + item.width <= width - outer)
         end = item.x + item.width
     }
 }

@@ -45,7 +45,7 @@ RowLayout {
             Rectangle {
                 implicitWidth: 42
                 implicitHeight: 24
-                radius: 12
+                radius: Tokens.radius
                 color: toggle.current ? Tokens.accent : Tokens.track
                 Behavior on color { ColorAnimation { duration: Tokens.fade } }
                 Rectangle {

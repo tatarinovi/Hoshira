@@ -230,7 +230,7 @@ GridLayout {
             text: view.track.playing ? Tr.t("common.pause") : Tr.t("common.play")
             accent: true
             background: HoverFill {
-                radius: width / 2
+                radius: Tokens.corner(width / 2)
                 targetColor: toggle.hovered ? Qt.tint(Tokens.accent, Qt.alpha(Tokens.accentInk, 0.12)) : Tokens.accent
                 border.width: toggle.visualFocus ? 1 : 0
                 border.color: Tokens.text

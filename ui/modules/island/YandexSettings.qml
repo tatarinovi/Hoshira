@@ -81,7 +81,7 @@ Flickable {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: 36
-            radius: Tokens.gap
+            radius: Tokens.corner(Tokens.gap)
             color: Tokens.surface
             border.color: Qt.alpha(Tokens.text, 0.18)
             Row {
@@ -100,7 +100,7 @@ Flickable {
                         Accessible.checked: selected
                         onClicked: if (!selected) view.change("audioQuality", modelData[0])
                         background: HoverFill {
-                            radius: Tokens.gap
+                            radius: Tokens.corner(Tokens.gap)
                             targetColor: quality.selected ? Tokens.accent : quality.hovered ? Tokens.hover : "transparent"
                             border.width: quality.visualFocus ? 2 : 0
                             border.color: Tokens.text
@@ -157,7 +157,7 @@ Flickable {
                     leftPadding: 4
                     onClicked: view.change(modelData[0], String(!selected))
                     background: HoverFill {
-                        radius: Tokens.gap
+                        radius: Tokens.corner(Tokens.gap)
                         targetColor: restore.hovered ? Tokens.hover : "transparent"
                         border.width: restore.visualFocus ? 1 : 0
                         border.color: Tokens.accent
@@ -167,7 +167,7 @@ Flickable {
                         Rectangle {
                             implicitHeight: 18
                             implicitWidth: 18
-                            radius: 4
+                            radius: Tokens.corner(4)
                             color: restore.selected ? Tokens.accent : Tokens.surface
                             border.color: restore.selected ? Tokens.accent : Tokens.divider
                             Glyph { anchors.centerIn: parent; visible: restore.selected; kind: "check"; size: 15; ink: Tokens.accentInk; stroke: 2.5 }

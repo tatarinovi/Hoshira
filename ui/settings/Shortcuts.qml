@@ -189,7 +189,7 @@ RowLayout {
                             required property string modelData
                             implicitWidth: Math.max(28,label.implicitWidth+16)
                             implicitHeight: 28
-                            radius: 8
+                            radius: Tokens.corner(8)
                             color: Qt.alpha(Tokens.text,0.075)
                             PageText { id: label; anchors.centerIn: parent; text: cap.modelData; color: Tokens.text; font.pixelSize: Tokens.caption }
                         }

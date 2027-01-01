@@ -50,7 +50,7 @@ ColumnLayout {
             Layout.preferredWidth: page.examples.length ? 388 : 176
             Layout.maximumWidth: parent.width
             implicitHeight: 40
-            radius: height / 2
+            radius: Tokens.corner(height / 2)
             color: Tokens.panel
             property int index: 0
             readonly property string key: page.examples[index] ?? ""

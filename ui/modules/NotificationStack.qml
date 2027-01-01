@@ -7,7 +7,7 @@ Item {
     required property var notices
     required property bool atTop
     required property bool closeLeft
-    readonly property int corner: Tokens.radius + 9
+    readonly property int corner: Tokens.corner(21)
     FontMetrics {
         id: bodyMetrics
         font.family: Tokens.uiFont

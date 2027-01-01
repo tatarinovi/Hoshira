@@ -159,7 +159,7 @@ ShellRoot {
             id: masks
             anchors.bottom: parent.bottom
             Repeater {
-                model: ["classic", "frost", "lens", "prism"]
+                model: ["classic", "frost", "lens", "prism", "glow"]
                 Glass {
                     required property string modelData
                     width: 96; height: 42; radius: 21
@@ -190,7 +190,7 @@ ShellRoot {
                     const i = pixel(48, 1);
                     samples.add([data[i], data[i+1], data[i+2]].join(","));
                 }
-                if (samples.size !== 4) return Qt.exit(1);
+                if (samples.size !== 5) return Qt.exit(1);
                 console.log("MASKS_PASS", samples.size, expected);
                 menu.open();
             }
@@ -215,8 +215,8 @@ ShellRoot {
                 if (blur.width !== 0 || switches !== 2 || island.phase !== 0) return Qt.exit(1);
                 console.log("BLUR_PASS", root.material, switches);
                 switches = 0;
-                if (++cycle < 4) {
-                    root.material = ["lens", "prism", "frost", "classic"][cycle];
+                if (++cycle < 5) {
+                    root.material = ["lens", "prism", "frost", "glow", "classic"][cycle];
                     open();
                 } else {
                     console.log("GLASS_PASS");

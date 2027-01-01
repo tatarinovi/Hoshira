@@ -155,7 +155,7 @@ FocusScope {
                     Accessible.name: root.locale.toString(date, "d MMMM") + (dayOff ? Tr.t("calendarPane.accessibleName") : "") + Tr.t("common.eventCountSuffix") + eventCount
                     onClicked: root.openDay(date)
                     background: Rectangle {
-                        radius: Tokens.gap
+                        radius: Tokens.corner(Tokens.gap)
                         color: day.today ? (day.dayOff ? root.dayOffInk : Tokens.accent) : day.selected || day.inMonth && (day.hovered || day.visualFocus) ? Qt.alpha(Tokens.accent, 0.16) : "transparent"
                         border.width: day.selected && !day.today || day.inMonth && day.visualFocus ? 1 : 0
                         border.color: Tokens.accent
@@ -270,7 +270,7 @@ FocusScope {
                     onClicked: if (actionable) Qt.openUrlExternally(link)
                     Hint { showing: eventCard.hovered && eventCard.actionable; text: Tr.t("calendarPane.login") }
                     background: IslandCard {
-                        radius: Tokens.gap
+                        radius: Tokens.corner(Tokens.gap)
                         color: Qt.alpha(entry.current || eventCard.hovered ? Tokens.accent : Tokens.text,
                             entry.current || eventCard.hovered ? 0.15 : 0.065)
                         border.width: root.split && !eventCard.visualFocus ? 0 : 1

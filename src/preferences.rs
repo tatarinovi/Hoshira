@@ -200,6 +200,15 @@ pub enum GlassMaterial {
     Frost,
     Lens,
     Prism,
+    Glow,
+}
+
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum ComponentStyle {
+    #[default]
+    Classic,
+    Expressive,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -390,6 +399,10 @@ pub struct Preferences {
     pub theme: Theme,
     #[serde(default)]
     pub glass_material: GlassMaterial,
+    #[serde(default)]
+    pub component_style: ComponentStyle,
+    #[serde(default)]
+    pub edge_attached: bool,
     #[serde(default = "attachment_limit_mb")]
     pub attachment_limit_mb: u16,
     #[serde(default)]
@@ -528,6 +541,8 @@ impl Default for Preferences {
             night_transition: night_transition(),
             theme: Theme::default(),
             glass_material: GlassMaterial::default(),
+            component_style: ComponentStyle::default(),
+            edge_attached: false,
             attachment_limit_mb: attachment_limit_mb(),
             recording: RecordingOptions::default(),
             shot_weight: default_shot_weight(),
