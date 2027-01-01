@@ -18,15 +18,19 @@ Item {
             readonly property real depth: ((index*37)%97)/97
             readonly property real origin: ((index*61)%107)/107
             readonly property int period: Math.round((sky.rain ? 1100 : sky.glow ? 25000 : 14500)*(1.35-depth*.65))
-            readonly property real endY: sky.glow ? -40 : sky.height+40
-            readonly property real startY: sky.glow ? sky.height+40 : -40
+            // A live preview can change kind while the animation is running.
+            // Bind direction to the current effect instead of caching pixel endpoints.
+            property real phase: origin
+            y: (sky.glow ? 1 - phase : phase) * (sky.height + 80) - 40
             x: origin*(sky.width+120)-60
             opacity: .27+depth*.49
-            SequentialAnimation on y {
+            SequentialAnimation on phase {
+                id: travel
                 running: sky.visible
-                NumberAnimation { from: flake.startY+(flake.endY-flake.startY)*flake.origin; to: flake.endY; duration: Math.round(flake.period*(1-flake.origin)) }
-                NumberAnimation { from: flake.startY; to: flake.endY; duration: flake.period; loops: Animation.Infinite }
+                NumberAnimation { from: flake.origin; to: 1; duration: Math.round(flake.period*(1-flake.origin)) }
+                NumberAnimation { from: 0; to: 1; duration: flake.period; loops: Animation.Infinite }
             }
+            onPeriodChanged: if (travel.running) travel.restart()
             Rectangle {
                 id: particle
                 readonly property real span: sky.rain ? 0 : 15+flake.depth*37
