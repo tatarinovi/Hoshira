@@ -178,6 +178,11 @@ ShellRoot {
                 checkColors();
                 mouseClick(find(page,"Material"));
                 tryVerify(() => Tokens.expressive && second.preferences.component_style === "expressive");
+                const inactiveChoice = find(page, "Line");
+                verify(!inactiveChoice.selected);
+                compare(inactiveChoice.leftPadding, inactiveChoice.rightPadding);
+                compare(inactiveChoice.leadingGlyph, "");
+                compare(find(page, "Dynamic").leadingGlyph, "check");
                 mouseClick(find(page,"У края"));
                 tryVerify(() => Tokens.edgeAttached && second.preferences.edge_attached && Tokens.edgeGap === 0);
                 compare(Tokens.gap, 8);

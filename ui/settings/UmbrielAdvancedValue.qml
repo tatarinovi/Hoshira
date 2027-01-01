@@ -223,17 +223,18 @@ ColumnLayout {
     RowLayout {
         visible: editor.mode === "bool"
         enabled: !editor.included
+        Layout.fillWidth: true
+        PageText { Layout.fillWidth: true; text: editor.value === null ? Tr.t("common.unset") : editor.summary(editor.value) }
+        ActionButton {
+            visible: editor.value === null
+            text: Tr.t("umbrielAdvancedValue.off")
+            onClicked: editor.write(false)
+        }
         QuickSwitch {
             objectName: "umbrielAdvancedToggle"
             Accessible.name: editor.field.name
             checkedState: editor.value === true
             onClicked: editor.write(!checkedState)
-        }
-        PageText { text: editor.value === null ? Tr.t("common.unset") : editor.summary(editor.value) }
-        ActionButton {
-            visible: editor.value === null
-            text: Tr.t("umbrielAdvancedValue.off")
-            onClicked: editor.write(false)
         }
     }
 

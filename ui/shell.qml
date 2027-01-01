@@ -116,7 +116,13 @@ ShellRoot {
     Notices {
         id: inbox
         bannerOutput: notificationOverlay.destination.output ?? ""
-        islandAvailable: core.panelMode !== "line" && appLauncher.outputs.some(s => !core.gameQuiet || !core.gameOn(s.name))
+        islandAvailable: appLauncher.outputs.some(s => {
+            if (core.gameQuiet && core.gameOn(s.name)) return false;
+            if (core.panelMode !== "line") return true;
+            const zones = core.lineLayouts[s.name] ?? core.lineLayouts["*"] ?? Panels.lineDefault();
+            return Object.values(zones).some(items => items.includes("activities"))
+                && !core.conceals("notifications", s.name);
+        })
         link: core
     }
     StatusService {

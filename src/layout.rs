@@ -7,7 +7,9 @@ use std::collections::{BTreeMap, BTreeSet};
 #[serde(rename_all = "snake_case")]
 pub enum Zone {
     TopLeft,
+    TopMidleft,
     TopCenter,
+    TopMidright,
     TopRight,
     BottomLeft,
     BottomCenter,
@@ -20,6 +22,8 @@ pub enum Module {
     Start,
     Clock,
     Player,
+    Weather,
+    Activities,
     Workspaces,
     Island,
     Tasks,
@@ -80,36 +84,70 @@ pub fn add_ai_usage(layouts: &mut Layouts) {
     }
 }
 
-pub fn line_defaults() -> Layouts {
+// Keep the API 45 preset fixed. A custom layout may intentionally hide any module.
+fn old_line_preset() -> Layout {
     use Module::*;
     use Zone::*;
-    Layouts::from([(
-        "*".into(),
-        Layout::from([
-            (TopLeft, vec![Start, Workspaces]),
-            (TopCenter, vec![Clock]),
-            (
-                TopRight,
-                vec![
-                    Player,
-                    Tray,
-                    Keyboard,
-                    AiUsage,
-                    Mic,
-                    Monitor,
-                    Wifi,
-                    Wired,
-                    Offline,
-                    Bluetooth,
-                    Sound,
-                    Battery,
-                    Control,
-                    Notifications,
-                    Bell,
-                ],
-            ),
-        ]),
-    )])
+    Layout::from([
+        (TopLeft, vec![Start, Workspaces]),
+        (TopCenter, vec![Clock]),
+        (
+            TopRight,
+            vec![
+                Player,
+                Tray,
+                Keyboard,
+                AiUsage,
+                Mic,
+                Monitor,
+                Wifi,
+                Wired,
+                Offline,
+                Bluetooth,
+                Sound,
+                Battery,
+                Control,
+                Notifications,
+                Bell,
+            ],
+        ),
+    ])
+}
+
+fn line_preset() -> Layout {
+    use Module::*;
+    use Zone::*;
+    let mut layout = old_line_preset();
+    layout.insert(TopMidleft, vec![Weather, Activities]);
+    layout.insert(TopMidright, vec![Player]);
+    if let Some(right) = layout.get_mut(&TopRight) {
+        right.retain(|module| *module != Player);
+    }
+    layout
+}
+
+pub fn line_defaults() -> Layouts {
+    Layouts::from([("*".into(), line_preset())])
+}
+
+pub fn upgrade_line(layouts: &mut Layouts) {
+    let old = old_line_preset();
+    for layout in layouts.values_mut() {
+        if *layout == old {
+            *layout = line_preset();
+        }
+    }
+}
+
+// An explicit return to the old preset must survive the next restart.
+pub fn preserve_line_choice(layouts: &mut Layouts) {
+    let old = old_line_preset();
+    for layout in layouts.values_mut() {
+        if *layout == old {
+            layout.insert(Zone::TopMidleft, vec![]);
+            layout.insert(Zone::TopMidright, vec![]);
+        }
+    }
 }
 
 pub fn validate(layouts: &Layouts) -> Result<()> {
@@ -131,20 +169,27 @@ fn validate_mode(layouts: &Layouts, line: bool) -> Result<()> {
         if output.is_empty() || output.len() > 80 || output.chars().any(char::is_control) {
             return Err(Error::new("invalid_value", "Invalid output name"));
         }
-        if line
-            && layout
-                .keys()
-                .any(|z| !matches!(z, Zone::TopLeft | Zone::TopCenter | Zone::TopRight))
-        {
-            return Err(Error::new(
-                "invalid_value",
-                "Line only configures the top panel",
-            ));
+        for zone in layout.keys() {
+            let allowed = match zone {
+                Zone::TopMidleft | Zone::TopMidright => line,
+                Zone::BottomLeft | Zone::BottomCenter | Zone::BottomRight => !line,
+                _ => true,
+            };
+            if !allowed {
+                return Err(Error::new(
+                    "invalid_value",
+                    "Zone unavailable in this panel mode",
+                ));
+            }
         }
         let mut seen = BTreeSet::new();
         for module in layout.values().flatten() {
             if match module {
-                Module::Start | Module::Clock | Module::Player => !line,
+                Module::Start
+                | Module::Clock
+                | Module::Player
+                | Module::Weather
+                | Module::Activities => !line,
                 Module::Island | Module::Tasks => line,
                 _ => false,
             } {

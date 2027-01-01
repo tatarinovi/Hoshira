@@ -9,7 +9,6 @@ ColumnLayout {
     id: page
     required property CoreLink link
     readonly property var prefs: link.preferences
-    readonly property bool hasChanges: communication.hasChanges
     readonly property bool hiddenByPrivacy: !!prefs.naomi_enabled && link.umbriel && link.conceals("naomi", "")
     readonly property bool threeD: prefs.naomi_3d?.enabled ?? false
     onThreeDChanged: if (visible && !Tokens.reducedMotion) reveal.restart()
@@ -179,5 +178,4 @@ ColumnLayout {
             onEdited: value => page.link.setOption("naomi_hide_fullscreen", value)
         }
     }
-    NaomiCommunication { id: communication; link: page.link }
 }

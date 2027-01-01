@@ -31,6 +31,8 @@ QtObject {
         case 1: return link.panelMode === "line" ? Tr.t("zones.line") : link.panelStyle === "capsules" ? Tr.t("common.capsules") : Tr.t("sectionSummary.solidBackground");
         case 2: return Object.keys(link.wallpapers).some(key => key !== "*") ? Tr.t("sectionSummary.byMonitor") : Tr.t("sectionSummary.allScreens");
         case 3: return (prefs.clock_12h ? Tr.t("sectionSummary.hours12") : Tr.t("sectionSummary.hours24")) + (prefs.weather_city ? " · " + prefs.weather_city : Tr.t("sectionSummary.weather"));
+        case 30: return Tr.t("settings.outfitWardrobe3d");
+        case Nav.naomiChat: return Tr.t("settings.naomiChatDescription");
         case 31: return Tr.t("sectionSummary.switch") + (prefs.island?.cycle_seconds ?? 5) + Tr.t("common.seconds");
         case 4: return Quickshell.screens.map(screen => screen.name).filter(Boolean).join(" · ") || Tr.t("common.resolutionFrequency");
         case 5: return link.umbriel ? Tr.t("sectionSummary.layoutBorders") : Tr.t("sectionSummary.bordersSpacing");

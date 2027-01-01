@@ -97,7 +97,7 @@ Window {
         if (result) openPage(result[0],result[1],result[3] ?? -1);
     }
     function openPage(index: int, label = "", tab = -1, key = ""): void {
-        const target = Nav.redirect(index, umbriel);
+        const target = Nav.redirect(index, umbriel, label);
         if (index === 0 && (tab < 0 || tab >= Nav.styleViews.length)) tab = Nav.stylePart(label);
         requestPage({index: target?.[0] ?? index, requestedIndex: index, label: label || target?.[1] || "", tab, key});
     }

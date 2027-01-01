@@ -1,8 +1,9 @@
 const icons = ["wifi", "wired", "offline", "bluetooth", "monitor", "mic", "sound", "battery", "bell"]
 
 function lineDefault() {
-    return {top_left:["start","workspaces"], top_center:["clock"],
-        top_right:["player","tray","keyboard","ai_usage","mic","monitor","wifi","wired","offline","bluetooth","sound","battery","control","notifications","bell"]}
+    return {top_left:["start","workspaces"], top_midleft:["weather","activities"], top_center:["clock"],
+        top_midright:["player"],
+        top_right:["tray","keyboard","ai_usage","mic","monitor","wifi","wired","offline","bluetooth","sound","battery","control","notifications","bell"]}
 }
 
 // Line owns only the upper strip. Retain the dock on its configured monitor
@@ -63,7 +64,7 @@ function plan(slots, width, natural, gap, inset, button, mediaWidth, outer = gap
     const runs = [].concat(...groups)
     const widths = Object.assign({}, natural)
     const minimum = {
-        player: button, clock: 3 * button, workspaces: button, tasks: 2 * button, tray: 2 * button,
+        player: button, weather: button, activities: button, clock: 3 * button, workspaces: button, tasks: 2 * button, tray: 2 * button,
         keyboard: button, ai_usage: button, control: button, notifications: widths.notifications, island: 7 * button
     }
     const names = [].concat(...slots)
@@ -75,15 +76,25 @@ function plan(slots, width, natural, gap, inset, button, mediaWidth, outer = gap
     const floor = names.reduce((sum, key) => sum + Math.min(minimum[key] ?? widths[key], widths[key]), 0)
     const transport = mediaWidth > 0 && names.includes("island") && floor + mediaWidth + separation <= room
     const available = room - (transport ? mediaWidth + separation : 0)
-    let excess = names.reduce((sum, key) => sum + widths[key], 0) - available
-    // Flexible lists scroll. Keep a readable clock and the notification buttons.
-    for (const key of ["tasks", "tray", "player", "workspaces", "keyboard", "ai_usage", "clock", "island"]) {
-        if (excess <= 0 || !names.includes(key))
-            continue
-        const reduction = Math.min(excess, Math.max(0, widths[key] - minimum[key]))
-        widths[key] -= reduction
-        excess -= reduction
+    // Line has two independent flanks. Shrink flexible modules only on
+    // the crowded side before allowing the middle zone to move off axis.
+    const measure = keys => keys.reduce((sum, key) => sum + widths[key], 0)
+    function shrink(keys, excess) {
+        for (const key of ["tasks", "tray", "activities", "player", "workspaces", "weather", "keyboard", "ai_usage", "clock", "island"]) {
+            if (excess <= 0 || !keys.includes(key)) continue
+            const reduction = Math.min(excess, Math.max(0, widths[key] - minimum[key]))
+            widths[key] -= reduction
+            excess -= reduction
+        }
+        return excess
     }
+    if (slots.length === 5 && slots[2].length) {
+        const middle = measure(slots[2]) + gap * (slots[2].length - 1)
+        const half = Math.floor((width - middle) / 2) - outer
+        for (const flank of [slots[0].concat(slots[1]), slots[3].concat(slots[4])])
+            shrink(flank, measure(flank) + gap * flank.length - half)
+    }
+    const excess = shrink(names, measure(names) - available)
     if (excess > 0) {
         const ratio = available / (available + excess)
         for (const name of names)
@@ -109,11 +120,25 @@ function place(plan, islandWidth) {
     const padding = run => ["island", "transport"].includes(run[0]) ? 0 : inset
     const measure = run => run.reduce((sum, key) => sum + widths[key], 2 * padding(run)) + (run.length - 1) * gap
     const lengths = groups.map(zone => zone.reduce((sum, run) => sum + measure(run), Math.max(0, zone.length - 1) * separation))
-    const left = outer + lengths[0] + (lengths[0] ? separation : 0)
-    const right = width - outer - lengths[2] - (lengths[2] ? separation : 0)
-    const centered = groups[1][0]?.[0] === "island" ? islandWidth : lengths[1]
-    const center = Math.max(left, Math.min(Math.round((width - centered) / 2), right - lengths[1]))
-    const starts = [outer, center, width - outer - lengths[2]]
+    const mid = (groups.length - 1) / 2
+    const last = groups.length - 1
+    const spanWithGap = size => size ? size + separation : 0
+    const left = outer + spanWithGap(lengths[0])
+    const right = width - outer - spanWithGap(lengths[last])
+    const low = left + (mid === 2 ? spanWithGap(lengths[1]) : 0)
+    const high = right - (mid === 2 ? spanWithGap(lengths[3]) : 0)
+    const centered = groups[mid][0]?.[0] === "island" ? islandWidth : lengths[mid]
+    const center = Math.max(low, Math.min(Math.round((width - centered) / 2), high - lengths[mid]))
+    const starts = [outer, center, width - outer - lengths[last]]
+    if (mid === 2) {
+        // Clamp the quarter marks against actual neighbours, including
+        // layouts with a hidden clock or an empty outer zone.
+        const before = Math.max(left, Math.min(Math.round(width / 4 - lengths[1] / 2),
+            center - lengths[1] - (lengths[mid] ? separation : 0)))
+        const after = Math.min(right - lengths[3], Math.max(Math.round(width * 3 / 4 - lengths[3] / 2),
+            lengths[mid] ? center + lengths[mid] + separation : before + spanWithGap(lengths[1])))
+        starts.splice(1, 1, before, center, after)
+    }
     groups.forEach((zone, i) => {
         let x = starts[i]
         for (const run of zone) {

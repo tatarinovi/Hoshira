@@ -73,6 +73,13 @@ ShellRoot {
                 }
                 return null;
             }
+            function selectMode(label) {
+                zones.visible = false;
+                stylePage.visible = true;
+                button(stylePage, label).click();
+                stylePage.visible = false;
+                zones.visible = true;
+            }
             function button(root, label) {
                 const item = find(root, obj => obj.text === label && !!obj.click);
                 verify(!!item, label);
@@ -137,19 +144,19 @@ ShellRoot {
                 mouseClick(button(zones, "Стандартная"));
                 tryVerify(() => core.layouts["*"]?.top_left?.includes("workspaces"));
                 const savedLayout = JSON.stringify(core.layouts);
-                mouseClick(button(zones, "Line"));
-                tryVerify(() => zones.line && zones.zones.length === 3 && zones.location("clock") === "top_center");
+                selectMode("Line");
+                tryVerify(() => zones.line && zones.zones.length === 5 && zones.location("clock") === "top_center");
                 mouseClick(button(zones, "Плеер"));
                 mouseClick(button(zones, "Скрыть"));
                 tryVerify(() => zones.hiddenModules.includes("player"));
-                mouseClick(button(zones, "Dynamic"));
+                selectMode("Dynamic");
                 tryVerify(() => !zones.line && zones.zones.length === 6);
                 compare(JSON.stringify(core.layouts), savedLayout);
-                mouseClick(button(zones, "Line"));
+                selectMode("Line");
                 tryVerify(() => zones.line && zones.hiddenModules.includes("player"));
                 mouseClick(button(zones, "Стандартная"));
-                tryVerify(() => zones.location("player") === "top_right");
-                mouseClick(button(zones, "Dynamic"));
+                tryVerify(() => zones.location("player") === "top_midright");
+                selectMode("Dynamic");
                 tryVerify(() => !zones.line);
                 const layouts = {"*": core.layouts["*"], "DP-Test": {}};
                 core.send({v: 1, op: "set", key: "layouts", value: layouts});

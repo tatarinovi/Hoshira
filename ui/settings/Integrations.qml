@@ -55,7 +55,6 @@ ColumnLayout {
                 }
             }
             QuickSwitch {
-                Layout.rightMargin: 40
                 objectName: "sync-" + app.key
                 text: app.title
                 checkedState: app.active

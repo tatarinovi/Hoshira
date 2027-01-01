@@ -24,6 +24,12 @@ ColumnLayout {
             onChosen: value => page.link.setOption("component_style", value)
         }
         SettingChoices {
+            title: Tr.t("zones.panelMode")
+            options: [["dynamic", Tr.t("zones.dynamic")], ["line", Tr.t("zones.line")]]
+            current: page.link.panelMode ?? "dynamic"
+            onChosen: value => page.link.send({v:1, op:"set", key:"panel_mode", value})
+        }
+        SettingChoices {
             title: Tr.t("stylePage.placement")
             options: [[false, Tr.t("stylePage.inset")], [true, Tr.t("stylePage.edge")]]
             current: page.prefs.edge_attached ?? false

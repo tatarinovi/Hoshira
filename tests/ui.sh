@@ -270,12 +270,21 @@ line_panel() { quickshell ipc --pid "$first" call panel-Virtual-0-top "$@"; }
 line_is() { [[ $(line_panel lineState) == "$1" ]]; }
 "$bin" config set panel_mode '"line"' | jq -e .changed
 until_ok line_is ready
-for module in start clock player; do
+for module in start clock weather player; do
     line_panel lineOpen "$module"
     until_ok line_is "$module"
     line_panel lineOpen close
     until_ok line_is ready
 done
+line_busy() { [[ $(line_panel lineBusy) == "$1" ]]; }
+until_ok line_busy false
+"$bin" progress set line-test "Экспорт" 65 >/dev/null
+until_ok line_busy true
+line_panel lineOpen activities
+until_ok line_is activities
+"$bin" progress finish line-test >/dev/null
+until_ok line_busy false
+until_ok line_is ready
 # In Line the island handler exists only when a hotkey overlay is open.
 line_launcher() { [[ $(quickshell ipc --pid "$first" call panel-Virtual-1-top lineLauncher) == "$1" ]]; }
 quickshell ipc --pid "$first" call launcher screen Virtual-1

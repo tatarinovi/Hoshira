@@ -13,9 +13,8 @@ RowLayout {
     required property bool current
     signal edited(bool state)
     function focusControl(): void { action.forceActiveFocus(Qt.TabFocusReason); }
-    opacity: enabled ? 1 : 0.55
+    opacity: enabled || Tokens.expressive ? 1 : 0.55
     Layout.fillWidth: true
-    spacing: 12
     T.AbstractButton {
         id: action
         Layout.fillWidth: true
@@ -26,6 +25,7 @@ RowLayout {
         HoverHandler { cursorShape: Qt.PointingHandCursor }
         Accessible.name: toggle.text
         Accessible.role: Accessible.CheckBox
+        Accessible.checkable: true
         Accessible.checked: toggle.current
         onClicked: toggle.edited(!toggle.current)
         background: Rectangle {
@@ -36,27 +36,29 @@ RowLayout {
             border.color: Tokens.accent
         }
         contentItem: RowLayout {
+            spacing: 12
             PageText {
                 id: caption
                 text: toggle.text
-                color: Tokens.text
+                color: Tokens.expressive && !toggle.enabled ? Qt.alpha(Tokens.text, .38) : Tokens.text
                 font.pixelSize: Tokens.expressive ? MaterialType.bodyLarge.pixelSize : Tokens.body
                 font.letterSpacing: Tokens.expressive ? MaterialType.bodyLarge.letterSpacing : 0
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
+            }
+            ResetButton {
+                field: toggle.text
+                hint: toggle.resetHint
+                enabled: toggle.current !== toggle.resetValue
+                onClicked: toggle.edited(toggle.resetValue)
             }
             QuickSwitch.Track {
                 settingsRow: true
                 checked: toggle.current
                 pressed: action.down
                 hovered: action.hovered
+                focused: action.visualFocus
             }
         }
-    }
-    ResetButton {
-        field: toggle.text
-        hint: toggle.resetHint
-        enabled: toggle.current !== toggle.resetValue
-        onClicked: toggle.edited(toggle.resetValue)
     }
 }
