@@ -5,6 +5,7 @@ mod freeze;
 mod region;
 mod umbriel;
 mod video;
+mod window;
 use crate::config::{Error, Result, absolute};
 use crate::i18n as tr;
 use crate::preferences::RecordingOptions;
@@ -40,7 +41,7 @@ fn screenshot(target: &str, pointer: &str) -> Result<Value> {
                     .ok_or_else(|| failure(tr::CAPTURE_NO_ACTIVE_OUTPUT))?;
                 return capture(name, pointer, None, true, Audio::default());
             }
-            "window" => return Err(window_error()),
+            "window" => return window_shot(pointer, None),
             _ => return Err(Error::new("invalid_value", tr::CAPTURE_UNKNOWN_MODE)),
         }
     }
@@ -291,6 +292,7 @@ fn window_error() -> Error {
 enum Source {
     PipeWire(String, Cast),
     Wayland(umbriel::Stream),
+    Window(window::Image),
 }
 fn source(target: &str, pointer: &str, crop: Option<&Region>, picture: bool) -> Result<Source> {
     if crate::compositor::umbriel() {
@@ -331,7 +333,15 @@ fn encode(
         command.args(["timeout", "-k", "2", "10"]);
     }
     command.args(["gst-launch-1.0", "-q", "-e"]);
+    let mut window_pixels = None;
     let (_cast, stream) = match source {
+        Source::Window(image) => {
+            umbriel::configure(&mut command, image.width, image.height, Some(image.format));
+            command.stdin(Stdio::piped());
+            command.args(["!", "videoconvert"]);
+            window_pixels = Some(image.pixels);
+            (None, None)
+        }
         Source::PipeWire(source, cast) => {
             command.args([
                 "pipewiresrc",
@@ -366,9 +376,18 @@ fn encode(
             .args(["!", "fdsink", "fd=1", "sync=false"])
             .stdout(file)
             .spawn()?;
-        let sent = stream
-            .map(|s| s.feed(child.stdin.take().unwrap(), None))
-            .transpose();
+        let sent = if let Some(pixels) = window_pixels {
+            child
+                .stdin
+                .take()
+                .unwrap()
+                .write_all(&pixels)
+                .map_err(failure)
+        } else if let Some(s) = stream {
+            s.feed(child.stdin.take().unwrap(), None)
+        } else {
+            Ok(())
+        };
         let status = child.wait()?;
         sent?;
         if !status.success() || !path.metadata().is_ok_and(|f| f.len() > 32) {
@@ -455,6 +474,21 @@ fn capture(
         crop
     };
     let source = source(target, pointer, crop.as_ref(), picture)?;
+    save(source, path, crop, encoding)
+}
+
+fn window_shot(pointer: &str, expected: Option<&str>) -> Result<Value> {
+    let frame = window::grab(pointer, expected)?;
+    save(
+        Source::Window(frame),
+        destination(&Encoding::Png)?,
+        None,
+        Encoding::Png,
+    )
+}
+
+fn save(source: Source, path: PathBuf, crop: Option<Region>, encoding: Encoding) -> Result<Value> {
+    let picture = !matches!(encoding, Encoding::Video(..));
     let file = OpenOptions::new()
         .create_new(true)
         .write(true)
@@ -497,6 +531,9 @@ pub fn run(args: &[&str]) -> Result<Value> {
             };
             let area = Region::resolve(target, bounds, !picture)?;
             capture(target, pointer, Some(area), picture, audio)
+        }
+        ["shot", "window", pointer @ ("true" | "false"), id] if crate::compositor::umbriel() => {
+            window_shot(pointer, Some(id))
         }
         ["shot", target, pointer @ ("true" | "false")] => screenshot(target, pointer),
         _ => Err(Error::new(

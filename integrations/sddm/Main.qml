@@ -192,22 +192,118 @@ Rectangle {
             }
         }
     }
-    Button {
+    component PowerSymbol: Shape {
+        id: symbol
+        property color ink: "white"
+        property bool restart: false
+        width: 24
+        height: 24
+        ShapePath {
+            strokeColor: symbol.ink
+            strokeWidth: 1.8
+            capStyle: ShapePath.RoundCap
+            joinStyle: ShapePath.RoundJoin
+            fillColor: "transparent"
+            PathSvg {
+                path: symbol.restart
+                    ? "M4 10 A8.3 8.3 0 1 1 5 17 M4 4 V10 H10"
+                    : "M12 3 V12 M7 5.8 A8.4 8.4 0 1 0 17 5.8"
+            }
+        }
+    }
+    component PowerChoice: Basic.MenuItem {
+        id: choice
+        required property bool restart
+        implicitHeight: Math.max(40, Math.round(48 * form.unit))
+        leftPadding: 42
+        rightPadding: 14
+        hoverEnabled: true
+        opacity: enabled ? 1 : 0.45
+        background: Rectangle {
+            radius: 11
+            color: choice.down ? Qt.tint("#172232", Qt.alpha(form.accent, 0.40))
+                : choice.highlighted || choice.hovered ? Qt.tint("#172232", Qt.alpha(form.accent, 0.23)) : "transparent"
+            border.width: choice.visualFocus ? 1 : 0
+            border.color: form.accent
+        }
+        PowerSymbol {
+            anchors.left: parent.left
+            anchors.leftMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            scale: 0.83
+            restart: choice.restart
+            ink: choice.highlighted || choice.hovered ? "white" : restart ? form.accent : "#ffb6aa"
+        }
+        contentItem: Text {
+            text: choice.text
+            font.family: form.uiFamily
+            font.pixelSize: sessions.font.pixelSize
+            color: "white"
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+        }
+    }
+    Basic.Button {
+        id: powerButton
+        objectName: "powerButton"
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.rightMargin: 92 * form.unit
-        anchors.bottomMargin: 18 * form.unit
+        anchors.rightMargin: Math.max(80, 92 * form.unit)
+        anchors.bottomMargin: sessions.anchors.bottomMargin
+        width: sessions.height
+        height: width
         visible: sddm.canPowerOff || sddm.canReboot
-        text: "⏻"
-        font.pixelSize: Math.max(19,22*form.unit)
-        flat: true
-        palette.buttonText: "white"
+        enabled: !form.busy
+        hoverEnabled: true
+        Accessible.name: Tr.t("controlCenter.power")
+        focusPolicy: Qt.StrongFocus
+        background: Rectangle {
+            radius: height / 2
+            color: power.visible || powerButton.hovered ? "#dd233646" : "#b3142331"
+            border.width: powerButton.visualFocus ? 1 : 0
+            border.color: form.accent
+        }
+        contentItem: Item {
+            PowerSymbol {
+                anchors.centerIn: parent
+                scale: 0.85
+                ink: power.visible ? form.accent : "white"
+            }
+        }
         onClicked: power.open()
-        Menu {
+        Keys.onReturnPressed: power.open()
+        Keys.onEnterPressed: power.open()
+        Basic.Menu {
             id: power
-            y: -height
-            MenuItem { text:Tr.t("common.restart"); enabled:sddm.canReboot; onTriggered:sddm.reboot() }
-            MenuItem { text:Tr.t("common.poweroff"); enabled:sddm.canPowerOff; onTriggered:sddm.powerOff() }
+            objectName: "powerMenu"
+            x: powerButton.width - width
+            y: -height - 6
+            width: Math.max(204, sessions.width)
+            padding: 5
+            spacing: 2
+            focus: true
+            onOpened: {
+                currentIndex = restartItem.enabled ? 0 : 1;
+                itemAt(currentIndex).forceActiveFocus(Qt.TabFocusReason);
+            }
+            onClosed: form.forceActiveFocus()
+            background: Rectangle {
+                radius: 16
+                color: Qt.tint("#f5142331", Qt.alpha(form.tint, 0.2))
+            }
+            PowerChoice {
+                id: restartItem
+                restart: true
+                text: Tr.t("common.restart")
+                enabled: sddm.canReboot
+                onTriggered: sddm.reboot()
+            }
+            PowerChoice {
+                restart: false
+                text: Tr.t("common.poweroff")
+                enabled: sddm.canPowerOff
+                onTriggered: sddm.powerOff()
+            }
         }
     }
 }
