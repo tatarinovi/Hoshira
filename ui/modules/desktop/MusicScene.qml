@@ -12,6 +12,7 @@ Item {
     required property var player
     required property bool playing
     property bool preview: false
+    property bool desktopHover: false
     property bool pauseVisualizer: false
     property string lyric: ""
     property string nextLyric: ""
@@ -31,7 +32,7 @@ Item {
     readonly property real side: wide ? Math.min(height, width * 0.44 / artScale)
         : city ? Math.min(140, height * 0.4, width * 0.28) : Math.min(44, Math.max(24, height * 0.2))
     readonly property bool compact: height < 130
-    readonly property bool showControls: hover.hovered && !preview && caption.width >= 155 && hasTrack
+    readonly property bool showControls: (desktopHover || hover.hovered) && !preview && caption.width >= 155 && hasTrack
 
     HoverHandler { id: hover }
 
@@ -68,6 +69,7 @@ Item {
             opacity: scene.karaoke ? 0.62 : 1
             sourceComponent: AudioVisualizer {
                 objectName: "sceneSpectrum"
+                coverUrl: scene.picture
                 spec: scene.city ? Object.assign({}, scene.spec, {visualizer_style:"city"}) : scene.spec
                 preview: scene.preview
             }

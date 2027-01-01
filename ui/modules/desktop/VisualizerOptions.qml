@@ -16,6 +16,8 @@ ColumnLayout {
     signal remember()
     signal change(var patch)
     property int tab: 0
+    onSceneChanged: tab = 0
+    readonly property bool scene: spec?.kind === "scene"
     readonly property string style: spec?.visualizer_style ?? "wave"
     readonly property bool edge: style === "aura" || style === "frame"
     readonly property int current: indices.indexOf(selected)
@@ -23,7 +25,10 @@ ColumnLayout {
         ["curtain",Tr.t("visualizerOptions.curtain")], ["wave",Tr.t("visualizerOptions.wave")], ["ribbon",Tr.t("visualizerOptions.ribbon")], ["line",Tr.t("visualizerOptions.line")],
         ["bars",Tr.t("visualizerOptions.bars")], ["split",Tr.t("visualizerOptions.split")], ["segments",Tr.t("visualizerOptions.segments")],
         ["pixel",Tr.t("visualizerOptions.pixel")], ["dots",Tr.t("visualizerOptions.dots")], ["radial",Tr.t("visualizerOptions.radial")], ["orb",Tr.t("visualizerOptions.orb")], ["spiral",Tr.t("visualizerOptions.spiral")],
-        ["frame",Tr.t("common.frame")], ["aura",Tr.t("visualizerOptions.aura")]
+        ["frame",Tr.t("common.frame")], ["aura",Tr.t("visualizerOptions.aura")],
+        ["flame",Tr.t("visualizerOptions.flame")], ["fall",Tr.t("visualizerOptions.fall")],
+        ["ring",Tr.t("visualizerOptions.ring")], ["stars",Tr.t("visualizerOptions.stars")],
+        ["city",Tr.t("common.city")], ["rain",Tr.t("wallpapers.rain")]
     ]
     spacing: 8
 
@@ -96,6 +101,7 @@ ColumnLayout {
                 required property int index
                 objectName: "visualizer_tab_" + index
                 text: modelData
+                visible: !options.scene || index !== 1
                 selected: options.tab === index
                 onClicked: options.tab = index
             }
@@ -134,7 +140,7 @@ ColumnLayout {
                 readonly property bool chosen: options.style === modelData[0]
                 objectName: "visualizer_" + modelData[0]
                 text: modelData[1]
-                enabled: !options.spec?.locked || options.edge === ["frame","aura"].includes(modelData[0])
+                enabled: options.scene || !options.spec?.locked || options.edge === ["frame","aura"].includes(modelData[0])
                 opacity: enabled ? 1 : 0.45
                 Accessible.name: text
                 Accessible.role: Accessible.RadioButton

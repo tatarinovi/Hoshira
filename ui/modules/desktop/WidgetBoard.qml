@@ -15,6 +15,7 @@ Item {
     required property var clock
     required property var weather
     required property var media
+    property int hoveredScene: -1
     property int selected:-1
     property bool editing:false
     property bool hideNotes: false
@@ -23,7 +24,7 @@ Item {
     function depth(index: int): int {
         return index + (items[index]?.kind==="visualizer" ? 0 : items.length);
     }
-    readonly property bool fixedEdges: ["aura","frame"].includes(selection?.visualizer_style)
+    readonly property bool fixedEdges: selection?.kind === "visualizer" && ["aura","frame"].includes(selection?.visualizer_style)
     signal select(int index)
     signal change(int index,var patch)
     signal editText(int index)
@@ -65,6 +66,7 @@ Item {
             id: card
             link: board.link
             status: board.status
+            sceneHovered: board.hoveredScene === index
             visible: !spec.hidden
             hideNotes: board.hideNotes
             editing: board.editing
@@ -77,6 +79,7 @@ Item {
             media:board.media
             clock:board.clock
             readonly property bool visual: kind==="visualizer"
+            readonly property bool large: visual || kind === "scene"
             readonly property bool edges: visual && ["frame","aura"].includes(spec.visualizer_style)
             readonly property bool wide: edges || (visual && !!spec.full_width)
             // Conventional cards stay in the safe area. Effects use the output.
@@ -98,6 +101,7 @@ Item {
             z: board.depth(index)
             Loader {
                 anchors.fill: parent
+                visible: active
                 active: card.visible && card.kind === "clock" && !!board.foreground.toString()
                 clip: true
                 z: 1
@@ -152,10 +156,10 @@ Item {
                     let w=width, h=height;
                     if (resizing) {
                         if (!card.wide) {
-                            w=Board.clamp(Math.round(ax.pos-start.x),180,Math.min(card.visual?16384:720,card.areaW-start.x));
+                            w=Board.clamp(Math.round(ax.pos-start.x),card.kind==="scene"?320:180,Math.min(card.large?16384:720,card.areaW-start.x));
                             patch.width=w;
                         }
-                        h=Board.clamp(Math.round(ay.pos-start.y),112,Math.min(card.visual?16384:600,card.areaH-start.y));
+                        h=Board.clamp(Math.round(ay.pos-start.y),112,Math.min(card.large?16384:600,card.areaH-start.y));
                         patch.height=h;
                     }
                     board.guideX = card.visual || (resizing && start.x+w!==ax.guide) ? -1 : ax.guide;

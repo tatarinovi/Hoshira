@@ -10,25 +10,26 @@ Rectangle {
     id: face
     property bool hideNotes: false
     property bool editing: false
+    property bool sceneHovered: false
     signal chooseCity()
     property var link: null
     property var status: null
     readonly property bool monitoring: kind === "network" || kind === "graph"
-    readonly property bool suspended: !editing && (monitoring || kind === "phone" || kind === "bluetooth")
+    readonly property bool suspended: !editing && (monitoring || kind === "scene" || kind === "phone" || kind === "bluetooth")
         && !!link?.desktop?.perches?.[outputName]?.fullscreen
-    readonly property bool customFace: monitoring || kind === "phone" || kind === "bluetooth" || (!!spec.face && !cityMissing)
+    readonly property bool customFace: monitoring || kind === "scene" || kind === "phone" || kind === "bluetooth" || (!!spec.face && !cityMissing)
     readonly property bool cityMissing: kind === "weather" && !weather.city
     required property var spec
     required property var clock
     required property var weather
     required property var media
     property string outputName: ""
-    readonly property bool paused: kind === "visualizer" && !!media?.pauseVisualizers
+    readonly property bool paused: (kind === "visualizer" || kind === "scene") && !!media?.pauseVisualizers
         && (!media.coreLink?.gameLocal || media.coreLink.gameOn(outputName))
     readonly property string kind: spec.kind
     readonly property real labelScale:Math.max(0.82,Math.min(2.6,height/136,Math.sqrt(Math.max(0,width*height)/(260*158))))
     readonly property bool shown: visible && !!Window.window?.visible
-    readonly property var player: shown && kind === "music" ? media.player : null
+    readonly property var player: shown && !suspended && (kind === "music" || kind === "scene") ? media?.player ?? null : null
     readonly property var locale: Qt.locale(Tr.localeName)
     radius: Math.min(24,Tokens.corner(18))
     property real wallpaperLuma: -1
@@ -69,6 +70,7 @@ Rectangle {
         sourceComponent: AudioVisualizer {
             objectName: "audioVisualizer"
             spec: face.spec
+            coverUrl: face.spec.visualizer_style === "ring" ? face.media?.player?.trackArtUrl || "" : ""
             fullscreen: !!face.media?.coreLink?.ready
                 && !!face.media.coreLink.desktop?.perches?.[face.outputName]?.fullscreen
         }
@@ -85,8 +87,10 @@ Rectangle {
             case "phone": return face.link ? phone : null;
             case "weather": return forecast;
             case "music": return vinyl;
+            case "scene": return scene;
             case "calendar": return month;
-            default: return dial;
+            case "clock": return dial;
+            default: return null;
             }
         }
         Component {
@@ -104,6 +108,32 @@ Rectangle {
         Component {
             id: phone
             WidgetPhone { link: face.link; output: face.outputName }
+        }
+        Component {
+            id: scene
+            MusicScene {
+                objectName: "desktopMusicScene"
+                spec: face.spec
+                player: face.player
+                playing: !!face.media?.playing
+                pauseVisualizer: face.paused
+                desktopHover: face.sceneHovered
+                lyric: face.media?.currentLine ?? ""
+                nextLyric: face.media?.timedLines?.[face.media.lineIndex + 1]?.text ?? ""
+                progress: player?.positionSupported && player.length > 0
+                    ? Math.min(1, Math.max(0, player.position / player.length)) : 0
+                readonly property var source: spec.face === "city" ? null : face.media
+                property var subscribed: null
+                function subscribe(service: var): void {
+                    if (service === subscribed) return;
+                    if (subscribed) subscribed.sceneViewers--;
+                    subscribed = service?.sceneViewers !== undefined ? service : null;
+                    if (subscribed) subscribed.sceneViewers++;
+                }
+                onSourceChanged: subscribe(source)
+                Component.onCompleted: subscribe(source)
+                Component.onDestruction: subscribe(null)
+            }
         }
         Component {
             id: vinyl
@@ -198,7 +228,7 @@ Rectangle {
             visible:face.kind==="music" && !!face.player
             Layout.alignment:Qt.AlignHCenter
             Repeater {
-                model: face.player ? 3 : 0
+                model: face.player && face.kind === "music" && !face.customFace ? 3 : 0
                 ActionButton {
                     required property int index
                     implicitWidth:38

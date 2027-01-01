@@ -115,7 +115,7 @@ jobs:
 
       - name: Check hidden media, progress subscriptions and notification delivery on private buses
         run: |
-          for test in live-activities island-progress media-idle notification-filters notification-stack notification-banners; do
+          for test in live-activities island-progress media-idle music-scene notification-filters notification-stack notification-banners; do
             runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash "tests/$test.sh" || exit 1
           done
 

@@ -43,6 +43,10 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     MouseArea {
         anchors.fill: parent
+        // The artwork lives on a different Wayland surface. Forward only
+        // scene changes, without binding every card to pointer coordinates.
+        hoverEnabled: desktop.board?.items.some(w => w.kind === "scene" && !w.hidden) ?? false
+        onExited: if (desktop.board) desktop.board.hoveredScene = -1
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         property var target: null
         property real origin: 0
@@ -54,6 +58,10 @@ PanelWindow { // qmllint disable uncreatable-type
             else if (target instanceof Flickable) origin = target.contentY + event.y;
         }
         onPositionChanged: event => {
+            if (hoverEnabled) {
+                const card = desktop.cardAt(event.x,event.y);
+                desktop.board.hoveredScene = card?.kind === "scene" ? card.index : -1;
+            }
             if (pressed && target instanceof Flickable)
                 desktop.scroll(target, origin - event.y);
         }

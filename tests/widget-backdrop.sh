@@ -54,12 +54,14 @@ ShellRoot {
         id: core
         preferences: ({widgets:{winit:[
             {kind:"note", text:"Неподвижная заметка\n".repeat(12), x:0, y:0, width:260, height:158, opacity:94},
-            {kind:"music", text:"", x:0, y:600, width:310, height:158, opacity:94}
+            {kind:"music", text:"", x:0, y:600, width:310, height:158, opacity:94},
+            {kind:"scene",face:"turntable",x:1000,y:0,width:480,height:180,opacity:80}
         ]}})
     }
     ClockSource {id:clock;showSeconds:false}
     QtObject {
         id: player
+        property string trackTitle:"Test"
         property int clicked:0
         property bool canGoPrevious:true
         property bool canGoNext:true
@@ -94,6 +96,15 @@ ShellRoot {
                 }
             }
             if(player.clicked!==111)return "transport:"+player.clicked;
+            mouseMove(layer,bg.width-100,122);
+            wait(50);
+            const toggle=findChild(bg.board,"sceneControl-1");
+            if (!toggle || !toggle.visible) return "scene hover";
+            const pos=toggle.mapToItem(bg.contentItem,toggle.width/2,toggle.height/2);
+            mouseClick(layer,pos.x,pos.y,Qt.LeftButton);
+            if (player.clicked!==121) return "scene click:"+player.clicked;
+            mouseMove(layer,80,125);
+            if (bg.board.hoveredScene!==-1) return "scene leave";
             mouseClick(layer,80,125,Qt.RightButton);
             if(!tools.widgetMenu || tools.widgetIndex!==0)return "note menu";
             tools.page="";

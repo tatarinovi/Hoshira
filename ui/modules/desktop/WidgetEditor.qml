@@ -61,6 +61,11 @@ FocusScope {
     property int category:0
     readonly property var categories:[Tr.t("widgetEditor.time"), Tr.t("common.weather"), Tr.t("common.music"), Tr.t("widgetEditor.notes"), Tr.t("settings.effects"), Tr.t("common.system"), Tr.t("settings.devices")]
     readonly property var metrics: [["cpu","CPU"],["gpu","GPU"],["ram","RAM"],["swap","Swap"],["temp",Tr.t("widgetEditor.temp")]]
+    readonly property var scenes: [
+        ["stage",Tr.t("widgetEditor.stage")], ["turntable",Tr.t("widgetEditor.turntable")],
+        ["lyrics",Tr.t("widgetEditor.lyrics")], ["city",Tr.t("widgetEditor.city")]
+    ]
+    readonly property bool scene: current?.kind === "scene"
     readonly property var choices:[
         [["clock", "analog", Tr.t("widgetEditor.analog"), "clock"],
          ["clock", "stack", Tr.t("widgetEditor.stack"), "clock"],
@@ -74,7 +79,8 @@ FocusScope {
         [["weather", "", Tr.t("common.weather"), "brightness"],
          ["weather", "forecast", Tr.t("widgetEditor.forecast"), "brightness"]],
         [["music", "", Tr.t("common.music"), "music"],
-         ["music", "vinyl", Tr.t("widgetEditor.vinyl"), "music"], ["visualizer","",Tr.t("widgetEditor.visualizer"),"performance"]],
+         ["music", "vinyl", Tr.t("widgetEditor.vinyl"), "music"], ["visualizer","",Tr.t("widgetEditor.visualizer"),"performance"]]
+            .concat(scenes.map(s => ["scene",s[0],s[1],"music"])),
         [["note", "", Tr.t("common.note"), "edit"]],
         [],
         metrics.map(m => ["graph",m[0],m[1],"performance"]).concat([["network","",Tr.t("common.network"),"wifi"]]),
@@ -98,7 +104,7 @@ FocusScope {
     }
     readonly property bool dirty: initialEffect !== effect || JSON.stringify(initial)!==JSON.stringify(draft)
     readonly property bool conflict: !waiting && (initialEffect !== savedEffect || JSON.stringify(initial)!==JSON.stringify(saved))
-    readonly property var catalog:[["graph",Tr.t("common.systemLoad"),"performance"],["network",Tr.t("common.network"),"wifi"],["bluetooth",Tr.t("display.bluetooth"),"bluetooth"],["phone",Tr.t("phone.page"),"phone"],["clock",Tr.t("common.clock"),"clock"],["calendar",Tr.t("common.date"),"history"],["weather",Tr.t("common.weather"),"brightness"],["music",Tr.t("common.music"),"music"],["visualizer",Tr.t("widgetEditor.visualizer"),"performance"],["note",Tr.t("common.note"),"edit"]]
+    readonly property var catalog:[["graph",Tr.t("common.systemLoad"),"performance"],["network",Tr.t("common.network"),"wifi"],["bluetooth",Tr.t("display.bluetooth"),"bluetooth"],["phone",Tr.t("phone.page"),"phone"],["clock",Tr.t("common.clock"),"clock"],["calendar",Tr.t("common.date"),"history"],["weather",Tr.t("common.weather"),"brightness"],["music",Tr.t("common.music"),"music"],["scene",Tr.t("widgetEditor.scene"),"music",scenes],["visualizer",Tr.t("widgetEditor.visualizer"),"performance"],["note",Tr.t("common.note"),"edit"]]
     function load():void {
         initialEffect=savedEffect;effect=savedEffect;initial=saved;draft=saved;history=[];future=[];selected=-1;writing=-1;above=false;category=0;
     }
@@ -393,7 +399,7 @@ FocusScope {
         id: inspector
         objectName: "widgetInspector"
         visible: !!editor.current
-        width: Math.min(editor.width-32, editor.visualizing ? 600 : 412)
+        width: Math.min(editor.width-32, (editor.visualizing || editor.scene) ? 600 : 412)
         height: Math.min(editor.height-shelf.height-56, options.implicitHeight+32)
         x: editor.inspectLeft ? 16 : editor.width-width-16
         y: editor.above ? shelf.y+shelf.height+14 : 16
@@ -422,30 +428,12 @@ FocusScope {
                 Caption { text: editor.output + "   ·   " + editor.shownWidth+" × "+editor.shownHeight; color:Tokens.muted }
                 Rectangle { Layout.fillWidth:true; implicitHeight:1; color:Tokens.divider }
                 Caption { text:Tr.t("common.appearance");font.weight:Font.DemiBold }
-            Loader {
-                active: editor.visualizing
-                visible: active
-                Layout.fillWidth: true
-                sourceComponent: VisualizerOptions {
-                    spec: editor.current
-                    indices: editor.visualizers
-                    selected: editor.selected
-                    screenWidth: editor.width
-                    screenHeight: editor.height
-                    onPick: index => editor.selected = index
-                    onRemember: editor.remember()
-                    onChange: patch => {
-                        if (patch.y === 0 || patch.y === 1000) editor.above = patch.y === 1000;
-                        editor.change(editor.selected, patch);
-                    }
-                }
-            }
             Flow {
-                visible:editor.current?.kind==="graph" || editor.current?.kind==="weather" || editor.current?.kind==="clock" || editor.current?.kind==="calendar" || editor.current?.kind==="music"
+                visible:editor.scene || editor.current?.kind==="graph" || editor.current?.kind==="weather" || editor.current?.kind==="clock" || editor.current?.kind==="calendar" || editor.current?.kind==="music"
                 Layout.fillWidth:true
                 spacing:6
                 Repeater {
-                    model:editor.current?.kind==="graph" ? editor.metrics : editor.current?.kind==="clock"
+                    model:editor.scene ? editor.scenes : editor.current?.kind==="graph" ? editor.metrics : editor.current?.kind==="clock"
                         ? [["",Tr.t("widgetEditor.standard")],["analog",Tr.t("widgetEditor.analog")],
                            ["stack",Tr.t("widgetEditor.stack")],["arc",Tr.t("widgetEditor.arc")],
                            ["digits",Tr.t("widgetEditor.digits")],["outline",Tr.t("widgetEditor.outline")],
@@ -459,10 +447,28 @@ FocusScope {
                         required property var modelData
                         objectName:"chooseFace-" + modelData[0]
                         text:modelData[1]
-                        selected:(editor.current?.face ?? (editor.current?.kind === "graph" ? "cpu" : "")) === modelData[0]
+                        selected:(editor.current?.face ?? (editor.scene ? "stage" : editor.current?.kind === "graph" ? "cpu" : "")) === modelData[0]
                         Accessible.role:Accessible.RadioButton
                         Accessible.checked:selected
                         onClicked:editor.chooseFace(modelData[0])
+                    }
+                }
+            }
+            Loader {
+                active: editor.visualizing || (editor.scene && editor.current?.face !== "city")
+                visible: active
+                Layout.fillWidth: true
+                sourceComponent: VisualizerOptions {
+                    spec: editor.current
+                    indices: editor.scene ? [] : editor.visualizers
+                    selected: editor.selected
+                    screenWidth: editor.width
+                    screenHeight: editor.height
+                    onPick: index => editor.selected = index
+                    onRemember: editor.remember()
+                    onChange: patch => {
+                        if (patch.y === 0 || patch.y === 1000) editor.above = patch.y === 1000;
+                        editor.change(editor.selected, patch);
                     }
                 }
             }

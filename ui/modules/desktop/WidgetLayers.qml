@@ -81,7 +81,7 @@ Popup {
                     Layout.minimumWidth:40
                     selected:row.modelData===layers.selected
                     leadingGlyph:row.info?.[2] ?? ""
-                    text: (row.info?.[1] ?? "") + " " + (row.modelData+1)
+                    text: (row.info?.[3]?.find(item => item[0] === (row.spec?.face ?? "stage"))?.[1] ?? row.info?.[1] ?? "") + " " + (row.modelData+1)
                         + (!layers.hideNotes && row.spec?.kind==="note" && row.spec.text ? " · "+row.spec.text.split("\n")[0] : "")
                     onClicked: layers.pick(row.modelData)
                 }

@@ -58,7 +58,10 @@ Scope {
         selected: !root.external
         Component.onCompleted: Qt.callLater(refresh)
     }
-    readonly property bool captionsEnabled: active && coreLink?.panelMode !== "line" && !Tokens.prefs.island?.hidden?.includes("track")
+    // Desktop scenes share the island's timed lines, even in Line mode.
+    property int sceneViewers: 0
+    readonly property bool captionsEnabled: sceneViewers > 0
+        || (active && coreLink?.panelMode !== "line" && !Tokens.prefs.island?.hidden?.includes("track"))
     readonly property YandexLyrics captions: YandexLyrics {
         service: root.yandex
         enabled: root.captionsEnabled
@@ -79,7 +82,8 @@ Scope {
     readonly property real playbackRate: yandex.selected ? 1 : (player?.rate ?? 1)
     // CompactLine subscribes until its last fade-out frame. All screens share one clock.
     property int captionViewers: 0
-    readonly property string lineMode: !captionViewers ? "hidden" : Tokens.reducedMotion ? "static" : "animated"
+    readonly property string lineMode: captionViewers && !Tokens.reducedMotion ? "animated"
+        : captionViewers || sceneViewers ? "static" : "hidden"
     property real lineProgress: 0
     property real nextStamp: -1
     property double sampledAt: Date.now()
@@ -120,7 +124,7 @@ Scope {
     onTimedLinesChanged: alignLine(position)
     onPositionChanged: {
         sampledAt = Date.now();
-        if (captionViewers && timedLines.length) alignLine(position);
+        if (lineMode !== "hidden" && timedLines.length) alignLine(position);
     }
     onPlaybackRateChanged: if (timedLines.length) alignLine(position)
     Timer {
@@ -153,7 +157,7 @@ Scope {
         interval: 10000
     }
     Timer {
-        running: root.active && !root.yandex.selected && root.playing && !!root.player?.positionSupported
+        running: (root.active || root.sceneViewers > 0) && !root.yandex.selected && root.playing && !!root.player?.positionSupported
         repeat: true
         interval: 500
         onTriggered: root.player.positionChanged()

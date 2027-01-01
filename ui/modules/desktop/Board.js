@@ -32,6 +32,7 @@ function snap(value,space) {
     return space <= 0 ? 0 : clamp(Math.round(value*1000/space),0,1000);
 }
 function make(kind,count,opacity) {
+    if (kind==="scene") return {kind:kind,x:500,y:500,width:680,height:220,opacity:opacity,text:""};
     if (kind==="visualizer") return {kind:kind,visualizer_style:"curtain",x:500,y:1000,width:640,height:360,
         opacity:0,text:"",full_width:true};
     return {kind:kind,x:clamp(100+(count%4)*245,0,1000),y:clamp(120+(Math.floor(count/4)%4)*230,0,1000),

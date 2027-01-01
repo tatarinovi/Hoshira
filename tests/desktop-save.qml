@@ -64,6 +64,8 @@ ShellRoot {
                     editor.add("network");
                     editor.add("bluetooth");
                     editor.add("phone");
+                    editor.add("scene","turntable");
+                    editor.change(10,{width:920,height:300,visualizer_style:"ring"});
                     tryCompare(core,"performanceClients",2);
                     editor.toggleVisibility(6);
                     tryCompare(core,"performanceClients",1);
@@ -91,6 +93,9 @@ ShellRoot {
                 compare(editor.saved[7].kind,"network");
                 compare(editor.saved[8].kind,"bluetooth");
                 compare(editor.saved[9].kind,"phone");
+                compare(editor.saved[10].face,"turntable");
+                compare(editor.saved[10].visualizer_style,"ring");
+                compare(editor.saved[10].width,920);
                 tryCompare(core.phone,"clients",1);
                 tryCompare(core,"performanceClients",2);
                 const graph = findChild(findChild(editor,"desktopCard-0"),"audioVisualizer");

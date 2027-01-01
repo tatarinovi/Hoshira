@@ -32,3 +32,9 @@
 Источник — Trendorin/yami 4.0.1, [уведомление MIT](../LICENSES/Yami-MIT.txt). Из shell/src/widgets.rs адаптированы графики draw_widget, сглаживание graph_smooth и представление bt. Вычисление скорости сети опирается на shell/src/sys.rs, индикаторы телефона — на shell/src/phone.rs. Отрисовка использует WidgetPlot, WidgetGraph, WidgetNetwork, WidgetBluetooth и WidgetPhone в ui/modules/desktop. Данные предоставляет Hoshira через общую историю нагрузки, StatusService и PhoneLink.
 
 Проверки — tests/widget-graph.sh, tests/widget-network.sh, tests/widget-bluetooth.sh и tests/widget-devices.sh. Последняя использует тестовые устройства и проверяет скрытие и восстановление виджетов.
+
+### Музыкальные сцены и спектр, API 54
+
+Из Trendorin/yami 4.0.1 адаптированы четыре композиции shell/src/scene.rs (`stage`, `turntable`, `karaoke`, `night`) и шесть способов отображения спектра из shell/src/viz.rs. См. [уведомление MIT](../LICENSES/Yami-MIT.txt). В Hoshira используются MusicScene, MusicSceneTurntable и SceneSpectrum. Для пластинки и метаданных переиспользуются VinylSleeve и IslandMedia. Таймер перехода между строками общий для всех экранов. Когда сцена одна и строка острова скрыта, покадровая заливка текста не запускается.
+
+Источником спектра и осциллограммы остаётся AudioHistory. Режимы bars, wave, dots и pixel уже существовали, осциллограмме соответствует line. Для водопада хранится кольцо из 48 строк по 64 отсчёта. Проверки выполняются через tests/music-scene.sh, tests/viz-yami.sh, tests/media-idle.sh и tests/visualizer.sh.
