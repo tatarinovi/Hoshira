@@ -24,7 +24,12 @@ ShellRoot {
         height: 1700
         color: Tokens.panel
         Hint { id: hint; showing: false; text: "Проверка" }
-        StylePage { id: page; width: parent.width; link: core }
+        StylePage { id: page; width: parent.width; link: core; themeWave: wave }
+        ThemeWave {
+            id: wave
+            contentSurface: page
+            onApply: patch => core.send({v:1, op:"set", key:"preferences", value:patch})
+        }
         Image {
             id: stripe; source: Qt.resolvedUrl("stripe.ppm"); width: 160; height: 20
             visible: false; fillMode: Image.PreserveAspectCrop
@@ -163,6 +168,7 @@ ShellRoot {
                 mouseClick(lightChoice);
                 tryVerify(() => Tokens.light && second.preferences.theme === "light");
                 verify(!darkChoice.Accessible.checked && lightChoice.Accessible.checked);
+                verify(!wave.active && !wave.item); // Software rendering uses no texture.
                 checkColors();
                 mouseClick(find(page,"Восстановить оформление по умолчанию"));
                 tryVerify(() => !Tokens.light);

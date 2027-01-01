@@ -9,6 +9,7 @@ import "../services"
 ColumnLayout {
     id: page
     required property CoreLink link
+    property ThemeWave themeWave: null
     readonly property var prefs: link.preferences
     spacing: 16
     property int part: 0
@@ -44,7 +45,10 @@ ColumnLayout {
             title: Tr.t("common.switchTheme")
             options: [["manual",Tr.t("stylePage.manual")],["schedule",Tr.t("stylePage.schedule")],["wallpaper",Tr.t("stylePage.wallpaper")]]
             current: page.prefs.theme_mode ?? "manual"
-            onChosen: mode => page.link.setOption("theme_mode", mode)
+            onActivated: (mode, control) => {
+                if (page.themeWave) page.themeWave.change(control, {theme_mode:mode});
+                else page.link.setOption("theme_mode", mode);
+            }
         }
         RowLayout {
             visible: page.prefs.theme_mode === "schedule"
@@ -102,7 +106,10 @@ ColumnLayout {
             title: Tr.t("common.theme")
             options: [["dark",Tr.t("common.dark")],["light",Tr.t("common.light")]]
             current: page.prefs.theme ?? "dark"
-            onChosen: choice => page.link.setOption("theme", choice)
+            onActivated: (choice, control) => {
+                if (page.themeWave) page.themeWave.change(control, {theme:choice});
+                else page.link.setOption("theme", choice);
+            }
         }
     }
     SettingsGroup {

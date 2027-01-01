@@ -11,6 +11,7 @@ import "Navigation.js" as Nav
 ColumnLayout {
     id: page
     required property CoreLink link
+    property ThemeWave themeWave: null
     required property StatusService indicators
     required property var recent
     signal navigate(int index, string label, int tab)
@@ -213,7 +214,11 @@ ColumnLayout {
                         text: modelData[1]
                         Accessible.role: Accessible.RadioButton
                         selected: Tokens.light === (modelData[0] === "light")
-                        onClicked: page.link.send({v:1,op:"set",key:"preferences",value:{theme:modelData[0],theme_mode:"manual"}})
+                        onClicked: {
+                            const patch = {theme:modelData[0], theme_mode:"manual"};
+                            if (page.themeWave) page.themeWave.change(this, patch);
+                            else page.link.send({v:1, op:"set", key:"preferences", value:patch});
+                        }
                     }
                 }
             }

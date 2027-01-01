@@ -11,6 +11,8 @@ ColumnLayout {
     required property var current
     property var initial: options[0][0]
     signal chosen(var value)
+    signal activated(var value, Item control)
+    onActivated: value => chosen(value)
     Layout.fillWidth: true
     spacing: 8
     RowLayout {
@@ -19,7 +21,7 @@ ColumnLayout {
             field: row.title
             enabled: row.current !== row.initial
             hint: row.options.find(o => o[0] === row.initial)?.[1] ?? Tr.t("common.defaultValue")
-            onClicked: row.chosen(row.initial)
+            onClicked: row.activated(row.initial, this)
         }
     }
     Flow {
@@ -51,7 +53,7 @@ ColumnLayout {
                 leadingGlyph: Tokens.expressive && selected ? "check" : ""
                 Accessible.role: Accessible.RadioButton
                 selected: row.current === modelData[0]
-                onClicked: row.chosen(modelData[0])
+                onClicked: row.activated(modelData[0], this)
             }
         }
     }

@@ -37,7 +37,13 @@ Window {
             onFinished: if (window.leaving) window.hide()
         }
     }
+    ThemeWave {
+        id: wave
+        contentSurface: surface
+        onApply: patch => window.link.send({v:1, op:"set", key:"preferences", value:patch})
+    }
     function animateWindow(outgoing: bool): void {
+        if (outgoing) wave.cancel();
         transition.stop();
         leaving = outgoing;
         const goal = outgoing ? 0 : 1;
@@ -129,6 +135,7 @@ Window {
         }
     }
     function activatePage(page: var): void {
+        wave.cancel();
         const index = page.index;
         const same = section === index;
         updateHistory(page);
@@ -549,6 +556,7 @@ Window {
                     const props = idx === Nav.home ? {link: window.link, indicators: window.indicators, recent: Qt.binding(() => window.recent)}
                         : idx === 16 ? {wireguard: window.indicators.wireguard, throne: window.indicators.throne, ngate: window.indicators.ngate}
                         : idx<4 || idx===12 || idx===9 || idx===10 || idx===15 || idx===18 || idx===21 || idx===22 || idx>=23 ? {link:window.link} : {executable:window.link.executable};
+                    if (idx === Nav.home || idx === 0) props.themeWave = wave;
                     if (idx === 28) props.assistant = window.assistant;
                     if (idx===0) props.part = Qt.binding(() => window.stylePart);
                     if (idx===8) {props.fork=true;props.link=window.link;}
