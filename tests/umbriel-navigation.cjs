@@ -8,6 +8,15 @@ assert.equal(umbrielAdvanced, 35)
 assert.equal(pages[umbrielOverview][3], 'UmbrielOverview')
 assert.equal(pages[umbrielAdvanced][3], 'UmbrielAdvanced')
 assert.equal(pages[36][3], 'NightLight')
+assert.equal(pages[30][3], 'NaomiSettings')
+assert.equal(pages[37][3], 'NaomiCommunication')
+assert.equal(nav.category(37), nav.category(30))
+for (const umbriel of [true, false]) {
+    for (const label of ['Общение с ИИ', 'Персонаж и диалог', 'История диалогов']) {
+        assert.deepEqual([...nav.redirect(30, umbriel, label)], [37, label])
+    }
+    assert.equal(nav.redirect(30, umbriel, 'Скрывать Наоми'), undefined)
+}
 assert.equal(nav.category(36), nav.category(4))
 assert.deepEqual([...order, account].sort((a,b) => a-b), Array.from(pages.keys()))
 for (const fork of [false, true]) {
@@ -34,7 +43,8 @@ for (const fork of [false, true]) {
             ['Всегда показывать пассивные значки трея', 25], ['Максимальная ширина кнопки приложения', 25],
             ['Приложения только с текущего рабочего стола', 25], ['Напоминание о встрече', 3],
             ['История лаунчера', 25], ['Запоминать запуски приложений', 25], ['NGate', 16],
-            ['AI и общение', 30], ['Общение с ИИ', 30], ['Лимиты ИИ', 28], ['OpenCode', 28], ['Искусственный интеллект', 28], ['Параметры ответа', 28],
+            ['Облик Наоми', 30], ['AI и общение', 37], ['Общение с ИИ', 37], ['История диалогов', 37],
+            ['Лимиты ИИ', 28], ['OpenCode', 28], ['Искусственный интеллект', 28], ['Параметры ответа', 28],
             ['Календарь', 3], ['Проверять AUR', 23], ['Языковые модели', 21], ['Перевод без сети', 21],
         ]) assert.equal(searchMode(query)[0]?.[0], expected, query)
     }
