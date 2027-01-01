@@ -60,7 +60,7 @@ Item {
         Hint { showing: cell.containsMouse && (button.currentPage < 0 || cell.page < 0); text: cell.description }
         HoverFill {
             anchors.fill: parent
-            radius: height / 2
+            radius: Tokens.corner(height / 2)
             targetColor: cell.acceptedButtons !== Qt.NoButton && (cell.containsMouse || (cell.page >= 0 && button.currentPage === cell.page)) ? Tokens.hover : "transparent"
         }
         Row {

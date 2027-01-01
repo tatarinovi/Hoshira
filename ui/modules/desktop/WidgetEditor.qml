@@ -193,7 +193,7 @@ FocusScope {
         Hint { showing: historyButton.hovered || historyButton.visualFocus; text: historyButton.text }
     }
     component Card: Rectangle {
-        color:Qt.alpha(Tokens.tint,0.98);radius:Tokens.radius+6
+        color:Qt.alpha(Tokens.tint,0.98);radius:Tokens.corner(18)
         anchors.horizontalCenter:parent.horizontalCenter
         MouseArea {anchors.fill:parent}
     }

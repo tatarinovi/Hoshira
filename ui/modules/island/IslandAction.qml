@@ -14,7 +14,7 @@ AbstractButton {
     focusPolicy: Qt.StrongFocus
     Accessible.name: text
     background: HoverFill {
-        radius: Tokens.gap
+        radius: Tokens.corner(Tokens.gap)
         targetColor: root.down ? Tokens.surface : root.hovered ? Tokens.hover : Qt.alpha(Tokens.panel, 0.28)
         border.width: root.visualFocus ? 2 : 0
         border.color: Tokens.accent

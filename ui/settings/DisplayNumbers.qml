@@ -25,7 +25,7 @@ Scope {
             color: "transparent"
             Rectangle {
                 anchors.fill: parent
-                radius: 26
+                radius: Tokens.corner(26)
                 color: Qt.alpha(Tokens.tint, 0.94)
                 Column {
                     anchors.centerIn: parent

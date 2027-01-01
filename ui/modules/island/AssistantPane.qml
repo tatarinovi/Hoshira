@@ -258,7 +258,7 @@ FocusScope {
                             ? message.width*0.86 : Math.min(message.width*0.86, Math.max(50,Math.ceil(measure.advanceWidth)+30))
                         height: parent.height
                         color: message.user ? Tokens.accent : "transparent"
-                        radius: Tokens.radius+2
+                        radius: Tokens.corner(14)
                         ColumnLayout {
                             id: content
                             anchors.verticalCenter: parent.verticalCenter
@@ -368,7 +368,7 @@ FocusScope {
                 z: 2
             }
             color: Qt.alpha(Tokens.tint,0.7)
-            radius: Tokens.radius+7
+            radius: Tokens.corner(19)
             border.width: 1
             border.color: editor.activeFocus ? Qt.alpha(Tokens.accent,0.85) : Tokens.divider
             Behavior on border.color { ColorAnimation { duration: Tokens.fade } }

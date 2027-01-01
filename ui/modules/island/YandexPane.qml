@@ -186,7 +186,7 @@ ColumnLayout {
                         HoverFill {
                             anchors.fill: parent
                             anchors.bottomMargin: 3
-                            radius: Tokens.gap
+                            radius: Tokens.corner(Tokens.gap)
                             targetColor: item.hovered || item.visualFocus ? Tokens.hover : "transparent"
                         }
                         Rectangle {

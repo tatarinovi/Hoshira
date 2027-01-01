@@ -23,7 +23,7 @@ Rectangle {
     readonly property bool shown: visible && !!Window.window?.visible
     readonly property var player: shown && kind === "music" ? media.player : null
     readonly property var locale: Qt.locale(Tr.localeName)
-    radius: Math.min(24,Tokens.radius+6)
+    radius: Math.min(24,Tokens.corner(18))
     property real wallpaperLuma: -1
     readonly property bool adaptive: kind === "clock" && !!spec.local_contrast && wallpaperLuma >= 0
     // Keep the user's alpha. A matching light/dark backing reinforces the

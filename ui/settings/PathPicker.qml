@@ -31,7 +31,7 @@ Popup {
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-    background: Rectangle { radius: Tokens.radius + 6; color: Qt.darker(Tokens.tint, 1.06) }
+    background: Rectangle { radius: Tokens.corner(18); color: Qt.darker(Tokens.tint, 1.06) }
     Overlay.modal: Rectangle { color: Tokens.scrim }
     enter: Transition {
         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Tokens.fade }

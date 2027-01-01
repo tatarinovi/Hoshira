@@ -134,7 +134,7 @@ ColumnLayout {
                 leftPadding: selected ? 23 : 7
                 rightPadding: 7
                 background: Rectangle {
-                    radius: 9
+                    radius: Tokens.corner(9)
                     color: Qt.alpha(chip.selected ? Tokens.accent : Tokens.text, chip.hovered ? 0.26 : chip.selected ? 0.18 : 0.08)
                     border.color: Tokens.accent
                     border.width: chip.visualFocus ? 1 : 0

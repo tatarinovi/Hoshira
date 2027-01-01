@@ -53,7 +53,7 @@ Popup {
                     menu.chosen(value);
                 }
                 background: HoverFill {
-                    radius: Tokens.gap
+                    radius: Tokens.corner(Tokens.gap)
                     targetColor: option.hovered || option.visualFocus ? Tokens.hover : "transparent"
                 }
                 contentItem: RowLayout {

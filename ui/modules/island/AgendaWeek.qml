@@ -40,7 +40,7 @@ Item {
                 Glyph { anchors.verticalCenter: parent.verticalCenter; kind: "shot_arrow"; size: 15; muted: true }
             }
             background: HoverFill {
-                radius: Tokens.gap
+                radius: Tokens.corner(Tokens.gap)
                 targetColor: title.hovered || title.visualFocus ? Tokens.hover : "transparent"
             }
         }
@@ -64,7 +64,7 @@ Item {
                 padding: 9
                 contentItem: Glyph { kind: arrow.index ? "next" : "back" }
                 background: HoverFill {
-                    radius: Tokens.gap
+                    radius: Tokens.corner(Tokens.gap)
                     targetColor: arrow.hovered || arrow.visualFocus ? Tokens.hover : "transparent"
                 }
             }
@@ -108,7 +108,7 @@ Item {
                         anchors.bottomMargin: 6
                         width: Math.min(day.width - 2, 32)
                         height: 31
-                        radius: Tokens.gap
+                        radius: Tokens.corner(Tokens.gap)
                         targetColor: day.today ? (day.dayOff ? week.calendar.dayOffInk : Tokens.accent)
                             : day.hovered || day.visualFocus ? Tokens.hover : "transparent"
                         border.width: day.visualFocus ? 1 : 0

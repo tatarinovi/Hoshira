@@ -19,7 +19,7 @@ Item {
     property string wallpaperPath: ""
     property rect viewport: Qt.rect(0, 0, parent?.width ?? 0, parent?.height ?? 0)
     required property Image frame
-    readonly property real radius: Math.min(height / 2, Tokens.radius + 6)
+    readonly property real radius: Math.min(height / 2, Tokens.corner(18))
 
     // The frozen desktop is already inside this surface, above compositor
     // blur. Filter only an overscanned patch, then mask the glass once.

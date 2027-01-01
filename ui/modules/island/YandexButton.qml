@@ -18,7 +18,7 @@ AbstractButton {
     Hint { showing: button.hovered; text: button.text }
     background: HoverFill {
         targetColor: button.accent ? Tokens.accent : button.hovered ? Tokens.hover : button.flat ? "transparent" : Tokens.surface
-        radius: Tokens.gap
+        radius: Tokens.corner(Tokens.gap)
         border.color: Tokens.accent
         border.width: button.visualFocus ? 1 : 0
     }

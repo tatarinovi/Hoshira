@@ -13,7 +13,7 @@ Rectangle {
     readonly property var identity: request?.selectedIdentity ?? null
     readonly property var accounts: request?.identities ?? []
     readonly property string hint: request?.supplementaryMessage || (request?.failed ? Tr.t("polkitDialog.failedConfirmAction") : "")
-    radius: Tokens.radius + 8
+    radius: Tokens.corner(20)
     color: Tokens.panel
     implicitHeight: contents.implicitHeight + 44
     onRequestChanged: reset()

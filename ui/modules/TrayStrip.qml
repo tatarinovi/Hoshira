@@ -54,7 +54,7 @@ Item {
             readonly property string label: modelData.tooltipTitle || modelData.title || modelData.id
             width: Tokens.itemHeight
             height: width
-            radius: Tokens.gap
+            radius: Tokens.corner(Tokens.gap)
             targetColor: pointer.containsMouse ? Tokens.hover : "transparent"
             Accessible.name: label
             function dispatch(button: int): void {

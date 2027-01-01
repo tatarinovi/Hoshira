@@ -86,7 +86,7 @@ Item {
         horizontalPadding: 12
         implicitWidth: contentItem.implicitWidth + 2 * horizontalPadding
         background: HoverFill {
-            radius: Tokens.gap
+            radius: Tokens.corner(Tokens.gap)
             targetColor: join.hovered || join.visualFocus ? Qt.tint(Tokens.accent, Qt.alpha(Tokens.accentInk, 0.12)) : Tokens.accent
         }
     }

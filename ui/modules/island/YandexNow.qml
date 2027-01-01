@@ -95,7 +95,7 @@ RowLayout {
                         selected: (index === 1) === view.lyrics
                         onClicked: view.setLyrics(index === 1)
                         background: HoverFill {
-                            radius: Tokens.gap
+                            radius: Tokens.corner(Tokens.gap)
                             targetColor: tab.hovered || tab.visualFocus ? Tokens.hover : "transparent"
                         }
                         contentItem: IslandLabel {

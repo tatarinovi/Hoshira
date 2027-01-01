@@ -117,7 +117,7 @@ Item {
                 Accessible.description: Tr.t("musicCard.chooseActivePlayer")
                 onClicked: sourceMenu.open()
                 background: Rectangle {
-                    radius: Tokens.gap
+                    radius: Tokens.corner(Tokens.gap)
                     color: sourceMenu.opened ? Qt.alpha(Tokens.accent, 0.16) : sourceButton.hovered ? Qt.alpha(Tokens.hover, 0.6) : Qt.alpha(Tokens.panel, 0.2)
                     border.width: sourceButton.visualFocus ? 1 : 0
                     border.color: Tokens.accent
@@ -207,7 +207,7 @@ Item {
                                     root.playerSelected(modelData);
                             }
                             background: Rectangle {
-                                radius: Tokens.gap
+                                radius: Tokens.corner(Tokens.gap)
                                 color: sourceItem.checked ? Qt.alpha(Tokens.accent, sourceItem.highlighted ? 0.24 : 0.14) : sourceItem.highlighted ? Qt.alpha(Tokens.text, 0.08) : "transparent"
                                 border.width: sourceItem.visualFocus ? 1 : 0
                                 border.color: Tokens.accent
@@ -483,7 +483,7 @@ Item {
                     enabled: !!root.player?.canTogglePlaying
                     onClicked: root.player.togglePlaying()
                     background: HoverFill {
-                        radius: width / 2
+                        radius: Tokens.corner(width / 2)
                         targetColor: playButton.hovered ? Qt.tint(Tokens.accent, Qt.alpha(Tokens.accentInk, 0.10)) : Tokens.accent
                         border.width: playButton.visualFocus ? 2 : 0
                         border.color: Tokens.text

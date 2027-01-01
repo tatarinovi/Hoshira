@@ -19,7 +19,7 @@ Item {
         Accessible.name: Tr.t("common.notifications")
         onClicked: root.service.openCenter(root.outputName)
         background: Rectangle {
-            radius: height / 2
+            radius: Tokens.corner(height / 2)
             color: bell.hovered || bell.visualFocus ? Tokens.hover : "transparent"
         }
         contentItem: Item {
