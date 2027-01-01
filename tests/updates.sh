@@ -81,13 +81,13 @@ check(){ jq -e "$1" >/dev/null; }
 updates status | check '.sources.aur.state=="unknown" and .sources.hoshira.checked_at==null'
 updates due 0 all | check '.sources.pacman.stale'
 [[ ! -s $tmp/log && ! -d $tmp/cache ]]
-updates check | check '.ok and .sources.hoshira.state=="available" and .sources.pacman.items[1].latest=="2" and .sources.aur.state=="unknown"'
+updates check | check '.new_updates==["hoshira","pacman"] and .ok and .sources.hoshira.state=="available" and .sources.pacman.items[1].latest=="2" and .sources.aur.state=="unknown"'
 cache=$tmp/cache/hoshira/updates/v1.json
 [[ $(stat -c %a "$cache") == 600 && $(cat "$tmp/log") == $'github\npacman' ]]
 updates due 6 >/dev/null
 updates status 24 >/dev/null
 [[ $(wc -l < "$tmp/log") == 2 ]]
-updates due 12 all | check '.sources.aur.items == [{"name":"pkg++","current":"1-1","latest":"2-1"}]'
+updates due 12 all | check '.new_updates==["aur"] and .sources.aur.items == [{"name":"pkg++","current":"1-1","latest":"2-1"}]'
 [[ $(cat "$tmp/log") == $'github\npacman\nforeign\naur' ]]
 updates due 24 all >/dev/null
 [[ $(wc -l < "$tmp/log") == 4 ]]
@@ -99,6 +99,11 @@ updates due 12 | check '.sources.pacman.stale|not'
 PAC=error updates due 6 | check '.sources.pacman.stale and .sources.pacman.error.code=="pacman" and .sources.pacman.items[1].name=="package-two" and .sources.aur.state=="available"'
 updates due 6 >/dev/null
 [[ $(wc -l < "$tmp/log") == 5 ]]
+updates check all | check '.new_updates==[]'
+updates status | check '.new_updates==[]'
+jq '.pacman.items[0].latest="older" | .pacman.items |= reverse' "$cache" >"$tmp/past"
+cat "$tmp/past" >"$cache"
+updates check all | check '.new_updates==["pacman"]'
 PAC=current STATE=limit updates check | check '.sources.pacman.state=="current" and .sources.hoshira.error.code=="rate_limited" and .sources.hoshira.latest==env.NEW_SHA'
 PAC=missing updates check pacman | check '.sources.pacman.error.code=="unavailable"'
 PAC=bad updates check pacman | check '.sources.pacman.error.code=="invalid_response"'

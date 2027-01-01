@@ -24,8 +24,15 @@ shell.update(current='123456789',latest='987654321')
 pacman=source([dict(name=name,current=old,latest=new) for name,old,new in [('linux-cachyos','6.18.1','6.18.2'),('mesa','25.3.1','25.3.2'),('kitty','0.44.0','0.44.1')]]+[dict(name='local-'+str(i),current='1',latest='2') for i in range(9)])
 aur=source([dict(name='aur-package-'+str(i),current='1',latest='2') for i in range(4)])
 if sys.argv[2]=='due': pacman.update(state='error',error={'message':'Ошибка сети'})
-print(json.dumps(dict(ok=True,sources=dict(hoshira=shell,pacman=pacman,aur=aur))))
+changed = ['pacman'] if sys.argv[2]=='due' else ['hoshira','pacman'] if not os.path.exists(os.environ['HOME']+'/sent') else []
+if sys.argv[2]=='check': open(os.environ['HOME']+'/sent','w').close()
+print(json.dumps(dict(ok=True,new_updates=changed,sources=dict(hoshira=shell,pacman=pacman,aur=aur))))
 PY
+cat >"$tmp/bin/notify-send" <<'SH'
+#!/bin/sh
+echo "$*" >> "$HOME/notices"
+SH
+chmod +x "$tmp/bin/notify-send"
 cat >"$tmp/bin/systemd-run" <<'SH'
 #!/bin/sh
 set -eu
@@ -58,6 +65,7 @@ SH
 chmod +x "$tmp/backend" "$tmp/bin/systemd-run"
 timeout 14 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
 grep -q UPDATES_PAGE_PASS "$tmp/log"
+[[ $(cat "$tmp/notices") == "-a Hoshira -i system-software-update Доступны обновления Hoshira   /   Arch Linux · 12" ]]
 # Arch's minimal CI image has Python for the fake backend but no diffutils.
 python3 -c '
 import difflib, pathlib, sys

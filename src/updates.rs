@@ -212,6 +212,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         None
     };
     let mut cache = load(&path)?;
+    let mut new_updates = Vec::new();
     for &name in requested {
         let entry = cache.get_mut(name).unwrap();
         if args[0] == "due" && !entry.due(now(), ttl) {
@@ -223,6 +224,24 @@ pub fn run(args: &[&str]) -> Result<Value> {
             "aur" => sources::aur(),
             _ => unreachable!(),
         };
+        // Compare successful snapshots under the cache lock. A failed check
+        // retains the previous items, so recovery alone never repeats a toast.
+        if let Ok(fresh) = &result
+            && matches!(fresh.state, State::Available)
+        {
+            let known: std::collections::BTreeSet<_> = entry
+                .items
+                .iter()
+                .map(|item| (&item.name, &item.latest))
+                .collect();
+            if fresh
+                .items
+                .iter()
+                .any(|item| !known.contains(&(&item.name, &item.latest)))
+            {
+                new_updates.push(name);
+            }
+        }
         entry.update(result, now());
         save(&path, &cache)?;
     }
@@ -232,7 +251,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
             || s.checked_at
                 .is_none_or(|t| t > timestamp || timestamp - t >= if ttl == 0 { TTL } else { ttl });
     }
-    Ok(json!({"ok":true,"v":1,"sources":cache}))
+    Ok(json!({"ok":true,"v":1,"sources":cache,"new_updates":new_updates}))
 }
 
 #[cfg(test)]
