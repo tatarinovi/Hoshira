@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 54);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 54\n"));
+        assert_eq!(initial["ui_api"], 55);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 55\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -1869,6 +1869,77 @@ fn dismiss_notification_group() {
     assert_eq!(event["notifications"].as_array().unwrap().len(), 1);
     assert_eq!(event["notifications"][0]["key"], "keep");
     assert_eq!(recv(&mut client)["ok"], true);
+}
+
+#[test]
+fn widget_appearance_round_trip() {
+    let mut s = Session::new();
+    s.start();
+    let mut cards = Vec::new();
+    for (kind, options) in [
+        (
+            "music",
+            json!({"face":"poster","cover":"disc","widget_color":"cover"}),
+        ),
+        (
+            "music",
+            json!({"face":"strip","cover":"cubes","plate_shape":"round"}),
+        ),
+        ("scene", json!({"cover":"vinyl","spectrum_color":"cover"})),
+        (
+            "network",
+            json!({"graph_style":"blocks","graph_animation":"scroll"}),
+        ),
+        (
+            "graph",
+            json!({"graph_style":"wave","graph_animation":"rise","widget_color":"wall"}),
+        ),
+        ("visualizer", json!({"spectrum_color":"hue"})),
+        (
+            "clock",
+            json!({"plate_shadow":"soft","plate_tone":"clear","widget_color":"#1fa2CD"}),
+        ),
+        ("clock", json!({})),
+    ] {
+        let mut card =
+            json!({"kind":kind,"width":360,"height":160,"x":0,"y":0,"opacity":80,"text":""});
+        card.as_object_mut()
+            .unwrap()
+            .extend(options.as_object().unwrap().clone());
+        cards.push(card);
+    }
+    let patch = json!({"widgets":{"DP-1": cards}});
+    assert_eq!(
+        s.call(&["config", "set", "preferences", &patch.to_string()])["changed"],
+        true
+    );
+    for (key, value) in [
+        ("widget_color", "cover"),
+        ("widget_color", "#12345G"),
+        ("plate_shadow", "blur"),
+        ("plate_shape", "point"),
+        ("plate_tone", ""),
+        ("graph_style", "dots"),
+        ("graph_animation", "none"),
+        ("spectrum_color", "theme"),
+        ("cover", "sharp"),
+        ("face", "poster"),
+    ] {
+        let mut card = cards.last().unwrap().clone();
+        card[key] = json!(value);
+        let bad = json!({"widgets":{"DP-1":[card]}});
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &bad.to_string()])["ok"],
+            false,
+            "{key}"
+        );
+    }
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["widgets"],
+        patch["widgets"]
+    );
 }
 
 #[test]

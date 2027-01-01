@@ -122,6 +122,22 @@ pub struct Widget {
     pub gradient: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub idle_wave: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plate_shape: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plate_tone: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plate_shadow: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub graph_style: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub graph_animation: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cover: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spectrum_color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub widget_color: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -141,6 +157,8 @@ pub enum WidgetFace {
     Arc,
     Month,
     Vinyl,
+    Poster,
+    Strip,
     Stage,
     Turntable,
     Lyrics,
@@ -818,6 +836,7 @@ impl Preferences {
                                 || w.show_weekday.is_some()
                                 || w.local_contrast.is_some()
                                 || w.show_seconds.is_some()))
+                            || !w.valid_style(color)
                             || !w.valid_geometry()
                             || w.x > 1000
                             || w.y > 1000
@@ -1000,6 +1019,43 @@ impl Preferences {
 }
 
 impl Widget {
+    fn valid_style(&self, color: impl Fn(&str) -> bool) -> bool {
+        let graph = matches!(self.kind.as_str(), "graph" | "network");
+        let player = matches!(self.kind.as_str(), "music" | "scene");
+        let spectrum = matches!(self.kind.as_str(), "visualizer" | "scene");
+        self.widget_color
+            .as_deref()
+            .is_none_or(|c| c == "wall" || (player && c == "cover") || color(c))
+            && self
+                .plate_shape
+                .as_deref()
+                .is_none_or(|v| matches!(v, "square" | "round" | "line"))
+            && self
+                .plate_tone
+                .as_deref()
+                .is_none_or(|v| matches!(v, "glass" | "solid" | "tint" | "clear"))
+            && self
+                .plate_shadow
+                .as_deref()
+                .is_none_or(|v| matches!(v, "hard" | "soft" | "none"))
+            && self
+                .graph_style
+                .as_deref()
+                .is_none_or(|v| graph && matches!(v, "bars" | "line" | "blocks" | "wave" | "dots"))
+            && self
+                .graph_animation
+                .as_deref()
+                .is_none_or(|v| graph && matches!(v, "scroll" | "rise" | "flicker" | "none"))
+            && self
+                .cover
+                .as_deref()
+                .is_none_or(|v| player && matches!(v, "sharp" | "disc" | "cubes" | "vinyl"))
+            && self
+                .spectrum_color
+                .as_deref()
+                .is_none_or(|v| spectrum && matches!(v, "theme" | "cover" | "hue" | "mono"))
+    }
+
     fn valid_geometry(&self) -> bool {
         if let Some(face) = &self.face {
             let kind = match face {
@@ -1010,7 +1066,7 @@ impl Widget {
                 | WidgetFace::Temp => "graph",
                 WidgetFace::Forecast => "weather",
                 WidgetFace::Month => "calendar",
-                WidgetFace::Vinyl => "music",
+                WidgetFace::Vinyl | WidgetFace::Poster | WidgetFace::Strip => "music",
                 WidgetFace::Stage
                 | WidgetFace::Turntable
                 | WidgetFace::Lyrics
