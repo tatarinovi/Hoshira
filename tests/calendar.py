@@ -4,6 +4,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from subprocess import CompletedProcess
 from urllib.error import HTTPError
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
@@ -55,6 +56,28 @@ class CalendarTests(unittest.TestCase):
                     self.assertEqual(command.call_args.args[0][-4:], [
                         'StartServiceByName', 'su', 'org.kde.secretservicecompat', '0',
                     ])
+
+    @patch.object(worker, 'activate_secret_service')
+    @patch.object(worker.subprocess, 'run')
+    def test_pre_rename_lookup(self, run, activate):
+        run.side_effect = [CompletedProcess([], 1, '', ''), CompletedProcess([], 0, 'fixture', '')]
+        self.assertEqual(worker.secret('same-key'), 'fixture')
+        self.assertEqual([c.args[0] for c in run.call_args_list], [
+            ['secret-tool', 'lookup', 'application', app, 'account', 'same-key']
+            for app in ('hoshira-calendar', 'sorae-calendar')])
+
+    def test_no_legacy_retry_for_existing_key_error_or_store(self):
+        for password, code, out, err in [(None, 0, 'current', ''), (None, 1, '', 'locked'),
+                                         ('new', 0, '', ''), ('new', 1, '', '')]:
+            with patch.object(worker, 'activate_secret_service'), patch.object(worker.subprocess, 'run') as run:
+                run.return_value = CompletedProcess([], code, out, err)
+                if code:
+                    with self.assertRaises(worker.CalendarError):
+                        worker.secret('key', password)
+                else:
+                    self.assertEqual(worker.secret('key', password), password or out)
+                run.assert_called_once()
+                self.assertIn('hoshira-calendar', run.call_args.args[0])
 
     def test_http_error_message(self):
         error = HTTPError("https://example.org", 503, "private", {}, None)
