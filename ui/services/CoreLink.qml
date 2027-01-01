@@ -25,6 +25,15 @@ Scope {
     }
     readonly property bool umbriel: backendName === "umbriel"
     property var capabilities: null
+    property var liquidControls: null
+    function updateLiquid(values: var): void {
+        if (!checkLiquid || !liquidReady || liquid.running) return;
+        liquidIssue = "";
+        liquid.install = false;
+        liquid.tuning = true;
+        liquid.command = [executable, "--json", "umbriel", "liquid-set", JSON.stringify(values)];
+        liquid.running = true;
+    }
     property bool liquidReady: false
     property string liquidIssue: ""
     readonly property bool liquidBusy: liquid.running
@@ -37,6 +46,7 @@ Scope {
     function prepareLiquid(install: bool): void {
         if (!umbriel || !ready || !executable || liquid.running) return;
         liquidIssue = "";
+        liquid.tuning = false;
         liquid.install = install;
         liquid.command = [executable, "--json", "umbriel", install ? "liquid-glass" : "liquid-status"];
         liquid.running = true;
@@ -44,14 +54,20 @@ Scope {
     Process {
         id: liquid
         property bool install: false
+        property bool tuning: false
         stdout: StdioCollector { id: liquidReply }
         onExited: code => {
             if (!root.umbriel || !root.ready) return;
             let report = {};
             try { report = JSON.parse(liquidReply.text); } catch (_) {}
-            root.liquidReady = code === 0 && report?.ok === true;
-            if (!root.liquidReady) root.liquidIssue = report?.error?.message || Tr.t("glassChoices.failed");
-            else if (install) root.setOption("glass_material", "liquid-glass");
+            if (code !== 0 || !report?.ok || !report.controls) {
+                if (!tuning) root.liquidReady = false;
+                root.liquidIssue = report?.error?.message || Tr.t("glassChoices.failed");
+                return;
+            }
+            root.liquidControls = report.controls;
+            root.liquidReady = true;
+            if (install) root.setOption("glass_material", "liquid-glass");
         }
     }
     readonly property bool biriDetected: !umbriel && (capabilities?.biri_effects ?? compositor.biri)
@@ -127,7 +143,7 @@ Scope {
     }
     readonly property bool connected: socket.connected
     property bool ready: false
-    readonly property int requiredApi: 60
+    readonly property int requiredApi: 61
     property bool magnifierActive: false
     property string magnifierError: ""
     function magnifierAction(action: string): void {

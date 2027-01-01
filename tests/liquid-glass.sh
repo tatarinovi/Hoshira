@@ -38,7 +38,7 @@ export PATH="$tmp/bin:$PATH"
 start_core
 cp -r ui "$tmp/"
 sed -i '/^    LoginSync {/d;s/city: core.preferences.weather_city ?? ""/city: ""/' "$tmp/ui/shell.qml"
-sed -i '/^    id: shell$/a\    IpcHandler { target: "liquidTest"; function choose(): void { core.prepareLiquid(true); } function tools(): void { deskTools.open("tools", "HEADLESS-1"); } }' "$tmp/ui/shell.qml"
+sed -i '/^    id: shell$/a\    Window { visible:false; LiquidControls { id: tuning; link: core } }\n    IpcHandler { target: "liquidTest"; function busy(): bool { return core.liquidBusy; } function adjust(): void { tuning.set("blur_radius", 6); } function choose(): void { core.prepareLiquid(true); } function tools(): void { deskTools.open("tools", "HEADLESS-1"); } }' "$tmp/ui/shell.qml"
 WAYLAND_DEBUG=client quickshell -p "$tmp/ui" >"$tmp/ui.log" 2>&1 & ui=$!
 trap 'kill "$ui" 2>/dev/null || :; wait "$ui" || :; cleanup' EXIT
 panels() {
@@ -81,6 +81,21 @@ cmp "$tmp/config.toml" "$config.hoshira-backup"
 "$cli" --json umbriel liquid-glass | jq -e '.ok and (.changed|not)'
 "$cli" --json umbriel liquid-status | jq -e '.ok'
 umbriel effects --json | jq '.presets[]|select(.name=="liquid-glass")'
+original=$("$cli" --json umbriel liquid-status | jq -c .controls)
+quickshell ipc --pid "$ui" call liquidTest adjust
+for attempt in {1..40}; do
+    if [[ $(quickshell ipc --pid "$ui" call liquidTest busy) == false ]]; then break; fi
+    sleep .08
+done
+"$cli" --json umbriel liquid-status | jq -e '.controls.blur_radius==6'
+tuned=$(jq -c '.blur_radius=7 | .blur_passes=4 | .refraction=-13 | .bezel=9 | .dispersion=6 | .highlight=75 | .outline=12 | .tint="#1234565a"' <<<"$original")
+"$cli" --json umbriel liquid-set "$tuned" | tee "$tmp/response"
+jq -e --argjson expected "$tuned" '.ok and .changed and .controls==$expected' "$tmp/response"
+umbriel config dump --json | jq -e '.effective.effects.preset["liquid-glass"].glass.refraction==24'
+cp "$config" "$tmp/preserved"
+if "$cli" --json umbriel liquid-set "$(jq -c '.blur_radius=17' <<<"$original")"; then exit 1; fi
+cmp "$config" "$tmp/preserved"
+"$cli" --json umbriel liquid-set "$original" | jq -e --argjson expected "$original" '.ok and .controls==$expected'
 kill "$ui"
 wait "$ui" || :
 quickshell -p "$tmp/ui" >>"$tmp/ui.log" 2>&1 & ui=$!

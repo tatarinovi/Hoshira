@@ -24,22 +24,132 @@ fn check_support() -> Result<()> {
     Ok(())
 }
 
-fn loaded() -> bool {
-    umbriel::query("effects").is_ok_and(|v| {
-        v["presets"].as_array().is_some_and(|items| {
-            items.iter().any(|p| {
-                p["name"] == "liquid-glass" && p["kind"] == "backdrop" && p["state"] == "compiled"
-            })
-        })
-    }) && umbriel::query("config-dump").is_ok_and(|dump| {
-        dump["effective"]["layer_rule"]
-            .as_array()
-            .is_some_and(|rules| {
-                rules.iter().any(|r| {
-                    r["match"]["namespace"] == MATCH && r["backdrop_effect"] == "liquid-glass"
-                })
-            })
-    })
+const CUSTOM: &str = "hoshira-liquid-glass";
+const SHADER: &str = "/usr/share/umbriel/effects/backdrop/liquid-glass/shader.glsl";
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Controls {
+    blur_radius: i64,
+    blur_passes: i64,
+    refraction: i64,
+    bezel: i64,
+    dispersion: i64,
+    highlight: i64,
+    outline: i64,
+    tint: String,
+}
+
+impl Controls {
+    fn valid(&self) -> bool {
+        (0..=16).contains(&self.blur_radius)
+            && (1..=5).contains(&self.blur_passes)
+            && (-128..=128).contains(&self.refraction)
+            && (1..=256).contains(&self.bezel)
+            && [self.dispersion, self.highlight, self.outline]
+                .iter()
+                .all(|v| (0..=100).contains(v))
+            && self.tint.len() == 9
+            && self.tint.starts_with('#')
+            && self.tint[1..].bytes().all(|b| b.is_ascii_hexdigit())
+    }
+
+    fn read(preset: &Value) -> Option<Self> {
+        let input = &preset["backdrop_input"];
+        let glass = &preset["glass"];
+        let percent = |key: &str| glass[key].as_f64().map(|v| (v * 100.).round() as i64);
+        let controls = Self {
+            blur_radius: input["blur_radius"].as_i64()?,
+            blur_passes: input["blur_passes"].as_i64()?,
+            refraction: glass["refraction"].as_f64()?.round() as i64,
+            bezel: glass["bezel"].as_f64()?.round() as i64,
+            dispersion: percent("dispersion")?,
+            highlight: percent("highlight")?,
+            outline: percent("outline")?,
+            tint: glass["tint"].as_str()?.to_ascii_lowercase(),
+        };
+        controls.valid().then_some(controls)
+    }
+}
+
+fn active() -> Option<Controls> {
+    let dump = umbriel::query("config-dump").ok()?;
+    let config = &dump["effective"];
+    let rule = config["layer_rule"]
+        .as_array()?
+        .iter()
+        .rev()
+        .find(|r| r["match"]["namespace"] == MATCH)?;
+    let name = rule["backdrop_effect"].as_str()?;
+    if !matches!(name, "liquid-glass" | CUSTOM) {
+        return None;
+    }
+    let effects = umbriel::query("effects").ok()?;
+    if !effects["presets"]
+        .as_array()?
+        .iter()
+        .any(|p| p["name"] == name && p["kind"] == "backdrop" && p["state"] == "compiled")
+    {
+        return None;
+    }
+    Controls::read(&config["effects"]["preset"][name])
+}
+
+fn reply(controls: Controls, changed: bool) -> Value {
+    json!({"ok":true,"v":1,"changed":changed,"controls":controls})
+}
+
+// The system preset can also be used by applications. Retarget only the rule
+// owned by Hoshira and reference the packaged shader by absolute path.
+fn customize(snapshot: &Snapshot, c: &Controls) -> Result<String> {
+    let fail = || invalid(tr::UMBRIEL_GLASS_RULE);
+    let mut doc = snapshot.text.parse::<DocumentMut>().map_err(|_| fail())?;
+    let existing = {
+        let rules = doc
+            .get_mut("layer_rule")
+            .and_then(|i| i.as_array_of_tables_mut())
+            .ok_or_else(fail)?;
+        let mut matching = rules.iter_mut().filter(|r| {
+            r.get("match")
+                .and_then(|m| m.get("namespace"))
+                .and_then(|v| v.as_str())
+                == Some(MATCH)
+        });
+        let rule = matching.next().ok_or_else(fail)?;
+        let name = rule
+            .get("backdrop_effect")
+            .and_then(|v| v.as_str())
+            .ok_or_else(fail)?;
+        if matching.next().is_some() || !matches!(name, "liquid-glass" | CUSTOM) {
+            return Err(fail());
+        }
+        let existing = name == CUSTOM;
+        rule["backdrop_effect"] = value(CUSTOM);
+        existing
+    };
+    let preset = &mut doc["effects"]["preset"][CUSTOM];
+    if !preset.is_none()
+        && (!existing || preset.get("shader").and_then(|s| s.as_str()) != Some(SHADER))
+    {
+        return Err(fail());
+    }
+    if !preset.is_none() && !preset.is_table_like() {
+        return Err(fail());
+    }
+    preset["kind"] = value("backdrop");
+    preset["shader"] = value(SHADER);
+    let input = &mut preset["backdrop_input"];
+    input["blur_radius"] = value(c.blur_radius);
+    input["blur_passes"] = value(c.blur_passes);
+    input["include_title_bar"] = value(true);
+    let glass = &mut preset["glass"];
+    glass["refraction"] = value(c.refraction);
+    glass["bezel"] = value(c.bezel);
+    glass["highlight"] = value(c.highlight as f64 / 100.);
+    glass["dispersion"] = value(c.dispersion as f64 / 100.);
+    glass["outline"] = value(c.outline as f64 / 100.);
+    glass["tint"] = value(c.tint.as_str());
+    Ok(doc.to_string())
 }
 
 fn edit(snapshot: &Snapshot) -> Result<String> {
@@ -85,16 +195,30 @@ fn edit(snapshot: &Snapshot) -> Result<String> {
 
 pub(super) fn status() -> Result<Value> {
     check_support()?;
-    if !loaded() {
-        return Err(invalid(tr::UMBRIEL_GLASS_RULE));
-    }
-    Ok(json!({"v":1,"ok":true,"changed":false}))
+    active()
+        .map(|c| reply(c, false))
+        .ok_or_else(|| invalid(tr::UMBRIEL_GLASS_RULE))
 }
 
-pub(super) fn setup(root: &Path) -> Result<Value> {
+pub(super) fn setup(root: &Path, raw: Option<&str>) -> Result<Value> {
     check_support()?;
-    if loaded() {
-        return Ok(json!({"v":1,"ok":true,"changed":false}));
+    let requested = raw
+        .map(|text| {
+            let mut controls: Controls =
+                serde_json::from_str(text).map_err(|_| invalid(tr::UMBRIEL_CHECK_VALUES))?;
+            if !controls.valid() {
+                return Err(invalid(tr::UMBRIEL_CHECK_VALUES));
+            }
+            controls.tint.make_ascii_lowercase();
+            Ok(controls)
+        })
+        .transpose()?;
+    if let Some(current) = active() {
+        if requested.as_ref().is_none_or(|c| *c == current) {
+            return Ok(reply(current, false));
+        }
+    } else if requested.is_some() {
+        return Err(invalid(tr::UMBRIEL_GLASS_RULE));
     }
     let lock = File::open(root)?;
     lock.try_lock().map_err(|_| invalid(tr::UMBRIEL_BUSY))?;
@@ -103,7 +227,10 @@ pub(super) fn setup(root: &Path) -> Result<Value> {
         return Err(invalid(tr::UMBRIEL_GLASS_RULE));
     }
     let snapshot = Snapshot::read(&path)?;
-    let next = edit(&snapshot)?;
+    let next = match &requested {
+        Some(c) => customize(&snapshot, c)?,
+        None => edit(&snapshot)?,
+    };
     if next == snapshot.text {
         return status();
     }
@@ -116,8 +243,11 @@ pub(super) fn setup(root: &Path) -> Result<Value> {
     // Wait only for the compositor's file watcher, never poll in the background.
     for _ in 0..30 {
         std::thread::sleep(Duration::from_millis(65));
-        if loaded() && check_support().is_ok() {
-            return Ok(json!({"v":1,"ok":true,"changed":true}));
+        if let Some(current) = active()
+            && requested.as_ref().is_none_or(|c| *c == current)
+            && check_support().is_ok()
+        {
+            return Ok(reply(current, true));
         }
     }
     if fs::read_to_string(&path)? != next {

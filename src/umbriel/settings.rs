@@ -126,7 +126,8 @@ pub fn run(args: &[&str]) -> Result<Value> {
     }
     let root = root()?;
     match args {
-        ["liquid-glass"] => liquid::setup(&root),
+        ["liquid-glass"] => liquid::setup(&root, None),
+        ["liquid-set", raw] => liquid::setup(&root, Some(raw)),
         ["liquid-status"] => liquid::status(),
         ["get"] => Ok(Snapshot::read(&root.join("config.toml"))?.reply(false, false)),
         ["apply", rev] => {
@@ -139,7 +140,7 @@ pub fn run(args: &[&str]) -> Result<Value> {
         ["guard", rev] => apply(&root, rev),
         _ => Err(Error::new(
             "usage",
-            "hoshira umbriel get | apply REV | liquid-glass | liquid-status",
+            "hoshira umbriel get | apply REV | liquid-glass | liquid-status | liquid-set JSON",
         )),
     }
 }

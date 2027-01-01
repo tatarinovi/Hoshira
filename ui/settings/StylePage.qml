@@ -202,7 +202,7 @@ ColumnLayout {
         }
         PaletteRow {
             objectName: "tint"
-            visible: !Tokens.expressive && !theme.autoGlass
+            visible: !Tokens.expressive && !Tokens.liquidGlass && !theme.autoGlass
             title: Tr.t("common.tintGlass")
             current: Tokens.sourceTint.toString()
             colors: ["#242d3b","#172132","#162c29","#30283e","#3c2b31","#17191e"]
@@ -236,11 +236,15 @@ ColumnLayout {
         }
         PageText {
             Layout.fillWidth: true
-            visible: !Tokens.expressive && page.link.umbriel
+            visible: !Tokens.expressive && page.link.umbriel && (!Tokens.liquidGlass || !!page.link.liquidIssue)
             wrapMode: Text.Wrap
             color: page.link.liquidIssue ? Tokens.warning : Tokens.muted
             text: page.link.liquidIssue || (page.link.liquidBusy ? Tr.t("common.check") : Tr.t("glassChoices.setup"))
         }
+    }
+    LiquidControls {
+        link: page.link
+        visible: theme.visible && Tokens.liquidGlass && !!page.link.liquidControls
     }
     RowLayout {
         visible: theme.visible && !Tokens.expressive && (theme.autoAccent || theme.autoGlass)
