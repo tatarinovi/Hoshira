@@ -18,6 +18,9 @@ PanelWindow { // qmllint disable uncreatable-type
     required property DesktopTools tools
     readonly property string outputName: display?.name ?? ""
     property alias board: cards
+    property bool starting: false
+    readonly property bool backdropReady: backdrop.front.status === Image.Ready
+        && (backdrop.front.source === backdrop.requested || backdrop.failedSource === backdrop.requested)
 
     screen: display
     anchors {
@@ -38,7 +41,7 @@ PanelWindow { // qmllint disable uncreatable-type
         anchors.fill: parent
         path: desktop.wallpaper
         radius: desktop.blurRadius
-        pauseMotion: desktop.link.gamePauseMotion && desktop.link.gameOn(desktop.outputName)
+        pauseMotion: desktop.starting || (desktop.link.gamePauseMotion && desktop.link.gameOn(desktop.outputName))
     }
     OutputLight {
         link: desktop.link

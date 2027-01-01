@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="120" viewBox="-180 -60 360 120">
+  <defs><radialGradient id="halo"><stop stop-color="#b4ffff"/><stop offset="1" stop-color="#66deff" stop-opacity="0"/></radialGradient></defs>
+  <ellipse rx="92" ry="50" fill="url(#halo)" opacity=".5"/>
+  <ellipse rx="180" ry="8" fill="url(#halo)" opacity=".66"/>
+  <path fill="white" d="M2 -31 Q2 -2 23 2 Q1 2 -2 31 Q-2 2 -23 -2 Q-1 -2 2 -31"/>
+</svg>
