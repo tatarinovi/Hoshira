@@ -13,6 +13,15 @@ function plural(value) {
 
 var messages = {
     "widgetBluetooth.none": "Нет подключений",
+    "maskEditor.brush": "Кисть",
+    "maskEditor.erase": "Ластик",
+    "maskEditor.lasso": "Лассо",
+    "maskEditor.subtract": "Вычесть",
+    "maskEditor.smooth": "Сглаживание",
+    "maskEditor.reset": "Автомаска",
+    "maskEditor.discard": "Выйти без сохранения",
+    "maskEditor.error": "Не удалось обработать маску. Проверьте исходные обои и доступность слоёв.",
+    "maskEditor.hint": "Бирюзовым отмечен передний план. Правая кнопка стирает выделение.",
     "widgetBluetooth.count": "Подключено %1",
     "widgetNetwork.bytes": "Б/с",
     "widgetNetwork.kib": "КиБ/с",
