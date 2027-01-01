@@ -11,6 +11,7 @@
 #include <QSocketNotifier>
 #include <QTimer>
 #include <QtWebEngineQuick>
+#include <memory>
 #include <unistd.h>
 
 using Layer = LayerShellQt::Window;
@@ -19,9 +20,11 @@ int main(int argc, char **argv) {
     QtWebEngineQuick::initialize();
     QGuiApplication app(argc, argv);
     if (app.platformName() != "wayland") return 2;
+    app.setQuitOnLastWindowClosed(false);
+    QQuickWindow::setDefaultAlphaBuffer(true);
     QQuickView view;
     view.setColor(Qt::transparent);
-    view.setFlags(Qt::FramelessWindowHint | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus);
+    view.setFlags(Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus);
     view.setResizeMode(QQuickView::SizeRootObjectToView);
     const auto url = QUrl::fromLocalFile(app.applicationDirPath() + "/desktop.qml");
     view.setSource(url);
@@ -33,6 +36,8 @@ int main(int argc, char **argv) {
     layer->setLayer(Layer::LayerTop);
     layer->setKeyboardInteractivity(Layer::KeyboardInteractivityNone);
     layer->setExclusiveZone(-1);
+    bool ready = false;
+    std::unique_ptr<QObject> firstFrame;
     QByteArray pending;
     QSocketNotifier input(STDIN_FILENO, QSocketNotifier::Read);
     QObject::connect(&input, &QSocketNotifier::activated, [&] {
@@ -50,16 +55,34 @@ int main(int argc, char **argv) {
         for (auto *candidate : app.screens())
             if (candidate->name() == state["output"].toString()) screen = candidate;
         const int w = state["width"].toInt(), h = state["height"].toInt();
-        if (!screen || w <= 0 || h <= 0 || w > 8192 || h > 8192) return app.exit(5);
+        // Hotplug может прийти в WebEngine раньше, чем в оболочку.
+        if (!screen) {
+            firstFrame.reset();
+            view.hide();
+            view.destroy();
+            return;
+        }
+        if (w <= 0 || h <= 0 || w > 8192 || h > 8192) return app.exit(5);
         // Выход layer-shell назначается при создании поверхности. Сохраняем
         // дерево Quick и WebEngine, меняем только нативное окно.
         if (view.isVisible() && layer->screen() != screen) {
+            firstFrame.reset();
             view.hide();
             view.destroy();
         }
         if (!view.isVisible()) {
             view.setScreen(screen);
             layer->setScreen(screen);
+            // На новом выходе сначала предъявляем полностью прозрачный
+            // буфер. Текстура Chromium может ещё иметь старый масштаб.
+            // Получатель живёт только до уничтожения этой поверхности.
+            if (ready) {
+                root->setOpacity(0);
+                firstFrame = std::make_unique<QObject>();
+                QObject::connect(&view, &QQuickWindow::frameSwapped, firstFrame.get(),
+                    [root] { root->setOpacity(1); },
+                    Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
+            }
         }
         // Umbriel пересогласует все слои при каждом изменении отступов.
         // На время переноса двигаем лишь содержимое. WebGL сохраняет
@@ -76,7 +99,6 @@ int main(int argc, char **argv) {
         if (!view.isVisible()) view.show();
     });
     QTimer poll;
-    bool ready = false;
     QObject::connect(&poll, &QTimer::timeout, [&] {
         if (!root->property("rendered").toBool()) return;
         if (!ready) {

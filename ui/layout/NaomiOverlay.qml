@@ -70,7 +70,9 @@ PanelWindow { // qmllint disable uncreatable-type
     // Координаты QScreen и MouseArea уже в логических единицах.
     property string destination: ""
     readonly property var travel: destination ? Quickshell.screens.find(s => s.name === destination) ?? null : null
-    readonly property var visual: travel ?? output
+    readonly property bool travelBlocked: !!travel && !!link?.conceals("naomi", travel.name)
+    readonly property var visual: travelBlocked ? output : travel ?? output
+    onTravelBlockedChanged: if (travelBlocked) Qt.callLater(cancelMissingOutput)
     readonly property int sw: visual?.width ?? 0
     readonly property int sh: visual?.height ?? 0
     function route(position: point): void {
@@ -78,11 +80,11 @@ PanelWindow { // qmllint disable uncreatable-type
         const x = output.x + position.x, y = output.y + position.y;
         const next = Quickshell.screens.find(s => x >= s.x && x < s.x + s.width
             && y >= s.y && y < s.y + s.height);
-        destination = next && next !== output && !link.conceals("naomi", next.name) ? next.name : "";
+        destination = next && next !== output && !link?.conceals("naomi", next.name) ? next.name : "";
     }
     onTravelChanged: if (destination && !travel) Qt.callLater(cancelMissingOutput)
     function cancelMissingOutput(): void {
-        if (destination && !travel) {
+        if (destination && (!travel || travelBlocked)) {
             confirmation.stop();
             carry.reset();
         }
@@ -312,6 +314,7 @@ PanelWindow { // qmllint disable uncreatable-type
             if (button !== Qt.NoButton && Math.hypot(event.x - origin.x, event.y - origin.y) >= 5) moved = true;
         }
         function onDraggingChanged() { if (carry.dragging) moved = true; }
+        function onAborted() { button = Qt.NoButton; }
         function onCanceled() { button = Qt.NoButton; }
         function onReleased(event) {
             if (button !== event.button) return;
