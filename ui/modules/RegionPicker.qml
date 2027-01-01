@@ -29,6 +29,8 @@ FocusScope {
         cache: false
         source: picker.framePath ? "file://" + picker.framePath : ""
     }
+    property bool windowAvailable: false
+    signal captureWindow()
     signal changeOutput(string name)
     signal accept(var bounds,bool pointer,bool copyImage,int delay)
     property bool microphone:false
@@ -189,6 +191,11 @@ FocusScope {
             Flow {
                 Layout.fillWidth:true;spacing:6
                 ActionButton {text:picker.ready?Tr.t("regionPicker.retry"):Tr.t("common.wholeScreen");onClicked:picker.ready?picker.reset():picker.full()}
+                ActionButton {
+                    visible: !picker.video && picker.windowAvailable
+                    text: Tr.t("common.window")
+                    onClicked: picker.captureWindow()
+                }
                 ActionButton {visible:!picker.video;text:Tr.t("common.eyedropper");onClicked:picker.startPicking()}
                 ActionButton {visible:picker.video;text:Tr.t("common.cursor");Accessible.role:Accessible.CheckBox;selected:picker.pointer;onClicked:picker.pointer=!picker.pointer}
                 ActionButton {visible:picker.video;Accessible.role:Accessible.CheckBox;selected:picker.delay>0;text:picker.delay?Tr.t("regionPicker.countdown"):Tr.t("regionPicker.without");onClicked:picker.delay=picker.delay?0:3}

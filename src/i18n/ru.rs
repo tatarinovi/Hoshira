@@ -134,6 +134,7 @@ pub(crate) const CAPTURE_UMBRIEL_SELECT_OUTPUT: &str =
     "В Umbriel выберите экран или область для захвата";
 pub(crate) const CAPTURE_UNKNOWN_MODE: &str = "Неизвестный режим снимка";
 pub(crate) const CAPTURE_WAYLAND_ERROR: &str = "Ошибка протокола Wayland";
+pub(crate) const CAPTURE_WINDOW_DENIED: &str = "Окно закрыто или Umbriel запретил снимок";
 pub(crate) const CAPTURE_WINDOW: &str = "окна";
 pub(crate) const CAPTURE_WITHIN_LIMIT: &str = "Запись уже укладывается в лимит";
 

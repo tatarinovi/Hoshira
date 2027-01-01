@@ -178,22 +178,7 @@ impl Stream {
         }
     }
     pub fn configure(&self, cmd: &mut std::process::Command) {
-        let format = if matches!(self.format, Some(0 | 1)) {
-            "bgrx"
-        } else {
-            "rgbx"
-        };
-        cmd.args([
-            "fdsrc",
-            "do-timestamp=true",
-            "is-live=true",
-            "!",
-            "rawvideoparse",
-            "framerate=0/1",
-            &format!("width={}", self.width),
-            &format!("height={}", self.height),
-            &format!("format={format}"),
-        ]);
+        configure(cmd, self.width, self.height, self.format)
     }
     pub fn feed(mut self, mut pipe: impl Write, fps: Option<u8>) -> Result<()> {
         let mut next = Instant::now();
@@ -206,4 +191,27 @@ impl Stream {
             self.grab()?;
         }
     }
+}
+pub(super) fn configure(
+    cmd: &mut std::process::Command,
+    width: u32,
+    height: u32,
+    format: Option<u32>,
+) {
+    let format = if matches!(format, Some(0 | 1)) {
+        "bgrx"
+    } else {
+        "rgbx"
+    };
+    cmd.args([
+        "fdsrc",
+        "do-timestamp=true",
+        "is-live=true",
+        "!",
+        "rawvideoparse",
+        "framerate=0/1",
+        &format!("width={}", width),
+        &format!("height={}", height),
+        &format!("format={format}"),
+    ]);
 }
