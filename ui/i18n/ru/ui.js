@@ -1308,7 +1308,7 @@ var messages = {
     "glassChoices.lens": "Линза",
     "glassChoices.light": "Мягкий свет и мелкая матовая фактура",
     "glassChoices.glow": "Сияние",
-    "glassChoices.glowDetail": "Мягкий оттенок, тонкая световая кромка и отражение акцента",
+    "glassChoices.glowDetail": "Дымчатое стекло, мягкий блик и светлая кромка",
     "glassChoices.prism": "Призма",
     "glassChoices.tintWithout": "Ровный оттенок без бликов",
     "glassChoices.value1Without": "Сохранён материал «%1». Без аппаратного ускорения используется «Классика».",

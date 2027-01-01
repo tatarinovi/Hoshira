@@ -22,6 +22,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 spans;
     float orientation;
     vec2 walls;
+    float halo;
 };
 layout(binding = 1) uniform sampler2D scene;
 
@@ -32,9 +33,98 @@ float grain(vec2 p) {
     return fract((v.x + v.y) * v.z) - .5;
 }
 
+float rounded(vec2 p, vec2 half_, float r) {
+    vec2 q = abs(p) - half_ + r;
+    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+float hash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+// Ported from snowarch/inir-hub 1bdf51f, families/nihil/style/glass.frag.
+// MIT, Copyright (c) 2026 snowarch and the iNiR Hub contributors.
+// See LICENSES/iNiR-Hub-MIT.txt. Smoke defaults; the outer contour comes
+// from Hoshira so attached corners and popup bridges share a single edge.
+vec4 smoke(vec2 p, vec2 box, float r, float d, vec2 uv) {
+    const float edgeLight = 1., edgeGlow = 1.;
+    vec2 c = box * .5;
+    vec2 lightPosition = glint - vec2(halo);
+    vec4 tint = pigment;
+    vec4 highlight = primary;
+    float inside = clipped > .5 ? 1. : smoothstep(-.75, .75, -d);
+    // Qt hands a colour to a shader premultiplied: the tint's own colour is its rgb over its alpha. Taken as it came,
+    // the alpha counted twice, and a thin light pane went dark and read as smoke.
+    vec3 tintInk = tint.a > 0.0 ? tint.rgb / tint.a : vec3(0.0);
+    // Is the tint light (paper) or dark (smoke)?
+    float paper = step(0.5, dot(tintInk, vec3(0.2126, 0.7152, 0.0722)));
+    vec3 white = vec3(1.0);
+
+    vec3 body = tintInk;
+    float bodyAlpha = tint.a;
+    // A pane under a lamp: a little brighter along its top.
+    body += white * 0.045 * pow(1.0 - uv.y, 1.6) * (1.0 - paper * 0.6);
+    body -= white * 0.025 * pow(uv.y, 2.0) * (1.0 - paper);
+
+    // The glass's thickness: light gathered just inside the edge, strongest along the top.
+    float depth = -d;
+    float thick = exp(-max(depth, 0.0) / 7.0) * (0.55 + 0.45 * (1.0 - uv.y));
+    body += white * thick * 0.07 * edgeLight;
+
+    // A broad sheen across the pane, falling from the upper left.
+    vec2 diag = normalize(vec2(1.0, 0.62));
+    float across = dot(p / max(box.x, 1.0), diag);
+    float sheen = exp(-pow((across - 0.18) / 0.22, 2.0)) * (1.0 - uv.y * 0.7);
+    body += white * sheen * 0.035 * edgeGlow * (1.0 - paper * 0.5);
+
+    // The pointer's light, when the pane follows it.
+    vec2 toLight = p - lightPosition;
+    float reach = max(min(box.x, box.y) * 0.9, 60.0);
+    float near = exp(-dot(toLight, toLight) / (reach * reach));
+    body += mix(white, highlight.rgb, 0.25) * near * 0.06 * edgeGlow;
+
+    body += (hash(floor(gl_FragCoord.xy) + 0.5) - 0.5) * 0.25 * 0.035;
+
+    // The specular edgeLight: where the edge faces the light it is bright, opposite it a faint echo, between them a hairline.
+    vec2 outward = normalize(p - c + 0.0001);
+    vec2 sun = normalize(vec2(-0.55, -0.83));
+    float facing = max(0.0, dot(outward, sun));
+    float echo = max(0.0, dot(outward, -sun));
+    float edgeBand = 1. - smoothstep(0., 1.25, abs(d + .6));
+    float catchLight = edgeLight * (0.09 + 0.62 * pow(facing, 3.0) + 0.2 * pow(echo, 4.0) + 0.25 * near * edgeGlow);
+    vec3 rimInk = mix(white, highlight.rgb, 0.18) * catchLight;
+    float rimAlpha = edgeBand * clamp(catchLight * (paper > 0.5 ? 0.8 : 1.0), 0.0, 1.0);
+    if (paper > 0.5) rimInk = mix(rimInk, white, 0.6);
+
+    float drop = 0.;
+    if (halo > 0.) {
+        float pad = halo;
+        float spread = pad * 0.08;
+        float keyD = rounded(p - c - vec2(0.0, pad * 0.22), c - spread, max(r - spread, 0.0));
+        float key = 1.0 - smoothstep(-pad * 0.35, pad * 0.7, keyD);
+        float footD = rounded(p - c - vec2(0.0, 1.0), c, r);
+        float foot = 1.0 - smoothstep(-1.0, 2.5, footD);
+        drop = (1.0 - inside) * (key * key * 0.2 + foot * 0.07);
+    }
+    vec3 rgb = body * inside * bodyAlpha;
+    float alpha = bodyAlpha * inside;
+    rgb = rgb * (1.0 - rimAlpha) + rimInk * rimAlpha;
+    alpha = max(alpha, rimAlpha);
+    alpha = alpha + drop * (1.0 - alpha);
+    if (composite > .5) {
+        vec3 under = fallback.rgb;
+        if (mapping.z > 0.)
+            under = texture(scene, (mapping.xy + qt_TexCoord0 * extent) / mapping.zw).rgb;
+        rgb += under * max(0., inside - alpha);
+        alpha = max(inside, alpha);
+    }
+    return vec4(rgb, alpha) * qt_Opacity;
+}
+
 void main() {
     vec2 uv = qt_TexCoord0;
-    vec2 halfSize = extent * .5;
+    vec2 halfSize = extent * .5 - halo;
     vec2 p = (uv - .5) * extent;
     halfSize.x -= shoulder;
     // The extra rows are paint only. Keep the original body coordinates.
@@ -93,6 +183,18 @@ void main() {
         float t = orientation > 0. ? uv.y : 1. - uv.y;
         uv = vec2(mix(spans.x + uv.x * spans.y, spans.z + uv.x * spans.w, t), 1. - uv.y);
     }
+    if (variantId > 3.5) {
+        vec2 box = 2. * halfSize;
+        vec2 local = p + halfSize;
+        if (halo > 0.) {
+            local = qt_TexCoord0 * extent - halo;
+            d = -rounded(local - halfSize, halfSize, r);
+        }
+        vec2 coords = clamp(local / max(box, vec2(1.)), 0., 1.);
+        if (joinSide > 1.5) coords = uv;
+        fragColor = smoke(local, box, r, -d, coords);
+        return;
+    }
     vec3 white = vec3(1.);
     // Qt supplies premultiplied colours. Shade in straight RGB, preserving
     // the exact user opacity even at a bright highlight or during popup exit.
@@ -121,15 +223,6 @@ void main() {
         float caustic = 1. - smoothstep(0., .28, abs(lip - .65));
         ink = mix(ink, primary.rgb, .18 * lip + .13 * caustic);
         ink = mix(ink, white, (.18 + .62 * fresnel) * line + .32 * caustic * fresnel);
-    } else if (variantId > 3.5) {
-        // Diffuse, cool glass with a grazing white rim and a warm lower reflection.
-        float etched = grain(floor(samplePoint)) * .022;
-        vec3 haze = mix(secondary.rgb, primary.rgb, uv.y);
-        ink = mix(base, haze, .048 + .055 * lip) + etched;
-        ink = mix(ink, white, (1. - lightMode) * .065 * (1. - uv.y));
-        float rim = 1. - smoothstep(.15, 1.22, d);
-        ink = mix(ink, mix(white, base * .55, lightMode), rim * (.28 + .5 * shine));
-        ink = mix(ink, primary.rgb, .13 * uv.y * lip * lip);
     } else {
         // Prism: oblique spectral bands drift along the rounded perimeter.
         float phase = .74 * uv.x + .29 * uv.y + .08 * n.x * lip + .05 * lip + .12 * spot;

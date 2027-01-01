@@ -183,6 +183,15 @@ ShellRoot {
                 compare(inactiveChoice.leftPadding, inactiveChoice.rightPadding);
                 compare(inactiveChoice.leadingGlyph, "");
                 compare(find(page, "Dynamic").leadingGlyph, "check");
+                const bar = findChild(page, "styleLinePreview");
+                const island = findChild(page, "styleIslandPreview");
+                verify(island.visible && !bar.item);
+                mouseClick(inactiveChoice);
+                tryVerify(() => !!bar.item && !island.visible);
+                compare(bar.item.height, Tokens.lineHeight);
+                compare(bar.item.width, page.width);
+                mouseClick(find(page, "Dynamic"));
+                tryVerify(() => island.visible && !bar.item);
                 mouseClick(find(page,"У края"));
                 tryVerify(() => Tokens.edgeAttached && second.preferences.edge_attached && Tokens.edgeGap === 0);
                 compare(Tokens.gap, 8);

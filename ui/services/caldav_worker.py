@@ -72,6 +72,11 @@ def secret(key, password=None):
         args[2:2] = ['--label=Hoshira CalDAV']
     try:
         result = subprocess.run(args, input=password, text=True, capture_output=True, timeout=30, check=False)
+        # A silent lookup miss can mean the account predates the rename.
+        # Never retry a store, an explicit error or a failed DAV login.
+        if password is None and result.returncode == 1 and not result.stderr.strip() and not result.stdout:
+            legacy = ['secret-tool', 'lookup', 'application', 'sorae-calendar', 'account', key]
+            result = subprocess.run(legacy, text=True, capture_output=True, timeout=30, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise CalendarError(TEXT["calendar.store_unavailable"]) from exc
     if result.returncode or (password is None and not result.stdout.rstrip('\n')):
