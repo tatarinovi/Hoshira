@@ -11,17 +11,25 @@ cp tests/layer-panel.qml "$tmp/ui/"
 cat >"$tmp/ui/services/layer_models.py" <<'PY'
 from pathlib import Path
 import sys, json, time
-marker = Path.home() / "downloaded"
+profile = sys.argv[-1]
+marker = Path.home() / ("downloaded-" + profile)
+sizes = [224005088, 640691, 104702464] if profile == "high" else [114538221,27258801]
 if sys.argv[1] == "download":
-    print(json.dumps(dict(ready=[True, False], progress=.88, index=1, runtime=True, error="")), flush=True)
+    print(json.dumps(dict(sizes=sizes, ready=[True]+[False]*(len(sizes)-1), progress=.88, index=1, runtime=True, error="")), flush=True)
     time.sleep(.65)
     marker.touch()
-print(json.dumps(dict(ready=[marker.exists()]*2, progress=int(marker.exists()), index=0, runtime=True, error="")))
+print(json.dumps(dict(sizes=sizes, ready=[marker.exists()]*len(sizes), progress=int(marker.exists()), index=0, runtime=True, error="")))
 PY
 cat >"$tmp/ui/services/layer_worker.py" <<'PY'
-import sys, shutil
+import sys, shutil, json
 from pathlib import Path
-token = "a"*64
+ids = {"balanced":"a"*64,"light":"b"*64,"high":"c"*64}
+if "--lookup" in sys.argv:
+    token = sys.argv[-1]
+    profile = next(p for p,t in ids.items() if t == token)
+    print(json.dumps(dict(token=token, profile=profile, manual=profile=="balanced")))
+    sys.exit(0)
+token = ids[sys.argv[-1]]
 base = Path(sys.argv[3])/token
 base.mkdir(parents=True,exist_ok=True)
 for file in ["front.png", "depth.png"]:

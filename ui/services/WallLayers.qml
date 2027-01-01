@@ -16,6 +16,8 @@ Scope {
         ? "file://" + root.split("/").map(s => encodeURIComponent(s)).join("/") + "/" + token + "/front.png" : ""
     readonly property bool busy: worker.running
     property bool failed: false
+    property string activeProfile: ""
+    property bool manual: false
     property string verified: ""
     property string pending: ""
     property bool generating: false
@@ -31,7 +33,7 @@ Scope {
         pending = "";
         if (worker.running) worker.running = false;
     }
-    function start(generate: bool): void {
+    function start(generate: bool, profile = "balanced"): void {
         if (worker.running || (!generate && (!token || verified === identity))) return;
         failed = false;
         generating = generate;
@@ -40,12 +42,14 @@ Scope {
         const script = decodeURIComponent(Qt.resolvedUrl("layer_worker.py").toString().slice(7));
         const base = Quickshell.env("HOME") + "/.local/lib/hoshira/layers";
         worker.command = ["/bin/sh","-c",'py="$1"; shift; [ -x "$py" ] || py=python3; exec "$py" -IB "$@"',
-            "layers", base+"/bin/python", script, src, base+"/models", root].concat(generate ? [] : ["--lookup"]);
+            "layers", base+"/bin/python", script, src, base+"/models", root].concat(generate ? ["--profile", profile] : ["--lookup", "--token", token]);
         worker.running = true;
     }
     function check(): void { if (lookupEnabled) start(false); }
     onIdentityChanged: {
         verified = "";
+        activeProfile = "";
+        manual = false;
         failed = false;
         if (pending && pending !== identity) cancel();
         Qt.callLater(check);
@@ -61,10 +65,21 @@ Scope {
                 return;
             }
             const value = result.text.trim();
-            if (code !== 0 || !/^[a-f0-9]{64}$/.test(value)) layers.failed = true;
-            else if (layers.generating && value !== layers.token) layers.save(value);
-            else if (value === layers.token) layers.verified = request;
-            else layers.failed = true;
+            if (code !== 0) { layers.failed = true; return; }
+            if (layers.generating) {
+                if (!/^[a-f0-9]{64}$/.test(value)) layers.failed = true;
+                else if (value !== layers.token) layers.save(value);
+                else Qt.callLater(layers.check);
+                return;
+            }
+            try {
+                const info = JSON.parse(value);
+                if (info.token !== layers.token || !["light","balanced","high"].includes(info.profile))
+                    throw Error();
+                layers.activeProfile = info.profile;
+                layers.manual = info.manual === true;
+                layers.verified = request;
+            } catch (_) { layers.failed = true; }
         }
     }
 }

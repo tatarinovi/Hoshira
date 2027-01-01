@@ -61,10 +61,31 @@ ShellRoot {
                 tryVerify(() => win.writes === 3);
                 plan.open("DP-1");
                 tryVerify(() => panel.activeLayer);
+                compare(plan.profile, "balanced");
+                verify(plan.layers.manual);
+                verify(findChild(panel,"editLayerMask").visible);
+                findChild(panel,"layerProfile-light").click();
+                tryVerify(() => !plan.operation && plan.profile === "light");
+                compare(win.writes,3);
+                findChild(panel,"layerProfile-high").click();
+                tryVerify(() => !plan.operation && plan.profile === "high");
+                compare(plan.sizes.length,3);
+                compare(plan.missingBytes,329348243);
+                panel.details = true;
+                shot("quality");
+                action.click();
+                verify(!plan.operation && !plan.layers.busy);
+                compare(win.writes,3);
+                action.click();
+                tryVerify(() => plan.layers.activeProfile === "high" && panel.activeLayer);
+                verify(!plan.layers.manual);
+                compare(win.writes,4);
+                plan.open("DP-1");
+                tryVerify(() => !plan.operation && plan.profile === "high");
                 console.log("LAYER_PANEL_PASS");
                 Qt.exit(0);
             }
-            function cleanupTestCase() { if (win.writes !== 3 || !panel.activeLayer) Qt.exit(7); }
+            function cleanupTestCase() { if (win.writes !== 4 || !panel.activeLayer) Qt.exit(7); }
         }
     }
 }

@@ -1,4 +1,4 @@
-"""Verify balanced wallpaper models locally, or install missing weights on demand."""
+"""Verify selected wallpaper models locally, or install missing weights on demand."""
 import argparse
 import fcntl
 import hashlib
@@ -16,8 +16,17 @@ from urllib.parse import urlsplit
 
 # Use exactly the same file names, order and SHA-256 values as inference.
 worker = runpy.run_path(str(Path(__file__).with_name("layer_worker.py")))
-WEIGHTS = worker["WEIGHTS"]
+PROFILES = worker["PROFILES"]
+WEIGHTS = PROFILES["balanced"]
 SOURCES = {
+    "u2netp.onnx": (4574861, "https://huggingface.co/BritishWerewolf/"
+        "U-2-Netp/resolve/7112208dbac3a3642496c8d54e2f0f9bb3dc1dc8/onnx/model.onnx"),
+    "birefnet-lite.onnx": (224005088, "https://huggingface.co/onnx-community/"
+        "BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model.onnx"),
+    "da3-small/model.onnx": (640691, "https://huggingface.co/onnx-community/"
+        "depth-anything-v3-small/resolve/0b6a7f3bf5595f9950b91389e0da3a0de130324c/onnx/model.onnx"),
+    "da3-small/model.onnx_data": (104702464, "https://huggingface.co/onnx-community/"
+        "depth-anything-v3-small/resolve/0b6a7f3bf5595f9950b91389e0da3a0de130324c/onnx/model.onnx_data"),
     "birefnet-lite-fp16.onnx": (114538221, "https://huggingface.co/onnx-community/"
         "BiRefNet_lite-ONNX/resolve/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/onnx/model_fp16.onnx"),
     "da2-small-q8.onnx": (27258801, "https://huggingface.co/onnx-community/"
@@ -36,13 +45,14 @@ class SecureRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def verified(path):
-    return (path.is_file() and path.stat().st_size == SOURCES[path.name][0]
-            and worker["digest"](path) == WEIGHTS[path.name])
+def verified(path, name, expected):
+    return (path.is_file() and path.stat().st_size == SOURCES[name][0]
+            and worker["digest"](path) == expected)
 
 
-def fetch(path, progress):
-    size, url = SOURCES[path.name]
+def fetch(path, name, expected, progress):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    size, url = SOURCES[name]
     opener = urllib.request.build_opener(SecureRedirect)
     received = 0
     digest = hashlib.sha256()
@@ -70,7 +80,7 @@ def fetch(path, progress):
                 out.write(chunk)
                 if received < size:
                     progress(received)
-        if received != size or digest.hexdigest() != WEIGHTS[path.name]:
+        if received != size or digest.hexdigest() != expected:
             raise Failure("integrity")
         out.flush()
         os.fsync(out.fileno())
@@ -81,16 +91,18 @@ def cancel(*_):
     raise Failure("cancelled")
 
 
-def run(root, download):
-    status = dict(ready=[False, False], runtime=all(importlib.util.find_spec(mod) is not None
-                  for mod in ("PIL", "numpy", "onnxruntime")), progress=0, index=0, error="")
+def run(root, download, profile="balanced"):
+    weights = PROFILES[profile]
+    runtime = all(importlib.util.find_spec(mod) is not None for mod in ("PIL", "numpy", "onnxruntime"))
+    status = dict(ready=[False] * len(weights), sizes=[SOURCES[name][0] for name in weights],
+                  runtime=runtime, progress=0, index=0, error="")
 
     def emit():
         print(json.dumps(status), flush=True)
 
     def scan():
-        status["ready"] = [verified(root / name) for name in WEIGHTS]
-        status["index"] = 0 if not status["ready"][0] else 1
+        status["ready"] = [verified(root / name, name, expected) for name, expected in weights.items()]
+        status["index"] = next((i for i, ok in enumerate(status["ready"]) if not ok), len(weights) - 1)
         status["progress"] = int(all(status["ready"]))
 
     try:
@@ -107,7 +119,7 @@ def run(root, download):
                 raise Failure("busy")
             scan()
             emit()
-            missing = [(i, name) for i, name in enumerate(WEIGHTS) if not status["ready"][i]]
+            missing = [(i, name) for i, name in enumerate(weights) if not status["ready"][i]]
             total = sum(SOURCES[name][0] for _, name in missing)
             completed = 0
             last = 0
@@ -124,7 +136,7 @@ def run(root, download):
                 if status["index"] != i:
                     status["index"] = i
                     emit()
-                fetch(root / name, update)
+                fetch(root / name, name, weights[name], update)
                 completed += SOURCES[name][0]
                 status["progress"] = completed / total
                 status["ready"][i] = True
@@ -139,7 +151,9 @@ def run(root, download):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=("status", "download"))
+    parser.add_argument("--profile", choices=PROFILES, default="balanced")
+    args = parser.parse_args()
     os.umask(0o077)
     signal.signal(signal.SIGTERM, cancel)
     raise SystemExit(run(Path.home() / ".local/lib/hoshira/layers/models",
-                         parser.parse_args().mode == "download"))
+                         args.mode == "download", args.profile))

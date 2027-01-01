@@ -11,10 +11,28 @@ Scope {
     property bool opened: false
     readonly property string current: link.wallpapers[output] ?? link.wallpapers["*"] ?? ""
     readonly property alias layers: inference
-    readonly property bool installed: ready[0] && ready[1]
+    // The applied profile is encoded in the cache token. A selection alone
+    // must not overwrite it or start downloading models.
+    property string selection: ""
+    readonly property string profile: selection || layers.activeProfile || "balanced"
+    property string scanning: ""
+    readonly property bool installed: scanning === profile && !!ready.length && ready.every(ok => ok)
+    property var sizes: []
+    readonly property int missingBytes: sizes.reduce((sum, bytes, i) => sum + (ready[i] ? 0 : bytes), 0)
+    readonly property bool changing: !!layers.activeProfile && profile !== layers.activeProfile
+    onProfileChanged: Qt.callLater(syncProfile)
+    onCurrentChanged: selection = ""
+    function syncProfile(): void {
+        if (opened && !operation && scanning !== profile) run("status");
+    }
+    function selectProfile(value: string): void {
+        if (operation || layers.busy || value === profile) return;
+        selection = value;
+        syncProfile();
+    }
     readonly property bool downloading: operation === "download"
     readonly property bool checking: operation === "status"
-    property var ready: [false, false]
+    property var ready: []
     property bool runtime: false
     property string operation: ""
     property string problem: ""
@@ -37,6 +55,7 @@ Scope {
     }
     function open(screenName: string): void {
         output = screenName;
+        if (!operation && !layers.busy) selection = "";
         opened = true;
         if (!operation) run("status");
     }
@@ -59,11 +78,16 @@ Scope {
         problem = "";
         operation = mode;
         progress = 0;
-        index = ready[0] ? 1 : 0;
+        if (scanning !== profile) {
+            scanning = profile;
+            ready = [];
+            sizes = [];
+        }
+        index = Math.max(0, ready.indexOf(false));
         const py = Quickshell.env("HOME") + "/.local/lib/hoshira/layers/bin/python";
         const script = decodeURIComponent(Qt.resolvedUrl("layer_models.py").toString().slice(7));
         worker.command = ["/bin/sh","-c",'py="$1"; shift; [ -x "$py" ] || py=python3; exec "$py" -IB "$@"',
-                          "models", py, script, mode];
+                          "models", py, script, mode, "--profile", scanning];
         worker.running = true;
     }
     Process {
@@ -73,7 +97,9 @@ Scope {
                 if (plan.cancelled) return;
                 try {
                     const state = JSON.parse(line);
-                    if (state.ready?.length !== 2) throw Error();
+                    if (state.ready?.length !== (plan.scanning === "high" ? 3 : 2)
+                        || state.sizes?.length !== state.ready.length) throw Error();
+                    plan.sizes = state.sizes;
                     plan.ready = state.ready;
                     plan.runtime = state.runtime;
                     plan.progress = state.progress;
@@ -86,14 +112,14 @@ Scope {
         onExited: code => {
             const download = plan.downloading;
             plan.operation = "";
-            if (plan.cancelled) {
+            if (plan.cancelled || plan.scanning !== plan.profile) {
                 plan.run("status");
                 return;
             }
             if (code !== 0 || !plan.received || (download && !plan.installed))
                 plan.problem = plan.problem || "invalid";
             if (download && plan.activate && plan.request === plan.target && plan.runtime
-                && plan.installed && !plan.problem && plan.link.ready) inference.start(true);
+                && plan.installed && !plan.problem && plan.link.ready) inference.start(true, plan.scanning);
             plan.activate = false;
             plan.request = "";
         }
