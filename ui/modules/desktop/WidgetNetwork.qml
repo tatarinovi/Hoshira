@@ -8,6 +8,8 @@ import "../../i18n/Tr.js" as Tr
 Item {
     id: net
     objectName: "networkDial"
+    property var spec: ({})
+    property color accent: Tokens.accent
     required property var samples
     readonly property var latest: samples[samples.length - 1]?.network ?? null
     readonly property bool measured: Number.isFinite(latest?.rx) && Number.isFinite(latest?.tx)
@@ -63,7 +65,7 @@ Item {
         text: net.download
         visible: net.measured
         width: Math.min(implicitWidth, net.labelWidth)
-        color: Tokens.accent
+        color: net.accent
     }
     Label {
         id: up
@@ -84,6 +86,8 @@ Item {
         font.pixelSize: Tokens.label
     }
     WidgetPlot {
+        spec: net.spec
+        ink: net.accent
         anchors.fill: parent
         anchors.topMargin: net.rowHeight * (net.stacked && net.measured ? 2 : 1) + 4
         values: net.series.rx

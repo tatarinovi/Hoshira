@@ -8,6 +8,8 @@ import "../../i18n/Tr.js" as Tr
 
 ColumnLayout {
     id: graph
+    property var spec: ({})
+    property color accent: Tokens.accent
     required property var samples
     required property string metric
     readonly property bool thermal: metric === "temp"
@@ -55,7 +57,7 @@ ColumnLayout {
             visible: graph.width >= 180
             kind: graph.metric === "gpu" ? "monitor" : "performance"
             size: 17
-            ink: Tokens.accent
+            ink: graph.accent
         }
         Label {
             id: caption
@@ -79,6 +81,8 @@ ColumnLayout {
         }
     }
     WidgetPlot {
+        spec: graph.spec
+        ink: graph.accent
         Layout.fillWidth: true
         Layout.fillHeight: true
         values: graph.readings.map(v => v == null ? null : v / graph.ceiling)
