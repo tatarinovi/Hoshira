@@ -139,6 +139,10 @@ pub enum WidgetFace {
     Arc,
     Month,
     Vinyl,
+    Stage,
+    Turntable,
+    Lyrics,
+    City,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -158,6 +162,12 @@ pub enum VisualizerStyle {
     Orb,
     Spiral,
     Aura,
+    Flame,
+    Fall,
+    Ring,
+    Stars,
+    City,
+    Rain,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -795,6 +805,7 @@ impl Preferences {
                                 | "note"
                                 | "weather"
                                 | "music"
+                                | "scene"
                                 | "visualizer"
                                 | "graph"
                                 | "network"
@@ -998,6 +1009,10 @@ impl Widget {
                 WidgetFace::Forecast => "weather",
                 WidgetFace::Month => "calendar",
                 WidgetFace::Vinyl => "music",
+                WidgetFace::Stage
+                | WidgetFace::Turntable
+                | WidgetFace::Lyrics
+                | WidgetFace::City => "scene",
                 WidgetFace::Analog
                 | WidgetFace::Digits
                 | WidgetFace::Day
@@ -1009,8 +1024,11 @@ impl Widget {
                 return false;
             }
         }
-        if self.kind == "visualizer" {
-            return (180..=16384).contains(&self.width)
+        if matches!(self.kind.as_str(), "scene" | "visualizer") {
+            let scene = self.kind == "scene";
+            let min_width = if scene { 320 } else { 180 };
+            return (!scene || self.full_width.is_none())
+                && (min_width..=16384).contains(&self.width)
                 && (112..=16384).contains(&self.height)
                 && self.gain.unwrap_or(100) <= 300
                 && self.smoothing.unwrap_or(50) <= 100

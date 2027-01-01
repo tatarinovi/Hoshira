@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 53);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 53\n"));
+        assert_eq!(initial["ui_api"], 54);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 54\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -1869,6 +1869,69 @@ fn dismiss_notification_group() {
     assert_eq!(event["notifications"].as_array().unwrap().len(), 1);
     assert_eq!(event["notifications"][0]["key"], "keep");
     assert_eq!(recv(&mut client)["ok"], true);
+}
+
+#[test]
+fn music_scene_widgets_round_trip() {
+    let mut s = Session::new();
+    s.start();
+    let plain =
+        json!({"kind":"scene", "width":320, "height":112, "x":0, "y":0, "opacity":0, "text":""});
+    let mut scenes = vec![plain.clone()];
+    let mut spectra = Vec::new();
+    for (i, style) in [
+        "line", "dots", "flame", "fall", "ring", "stars", "city", "rain",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let mut scene = json!({"kind":"scene", "width":920, "height":300, "x":0, "y":0,
+            "opacity":75, "text":"", "visualizer_style":style, "gradient":true,
+            "idle_wave":false, "gain":300, "smoothing":100, "angle":-180});
+        let mut viz = scene.clone();
+        viz["kind"] = json!("visualizer");
+        spectra.push(viz);
+        scene["face"] = json!(["stage", "turntable", "lyrics", "city"][i % 4]);
+        scenes.push(scene);
+    }
+    let patch = json!({"widgets":{"DP-1": scenes,"DP-2": spectra}});
+    assert_eq!(
+        s.call(&["config", "set", "preferences", &patch.to_string()])["changed"],
+        true
+    );
+    for (key, value) in [
+        ("face", json!("vinyl")),
+        ("width", json!(319)),
+        ("height", json!(111)),
+        ("width", json!(16385)),
+        ("full_width", json!(true)),
+        ("show_seconds", json!(true)),
+        ("gain", json!(301)),
+        ("visualizer_style", json!("unknown")),
+    ] {
+        let mut invalid = plain.clone();
+        invalid[key] = value;
+        let bad = json!({"widgets":{"DP-1":[invalid]}});
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &bad.to_string()])["ok"],
+            false,
+            "{key}"
+        );
+    }
+    let mut wrong_kind = plain;
+    wrong_kind["kind"] = json!("music");
+    wrong_kind["face"] = json!("stage");
+    let bad = json!({"widgets":{"DP-1":[wrong_kind]}});
+    assert_eq!(
+        s.call(&["config", "set", "preferences", &bad.to_string()])["ok"],
+        false
+    );
+    s.stop();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["widgets"],
+        patch["widgets"]
+    );
 }
 
 #[test]
