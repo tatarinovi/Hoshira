@@ -52,13 +52,13 @@ ColumnLayout {
         required property bool fallback
         Layout.fillWidth: true
         Caption { text: toggle.title }
+        Restore { path: toggle.path; field: toggle.title }
         QuickSwitch {
             objectName: toggle.path
             Accessible.name: toggle.title
             checkedState: page.source.get(toggle.path, toggle.fallback)
             onClicked: page.source.set(toggle.path, !checkedState)
         }
-        Restore { path: toggle.path; field: toggle.title }
     }
     component Choice: ColumnLayout {
         id: choice

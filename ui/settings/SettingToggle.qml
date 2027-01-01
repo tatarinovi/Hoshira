@@ -15,7 +15,6 @@ RowLayout {
     function focusControl(): void { action.forceActiveFocus(Qt.TabFocusReason); }
     opacity: enabled ? 1 : 0.55
     Layout.fillWidth: true
-    spacing: 12
     T.AbstractButton {
         id: action
         Layout.fillWidth: true
@@ -36,6 +35,7 @@ RowLayout {
             border.color: Tokens.accent
         }
         contentItem: RowLayout {
+            spacing: 12
             PageText {
                 id: caption
                 text: toggle.text
@@ -45,6 +45,12 @@ RowLayout {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
             }
+            ResetButton {
+                field: toggle.text
+                hint: toggle.resetHint
+                enabled: toggle.current !== toggle.resetValue
+                onClicked: toggle.edited(toggle.resetValue)
+            }
             QuickSwitch.Track {
                 settingsRow: true
                 checked: toggle.current
@@ -52,11 +58,5 @@ RowLayout {
                 hovered: action.hovered
             }
         }
-    }
-    ResetButton {
-        field: toggle.text
-        hint: toggle.resetHint
-        enabled: toggle.current !== toggle.resetValue
-        onClicked: toggle.edited(toggle.resetValue)
     }
 }
