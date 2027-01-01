@@ -51,20 +51,23 @@ Item {
                 objectName: "naomi-star"
                 anchors.centerIn: parent
                 preferredRendererType: Shape.CurveRenderer
-                width: 24
-                height: 24
-                scale: Math.round(moreButton.width * .58) / width
+                width: 100
+                height: 100
+                scale: moreButton.width / width
                 rotation: Tokens.reducedMotion ? 0 : (moreButton.highlighted ? 24 : 0) - 32 * (1 - ring.reveal)
                 Behavior on rotation {
                     enabled: ring.reveal === 1 && !Tokens.reducedMotion
                     NumberAnimation { duration: Tokens.menuReveal; easing.type: Easing.OutCubic }
                 }
                 ShapePath {
-                    strokeWidth: 1.85
-                    strokeColor: Tokens.accent
-                    joinStyle: ShapePath.RoundJoin
-                    fillColor: Qt.alpha(Tokens.accent, moreButton.highlighted ? .22 : .08)
-                    PathSvg { path: "M12 2 L15 8.5 L22 9.5 L17 14.5 L18.2 21.5 L12 18.2 L5.8 21.5 L7 14.5 L2 9.5 L9 8.5 Z" }
+                    strokeWidth: -1
+                    fillColor: Tokens.accent
+                    PathSvg { path: "M50 20 Q55 45 78 50 Q55 55 50 80 Q45 55 22 50 Q45 45 50 20 Z" }
+                }
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: Tokens.text
+                    PathSvg { path: "M70 21 Q72 29 79 31 Q72 33 70 41 Q68 33 61 31 Q68 29 70 21 Z M31 60 L35 66 L31 72 L27 66 Z" }
                 }
             }
         }
