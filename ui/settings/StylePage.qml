@@ -222,8 +222,24 @@ ColumnLayout {
         GlassChoices {
             visible: !Tokens.expressive
             wallpaperUrl: preview.wallpaperUrl
-            current: page.prefs.glass_material ?? "classic"
-            onChosen: material => page.link.setOption("glass_material", material)
+            liquidAvailable: page.link.umbriel
+            enabled: !page.link.liquidBusy
+            current: page.prefs.glass_material === "liquid-glass" && !page.link.liquidReady
+                ? "classic" : (page.prefs.glass_material ?? "classic")
+            onChosen: material => {
+                if (material === "liquid-glass") page.link.prepareLiquid(true);
+                else {
+                    page.link.liquidIssue = "";
+                    page.link.setOption("glass_material", material);
+                }
+            }
+        }
+        PageText {
+            Layout.fillWidth: true
+            visible: !Tokens.expressive && page.link.umbriel
+            wrapMode: Text.Wrap
+            color: page.link.liquidIssue ? Tokens.warning : Tokens.muted
+            text: page.link.liquidIssue || (page.link.liquidBusy ? Tr.t("common.check") : Tr.t("glassChoices.setup"))
         }
     }
     RowLayout {

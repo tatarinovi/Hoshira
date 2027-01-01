@@ -259,6 +259,8 @@ pub enum GlassMaterial {
     Lens,
     Prism,
     Glow,
+    #[serde(rename = "liquid-glass")]
+    LiquidGlass,
 }
 
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq)]

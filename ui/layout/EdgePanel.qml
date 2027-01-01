@@ -151,7 +151,18 @@ PanelWindow { // qmllint disable uncreatable-type
         left: true
         right: true
     }
-    visible: !!display && (line || slots.some(names => names.length))
+    // Layer-shell namespaces are read only at map time. Keep the panel instance
+    // and its state while remapping just this surface after an explicit switch.
+    property bool remapping: false
+    property string panelNamespace: "quickshell"
+    readonly property bool nativeLens: Tokens.liquidGlass
+    WlrLayershell.namespace: panelNamespace
+    onNativeLensChanged: {
+        remapping = true;
+        panelNamespace = nativeLens ? "hoshira-liquid-panel" : "quickshell";
+        Qt.callLater(() => panel.remapping = false);
+    }
+    visible: !remapping && !!display && (line || slots.some(names => names.length))
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: barHeight
     // Only paint extends along the side wall. Keep exclusiveZone unchanged.
@@ -264,7 +275,7 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     // The same geometry also drives input. Preserve it while the opaque
     // style releases its Wayland blur request.
-    BackgroundEffect.blurRegion: Tokens.expressive ? null : panel.glassRegion
+    BackgroundEffect.blurRegion: Tokens.expressive ? null : panel.nativeLens ? panel.panelInput : panel.glassRegion
     readonly property Region glassRegion: Region {
         y: Math.round(bar.y)
         width: panel.capsules ? 0 : Math.round(bar.width)

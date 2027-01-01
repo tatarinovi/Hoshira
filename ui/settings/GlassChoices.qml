@@ -8,6 +8,7 @@ ColumnLayout {
     id: row
     required property url wallpaperUrl
     required property string current
+    property bool liquidAvailable: false
     signal chosen(string material)
     readonly property bool software: GraphicsInfo.api === GraphicsInfo.Software
     readonly property string title: Tr.t("common.glass")
@@ -17,7 +18,7 @@ ColumnLayout {
         ["lens", Tr.t("glassChoices.lens"), Tr.t("glassChoices.wallpaper")],
         ["prism", Tr.t("glassChoices.prism"), Tr.t("glassChoices.edgeHighlights")],
         ["glow", Tr.t("glassChoices.glow"), Tr.t("glassChoices.glowDetail")]
-    ]
+    ].concat(liquidAvailable ? [["liquid-glass", "Liquid Glass", Tr.t("glassChoices.liquid")]] : [])
     spacing: 8
     Layout.fillWidth: true
 
@@ -42,10 +43,10 @@ ColumnLayout {
             height: 36
             radius: Tokens.corner(height / 2)
             wallpaper: sample
-            material: sampleFrame.material
+            material: sampleFrame.material === "liquid-glass" ? "classic" : sampleFrame.material
             Text {
                 anchors.centerIn: parent
-                text: "18:42"
+                text: sampleFrame.material === "liquid-glass" ? "Umbriel" : "18:42"
                 font.family: Tokens.numberFont
                 font.pixelSize: Tokens.label
                 font.weight: Font.DemiBold
@@ -73,7 +74,7 @@ ColumnLayout {
         Accessible.role: Accessible.Grouping
         Accessible.name: row.title
         Layout.fillWidth: true
-        columns: width >= 525 + Tokens.delta * 24 ? 5 : width >= 336 ? 3 : 2
+        columns: row.liquidAvailable ? (width >= 732 ? 6 : width >= 370 ? 3 : 2) : width >= 525 + Tokens.delta * 24 ? 5 : width >= 336 ? 3 : 2
         columnSpacing: 8
         rowSpacing: 8
         Repeater {

@@ -58,7 +58,15 @@ PanelWindow { // qmllint disable uncreatable-type
                             (display?.width ?? 400) - 2 * Tokens.gap)
     implicitHeight: Math.min(stack.maximumHeight, (display?.height ?? 640) - inset - Tokens.gap)
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.namespace: "hoshira-notifications"
+    readonly property bool nativeLens: Tokens.liquidGlass
+    property string bannerNamespace: "hoshira-notifications"
+    WlrLayershell.namespace: bannerNamespace
+    onNativeLensChanged: {
+        const shown = visible;
+        visible = false;
+        bannerNamespace = nativeLens ? "hoshira-liquid-notifications" : "hoshira-notifications";
+        if (shown) Qt.callLater(updateSurface);
+    }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     color: "transparent"

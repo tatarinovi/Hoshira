@@ -98,7 +98,11 @@ QtObject {
     readonly property int small: 11 + delta
     property bool overviewActive: false
     property int surfaceOpacity: 62
-    readonly property string glassMaterial: expressive ? "classic" : (prefs.glass_material ?? "classic")
+    // The compositor draws the lens. QML supplies only the regular surface tint.
+    property bool nativeGlass: false
+    readonly property bool liquidGlass: nativeGlass && !expressive && prefs.glass_material === "liquid-glass"
+    readonly property string glassMaterial: expressive || prefs.glass_material === "liquid-glass"
+        ? "classic" : (prefs.glass_material ?? "classic")
     readonly property color glass: expressive ? surface : Qt.alpha(tint, surfaceOpacity / 100)
     readonly property color divider: expressive ? outlineVariant : Qt.alpha(text, 0.32)
     readonly property int glyph: 20

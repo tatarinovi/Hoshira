@@ -1044,6 +1044,8 @@ pub(crate) const STARTUP_UMBRIEL_UNSUPPORTED: &str = "Размещение но�
 
 pub(crate) const STRENGTH: &str = "Усиление";
 
+pub(crate) const UMBRIEL_GLASS_MISSING: &str = "Для Liquid Glass нужны системный шейдер Umbriel, размытие и поддержка клиентских областей размытия.";
+pub(crate) const UMBRIEL_GLASS_RULE: &str = "Не удалось подключить правило Liquid Glass. Проверьте активный config.toml и предустановки Umbriel.";
 pub(crate) const UMBRIEL_BUSY: &str = "Предыдущее изменение ещё не завершено.";
 pub(crate) const UMBRIEL_CHECK_VALUES: &str = "проверьте значения и подключённые файлы";
 pub(crate) const UMBRIEL_CONFIG_CHANGED: &str =

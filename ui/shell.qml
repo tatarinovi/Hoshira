@@ -93,6 +93,7 @@ ShellRoot {
     }
     Binding { target: Tokens; property: "overviewActive"; value: !!core.desktop?.overview }
     Binding { target: Tokens; property: "minuteOfDay"; value: clock.date.getHours()*60 + clock.date.getMinutes() }
+    Binding { target: Tokens; property: "nativeGlass"; value: core.umbriel && core.liquidReady }
     Binding { target: Tokens; property: "prefs"; value: core.preferences }
     Binding {
         target: Tokens

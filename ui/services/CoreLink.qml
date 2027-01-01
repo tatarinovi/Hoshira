@@ -25,6 +25,35 @@ Scope {
     }
     readonly property bool umbriel: backendName === "umbriel"
     property var capabilities: null
+    property bool liquidReady: false
+    property string liquidIssue: ""
+    readonly property bool liquidBusy: liquid.running
+    readonly property bool checkLiquid: umbriel && ready && !!executable
+        && preferences.glass_material === "liquid-glass"
+    onCheckLiquidChanged: {
+        if (checkLiquid && !liquidReady) prepareLiquid(false);
+        if (!checkLiquid && !liquid.running) liquidReady = false;
+    }
+    function prepareLiquid(install: bool): void {
+        if (!umbriel || !ready || !executable || liquid.running) return;
+        liquidIssue = "";
+        liquid.install = install;
+        liquid.command = [executable, "--json", "umbriel", install ? "liquid-glass" : "liquid-status"];
+        liquid.running = true;
+    }
+    Process {
+        id: liquid
+        property bool install: false
+        stdout: StdioCollector { id: liquidReply }
+        onExited: code => {
+            if (!root.umbriel || !root.ready) return;
+            let report = {};
+            try { report = JSON.parse(liquidReply.text); } catch (_) {}
+            root.liquidReady = code === 0 && report?.ok === true;
+            if (!root.liquidReady) root.liquidIssue = report?.error?.message || Tr.t("glassChoices.failed");
+            else if (install) root.setOption("glass_material", "liquid-glass");
+        }
+    }
     readonly property bool biriDetected: !umbriel && (capabilities?.biri_effects ?? compositor.biri)
     readonly property bool hasMagnifier: capabilities?.magnifier ?? (umbriel || biriDetected)
     readonly property bool hasWindowPreviews: capabilities?.window_previews ?? !umbriel
@@ -98,7 +127,7 @@ Scope {
     }
     readonly property bool connected: socket.connected
     property bool ready: false
-    readonly property int requiredApi: 58
+    readonly property int requiredApi: 60
     property bool magnifierActive: false
     property string magnifierError: ""
     function magnifierAction(action: string): void {

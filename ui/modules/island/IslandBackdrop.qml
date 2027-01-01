@@ -21,7 +21,7 @@ Item {
     // entire union in one pass instead of clipping it to the island rectangle.
     Loader {
         anchors.fill: parent
-        sourceComponent: background.joinedEdge || Tokens.expressive ? attached : floating
+        sourceComponent: background.joinedEdge || Tokens.expressive || Tokens.liquidGlass ? attached : floating
     }
     Component {
         id: attached
@@ -31,11 +31,11 @@ Item {
             joinedEdge: background.joinedEdge
             touchesLeft: background.touchesLeft
             touchesRight: background.touchesRight
-            compositeWallpaper: !Tokens.expressive
+            compositeWallpaper: !Tokens.expressive && !Tokens.liquidGlass
             offset: Qt.point(background.offsetX, background.offsetY)
             wallpaper: GlassWallpaper {
                 visible: false
-                enabledSource: !Tokens.expressive
+                enabledSource: !Tokens.expressive && !Tokens.liquidGlass
                 width: background.outputWidth
                 height: background.outputHeight
                 path: background.path

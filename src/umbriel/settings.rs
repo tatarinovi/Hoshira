@@ -1,5 +1,6 @@
 //! Edits belong to the user's root file. Included files are read-only.
 mod document;
+mod liquid;
 use crate::config::{Error, Result, absolute};
 use crate::i18n as tr;
 use crate::preset::write_atomic;
@@ -125,6 +126,8 @@ pub fn run(args: &[&str]) -> Result<Value> {
     }
     let root = root()?;
     match args {
+        ["liquid-glass"] => liquid::setup(&root),
+        ["liquid-status"] => liquid::status(),
         ["get"] => Ok(Snapshot::read(&root.join("config.toml"))?.reply(false, false)),
         ["apply", rev] => {
             let status = Command::new(env::current_exe()?)
@@ -134,6 +137,9 @@ pub fn run(args: &[&str]) -> Result<Value> {
             std::process::exit(status.code().unwrap_or(1))
         }
         ["guard", rev] => apply(&root, rev),
-        _ => Err(Error::new("usage", "hoshira umbriel get | apply REV")),
+        _ => Err(Error::new(
+            "usage",
+            "hoshira umbriel get | apply REV | liquid-glass | liquid-status",
+        )),
     }
 }
