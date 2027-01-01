@@ -8,6 +8,7 @@ import Quickshell.Io
 Scope {
     id: renderer
     required property string outputName
+    property bool stage: false
     required property rect bounds
     required property var frame
     readonly property var worker: workers.instances[0] ?? null
@@ -40,16 +41,16 @@ Scope {
                 const rect = renderer.bounds;
                 if (!startedOk || !running || modelData !== renderer.outputName) return;
                 write(JSON.stringify({output: modelData, x: rect.x, y: rect.y,
-                    width: rect.width, height: rect.height, frame: renderer.frame}) + "\n");
+                    width: rect.width, height: rect.height, stage: renderer.stage, frame: renderer.frame}) + "\n");
             }
         }
     }
-    // Объединяем поток координат и изменения состояния за один кадр.
-    onFrameChanged: if (outputName && !flush.running) flush.start()
-    onBoundsChanged: if (outputName && !flush.running) flush.start()
-    Timer {
-        id: flush
-        interval: 16
-        onTriggered: renderer.worker?.send()
-    }
+    // Позиция и состояние приходят в одной итерации. Не добавляем
+    // второй кадровый таймер к уже готовой координате захвата.
+    function flush(): void { refresh.stop(); worker?.send(); }
+    onBoundsChanged: if (outputName) Qt.callLater(flush)
+    onStageChanged: if (outputName) Qt.callLater(flush)
+    // Наведение и взгляд могут приходить с частотой опроса мыши.
+    onFrameChanged: if (outputName && !refresh.running) refresh.start()
+    Timer { id: refresh; interval: 16; onTriggered: renderer.flush() }
 }

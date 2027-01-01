@@ -55,48 +55,43 @@ ShellRoot {
                 mousePress(actor, x, y, Qt.RightButton);
                 const full = x + direction * actor.height;
                 mouseMove(actor, full, y + 48, 5, Qt.RightButton);
-                tryVerify(() => Math.abs(actor.turn - direction * 12) < .02);
+                tryVerify(() => Math.abs(actor.turn + direction * 12) < .02);
                 // Continue past one full turn. Releasing at 630° must rotate
                 // forward by 90°, never unwind the full path back to zero.
                 const end = x + direction * Math.round(1.75 * actor.height);
                 mouseMove(actor, end, y - 60, 5, Qt.RightButton);
-                tryVerify(() => Math.abs(actor.turn - direction * 21) < .05);
+                tryVerify(() => Math.abs(actor.turn + direction * 21) < .05);
                 compare(input.figureX, expectedX);
                 compare(input.figureY, homeY);
                 mouseRelease(actor, end, y - 60, Qt.RightButton);
-                verify(Math.abs(actor.turn + direction * 3) < .08);
+                verify(Math.abs(actor.turn - direction * 3) < .08);
                 tryVerify(() => Math.abs(actor.turn) < 2 && Math.abs(actor.turn) > 0);
                 resting(expectedX);
             }
             resting();
-            // The actor clears the panel when docked, but the grip can
-            // still travel to the edge of the physical output.
-            surface.bottomInset = 54;
-            compare(input.figureY + actor.height, surface.sh - 54);
+            compare(input.figureY + actor.height, surface.sh);
             compare(input.windowY, input.figureY);
-            surface.bottomInset = 0;
-            resting();
             // Right drag turns in place, independent of vertical travel.
             mousePress(actor, x, y, Qt.RightButton);
             mouseMove(actor, x, y + 51, 5, Qt.RightButton);
             verify(input.turning && !actor.held && actor.turn === 0);
             mouseMove(actor, x - 43, y, 5, Qt.RightButton);
-            tryVerify(() => actor.turn < -.97);
-            mouseMove(actor, x + 42, y, 5, Qt.RightButton);
             tryVerify(() => actor.turn > .97);
+            mouseMove(actor, x + 42, y, 5, Qt.RightButton);
+            tryVerify(() => actor.turn < -.97);
             compare(input.figureX, homeX);
             compare(input.figureY, homeY);
             verify(actor.swing === 0 && actor.stroke.intensity === 0 && !actor.cursorHere);
             mouseRelease(actor, x + 42, y, Qt.RightButton);
-            verify(!input.turning && actor.turn > 0);
-            tryVerify(() => actor.turn < .8 && actor.turn > 0);
+            verify(!input.turning && actor.turn < 0);
+            tryVerify(() => actor.turn > -.8 && actor.turn < 0);
             resting();
 
             mousePress(actor, x, y, Qt.RightButton);
             mousePress(actor, x, y, Qt.LeftButton);
             verify(input.turning && !actor.held);
             mouseMove(actor, x - 43, y, 5, Qt.LeftButton | Qt.RightButton);
-            tryVerify(() => actor.turn < -.8);
+            tryVerify(() => actor.turn > .8);
             verify(input.turning && !input.dragging && !actor.held);
             mouseRelease(actor, x - 43, y, Qt.RightButton);
             mouseRelease(actor, x - 43, y, Qt.LeftButton);

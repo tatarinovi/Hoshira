@@ -51,7 +51,6 @@ ShellRoot {
         chat: core.naomiChat
         quiet: inbox.quiet || (core.gameQuiet && core.gameOn(pinned))
         preferences: core.preferences
-        bottomInset: outputs.instances.find(o => o.displayName === pinned)?.bottomInset ?? 0
         musicPlaying: sharedMedia.playing || !!sharedMedia.activeExternal
         paused: !core.ready || core.conceals("naomi", pinned) || sessionLock.locking || polkit.pending
         animate: !Tokens.userReducedMotion && !(core.gamePauseMotion && core.gameOn(pinned))
@@ -162,7 +161,6 @@ ShellRoot {
         Scope {
             id: output
             required property var modelData
-            readonly property int bottomInset: bottomPanel.visible ? bottomPanel.barHeight : 0
             readonly property string displayName: modelData?.name ?? ""
             readonly property var layout: core.layouts[displayName] ?? core.layouts["*"] ?? ({
                     top_center: ["island"]

@@ -55,8 +55,17 @@ int main(int argc, char **argv) {
             view.setScreen(screen);
             layer->setScreen(screen);
         } else if (view.screen() != screen) return app.exit(6);
-        view.resize(w, h);
-        layer->setMargins({state["x"].toInt(), state["y"].toInt(), 0, 0});
+        // Umbriel пересогласует все слои при каждом изменении отступов.
+        // На время переноса двигаем лишь содержимое. WebGL сохраняет
+        // исходный размер буфера, а в покое слой снова компактный.
+        const bool stage = state["stage"].toBool();
+        const QPoint position(state["x"].toInt(), state["y"].toInt());
+        const QPoint origin = stage ? QPoint() : position;
+        const QSize layerSize = stage ? screen->size() : QSize(w, h);
+        const QMargins margins(origin.x(), origin.y(), 0, 0);
+        if (view.size() != layerSize) view.resize(layerSize);
+        if (layer->margins() != margins) layer->setMargins(margins);
+        root->setProperty("figure", QRectF(position - origin, QSize(w, h)));
         root->setProperty("payload", QString::fromUtf8(QJsonDocument(state["frame"].toObject()).toJson(QJsonDocument::Compact)));
         if (!view.isVisible()) view.show();
     });

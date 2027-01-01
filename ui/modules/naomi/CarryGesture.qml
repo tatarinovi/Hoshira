@@ -22,6 +22,8 @@ MouseArea {
     property bool dockLeft: false
     readonly property real homeX: dockLeft ? 0 : rightX
     property int owner: Qt.NoButton
+    // Отдельная поверхность ввода 3D остаётся на месте до конца жеста.
+    property bool fixedInput: false
     property bool trackingOutput: false
     property point press
     property point grabOrigin
@@ -78,12 +80,15 @@ MouseArea {
             elapsed = 0;
             dragging = true;
         }
+        // Для 3D событие уже в стабильных координатах. Кадровый таймер
+        // нужен для подъёма рук и возврата, но не для слежения за мышью.
+        if (fixedInput && dragging) location = gripPosition();
     }
     // A layer-surface move may still be waiting for its compositor commit.
     // Once a fresh output-local sample arrives, ignore the old window's
     // relative motion events. The native grab alone also works without it.
     onAbsoluteChanged: {
-        trackingOutput = dragging && absolute.x >= 0 && absolute.y >= 0;
+        trackingOutput = !fixedInput && dragging && absolute.x >= 0 && absolute.y >= 0;
         if (trackingOutput) target = absolute;
     }
     function release(drop: bool): void {
@@ -139,7 +144,7 @@ MouseArea {
             if (deferPose) return;
             // One horizontal figure-height per revolution. Stay unwrapped
             // during a drag so passing the rear view never reverses motion.
-            const goal = 12 * (target.x - press.x) / Math.max(1, height);
+            const goal = 12 * (press.x - target.x) / Math.max(1, height);
             const delta = (goal - turn) * (1 - Math.exp(-dt / .057));
             turn = Math.abs(turn - goal) < .001 ? goal :
                 turn + Math.max(-48 * dt, Math.min(48 * dt, delta));

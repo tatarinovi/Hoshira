@@ -11,7 +11,7 @@ PanelWindow { // qmllint disable uncreatable-type
     required property var preferences
     property CoreLink link: null
     property NaomiChat chat: null
-    readonly property rect figure: Qt.rect(carry.figureX, carry.figureY, figureWidth, implicitHeight)
+    readonly property rect figure: Qt.rect(carry.figureX, carry.figureY, figureWidth, figureHeight)
     readonly property real until: preferences.naomi_hidden_until ?? 0
     property real now: Date.now() / 1000
     readonly property bool hidden: until < 0 || until > now
@@ -52,7 +52,6 @@ PanelWindow { // qmllint disable uncreatable-type
     property bool musicPlaying: false
     property bool paused: false
     property bool animate: true
-    property int bottomInset: 0
     readonly property bool requested: !!preferences.naomi_enabled
     readonly property string selected: preferences.naomi_output ?? ""
     property string initialOutput: ""
@@ -93,13 +92,15 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "hoshira-naomi"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    implicitHeight: Math.max(1, Math.round(Math.min(sh * 0.8, sw * 0.9,
+    readonly property bool expanded: perch.umbriel && !threeD && (carry.dragging || carry.returning)
+    implicitHeight: expanded ? sh : figureHeight
+    readonly property int figureHeight: Math.max(1, Math.round(Math.min(sh * 0.8, sw * 0.9,
         (preferences.naomi_fit_area ? (sh - 2 * (Tokens.islandHeight + 2 * Tokens.gap)) / 2
             : Math.max(246, Math.min(sh * 0.29, 440))) * (preferences.naomi_scale ?? 100) / 100)))
-    // Room for the arms' arc without resizing a grabbed Wayland surface.
-    readonly property int figureWidth: Math.ceil(implicitHeight * (threeD ? 680 : 420) / 1044)
-    readonly property int padding: threeD ? 0 : Math.ceil(implicitHeight * 130 / 1044)
-    implicitWidth: figureWidth + 2 * padding
+    // На Umbriel перемещаем 2.5D внутри одного слоя до конца возврата.
+    readonly property int figureWidth: Math.ceil(figureHeight * (threeD ? 680 : 420) / 1044)
+    readonly property int padding: threeD ? 0 : Math.ceil(figureHeight * 130 / 1044)
+    implicitWidth: expanded ? sw : figureWidth + 2 * padding
     // qmllint disable missing-property
     margins.left: carry.windowX
     margins.top: carry.windowY
@@ -110,7 +111,7 @@ PanelWindow { // qmllint disable uncreatable-type
     // must not intercept clicks in the windows it crosses.
     component Hit: Region {
         required property rect box
-        readonly property real scale: surface.implicitHeight / 1044
+        readonly property real scale: surface.figureHeight / 1044
         // Сужаем область ввода вместе с силуэтом. Вне поворота сохраняем
         // исходные прямоугольники, в том числе при переносе.
         required property real profileWidth
@@ -162,7 +163,7 @@ PanelWindow { // qmllint disable uncreatable-type
         onTrackingChanged: if (!tracking) leave()
         onLocalChanged: {
             if (!tracking) return;
-            const scale = 1044 / surface.implicitHeight;
+            const scale = 1044 / surface.figureHeight;
             sample(local.x * scale - 20, local.y * scale - 75);
         }
     }
@@ -182,11 +183,12 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     NaomiRenderer {
         id: renderer
+        stage: perch.umbriel && carry.stationary
         outputName: surface.visible && surface.preferences.naomi_3d?.enabled ? surface.pinned : ""
         // Запас для пальцев при подъёме рук. Прозрачная часть не принимает ввод.
-        readonly property int clearance: Math.ceil(surface.implicitHeight * .065)
+        readonly property int clearance: Math.ceil(surface.figureHeight * .065)
         bounds: Qt.rect((surface.threeD ? carry.figureX : carry.windowX) - clearance, carry.figureY,
-            Math.ceil(surface.implicitHeight * 680 / 1044) + 2 * clearance, surface.implicitHeight)
+            Math.ceil(surface.figureHeight * 680 / 1044) + 2 * clearance, surface.figureHeight)
         frame: !outputName ? null : ({
             profile: surface.preferences.naomi_3d,
             wallpaperAccent: Tokens.wallpaperAccent.toString(),
@@ -196,7 +198,7 @@ PanelWindow { // qmllint disable uncreatable-type
             pet: surface.petting,
             cursorNear: strokes.tracking && strokes.inside,
             gazeX: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.x / surface.figureWidth - 1)) : 0,
-            gazeY: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.y / surface.implicitHeight - .38)) : 0,
+            gazeY: strokes.tracking ? Math.max(-1, Math.min(1, 2 * strokes.local.y / surface.figureHeight - .38)) : 0,
             speaking: surface.chat?.reaction === "Responding",
             thinking: surface.chat?.reaction === "Thinking",
             reaction: surface.chat?.reaction ?? "Idle"
@@ -205,9 +207,9 @@ PanelWindow { // qmllint disable uncreatable-type
     Loader {
         id: scene
         width: surface.figureWidth
-        height: surface.implicitHeight
-        x: carry.figureX - carry.windowX
-        y: carry.figureY - carry.windowY
+        height: surface.figureHeight
+        x: surface.threeD ? 0 : carry.figureX - carry.windowX
+        y: surface.threeD ? 0 : carry.figureY - carry.windowY
         active: surface.visible && !surface.threeD
         sourceComponent: ModularFigure {
             cursor: pointer.present ? Qt.point(carry.absolute.x - carry.figureX,
@@ -265,10 +267,12 @@ PanelWindow { // qmllint disable uncreatable-type
     CarryGesture {
         id: carry
         objectName: "naomi-carry"
+        fixedInput: surface.threeD
         hoverEnabled: surface.threeD
         gripHeight: surface.threeD ? .5 - .82 / 2.01 : 24 / 1044
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        anchors.fill: parent
+        width: surface.implicitWidth
+        height: surface.figureHeight
         enabled: surface.visible && (surface.threeD || !!surface.actor?.ready)
         animated: surface.animate && surface.interactive
         // The helper reports output-local buffer pixels. The actual window
@@ -279,8 +283,11 @@ PanelWindow { // qmllint disable uncreatable-type
         deferPose: surface.lean?.active ?? false
         figureWidth: surface.figureWidth
         rightX: Math.max(0, surface.sw - figureWidth)
-        homeY: Math.max(0, surface.sh - surface.implicitHeight - surface.bottomInset)
-        windowX: Math.max(0, Math.min(surface.sw - surface.implicitWidth, figureX - surface.padding))
-        windowY: Math.max(0, Math.min(surface.sh - surface.implicitHeight, figureY))
+        homeY: Math.max(0, surface.sh - surface.figureHeight)
+        // Перемещается только видимый слой рендера. Перенастройка слоя
+        // захвата на каждом событии блокирует доставку ввода на Umbriel.
+        readonly property bool stationary: fixedInput && (dragging || returning)
+        windowX: surface.expanded ? 0 : stationary ? grabOrigin.x : Math.max(0, Math.min(surface.sw - surface.implicitWidth, figureX - surface.padding))
+        windowY: surface.expanded ? 0 : stationary ? grabOrigin.y : Math.max(0, Math.min(surface.sh - surface.figureHeight, figureY))
     }
 }

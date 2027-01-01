@@ -2,7 +2,7 @@
 # Запускать после tools/build-naomi-3d. Проверка в двух вложенных композиторах.
 set -euo pipefail
 if [[ ${1:-} != --session ]]; then
-    test -x ui/assets/naomi/hoshira-naomi-3d
+    test -x "${HOSHIRA_TEST_NAOMI_BUILD:-ui/assets/naomi}/hoshira-naomi-3d"
     root=$(mktemp -d /tmp/hoshira-naomi-test.XXXXXXXX)
     trap 'rm -rf -- "$root"' EXIT
     export HOME=$root XDG_RUNTIME_DIR=$root/run XDG_CONFIG_HOME=$root/config
@@ -34,6 +34,9 @@ export WAYLAND_DISPLAY=wayland-1
 export NIRI_SOCKET="$XDG_RUNTIME_DIR/niri.wayland-1.$compositor.sock"
 wait_for test -S "$NIRI_SOCKET"
 cp -r ui "$HOME/"
+if [[ -n ${HOSHIRA_TEST_NAOMI_BUILD:-} ]]; then
+    cp "$HOSHIRA_TEST_NAOMI_BUILD"/{desktop.qml,desktop.html,hoshira-naomi-3d} "$HOME/ui/assets/naomi/"
+fi
 cat > "$HOME/ui/probe.qml" <<'QML'
 import QtQuick
 import QtTest
@@ -64,6 +67,13 @@ ShellRoot {
                 if (!item.dragging || overlay.petting) return "miss";
                 if (Math.abs(item.figureX + mid - item.target.x) > 1 ||
                     Math.abs(item.figureY + .092*item.height - item.target.y) > 1) return "offset";
+                const origin = item.grabOrigin;
+                for (let i = 0; i < 40; ++i) {
+                    mouseMove(item, mid - 160 - 6*i, y - 180 + i, 2, Qt.LeftButton);
+                    if (item.windowX !== origin.x || item.windowY !== origin.y) return "moving-input";
+                    if (Math.abs(item.figureX + mid - (origin.x + mid - 160 - 6*i)) > 1)
+                        return "stale";
+                }
                 return "held";
             }
             mouseRelease(item, mid, item.height * .092, Qt.LeftButton);
