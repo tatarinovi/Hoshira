@@ -91,9 +91,11 @@ const sections = [
         ["background_render",Tr.t("umbrielRuleFields.backgroundRender")],
         ["confine_pointer",Tr.t("umbriel.confinePointer")],
         ["touchpad_scroll_factor",Tr.t("umbrielRuleFields.touchpadScrollFactor"),"float",0.1,10],
-        ["tearing",Tr.t("umbrielRuleFields.tearing")],
         ["vrr",Tr.t("umbrielRuleFields.vrr"),"choice",[["disabled",Tr.t("common.offShort")],["always",Tr.t("common.always")],["fullscreen",Tr.t("common.fullScreen")]]],
         ["hdr","HDR","choice",[["off",Tr.t("common.offShort")],["on",Tr.t("common.on")],["auto",Tr.t("common.auto")],["fullscreen",Tr.t("common.fullScreen")]]]
+    ]],
+    ["Tearing","monitor",Tr.t("umbrielRuleFields.tearingInfo"), [
+        ["tearing",Tr.t("umbrielRuleFields.tearing")]
     ]],
     [Tr.t("common.title"),"window",Tr.t("umbrielRuleFields.orderButtonsText"), [
         ["title_bar",Tr.t("umbrielRuleFields.titleBar"),"choice",[["on",Tr.t("common.on")],["negotiated",Tr.t("common.negotiated")],["forced",Tr.t("common.always")],["off",Tr.t("common.offShort")]]],

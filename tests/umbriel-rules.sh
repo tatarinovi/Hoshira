@@ -25,6 +25,7 @@ match.app_id = '^(?![\s\S]*(?:^org\.example$))[\s\S]*$'
 match.title = ["^a$", "^b$"]
 default_position = { x = 0, y = -30, anchor = "bottom_right" }
 default_floating = true
+tearing = true
 TOML
     umbriel config validate -c "$home/main.toml"
     printf '[[window_rule]]\nmatch.title = "["\n' >> "$home/base.toml"

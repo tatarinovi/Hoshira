@@ -112,6 +112,14 @@ ShellRoot {
                 click("Поведение");
                 click("HDR · Авто");
                 compare(mock.rows[1].hdr,"auto");
+                click("Tearing");
+                click("Разрешить tearing · Да");
+                compare(mock.rows[1].tearing,true);
+                click("Разрешить tearing · Нет");
+                compare(mock.rows[1].tearing,false);
+                click("Сбросить — Разрешить tearing");
+                verify(!("tearing" in mock.rows[1]));
+                compare(mock.rows[1].hdr,"auto");
                 click("Заголовок");
                 click("Кнопки · Закрыть");
                 compare(mock.rows[1].title_bar_buttons,["close"]);
