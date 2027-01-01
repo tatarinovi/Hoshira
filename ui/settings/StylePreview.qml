@@ -12,6 +12,7 @@ Item {
     readonly property string output: Quickshell.screens.find(s => s.name === link.preferences.primary_output)?.name || link.desktop?.workspaces?.find(w => w.focused)?.output || Screen.name
     readonly property string path: link.wallpapers[output] ?? link.wallpapers["*"] ?? ""
     readonly property alias wallpaperUrl: picture.source
+    readonly property bool line: link.panelMode === "line"
     readonly property int corner: Tokens.corner(16)
     Layout.fillWidth: true
     implicitHeight: Math.max(136, Math.min(192, Math.round(width / 16) * 4))
@@ -61,7 +62,70 @@ Item {
         style: Text.Outline
         styleColor: Tokens.panel
     }
+    // Illustrate the five Line zones without starting any live services.
+    Loader {
+        objectName: "styleLinePreview"
+        active: preview.line
+        width: parent.width
+        height: Tokens.lineHeight
+        sourceComponent: Glass {
+            id: strip
+            radius: 0
+            border.width: 0
+            wallpaper: picture
+            tint: Tokens.expressive ? Tokens.surface : Qt.alpha(Tokens.tint, preview.link.surfaceOpacity / 100)
+            readonly property bool wide: width > 620 + 14 * Tokens.delta
+            RowLayout {
+                anchors.left: parent.left
+                anchors.leftMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                HoshiraMark { Layout.preferredWidth: 23; Layout.preferredHeight: 19; background: Tokens.panel }
+                Rectangle {
+                    implicitWidth: 23; implicitHeight: 23
+                    radius: Tokens.corner(12)
+                    color: Tokens.panelSelection
+                    Label { anchors.centerIn: parent; text: "1"; color: Tokens.fgAccent }
+                }
+                Label { visible: strip.wide; text: "2" }
+                Label { visible: strip.wide; text: "3" }
+            }
+            RowLayout {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: -Math.round(strip.width / 4)
+                spacing: 5
+                visible: strip.width > 360
+                Glyph { kind: "brightness"; size: 16; ink: Tokens.accent }
+                Label { visible: strip.width > 450; text: "18°" }
+            }
+            Label {
+                anchors.centerIn: parent
+                text: strip.width > 525 ? "18:42  ·  " + Tr.t("stylePreview.dateSample") : "18:42"
+                font.family: Tokens.uiFont
+            }
+            RowLayout {
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: Math.round(strip.width / 4)
+                spacing: 7
+                visible: strip.width > 360
+                Glyph { kind: "music"; size: 16; ink: Tokens.accent }
+                Label { visible: strip.wide; text: Tr.t("common.music"); font.family: Tokens.uiFont }
+                Glyph { visible: strip.width > 525; kind: "play"; size: 14 }
+            }
+            RowLayout {
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 9
+                Label { visible: strip.wide; text: Tr.t("display.exampleLayout") }
+                Glyph { visible: strip.width > 450; kind: "wifi"; size: 16 }
+                Glyph { kind: "sound"; size: 16 }
+                Glyph { kind: "bell"; size: 16 }
+            }
+        }
+    }
     Capsule {
+        visible: !preview.line
         anchors {left: parent.left; top: parent.top; margins: Tokens.edgeAttached ? 0 : 12}
         Rectangle {
             implicitHeight: 24
@@ -74,12 +138,15 @@ Item {
         Label {text: "3"}
     }
     Capsule {
+        visible: !preview.line
         anchors {horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: Tokens.edgeAttached ? 0 : 12}
+        objectName: "styleIslandPreview"
         Label {text: "18:42"}
         SettingsFox {}
         Label {visible: preview.width > 525; text: Tr.t("stylePreview.dateSample"); font.family: Tokens.uiFont}
     }
     Capsule {
+        visible: !preview.line
         anchors {right: parent.right; top: parent.top; margins: Tokens.edgeAttached ? 0 : 12}
         Label {visible: preview.width > 525; text: Tr.t("display.exampleLayout")}
         Glyph {kind: "wifi"; size: 16}
