@@ -9,13 +9,15 @@ Item {
     id: ring
     required property NaomiChat chat
     property bool more: false
-    property real reveal: 1
+    readonly property bool opened: chat.view === "menu"
+    property real reveal: opened ? 1 : 0
     opacity: reveal
-    NumberAnimation on reveal {
-        running: ring.visible
-        from: 0; to: 1
-        duration: Tokens.menuReveal
-        easing.type: Easing.OutCubic
+    Behavior on reveal {
+        enabled: !Tokens.reducedMotion
+        NumberAnimation {
+            duration: ring.opened ? Tokens.menuReveal : Tokens.menuFade
+            easing.type: ring.opened ? Easing.OutCubic : Easing.InQuad
+        }
     }
     implicitWidth: 408 + 9 * Tokens.delta
     implicitHeight: 276 + 6 * Tokens.delta

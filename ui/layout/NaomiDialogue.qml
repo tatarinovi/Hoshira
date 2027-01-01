@@ -34,22 +34,25 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     screen: display
     readonly property bool passive: !chat.view && !!chat.aside.text
-    visible: (chat.floating || passive) && !!display && !chat.quickBlocked
+    // При закрытии оставляем только изображение до конца затухания.
+    readonly property bool closing: !chat.view && !passive && chat.onDesktop && actions.reveal > 0
+    visible: (chat.floating || passive || closing) && !!display && !chat.quickBlocked
     color: "transparent"
     anchors { left: true; right: true; top: true; bottom: true }
     exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "hoshira-naomi-dialogue"
-    WlrLayershell.keyboardFocus: visible && !passive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: passive ? invitationHit : null
+    WlrLayershell.keyboardFocus: visible && chat.floating ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: closing ? emptyHit : passive ? invitationHit : null
+    readonly property Region emptyHit: Region {}
     readonly property Region invitationHit: Region {
         x: invitation.x; y: invitation.y; width: invitation.width; height: invitation.height; radius: Tokens.radius
     }
-    Shortcut { sequence: "Escape"; enabled: panel.visible && !panel.passive; onActivated: panel.chat.close() }
+    Shortcut { sequence: "Escape"; enabled: panel.visible && panel.chat.floating; onActivated: panel.chat.close() }
     MouseArea {
         anchors.fill: parent
-        enabled: !panel.passive
+        enabled: panel.chat.floating
         acceptedButtons: Qt.AllButtons
         onPressed: event => {
             const box = panel.menu ? actions : quick;
@@ -114,7 +117,7 @@ PanelWindow { // qmllint disable uncreatable-type
     RadialMenu {
         id: actions
         objectName: "naomi-menu"
-        visible: panel.menu
+        visible: panel.menu || panel.closing
         chat: panel.chat
         width: Math.min(panel.width - 2 * panel.margin, implicitWidth)
         height: Math.min(panel.height - 2 * panel.margin, implicitHeight)

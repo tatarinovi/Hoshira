@@ -90,7 +90,12 @@ ShellRoot {
             mouseClick(more, more.width/2, more.height/2);
             tryVerify(() => radial.more);
             keyClick(Qt.Key_Escape);
+            compare(chat.view, "");
+            verify(!chat.floating);
+            if (Tokens.menuFade > 0 && dialogue.closing)
+                compare(dialogue.mask, dialogue.emptyHit);
             tryVerify(() => !dialogue.visible);
+            compare(radial.reveal, 0);
             mouseClick(actor,x,y);
             tryVerify(() => chat.view === "menu" && dialogue.contentItem.Window.active);
             mouseClick(findChild(dialogue.contentItem,"naomi-option-0"),48,25);
