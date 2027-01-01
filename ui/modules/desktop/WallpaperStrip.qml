@@ -31,7 +31,7 @@ FocusScope {
         return link.wallpapers["*"] === path && Object.keys(link.wallpapers).length === 1;
     }
     function choose(path: string): void {
-        if (!link.ready || pending) return;
+        if (!link.ready || pending || maskEditor.active) return;
         if (shared(path)) {
             dismiss();
             return;
@@ -39,11 +39,14 @@ FocusScope {
         pending = path;
         gallerySource.save(path, true);
     }
-    Keys.onEscapePressed: dismiss()
-    Keys.onReturnPressed: (list.currentItem as Thumbnail)?.click()
-    Keys.onEnterPressed: (list.currentItem as Thumbnail)?.click()
-    Keys.onLeftPressed: { keyboardChoice = true; list.decrementCurrentIndex(); }
-    Keys.onRightPressed: { keyboardChoice = true; list.incrementCurrentIndex(); }
+    Keys.onEscapePressed: {
+        if (maskEditor.active) (maskEditor.item as LayerMaskEditor)?.cancel();
+        else dismiss();
+    }
+    Keys.onReturnPressed: if (!maskEditor.active) (list.currentItem as Thumbnail)?.click()
+    Keys.onEnterPressed: if (!maskEditor.active) (list.currentItem as Thumbnail)?.click()
+    Keys.onLeftPressed: { if (maskEditor.active) return; keyboardChoice = true; list.decrementCurrentIndex(); }
+    Keys.onRightPressed: { if (maskEditor.active) return; keyboardChoice = true; list.incrementCurrentIndex(); }
     Connections {
         target: strip.link
         function onErrorMessageChanged(): void {
@@ -84,7 +87,7 @@ FocusScope {
         border.width: material === "classic" ? 1 : 0
         border.color: Qt.alpha(Tokens.accent, 0.16)
         radius: Tokens.corner(20)
-        visible: list.count > 0
+        visible: !maskEditor.active && list.count > 0
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Tokens.islandHeight + 3 * Tokens.gap
@@ -123,7 +126,26 @@ FocusScope {
         }
     }
 
+    Loader {
+        id: maskEditor
+        objectName: "maskEditorLoader"
+        active: false
+        visible: active
+        focus: active
+        anchors.fill: parent
+        z: 10
+        sourceComponent: LayerMaskEditor {
+            layers: strip.plan.layers
+            onDismiss: {
+                maskEditor.active = false;
+                strip.forceActiveFocus();
+            }
+        }
+    }
     LayerInspector {
+        visible: !maskEditor.active
+        enabled: !strip.pending && !maskEditor.active
+        onEditMask: maskEditor.active = true
         plan: strip.plan
         wallpaper: lensSource
         anchors.right: parent.right

@@ -121,7 +121,8 @@ jobs:
 
       - name: Check widget styles, graphs and music palettes offscreen
         run: |
-          for test in widget-plate widget-placement widget-plot music-player album-palette; do
+          runuser -u hoshira-ci -- python3 -IB tests/layer_models.py
+          for test in widget-plate widget-placement widget-plot music-player album-palette layer-panel; do
             runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash "tests/$test.sh" || exit 1
           done
 
