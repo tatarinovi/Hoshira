@@ -72,17 +72,70 @@ Glass {
             c.stroke();
         }
     }
-    // Attached panels flare into the screen. Keep progress on the straight
-    // part of the opposite edge, clear of both shoulders and button fills.
-    Rectangle {
+    // Follow the open contour from left to right. Offset the stroke into
+    // the surface: the concave shoulders grow and the convex corners shrink.
+    Canvas {
+        id: outline
         objectName: "attachedMediaProgress"
         visible: root.joinedEdge !== 0 && root.trackProgress > 0
-        x: root.radius
-        width: Math.round((root.width - 2 * root.radius) * root.trackProgress)
-        height: 2
-        y: root.joinedEdge === 1 ? root.height - height : 0
-        radius: Math.min(width / 2, Tokens.corner(1))
-        color: progress.ink
+        readonly property real shoulder: root.flare
+        readonly property real bend: Math.max(1, root.radius)
+        readonly property bool flipped: root.joinedEdge < 0
+        readonly property real side: height - shoulder - bend
+        readonly property real straight: root.width - 2 * bend
+        readonly property real lengthPx: Math.PI * (shoulder + bend) + 2 * side + straight
+        readonly property real amount: Math.round(root.trackProgress * lengthPx * 2) / 2
+        readonly property color ink: progress.ink
+        x: -shoulder
+        width: root.width + 2 * shoulder
+        height: root.height
+        antialiasing: true
+        onVisibleChanged: if (visible) requestPaint()
+        onAmountChanged: if (visible) requestPaint()
+        onInkChanged: if (visible) requestPaint()
+        onFlippedChanged: if (visible) requestPaint()
+        onBendChanged: if (visible) requestPaint()
+        onShoulderChanged: if (visible) requestPaint()
+        onWidthChanged: if (visible) requestPaint()
+        onHeightChanged: if (visible) requestPaint()
+        onPaint: {
+            if (!visible) return;
+            const c = getContext("2d");
+            c.reset();
+            if (flipped) {
+                c.translate(0, height);
+                c.scale(1, -1);
+            }
+            let remaining = amount;
+            function turn(cx, cy, radius, start, direction) {
+                if (remaining <= 0 || radius <= 0) return;
+                const angle = Math.min(Math.PI / 2, remaining / radius);
+                c.arc(cx, cy, radius, start, start + direction * angle, direction < 0);
+                remaining -= radius * angle;
+            }
+            function line(x, y, dx, dy, distance) {
+                if (remaining <= 0) return;
+                const n = Math.min(remaining, distance);
+                c.lineTo(x + dx * n, y + dy * n);
+                remaining -= n;
+            }
+            const left = shoulder + 1;
+            const cornerX = shoulder + bend;
+            const cornerY = height - bend;
+            c.beginPath();
+            c.moveTo(0, -1);
+            turn(0, shoulder, left, -Math.PI / 2, 1);
+            line(left, shoulder, 0, 1, side);
+            turn(cornerX, cornerY, bend - 1, Math.PI, -1);
+            line(cornerX, height - 1, 1, 0, straight);
+            turn(width - cornerX, cornerY, bend - 1, Math.PI / 2, -1);
+            line(width - left, cornerY, 0, -1, side);
+            turn(width, shoulder, left, Math.PI, 1);
+            c.strokeStyle = ink;
+            c.lineWidth = 2;
+            c.lineCap = "round";
+            c.stroke();
+        }
     }
     Row {
         anchors.centerIn: parent
