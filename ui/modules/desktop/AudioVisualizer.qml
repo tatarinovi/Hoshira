@@ -8,10 +8,12 @@ import "../../services/audio"
 Item {
     id: root
     required property var spec
+    property string coverUrl: ""
     property bool preview: false
     property bool fullscreen: false
     readonly property string style: spec.visualizer_style ?? "wave"
     readonly property bool aura: style === "aura"
+    readonly property int sceneIndex: ["flame", "fall", "ring", "stars", "city", "rain"].indexOf(style)
     readonly property bool bars: style === "bars"
     readonly property bool live: visible && !preview && !Tokens.userReducedMotion && !AudioHistory.suspended && !guard.stalled
     FrameGuard {
@@ -77,15 +79,29 @@ Item {
         style: root.style
         active: root.live && !root.aura
     }
+    Loader {
+        anchors.fill: parent
+        active: root.sceneIndex >= 0 && root.visible
+        sourceComponent: SceneSpectrum {
+            mode: root.sceneIndex
+            levels: root.preview ? root.sample : motion.levels
+            ramp: root.ramp
+            coverUrl: root.coverUrl
+            preview: root.preview
+            activity: root.preview ? 1 : motion.activity
+            opacity: root.preview ? 1 : motion.fade
+            rotation: root.cfg.angle
+        }
+    }
     SpectrumField {
         id: field
         anchors.fill: parent
-        visible: !root.aura
+        visible: !root.aura && root.sceneIndex < 0
 
-        levels: root.preview ? root.sample : motion.levels
-        peaks: root.preview ? root.sample : motion.peaks
-        energy: root.preview ? 1 : motion.energy
-        fade: root.preview ? 1 : motion.fade
+        levels: !visible ? [] : root.preview ? root.sample : motion.levels
+        peaks: !visible ? [] : root.preview ? root.sample : motion.peaks
+        energy: !visible ? 0 : root.preview ? 1 : motion.energy
+        fade: !visible ? 0 : root.preview ? 1 : motion.fade
         ramp: root.ramp
 
         style: root.style
