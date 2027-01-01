@@ -52,8 +52,9 @@ T.AbstractButton {
                 Layout.fillWidth: true
                 text: button.text
                 color: Tokens.expressive && button.selected ? Tokens.secondaryContainerInk : Tokens.text
-                font.pixelSize: Tokens.body
-                font.weight: button.selected ? Font.DemiBold : Font.Medium
+                typeStyle: button.selected ? MaterialType.labelLargeEmphasized : MaterialType.labelLarge
+                font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : Tokens.body
+                font.weight: Tokens.expressive ? typeStyle.weight : button.selected ? Font.DemiBold : Font.Medium
                 wrapMode: Text.Wrap
                 maximumLineCount: 2
             }
@@ -64,7 +65,8 @@ T.AbstractButton {
                 text: button.detail
                 color: Tokens.expressive ? (button.selected ? Tokens.secondaryContainerInk : Tokens.muted)
                     : button.selected ? Tokens.onSelectionSecondary : Qt.alpha(Tokens.text, 0.74)
-                font.pixelSize: Tokens.caption
+                typeStyle: MaterialType.bodySmall
+                font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : Tokens.caption
             }
         }
     }

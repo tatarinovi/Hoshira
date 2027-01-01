@@ -60,7 +60,7 @@ Rectangle {
         }
         contentItem: Item {
             clip: true
-            Text {
+            PageText {
                 anchors.left: parent.left
                 anchors.leftMargin: 44
                 anchors.verticalCenter: parent.verticalCenter
@@ -68,9 +68,9 @@ Rectangle {
                 visible: rail.expanded
                 text: button.text
                 color: button.selected ? (Tokens.expressive ? Tokens.primaryContainerInk : Tokens.fgAccent) : Tokens.text
-                font.family: Tokens.uiFont
-                font.weight: button.selected ? Font.DemiBold : Font.Medium
-                font.pixelSize: Tokens.body
+                typeStyle: button.selected ? MaterialType.labelLargeEmphasized : MaterialType.labelLarge
+                font.weight: Tokens.expressive ? typeStyle.weight : button.selected ? Font.DemiBold : Font.Medium
+                font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : Tokens.body
                 elide: Text.ElideRight
             }
             Glyph {
@@ -106,15 +106,15 @@ Rectangle {
                 x: Math.round((rail.compactWidth-width)/2)
                 anchors.verticalCenter: parent.verticalCenter
             }
-            Text {
+            PageText {
                 anchors.verticalCenter: parent.verticalCenter
                 x: rail.compactWidth - 4
                 text: Tr.t("display.hoshira")
                 color: Tokens.text
                 visible: rail.expanded
-                font.family: Tokens.headingFont
-                font.pixelSize: Tokens.title
-                font.weight: Font.DemiBold
+                heading: true
+                typeStyle: MaterialType.titleLargeEmphasized
+                font.pixelSize: Tokens.expressive ? typeStyle.pixelSize : Tokens.title
             }
         }
         Repeater {
