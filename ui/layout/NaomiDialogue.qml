@@ -15,21 +15,22 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int margin: Math.max(10, Tokens.gap + 4)
     readonly property bool left: figure.x + figure.width / 2 >= width / 2
     readonly property real side: left ? figure.x : width - figure.x - figure.width
-    readonly property bool narrow: side < 248 + 2 * margin
-    // On a portrait output use the larger space above or below the face.
-    // The entire excluded height is a conservative upper bound on the top inset.
+    // Координаты персонажа относятся ко всему выходу, диалог занимает
+    // рабочую область. Оставляем запас под системные панели и хвост облачка.
     readonly property real upper: figure.y - Math.max(0, (display?.height ?? height) - height)
-    readonly property real lower: figure.y + figure.height * 0.24
-    readonly property bool below: narrow && height - lower > upper
-    readonly property real space: Math.max(0, (narrow ? width : side) - 2 * margin)
-    readonly property real start: below ? Math.max(0, lower) : 0
-    readonly property real room: Math.max(0, (narrow && !below ? Math.min(upper, height) : height) - start - 2 * margin)
-    function horizontal(w: real): real {
-        return Math.round(narrow ? (width - w) / 2 : left ? figure.x - margin - w : figure.x + figure.width + margin);
+    readonly property real head: figure.x + figure.width / 2
+    readonly property int ceiling: Math.round(Math.min(height - margin, upper - margin))
+    function above(w: real): int {
+        return Math.round(Math.max(margin, Math.min(width - margin - w, head - w / 2)));
     }
-    function vertical(h: real): real {
-        const target = narrow ? start + room + margin : figure.y + figure.height - Math.max(Tokens.islandHeight, Tokens.panelHeight);
-        return Math.round(Math.max(start + margin, Math.min(start + room + margin, target) - h));
+    component Rise: NumberAnimation {
+        required property Item box
+        target: box
+        property: "reveal"
+        from: 0; to: 1
+        duration: Tokens.revealMotion
+        easing.type: Easing.OutCubic
+        running: box.visible
     }
     screen: display
     readonly property bool passive: !chat.view && !!chat.aside.text
@@ -81,11 +82,14 @@ PanelWindow { // qmllint disable uncreatable-type
         visible: panel.passive
         width: Math.min(panel.width - 2 * panel.margin, 330, label.implicitWidth + 32)
         height: label.implicitHeight + 22
-        x: Math.max(panel.margin, Math.min(panel.width - width - panel.margin,
-            panel.figure.x + panel.figure.width / 2 - (panel.left ? width - 28 : 28)))
-        y: Math.max(panel.margin, panel.upper - height - 10)
+        x: panel.above(width)
+        y: Math.max(panel.margin, panel.ceiling - height)
+        property real reveal: 1
+        Rise { box: invitation }
+        opacity: reveal
+        transform: Translate { y: (1 - invitation.reveal) * 10 }
         Rectangle {
-            x: panel.left ? parent.width - 34 : 22
+            x: Math.max(18, Math.min(parent.width - 30, panel.head - invitation.x - 6))
             y: parent.height - 7
             width: 12; height: 12
             rotation: 45
@@ -115,8 +119,9 @@ PanelWindow { // qmllint disable uncreatable-type
         chat: panel.chat
         width: Math.min(panel.width - 2 * panel.margin, implicitWidth)
         height: Math.min(panel.height - 2 * panel.margin, implicitHeight)
-        x: panel.space >= width && panel.menu ? panel.horizontal(width) : Math.max(panel.margin, Math.min(panel.width - width - panel.margin,
-            panel.figure.x + panel.figure.width / 2 - width / 2))
+        x: panel.side >= width + 2 * panel.margin
+            ? (panel.left ? panel.figure.x - panel.margin - width : panel.figure.x + panel.figure.width + panel.margin)
+            : panel.above(width)
         y: Math.max(panel.margin, Math.min(panel.height - height - panel.margin,
             panel.upper + panel.figure.height * .16 - height / 2))
     }
@@ -125,10 +130,14 @@ PanelWindow { // qmllint disable uncreatable-type
         objectName: "naomi-quick"
         chat: panel.chat
         visible: panel.chat.view === "quick"
-        width: Math.min(panel.space, 440 + 6 * Tokens.delta)
-        available: panel.room
-        x: panel.horizontal(width)
-        y: panel.vertical(height)
+        width: Math.min(panel.width - 2 * panel.margin, 440 + 6 * Tokens.delta)
+        available: Math.max(0, panel.ceiling - panel.margin)
+        x: panel.above(width)
+        y: Math.max(panel.margin, panel.ceiling - height)
+        property real reveal: 1
+        Rise { box: quick }
+        opacity: reveal
+        transform: Translate { y: (1 - quick.reveal) * 10 }
         onVisibleChanged: if (visible) Qt.callLater(focusEditor)
     }
 }

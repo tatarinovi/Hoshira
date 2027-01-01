@@ -8,6 +8,14 @@ Item {
     id: ring
     required property NaomiChat chat
     property bool more: false
+    property real reveal: 1
+    opacity: reveal
+    NumberAnimation on reveal {
+        running: ring.visible
+        from: 0; to: 1
+        duration: Tokens.menuReveal
+        easing.type: Easing.OutCubic
+    }
     implicitWidth: 408 + 9 * Tokens.delta
     implicitHeight: 276 + 6 * Tokens.delta
     onVisibleChanged: if (!visible) more = false
@@ -56,6 +64,10 @@ Item {
             height: ring.height * .23
             x: (ring.width - width) * (1 + modelData[2]) / 2
             y: (ring.height - height) * (1 + modelData[3]) / 2
+            transform: Translate {
+                x: -choice.modelData[2] * 32 * (1 - ring.reveal)
+                y: -choice.modelData[3] * 24 * (1 - ring.reveal)
+            }
             background: PopupSurface {
                 color: choice.hovered || choice.visualFocus || choice.down ? Tokens.panelSelection : Tokens.panel
                 border.color: Qt.alpha(Tokens.accent, choice.hovered ? 1 : .5)
@@ -85,6 +97,11 @@ Item {
         anchors.centerIn: parent
         chat: ring.chat
         visible: ring.more
+        NumberAnimation on opacity {
+            running: ring.more
+            from: 0; to: 1
+            duration: Tokens.menuFade
+        }
         width: Math.min(ring.width, implicitWidth)
     }
 }

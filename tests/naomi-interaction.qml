@@ -65,6 +65,8 @@ ShellRoot {
             tryVerify(() => chat.view === "menu" && dialogue.visible && chat.loaded);
             // The Wayland surface can be visible before it has keyboard focus.
             tryVerify(() => dialogue.contentItem.Window.active);
+            const radial = findChild(dialogue.contentItem, "naomi-menu");
+            tryCompare(radial, "reveal", 1);
             shot("menu");
             keyClick(Qt.Key_Escape);
             tryVerify(() => !dialogue.visible);
@@ -109,7 +111,12 @@ ShellRoot {
             compare(chat.latest.length,4);
 
             const quick = findChild(dialogue.contentItem,"naomi-quick");
-            verify(quick.x >= 0 && quick.x + quick.width < surface.figure.x);
+            function aboveHead(box) {
+                const head = surface.figure.x + surface.figure.width / 2;
+                verify(box.x >= 0 && box.x <= head && box.x + box.width >= head);
+                verify(box.y >= 0 && box.y + box.height <= surface.figure.y);
+            }
+            aboveHead(quick);
             verify(quick.y >= 0 && quick.y + quick.height <= dialogue.height);
             shot("quick");
             // Move the actual layer and wait for the return flight. Neither
@@ -123,8 +130,7 @@ ShellRoot {
                 tryVerify(() => grip.dockLeft === left && !grip.busy);
                 compare(chat.view, "quick");
                 verify(quick.x >= 0 && quick.x + quick.width <= dialogue.width);
-                verify(left ? quick.x > surface.figure.x + surface.figure.width
-                            : quick.x + quick.width < surface.figure.x);
+                aboveHead(quick);
                 if (left) shot("quick-left");
             }
             tryVerify(() => input.activeFocus);
@@ -141,18 +147,28 @@ ShellRoot {
             compare(quick.rows.length,3);
             const bubbles = findChild(dialogue.contentItem, "naomi-bubbles");
             tryVerify(() => bubbles.contentHeight > bubbles.height);
+            aboveHead(quick);
+            tryCompare(quick, "reveal", 1);
+            tryCompare(quick, "arrival", 1);
+            shot("long");
+            const editorPos = input.mapToItem(dialogue.contentItem,0,0);
+            bubbles.contentY = 0;
+            wait(50);
+            compare(input.mapToItem(dialogue.contentItem,0,0),editorPos);
             const tomorrow = new Date();
             tomorrow.setDate(tomorrow.getDate() + 1);
-            compare(quick.today(chat.latest,tomorrow).length,0);
+            compare(quick.today(chat.latest,tomorrow.toDateString()).length,0);
             chat.edit("Сохранить");
             mouseClick(dialogue.contentItem,4,4);
             tryVerify(() => !dialogue.visible);
             compare(chat.draft,"Сохранить");
             chat.aside.offer("head.stroked",0);
             tryVerify(() => dialogue.visible && dialogue.passive && !dialogue.contentItem.Window.active);
-            wait(150);
+            const invitation = findChild(dialogue.contentItem, "naomi-invitation");
+            tryCompare(invitation, "reveal", 1);
+            aboveHead(invitation);
             shot("aside");
-            mouseClick(findChild(dialogue.contentItem, "naomi-invitation"),24,18);
+            mouseClick(invitation,24,18);
             tryVerify(() => chat.view === "quick");
             tryVerify(() => input.activeFocus && chat.view === "quick");
             compare(input.text,"Сохранить");

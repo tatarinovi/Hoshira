@@ -13,14 +13,27 @@ Item {
     readonly property int gap: Tokens.gap
     readonly property real room: Math.max(0, available - header.height - composer.height - 2 * gap)
     SystemClock { id: clock; enabled: quick.visible; precision: SystemClock.Minutes }
-    function today(messages: var, now: date): var {
-        return messages.filter(row => new Date(row.time).toDateString() === now.toDateString()).slice(-3);
+    readonly property string currentDay: clock.date.toDateString()
+    function today(messages: var, day: string): var {
+        return messages.filter(row => new Date(row.time).toDateString() === day).slice(-3);
     }
     readonly property var rows: {
         if (!visible) return [];
         const messages = chat.invitation
             ? chat.latest.concat([chat.invitation]).sort((a,b) => a.time - b.time) : chat.latest;
-        return today(messages, clock.date);
+        return today(messages, currentDay);
+    }
+    // Сохраняем ход анимации при замене pending на готовый ответ.
+    readonly property string newest: rows.map(row => row.id ?? row.time).slice(-1).join("")
+    property real arrival: 1
+    onNewestChanged: if (newest) appear.restart()
+    NumberAnimation {
+        id: appear
+        target: quick
+        property: "arrival"
+        from: 0; to: 1
+        duration: Tokens.bannerFade
+        easing.type: Easing.OutCubic
     }
     height: viewport.height + header.height + composer.height + 2 * gap
     function focusEditor(): void { composer.focusEditor(); }
@@ -75,7 +88,7 @@ Item {
         onHeightChanged: Qt.callLater(scrollEnd)
         Connections {
             target: quick
-            function onRowsChanged() { viewport.follow = true; Qt.callLater(viewport.scrollEnd); }
+            function onNewestChanged() { viewport.follow = true; Qt.callLater(viewport.scrollEnd); }
         }
         Column {
             id: column
@@ -84,10 +97,13 @@ Item {
             Repeater {
                 model: quick.rows
                 ChatBubble {
+                    id: bubble
                     required property var modelData
                     chat: quick.chat
                     row: modelData
                     compact: true
+                    opacity: String(row.id ?? row.time) === quick.newest ? quick.arrival : 1
+                    transform: Translate { y: (1 - bubble.opacity) * 6 }
                     span: column.width
                     x: mine ? column.width - width : 0
                 }
