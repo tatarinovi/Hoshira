@@ -7,6 +7,9 @@ import "../../design"
 
 ColumnLayout {
     id: options
+    property color accent: Tokens.accent
+    property color albumAccent: Tokens.accent
+    property color albumSecondary: Tokens.secondaryAccent
     required property var spec
     required property int screenWidth
     required property int screenHeight
@@ -107,7 +110,7 @@ ColumnLayout {
             }
         }
         Item { Layout.fillWidth: true }
-        SwitchButton { key: "gradient"; text: Tr.t("visualizerOptions.gradient") }
+        SwitchButton { visible: !options.spec?.spectrum_color; key: "gradient"; text: Tr.t("visualizerOptions.gradient") }
         RowLayout {
             visible: options.indices.length > 1
             ActionButton {
@@ -166,8 +169,11 @@ ColumnLayout {
                         active: gallery.visible
                         clip: true
                         sourceComponent: AudioVisualizer {
+                            accent: options.accent
+                            albumAccent: options.albumAccent
+                            albumSecondary: options.albumSecondary
                             preview: true
-                            spec: ({visualizer_style: tile.modelData[0], gradient: !!options.spec?.gradient})
+                            spec: ({visualizer_style: tile.modelData[0], gradient: !!options.spec?.gradient, spectrum_color: options.spec?.spectrum_color})
                         }
                     }
                     LabelText {

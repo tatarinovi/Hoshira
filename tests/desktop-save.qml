@@ -66,6 +66,10 @@ ShellRoot {
                     editor.add("phone");
                     editor.add("scene","turntable");
                     editor.change(10,{width:920,height:300,visualizer_style:"ring",behind_object:true});
+                    editor.add("music","poster");
+                    editor.restyle(["cover"],"disc");
+                    editor.restyle(["widget_color"],"cover");
+                    editor.restyle(["plate_shape"],"line");
                     tryCompare(core,"performanceClients",2);
                     editor.toggleVisibility(6);
                     tryCompare(core,"performanceClients",1);
@@ -96,6 +100,10 @@ ShellRoot {
                 compare(editor.saved[10].face,"turntable");
                 compare(editor.saved[10].visualizer_style,"ring");
                 compare(editor.saved[10].width,920);
+                compare(editor.saved[11].face,"poster");
+                compare(editor.saved[11].cover,"disc");
+                compare(editor.saved[11].widget_color,"cover");
+                compare(editor.saved[11].plate_shape,"line");
                 compare(editor.saved[10].behind_object,true);
                 tryCompare(core.phone,"clients",1);
                 tryCompare(core,"performanceClients",2);

@@ -16,7 +16,7 @@ Loader {
     sourceComponent: cover === "vinyl" ? sleeve : cover === "disc" ? disc : square
     Component {
         id: sleeve
-        VinylSleeve { picture: art.picture; playing: art.playing }
+        VinylSleeve { accent: art.accent; picture: art.picture; playing: art.playing }
     }
     Component {
         id: disc

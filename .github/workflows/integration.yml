@@ -119,6 +119,12 @@ jobs:
             runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash "tests/$test.sh" || exit 1
           done
 
+      - name: Check widget styles, graphs and music palettes offscreen
+        run: |
+          for test in widget-plate widget-plot music-player album-palette; do
+            runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash "tests/$test.sh" || exit 1
+          done
+
       - name: Check cursor helper teardown with an unresponsive compositor
         run: |
           bash tools/build-motion

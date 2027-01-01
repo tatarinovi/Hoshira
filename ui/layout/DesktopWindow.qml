@@ -67,6 +67,7 @@ PanelWindow { // qmllint disable uncreatable-type
     // The transparent bottom surface routes input to these same items.
     WidgetBoard {
         id: cards
+        wallAccent: backgroundPalette.colors.length ? Tokens.readableAccent(backgroundPalette.highlight) : Tokens.accent
         link: desktop.link
         status: desktop.tools.status
         foreground: !backdrop.transitioning && backdrop.front.source === backdrop.requested && !backdrop.amount ? layers.front : ""
@@ -85,30 +86,31 @@ PanelWindow { // qmllint disable uncreatable-type
         media: desktop.tools.media
     }
     WallpaperPalette {
-        id: palette
-        source: desktop.primary && (Tokens.prefs.auto_accent || Tokens.prefs.auto_tint
+        id: backgroundPalette
+        readonly property bool automatic: desktop.primary && (Tokens.prefs.auto_accent || Tokens.prefs.auto_tint
                 || Tokens.prefs.naomi_3d?.accent === "wallpaper")
+        source: automatic || cards.wantsWallAccent
             ? (backdrop.failedSource === backdrop.requested ? backdrop.builtin : backdrop.requested) : ""
     }
     Binding {
         target: Tokens
         property: "wallpaperAccent"
-        when: desktop.primary && palette.colors.length > 0
-        value: palette.highlight
+        when: backgroundPalette.automatic && backgroundPalette.colors.length > 0
+        value: backgroundPalette.highlight
         restoreMode: Binding.RestoreNone
     }
     Binding {
         target: Tokens
         property: "wallpaperSecondary"
-        when: desktop.primary && palette.colors.length > 0
-        value: palette.secondary
+        when: backgroundPalette.automatic && backgroundPalette.colors.length > 0
+        value: backgroundPalette.secondary
         restoreMode: Binding.RestoreNone
     }
     Binding {
         target: Tokens
         property: "wallpaperTint"
-        when: desktop.primary && palette.colors.length > 0
-        value: palette.shade
+        when: backgroundPalette.automatic && backgroundPalette.colors.length > 0
+        value: backgroundPalette.shade
         restoreMode: Binding.RestoreNone
     }
 }

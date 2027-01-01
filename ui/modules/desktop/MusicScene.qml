@@ -8,6 +8,10 @@ import "../island"
 
 Item {
     id: scene
+    property color accent: Tokens.accent
+    property color albumAccent: Tokens.accent
+    property color albumSecondary: Tokens.secondaryAccent
+    readonly property bool customCover: !deck && !city && !!spec.cover
     required property var spec
     required property var player
     required property bool playing
@@ -28,7 +32,7 @@ Item {
     readonly property string picture: String(player?.trackArtUrl || "")
     readonly property real fraction: Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 0
     readonly property real gap: Math.min(16, width * 0.035)
-    readonly property real artScale: deck ? 1.2 : 1.4
+    readonly property real artScale: deck ? 1.2 : customCover && spec.cover !== "vinyl" ? 1 : 1.4
     readonly property real side: wide ? Math.min(height, width * 0.44 / artScale)
         : city ? Math.min(140, height * 0.4, width * 0.28) : Math.min(44, Math.max(24, height * 0.2))
     readonly property bool compact: height < 130
@@ -49,7 +53,7 @@ Item {
         visible: !scene.hasTrack
         anchors.centerIn: parent
         spacing: 6
-        Glyph { anchors.horizontalCenter: parent.horizontalCenter; kind: "music"; size: 30; ink: Tokens.accent }
+        Glyph { anchors.horizontalCenter: parent.horizontalCenter; kind: "music"; size: 30; ink: scene.accent }
         Caption { text: Tr.t("common.noPlayback") }
     }
 
@@ -69,6 +73,9 @@ Item {
             opacity: scene.karaoke ? 0.62 : 1
             sourceComponent: AudioVisualizer {
                 objectName: "sceneSpectrum"
+                accent: scene.accent
+                albumAccent: scene.albumAccent
+                albumSecondary: scene.albumSecondary
                 coverUrl: scene.picture
                 spec: scene.city ? Object.assign({}, scene.spec, {visualizer_style:"city"}) : scene.spec
                 preview: scene.preview
@@ -79,9 +86,19 @@ Item {
             active: content.visible
             x: scene.city ? parent.width - width : 0
             y: scene.wide ? (parent.height - height) / 2 : 0
-            width: scene.wide ? scene.side * scene.artScale : scene.side
+            width: scene.wide || scene.customCover ? scene.side * scene.artScale : scene.side
             height: scene.side
-            sourceComponent: scene.deck ? turntable : scene.wide ? sleeve : cover
+            sourceComponent: scene.customCover ? styled : scene.deck ? turntable : scene.wide ? sleeve : cover
+            Component {
+                id: styled
+                MusicPlayerCover {
+                    picture: scene.picture
+                    playing: scene.playing
+                    preview: scene.preview
+                    cover: scene.spec.cover ?? "sharp"
+                    accent: scene.accent
+                }
+            }
             Component {
                 id: turntable
                 MusicSceneTurntable {
@@ -93,7 +110,7 @@ Item {
             }
             Component {
                 id: sleeve
-                VinylSleeve { picture: scene.picture; playing: scene.playing }
+                VinylSleeve { accent: scene.accent; picture: scene.picture; playing: scene.playing }
             }
             Component {
                 id: cover
@@ -188,7 +205,7 @@ Item {
                 width: parent.width * scene.fraction
                 height: parent.height
                 radius: parent.radius
-                color: Tokens.accent
+                color: scene.accent
             }
         }
     }

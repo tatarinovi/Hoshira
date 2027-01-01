@@ -27,6 +27,20 @@ FocusScope {
     property var future: []
     property int initialIndex:-1
     property int selected:-1
+    property bool styling: false
+    onStylingChanged: inspectorScroll.contentY = 0
+    function restyle(keys: var, value: string): void {
+        if (!current) return;
+        const card = Object.assign({}, current);
+        for (const key of keys) {
+            if (value) card[key] = value;
+            else delete card[key];
+        }
+        remember();
+        const updated = draft.slice();
+        updated[selected] = card;
+        draft = updated;
+    }
     readonly property bool needsSeconds:draft.some(w=>!w.hidden && w.kind==="clock" && w.show_seconds)
     function removeSelected():void {
         if(!current)return;
@@ -79,6 +93,8 @@ FocusScope {
         [["weather", "", Tr.t("common.weather"), "brightness"],
          ["weather", "forecast", Tr.t("widgetEditor.forecast"), "brightness"]],
         [["music", "", Tr.t("common.music"), "music"],
+         ["music", "poster", Tr.t("widgetStyle.poster"), "music"],
+         ["music", "strip", Tr.t("widgetStyle.strip"), "music"],
          ["music", "vinyl", Tr.t("widgetEditor.vinyl"), "music"], ["visualizer","",Tr.t("widgetEditor.visualizer"),"performance"]]
             .concat(scenes.map(s => ["scene",s[0],s[1],"music"])),
         [["note", "", Tr.t("common.note"), "edit"]],
@@ -152,6 +168,8 @@ FocusScope {
             card.width = 312;
             card.height = kind === "phone" ? 132 : 156;
         }
+        if (face === "poster") { card.width = 320; card.height = 430; }
+        if (face === "strip") { card.width = 500; card.height = 112; }
         if (face === "forecast") {
             card.width = 384;
             card.height = 184;
@@ -193,7 +211,14 @@ FocusScope {
     }
     Rectangle {anchors.fill:parent;color:Tokens.scrim;visible: !previewLayers.front.toString()}
     MouseArea {anchors.fill:parent;onClicked:editor.selected=-1}
+    WallpaperPalette {
+        id: previewPalette
+        source: !board.wantsWallAccent ? "" : previewLayers.path
+            ? "file://" + previewLayers.path.split("/").map(encodeURIComponent).join("/")
+            : Qt.resolvedUrl("../../assets/dusk.png")
+    }
     WidgetBoard {
+        wallAccent: previewPalette.colors.length ? Tokens.readableAccent(previewPalette.highlight) : Tokens.accent
         foreground: previewLayers.front
         hideNotes: editor.hideNotes
         id: board
@@ -412,7 +437,7 @@ FocusScope {
             contentHeight: options.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {}
-            Connections { target: editor; function onSelectedChanged(){ inspectorScroll.contentY=0; } }
+            Connections { target: editor; function onSelectedChanged(){ editor.styling=false; inspectorScroll.contentY=0; } }
             id: inspectorScroll
             ColumnLayout {
                 id: options
@@ -420,12 +445,31 @@ FocusScope {
                 spacing: 10
                 RowLayout {
                     Caption { Layout.fillWidth:true; text:editor.selectedName; font.pixelSize: Tokens.title; font.weight:Font.DemiBold }
+                    ActionButton {
+                        objectName: "widgetStyle"
+                        text: Tr.t("common.appearance")
+                        selected: editor.styling
+                        onClicked: editor.styling = !editor.styling
+                    }
                     ActionButton { leadingGlyph:editor.inspectLeft?"next":"back"; Accessible.name:Tr.t("widgetEditor.panel"); onClicked:editor.inspectLeft=!editor.inspectLeft }
                     ActionButton { leadingGlyph:"close"; Accessible.name:Tr.t("common.close"); onClicked:editor.selected=-1 }
                 }
                 Caption { text: editor.output + "   ·   " + editor.shownWidth+" × "+editor.shownHeight; color:Tokens.muted }
                 Rectangle { Layout.fillWidth:true; implicitHeight:1; color:Tokens.divider }
-                Caption { text:Tr.t("common.appearance");font.weight:Font.DemiBold }
+                Loader {
+                    active: editor.styling && !!editor.current
+                    visible: active
+                    Layout.fillWidth: true
+                    sourceComponent: WidgetStyleOptions {
+                        spec: editor.current ?? ({})
+                        onApply: (keys, value) => editor.restyle(keys, value)
+                    }
+                }
+                ColumnLayout {
+                    visible: !editor.styling
+                    Layout.fillWidth: true
+                    spacing: 10
+                Caption { text:Tr.t("common.style");font.weight:Font.DemiBold }
             Flow {
                 visible:editor.scene || editor.current?.kind==="graph" || editor.current?.kind==="weather" || editor.current?.kind==="clock" || editor.current?.kind==="calendar" || editor.current?.kind==="music"
                 Layout.fillWidth:true
@@ -439,7 +483,7 @@ FocusScope {
                         : editor.current?.kind==="weather"
                         ? [["",Tr.t("widgetEditor.standard")],["forecast",Tr.t("widgetEditor.forecast")]]
                         : editor.current?.kind==="music"
-                        ? [["",Tr.t("widgetEditor.standard")],["vinyl",Tr.t("widgetEditor.vinyl")]]
+                        ? [["",Tr.t("widgetEditor.standard")],["vinyl",Tr.t("widgetEditor.vinyl")],["poster",Tr.t("widgetStyle.poster")],["strip",Tr.t("widgetStyle.strip")]]
                         : [["",Tr.t("widgetEditor.standard")],["month",Tr.t("widgetEditor.month")]]
                     ActionButton {
                         required property var modelData
@@ -457,6 +501,9 @@ FocusScope {
                 visible: active
                 Layout.fillWidth: true
                 sourceComponent: VisualizerOptions {
+                    accent: board.selectedAccent
+                    albumAccent: board.albumAccent
+                    albumSecondary: board.albumSecondary
                     spec: editor.current
                     indices: editor.scene ? [] : editor.visualizers
                     selected: editor.selected
@@ -532,6 +579,7 @@ FocusScope {
                     Layout.fillWidth:true;wrapMode:Text.Wrap
                     color:Tokens.muted;font.pixelSize:Tokens.caption
                     text:editor.current?.locked ? Tr.t("widgetEditor.positionSize") : editor.edge ? Tr.t("widgetEditor.screen") : editor.visualizing ? Tr.t("widgetEditor.positionWidth") : Tr.t("widgetEditor.dragShift")
+                }
                 }
                 RowLayout {
                     ActionButton {text:Tr.t("common.text");visible:editor.current?.kind==="note";enabled:!editor.hideNotes;onClicked:editor.editNote(editor.selected)}

@@ -8,6 +8,9 @@ import "../../services/audio"
 Item {
     id: root
     required property var spec
+    property color accent: Tokens.accent
+    property color albumAccent: Tokens.accent
+    property color albumSecondary: Tokens.secondaryAccent
     property string coverUrl: ""
     property bool preview: false
     property bool fullscreen: false
@@ -52,9 +55,16 @@ Item {
     }
     readonly property var ramp: {
         const colors = [];
-        for (let i=0;i<8;i++) colors.push(root.spec.gradient
-            ? Qt.tint(Tokens.accent,Qt.alpha(Tokens.secondaryAccent,i/7))
-            : Qt.lighter(Tokens.accent,0.84+i*0.05));
+        for (let i = 0; i < 8; ++i) {
+            switch (spec.spectrum_color) {
+            case "mono": colors.push(accent); break;
+            case "cover": colors.push(Qt.tint(albumAccent, Qt.alpha(albumSecondary, i/7))); break;
+            case "theme": colors.push(Qt.tint(Tokens.accent, Qt.alpha(Tokens.secondaryAccent, i/7))); break;
+            case "hue": colors.push(Qt.hsva((Math.max(0, accent.hsvHue) + i/8) % 1, 0.68, 0.98, 1)); break;
+            default: colors.push(spec.gradient ? Qt.tint(accent, Qt.alpha(Tokens.secondaryAccent,i/7))
+                                               : Qt.lighter(accent,0.84+i*0.05));
+            }
+        }
         return colors;
     }
     AuraMotion {
@@ -164,9 +174,9 @@ Item {
         sensitivity: root.cfg.auraSensitivity
         idleMotion: root.cfg.auraIdleMotion
         pulseStrength: 0.9
-        primaryColor: Tokens.accent
-        secondaryColor: root.spec.gradient ? Tokens.secondaryAccent : Qt.lighter(Tokens.accent,1.25)
-        tertiaryColor: Tokens.text
+        primaryColor: root.spec.spectrum_color ? root.ramp[0] : root.accent
+        secondaryColor: root.spec.spectrum_color ? root.ramp[4] : root.spec.gradient ? Tokens.secondaryAccent : Qt.lighter(root.accent,1.25)
+        tertiaryColor: root.spec.spectrum_color ? root.ramp[7] : Tokens.text
         opacity: root.cfg.auraOpacity
     }
 }

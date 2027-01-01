@@ -17,14 +17,14 @@ Rectangle {
     readonly property bool monitoring: kind === "network" || kind === "graph"
     readonly property bool suspended: !editing && (monitoring || kind === "scene" || kind === "phone" || kind === "bluetooth")
         && !!link?.desktop?.perches?.[outputName]?.fullscreen
-    readonly property bool customFace: monitoring || kind === "scene" || kind === "phone" || kind === "bluetooth" || (!!spec.face && !cityMissing)
+    readonly property bool customFace: monitoring || kind === "scene" || kind === "phone" || kind === "bluetooth" || (kind === "music" && !!spec.cover) || (!!spec.face && !cityMissing)
     readonly property bool cityMissing: kind === "weather" && !weather.city
     required property var spec
     required property var clock
     required property var weather
     required property var media
     property string outputName: ""
-    readonly property bool paused: (kind === "visualizer" || kind === "scene") && !!media?.pauseVisualizers
+    readonly property bool paused: (kind === "visualizer" || kind === "scene" || kind === "music") && !!media?.pauseVisualizers
         && (!media.coreLink?.gameLocal || media.coreLink.gameOn(outputName))
     readonly property string kind: spec.kind
     readonly property real labelScale:Math.max(0.82,Math.min(2.6,height/136,Math.sqrt(Math.max(0,width*height)/(260*158))))
@@ -34,6 +34,7 @@ Rectangle {
     // Plate roles adapted from Trendorin/yami v4.0.1 shell/src/widgets.rs panel and plate_notch.
     // MIT, Copyright (c) 2026 Trendorin and the yami contributors. See LICENSES/Yami-MIT.txt.
     property color wallAccent: Tokens.wallpaperAccent
+    property color coverSecondary: Tokens.secondaryAccent
     property color coverAccent: Tokens.accent
     readonly property color widgetAccent: spec.widget_color === "wall" ? wallAccent
         : spec.widget_color === "cover" ? coverAccent : spec.widget_color || Tokens.accent
@@ -67,6 +68,7 @@ Rectangle {
     // clipped content while still staying below the card and its edit handles.
     Loader {
         parent: face.parent
+        visible: active
         active: face.shown && face.plateEnabled && (face.spec.plate_shadow === "hard" || face.spec.plate_shadow === "soft")
         z: face.z - 0.25
         x: face.x
@@ -116,6 +118,9 @@ Rectangle {
         active: face.kind === "visualizer" && !face.paused && face.shown
         sourceComponent: AudioVisualizer {
             objectName: "audioVisualizer"
+            accent: face.widgetAccent
+            albumAccent: face.coverAccent
+            albumSecondary: face.coverSecondary
             spec: face.spec
             coverUrl: face.spec.visualizer_style === "ring" ? face.media?.player?.trackArtUrl || "" : ""
             fullscreen: !!face.media?.coreLink?.ready
@@ -133,7 +138,7 @@ Rectangle {
             case "bluetooth": return bluetooth;
             case "phone": return face.link ? phone : null;
             case "weather": return forecast;
-            case "music": return vinyl;
+            case "music": return face.spec.face === "vinyl" ? vinyl : playerCard;
             case "scene": return scene;
             case "calendar": return month;
             case "clock": return dial;
@@ -142,11 +147,11 @@ Rectangle {
         }
         Component {
             id: graph
-            WidgetGraph { samples: face.link?.samples ?? []; metric: face.spec.face ?? "cpu" }
+            WidgetGraph { spec: face.spec; accent: face.widgetAccent; samples: face.link?.samples ?? []; metric: face.spec.face ?? "cpu" }
         }
         Component {
             id: network
-            WidgetNetwork { samples: face.link?.samples ?? [] }
+            WidgetNetwork { spec: face.spec; accent: face.widgetAccent; samples: face.link?.samples ?? [] }
         }
         Component {
             id: bluetooth
@@ -160,6 +165,9 @@ Rectangle {
             id: scene
             MusicScene {
                 objectName: "desktopMusicScene"
+                accent: face.widgetAccent
+                albumAccent: face.coverAccent
+                albumSecondary: face.coverSecondary
                 spec: face.spec
                 player: face.player
                 playing: !!face.media?.playing
@@ -183,8 +191,20 @@ Rectangle {
             }
         }
         Component {
+            id: playerCard
+            MusicPlayer {
+                spec: face.spec
+                player: face.player
+                playing: !!face.media?.playing
+                accent: face.widgetAccent
+                pauseVisualizer: face.paused
+                desktopHover: face.sceneHovered
+                progress: player?.positionSupported && player.length > 0 ? player.position / player.length : 0
+            }
+        }
+        Component {
             id: vinyl
-            VinylPlayer { player: face.player; playing: !!face.media?.playing }
+            VinylPlayer { accent: face.widgetAccent; player: face.player; playing: !!face.media?.playing }
         }
         Component {
             id: forecast

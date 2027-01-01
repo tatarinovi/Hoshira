@@ -11,6 +11,14 @@ ShellRoot {
         height: 120
         visible: true
         AlbumPalette { id: artwork }
+        WidgetBoard {
+            id: board
+            anchors.fill: parent
+            clock: null
+            weather: null
+            media: ({player:{trackArtUrl: Qt.resolvedUrl("duo.svg")}})
+            items: []
+        }
         TestCase {
             id: test
             when: false
@@ -53,6 +61,23 @@ ShellRoot {
                 verify(!loader.item);
                 compare(artwork.accent, Tokens.accent);
                 compare(artwork.secondary, Tokens.secondaryAccent);
+                const card = {kind:"note", x:0, y:0, text:"", width:200, height:120, opacity:90};
+                board.items = [card];
+                compare(board.albumAccent, Tokens.accent);
+                board.items = [Object.assign({}, card, {kind:"visualizer", spectrum_color:"cover"})];
+                tryVerify(() => board.albumAccent.r > board.albumAccent.b && board.albumAccent !== Tokens.accent);
+                const spectrum = findChild(board, "audioVisualizer");
+                verify(!!spectrum);
+                compare(spectrum.ramp[0], board.albumAccent);
+                compare(spectrum.ramp[7], board.albumSecondary);
+                board.items = [Object.assign({}, card, {kind:"visualizer", widget_color:"#e53296", spectrum_color:"mono"})];
+                compare(board.albumAccent, Tokens.accent);
+                verify(spectrum.ramp.every(c => c.toString() === "#e53296"));
+                board.items = [Object.assign({}, card, {kind:"visualizer", spectrum_color:"hue"})];
+                compare(new Set(spectrum.ramp.map(c => c.toString())).size, 8);
+                board.items = [Object.assign({}, card, {kind:"visualizer", spectrum_color:"theme"})];
+                compare(spectrum.ramp[0], Tokens.accent);
+                compare(spectrum.ramp[7], Tokens.secondaryAccent);
                 console.log("ALBUM_PALETTE_PASS");
                 Qt.exit(0);
             }

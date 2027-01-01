@@ -38,3 +38,9 @@
 Из Trendorin/yami 4.0.1 адаптированы четыре композиции shell/src/scene.rs (`stage`, `turntable`, `karaoke`, `night`) и шесть способов отображения спектра из shell/src/viz.rs. См. [уведомление MIT](../LICENSES/Yami-MIT.txt). В Hoshira используются MusicScene, MusicSceneTurntable и SceneSpectrum. Для пластинки и метаданных переиспользуются VinylSleeve и IslandMedia. Таймер перехода между строками общий для всех экранов. Когда сцена одна и строка острова скрыта, покадровая заливка текста не запускается.
 
 Источником спектра и осциллограммы остаётся AudioHistory. Режимы bars, wave, dots и pixel уже существовали, осциллограмме соответствует line. Для водопада хранится кольцо из 48 строк по 64 отсчёта. Проверки выполняются через tests/music-scene.sh, tests/viz-yami.sh, tests/media-idle.sh и tests/visualizer.sh.
+
+### Оформление и плееры, API 55
+
+Варианты карточек и графиков адаптированы из `shell/src/widgets.rs` (panel, plate_notch, graph, graph_smooth), плееры из `shell/src/player.rs` (card, poster, strip). Авторство и [условия MIT](../LICENSES/Yami-MIT.txt) сохранены. В Hoshira они используют существующие данные Core, MPRIS и общий поток спектра.
+
+`WidgetStyleOptions.qml` меняет только черновик. `WidgetBoard.qml` использует одну палитру обложки на видимую доску при наличии потребителей. `AlbumPalette.qml` анализирует миниатюру 24 × 24 при смене адреса, выбирает два разнесённых оттенка и адаптирует их к теме. Для проверки доступны `tests/widget-plate.sh`, `tests/widget-plot.sh`, `tests/music-player.sh` и `tests/album-palette.sh`. Сохранение через Core и восстановление после перезапуска проверяет `tests/visualizer.sh`.

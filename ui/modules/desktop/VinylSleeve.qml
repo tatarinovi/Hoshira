@@ -7,6 +7,7 @@ import "../island"
 
 Item {
     id: sleeve
+    property color accent: Tokens.accent
     required property bool playing
     required property url picture
     readonly property real side: Math.min(height, width / 1.4)
@@ -40,7 +41,7 @@ Item {
             width: parent.width * 0.38
             height: width
             radius: width / 2
-            color: Tokens.accent
+            color: sleeve.accent
             Rectangle { anchors.centerIn: parent; width: parent.width * .16; height: width; radius: width / 2; color: Tokens.accentInk }
         }
     }
@@ -50,7 +51,7 @@ Item {
         height: width
         color: Tokens.container
         clip: true
-        Glyph { anchors.centerIn: parent; kind: "music"; size: Math.round(parent.width * .44); ink: Tokens.accent; visible: !cover.ready }
+        Glyph { anchors.centerIn: parent; kind: "music"; size: Math.round(parent.width * .44); ink: sleeve.accent; visible: !cover.ready }
         AlbumArt {
             id: cover
             anchors.fill: parent

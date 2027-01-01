@@ -142,6 +142,7 @@ Item {
             }
             AudioVisualizer {
                 anchors.fill: parent
+                accent: music.accent
                 spec: music.spec
                 coverUrl: String(music.player?.trackArtUrl || "")
                 preview: music.preview

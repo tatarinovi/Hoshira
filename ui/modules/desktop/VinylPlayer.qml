@@ -7,6 +7,7 @@ import "../../design"
 
 Item {
     id: card
+    property color accent: Tokens.accent
     required property var player
     required property bool playing
     readonly property bool vertical: height > 205 && height > width * 0.85
@@ -16,6 +17,7 @@ Item {
     objectName: "vinylPlayer"
     VinylSleeve {
         id: sleeve
+        accent: card.accent
         width: card.side * 1.4
         height: card.side
         x: card.vertical ? (card.width - width) / 2 : 0

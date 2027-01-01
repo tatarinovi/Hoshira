@@ -15,6 +15,17 @@ Item {
     required property var clock
     required property var weather
     required property var media
+    property color wallAccent: Tokens.wallpaperAccent
+    readonly property bool wantsWallAccent: visible && items.some(w => !w.hidden && w.widget_color === "wall")
+    readonly property color selectedAccent: selected >= 0 ? (cards.itemAt(selected) as WidgetFace)?.widgetAccent ?? Tokens.accent : Tokens.accent
+    readonly property color albumAccent: album.accent
+    readonly property color albumSecondary: album.secondary
+    AlbumPalette {
+        id: album
+        readonly property bool wanted: board.visible && !!board.Window.window?.visible
+            && board.items.some(w => !w.hidden && (w.widget_color === "cover" || w.spectrum_color === "cover"))
+        picture: wanted ? board.media?.player?.trackArtUrl || "" : ""
+    }
     property int hoveredScene: -1
     property int selected:-1
     property bool editing:false
@@ -91,6 +102,9 @@ Item {
             id: card
             link: board.link
             status: board.status
+            wallAccent: board.wallAccent
+            coverAccent: board.albumAccent
+            coverSecondary: board.albumSecondary
             sceneHovered: board.hoveredScene === index
             visible: !spec.hidden
             hideNotes: board.hideNotes
