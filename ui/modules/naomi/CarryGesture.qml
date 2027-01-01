@@ -27,6 +27,14 @@ MouseArea {
     property bool trackingOutput: false
     property point press
     property point grabOrigin
+    // grabOrigin и press всегда относятся к исходному выходу.
+    // Смещение переводит отсчёт в локальные координаты цели.
+    property point offset: Qt.point(0, 0)
+    property point pickup
+    property bool multiOutput: false
+    signal route(point position)
+    signal dropped()
+    signal aborted()
     property point target
     property point start
     property point location
@@ -53,10 +61,12 @@ MouseArea {
         returning = false;
         turn = 0;
         swing = velocity = 0;
+        trackingOutput = false;
+        aborted();
     }
     onEnabledChanged: if (!enabled) reset()
-    onRightXChanged: reset()
-    onHomeYChanged: reset()
+    onRightXChanged: if (!dragging) reset()
+    onHomeYChanged: if (!dragging) reset()
     onAnimatedChanged: reset()
     onPressed: event => {
         // The first pressed button owns this gesture until its own release.
@@ -67,6 +77,7 @@ MouseArea {
         }
         grabOrigin = Qt.point(windowX, windowY);
         press = target = Qt.point(grabOrigin.x + event.x, grabOrigin.y + event.y);
+        pickup = Qt.point((press.x - homeX) / figureWidth, (press.y - homeY) / height);
         location = Qt.point(homeX, homeY);
         trackingOutput = false;
         owner = event.button;
@@ -75,11 +86,13 @@ MouseArea {
         if (owner === Qt.NoButton || !pressed || trackingOutput) return;
         // Niri's implicit grab stays relative to the original layer origin,
         // even after several commits changing its current margins.
-        target = Qt.point(grabOrigin.x + event.x, grabOrigin.y + event.y);
-        if (!turning && !dragging && Math.hypot(target.x - press.x, target.y - press.y) >= 5) {
+        const position = Qt.point(grabOrigin.x + event.x, grabOrigin.y + event.y);
+        if (!turning && !dragging && Math.hypot(position.x - press.x, position.y - press.y) >= 5) {
             elapsed = 0;
             dragging = true;
         }
+        if (dragging && multiOutput) route(position);
+        target = Qt.point(position.x - offset.x, position.y - offset.y);
         // Для 3D событие уже в стабильных координатах. Кадровый таймер
         // нужен для подъёма рук и возврата, но не для слежения за мышью.
         if (fixedInput && dragging) location = gripPosition();
@@ -88,7 +101,7 @@ MouseArea {
     // Once a fresh output-local sample arrives, ignore the old window's
     // relative motion events. The native grab alone also works without it.
     onAbsoluteChanged: {
-        trackingOutput = !fixedInput && dragging && absolute.x >= 0 && absolute.y >= 0;
+        trackingOutput = !fixedInput && !multiOutput && dragging && absolute.x >= 0 && absolute.y >= 0;
         if (trackingOutput) target = absolute;
     }
     function release(drop: bool): void {
@@ -102,11 +115,16 @@ MouseArea {
         }
         owner = Qt.NoButton;
         if (!dragging) return;
+        if (!drop && multiOutput) {
+            reset();
+            return;
+        }
         if (drop && enabled) {
             // A final move may arrive between the last frame and release.
             // Compare the two centre points, keeping the old side on a tie.
             location = gripPosition();
             if (location.x * 2 !== rightX) dockLeft = location.x * 2 < rightX;
+            dropped();
         }
         if (!animated || !enabled) {
             reset();
@@ -121,7 +139,13 @@ MouseArea {
         dragging = false;
     }
     onReleased: event => {
-        if (event.button === owner) release(true);
+        if (event.button !== owner) return;
+        if (dragging && multiOutput) {
+            const position = Qt.point(grabOrigin.x + event.x, grabOrigin.y + event.y);
+            route(position);
+            target = Qt.point(position.x - offset.x, position.y - offset.y);
+        }
+        release(true);
     }
     onCanceled: release(false)
 
@@ -136,8 +160,8 @@ MouseArea {
         // its bottom edge while the hands stay attached to the pointer.
         const x = Math.max(0, Math.min(rightX + figureWidth - 1, target.x));
         const y = Math.max(0, Math.min(homeY + height - 1, target.y));
-        return Qt.point(x - (press.x - homeX) * (1 - t) - figureWidth / 2 * t,
-            y - (press.y - homeY) * (1 - t) - height * gripHeight * t);
+        return Qt.point(x - pickup.x * figureWidth * (1 - t) - figureWidth / 2 * t,
+            y - pickup.y * height * (1 - t) - height * gripHeight * t);
     }
     function tick(dt: real): void {
         if (turning) {

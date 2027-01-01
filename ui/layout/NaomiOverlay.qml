@@ -66,8 +66,32 @@ PanelWindow { // qmllint disable uncreatable-type
     property string initialOutput: ""
     readonly property string pinned: selected || initialOutput
     readonly property var output: Quickshell.screens.find(s => s.name === pinned) ?? null
-    readonly property int sw: output?.width ?? 0
-    readonly property int sh: output?.height ?? 0
+    // Не переносим Wayland-поверхность с неявным захватом до отпускания.
+    // Координаты QScreen и MouseArea уже в логических единицах.
+    property string destination: ""
+    readonly property var travel: destination ? Quickshell.screens.find(s => s.name === destination) ?? null : null
+    readonly property var visual: travel ?? output
+    readonly property int sw: visual?.width ?? 0
+    readonly property int sh: visual?.height ?? 0
+    function route(position: point): void {
+        if (!output) return;
+        const x = output.x + position.x, y = output.y + position.y;
+        const next = Quickshell.screens.find(s => x >= s.x && x < s.x + s.width
+            && y >= s.y && y < s.y + s.height);
+        destination = next && next !== output && !link.conceals("naomi", next.name) ? next.name : "";
+    }
+    onTravelChanged: if (destination && !travel) Qt.callLater(cancelMissingOutput)
+    function cancelMissingOutput(): void {
+        if (destination && !travel) {
+            confirmation.stop();
+            carry.reset();
+        }
+    }
+    Timer {
+        id: confirmation
+        interval: 2000
+        onTriggered: surface.destination = ""
+    }
     readonly property ModularFigure actor: scene.item as ModularFigure
     readonly property bool threeD: renderer.ready
     readonly property bool petting: threeD && animate && !carry.busy && !carry.pressed && petHold.running
@@ -83,7 +107,7 @@ PanelWindow { // qmllint disable uncreatable-type
         id: perch
         link: surface.link
         enabled: surface.requested
-        pinned: surface.pinned
+        pinned: surface.visual?.name ?? surface.pinned
         onOutputNameChanged: surface.pin()
     }
     Timer {
@@ -93,7 +117,8 @@ PanelWindow { // qmllint disable uncreatable-type
         onTriggered: surface.initialOutput = Quickshell.screens[0].name
     }
     screen: output
-    visible: requested && !hidden && !!output && !paused && !perch.overview
+    visible: shown
+    readonly property bool shown: requested && !hidden && !!output && !paused && !perch.overview
         && !(perch.fullscreen && (preferences.naomi_hide_fullscreen ?? true))
     color: "transparent"
     anchors { top: true; left: true }
@@ -101,20 +126,28 @@ PanelWindow { // qmllint disable uncreatable-type
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "hoshira-naomi"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    readonly property bool expanded: perch.umbriel && !threeD && (carry.dragging || carry.returning)
-    implicitHeight: expanded ? sh : figureHeight
+    readonly property bool expanded: (perch.umbriel || carry.multiOutput) && !threeD && (carry.dragging || carry.returning)
+    implicitHeight: expanded && output ? output.height : figureHeight
     readonly property int figureHeight: Math.max(1, Math.round(Math.min(sh * 0.8, sw * 0.9,
         (preferences.naomi_fit_area ? (sh - 2 * (Tokens.islandHeight + 2 * Tokens.gap)) / 2
             : Math.max(246, Math.min(sh * 0.29, 440))) * (preferences.naomi_scale ?? 100) / 100)))
     // На Umbriel перемещаем 2.5D внутри одного слоя до конца возврата.
     readonly property int figureWidth: Math.ceil(figureHeight * (threeD ? 680 : 420) / 1044)
     readonly property int padding: threeD ? 0 : Math.ceil(figureHeight * 130 / 1044)
-    implicitWidth: expanded ? sw : figureWidth + 2 * padding
+    implicitWidth: expanded && output ? output.width : figureWidth + 2 * padding
     // qmllint disable missing-property
     margins.left: carry.windowX
     margins.top: carry.windowY
     // qmllint enable missing-property
-    onOutputChanged: carry.reset()
+    onOutputChanged: {
+        if (confirmation.running && output?.name === destination) {
+            confirmation.stop();
+            destination = "";
+        } else {
+            confirmation.stop();
+            carry.reset();
+        }
+    }
 
     // Only pressable areas inside the silhouette. A moving return flight
     // must not intercept clicks in the windows it crosses.
@@ -130,7 +163,7 @@ PanelWindow { // qmllint disable uncreatable-type
         readonly property real center: (box.x + .5 * box.width) * (1 - yaw) + 210 * yaw + shift
         x: Math.round(scene.x + (center + (surface.threeD ? 130 : 0) - span / 2) * scale)
         y: Math.round(scene.y + box.y * scale)
-        width: carry.enabled && !carry.returning ? Math.round(span * scale) : 0
+        width: carry.enabled && !carry.returning && !surface.travel ? Math.round(span * scale) : 0
         height: Math.round(box.height * scale)
         radius: Math.round(Math.min(width, height) * .35)
     }
@@ -193,7 +226,7 @@ PanelWindow { // qmllint disable uncreatable-type
     NaomiRenderer {
         id: renderer
         stage: perch.umbriel && carry.stationary
-        outputName: surface.visible && surface.preferences.naomi_3d?.enabled ? surface.pinned : ""
+        outputName: surface.shown && surface.preferences.naomi_3d?.enabled ? surface.visual?.name ?? "" : ""
         // Запас для пальцев при подъёме рук. Прозрачная часть не принимает ввод.
         readonly property int clearance: Math.ceil(surface.figureHeight * .065)
         bounds: Qt.rect((surface.threeD ? carry.figureX : carry.windowX) - clearance, carry.figureY,
@@ -213,13 +246,26 @@ PanelWindow { // qmllint disable uncreatable-type
             reaction: surface.chat?.reaction ?? "Idle"
         })
     }
+    PanelWindow { // qmllint disable uncreatable-type
+        id: transit
+        visible: surface.visible && !surface.threeD && !!surface.travel
+        screen: surface.visual
+        color: "transparent"
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "hoshira-naomi-transit"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        mask: Region {}
+    }
     Loader {
         id: scene
+        parent: transit.visible ? transit.contentItem : surface.contentItem
         width: surface.figureWidth
         height: surface.figureHeight
-        x: surface.threeD ? 0 : carry.figureX - carry.windowX
-        y: surface.threeD ? 0 : carry.figureY - carry.windowY
-        active: surface.visible && !surface.threeD
+        x: surface.threeD ? 0 : carry.figureX - (transit.visible ? 0 : carry.windowX)
+        y: surface.threeD ? 0 : carry.figureY - (transit.visible ? 0 : carry.windowY)
+        active: surface.shown && !surface.threeD
         sourceComponent: ModularFigure {
             cursor: pointer.present ? Qt.point(carry.absolute.x - carry.figureX,
                 carry.absolute.y - carry.figureY) : Qt.point(-1, -1)
@@ -276,13 +322,23 @@ PanelWindow { // qmllint disable uncreatable-type
     CarryGesture {
         id: carry
         objectName: "naomi-carry"
+        multiOutput: !!surface.link && Quickshell.screens.length > 1
+        offset: surface.travel && surface.output ? Qt.point(surface.travel.x - surface.output.x,
+            surface.travel.y - surface.output.y) : Qt.point(0, 0)
+        onRoute: position => surface.route(position)
+        onDropped: {
+            if (!surface.travel) return;
+            confirmation.start();
+            surface.link.setOption("naomi_output", surface.destination);
+        }
+        onAborted: if (!confirmation.running) surface.destination = ""
         fixedInput: surface.threeD
         hoverEnabled: surface.threeD
         gripHeight: surface.threeD ? .5 - .82 / 2.01 : 24 / 1044
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         width: surface.implicitWidth
         height: surface.figureHeight
-        enabled: surface.visible && (surface.threeD || !!surface.actor?.ready)
+        enabled: surface.shown && (surface.threeD || !!surface.actor?.ready)
         animated: surface.animate && surface.interactive
         // The helper reports output-local buffer pixels. The actual window
         // ratio can be fractional even when wl_output.scale is an integer.

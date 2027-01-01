@@ -51,10 +51,16 @@ int main(int argc, char **argv) {
             if (candidate->name() == state["output"].toString()) screen = candidate;
         const int w = state["width"].toInt(), h = state["height"].toInt();
         if (!screen || w <= 0 || h <= 0 || w > 8192 || h > 8192) return app.exit(5);
+        // Выход layer-shell назначается при создании поверхности. Сохраняем
+        // дерево Quick и WebEngine, меняем только нативное окно.
+        if (view.isVisible() && layer->screen() != screen) {
+            view.hide();
+            view.destroy();
+        }
         if (!view.isVisible()) {
             view.setScreen(screen);
             layer->setScreen(screen);
-        } else if (view.screen() != screen) return app.exit(6);
+        }
         // Umbriel пересогласует все слои при каждом изменении отступов.
         // На время переноса двигаем лишь содержимое. WebGL сохраняет
         // исходный размер буфера, а в покое слой снова компактный.
