@@ -119,10 +119,10 @@ jobs:
             runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash "tests/$test.sh" || exit 1
           done
 
-      - name: Check widget styles, graphs and music palettes offscreen
+      - name: Check widgets, layers and service diagnostics offscreen
         run: |
           runuser -u hoshira-ci -- python3 -IB tests/layer_models.py
-          for test in widget-plate widget-placement widget-plot music-player album-palette layer-panel; do
+          for test in widget-plate widget-placement widget-plot music-player album-palette layer-panel diagnostics-page; do
             runuser -u hoshira-ci -- env PATH="/opt/hoshira-ci/quickshell/bin:$PATH" bash "tests/$test.sh" || exit 1
           done
 

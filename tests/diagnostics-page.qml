@@ -39,6 +39,28 @@ ShellRoot {
                 view.executable = "";
                 view.refresh();
                 verify(view.issue.includes("пути"));
+                view.executable = Quickshell.env("HOME") + "/hoshira";
+                view.refresh();
+                tryVerify(() => !view.busy && view.services.length === 5);
+                for (const id of ["shell", "modules", "external"])
+                    verify(findChild(view,"diagnostics-" + id).visible);
+                verify(view.metrics(view.services[1]).includes("4.0%"));
+                verify(view.metrics(view.services[1]).includes("10.0"));
+                verify(!findChild(view,"restart-rawline.service").visible);
+                const phone = "hoshira-connect.service";
+                const music = "yandex-music.service";
+                findChild(view,"restart-" + phone).click();
+                compare(view.confirming,phone);
+                findChild(view,"cancel-" + phone).click();
+                compare(view.confirming,"");
+                findChild(view,"restart-" + phone).click();
+                findChild(view,"confirm-" + phone).click();
+                tryVerify(() => !view.busy && view.services[1]?.cpu_percent === 5);
+                compare(view.actionIssue,"");
+                findChild(view,"restart-" + music).click();
+                findChild(view,"confirm-" + music).click();
+                tryVerify(() => !view.busy && view.services[1]?.cpu_percent === 6);
+                verify(!!view.actionIssue);
                 console.log("DIAGNOSTICS_PAGE_PASS");
                 Qt.quit();
             }

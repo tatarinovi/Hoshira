@@ -27,6 +27,19 @@ fn parse(line: &str) -> Option<(u64, Entry)> {
     ))
 }
 
+pub(crate) fn counters(path: &std::path::Path) -> Option<(u64, u64, u64)> {
+    let (start, entry) = parse(&fs::read_to_string(path.join("stat")).ok()?)?;
+    Some((start, entry.ticks, entry.pages))
+}
+
+pub(crate) fn page_bytes() -> u64 {
+    unsafe extern "C" {
+        fn getpagesize() -> i32;
+    }
+    // SAFETY: libc's getpagesize takes no arguments or pointers.
+    unsafe { getpagesize() as u64 }
+}
+
 fn snapshot() -> Result<Table> {
     let mut table = Table::new();
     for item in fs::read_dir("/proc")?.flatten() {
@@ -61,11 +74,7 @@ pub fn top(metric: &str) -> Result<Value> {
         std::thread::sleep(Duration::from_millis(450));
         100.0 / ticks()?.saturating_sub(base).max(1) as f64
     } else {
-        unsafe extern "C" {
-            fn getpagesize() -> i32;
-        }
-        // SAFETY: libc's getpagesize takes no arguments or pointers.
-        f64::from(unsafe { getpagesize() }) / 1048576.0
+        page_bytes() as f64 / 1048576.0
     };
     let mut groups = HashMap::<String, (u64, usize)>::new();
     for (id, entry) in snapshot()? {

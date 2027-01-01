@@ -590,6 +590,16 @@ fn services(out: &mut View, r: &Value) {
             {
                 details.push_str(&format!(" · {reason}"));
             }
+            if let Some(percent) = service["cpu_percent"].as_f64() {
+                details.push_str(&format!(" · CPU {percent:.1}%"));
+            }
+            if let Some(bytes) = service["memory_bytes"].as_u64() {
+                details.push_str(&format!(
+                    " · {:.1} {}",
+                    bytes as f64 / 1048576.,
+                    tr::PERFORMANCE_MIB
+                ));
+            }
             out.field(text(&service["title"]), details);
         }
         if list(&r["services"]).is_empty() {

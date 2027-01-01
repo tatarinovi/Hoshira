@@ -13,14 +13,34 @@ cat >"$tmp/hoshira" <<'SH'
 #!/usr/bin/env bash
 [[ $* == diagnostics ]] || exit 1
 echo call >>"$HOME/calls"
-case $(wc -l <"$HOME/calls") in
+count=$(wc -l <"$HOME/calls")
+case $count in
 1) echo '{"ok":true,"available":true,"services":[{"unit":"hoshira-core.service","title":"Ядро","state":"active","enabled":"enabled"},{"unit":"hoshira-ui.service","title":"Интерфейс","state":"failed","result":"timeout"},{"unit":"yandex-music.service","title":"Музыка","state":"missing"}]}' ;;
 2) echo '{"ok":true,"available":false,"services":[]}' ;;
-*) echo "private"; exit 1 ;;
+3) echo "private"; exit 1 ;;
+*) cat <<JSON
+{"ok":true,"available":true,"services":[
+{"unit":"hoshira-ui.service","title":"UI","state":"active","scope":"user","category":"shell","cpu_percent":$count,"memory_bytes":10485760},
+{"unit":"hoshira-motion","title":"Motion","state":"inactive","scope":"process","category":"modules"},
+{"unit":"hoshira-connect.service","title":"Hoshira Connect","state":"active","scope":"user","category":"modules","restartable":true},
+{"unit":"rawline.service","title":"Rawline","state":"active","scope":"user","category":"external","restartable":true},
+{"unit":"yandex-music.service","title":"Music","state":"failed","scope":"user","category":"external","restartable":true}]}
+JSON
+;;
 esac
 SH
-chmod +x "$tmp/hoshira"
-timeout 10 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
+cat >"$tmp/systemctl" <<'SH'
+#!/usr/bin/env bash
+echo "$*" >>"$HOME/actions"
+[[ "$*" == "--user try-restart hoshira-connect.service" ]]
+SH
+export PATH="$tmp:$PATH"
+chmod +x "$tmp/hoshira" "$tmp/systemctl"
+timeout 20 quickshell -p "$tmp/ui/test.qml" 2>&1 | tee "$tmp/log"
 grep -q DIAGNOSTICS_PAGE_PASS "$tmp/log"
-[[ $(wc -l <"$HOME/calls") == 3 ]]
+[[ $(wc -l <"$HOME/calls") == 6 ]]
+diff -u - "$HOME/actions" <<'EXPECTED'
+--user try-restart hoshira-connect.service
+--user restart yandex-music.service
+EXPECTED
 ! grep -Eq 'ERROR|TypeError|ReferenceError|Binding loop|Unable to assign' "$tmp/log"
