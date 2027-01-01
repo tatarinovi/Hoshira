@@ -37,6 +37,8 @@ jobs:
           cargo test --locked --bin hoshira preset
           cargo test --locked --test core -- --ignored --exact notification_retention
           cargo build --locked --release --bin hoshira
+          # Тесты меняют HOME и теряют настройку safe.directory от checkout.
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$PWD"
           bash tests/hoshira.sh
           bash tests/updates.sh
           bash tests/upgrade.sh
