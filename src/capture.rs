@@ -1,5 +1,6 @@
 //! One-shot screenshot and screencast commands. No long-lived state in the core.
 mod audio;
+mod canvas;
 mod compress;
 mod freeze;
 mod region;
@@ -513,7 +514,10 @@ fn save(source: Source, path: PathBuf, crop: Option<Region>, encoding: Encoding)
 pub fn run(args: &[&str]) -> Result<Value> {
     match args {
         ["compress", path, limit] => compress::run(path, limit),
-        ["freeze", target, pointer @ ("true" | "false")] => freeze::run(target, pointer),
+        ["freeze", target, pointer @ ("true" | "false")] => freeze::run(target, pointer, false),
+        ["freeze", target, pointer @ ("true" | "false"), "desktop"] => {
+            freeze::run(target, pointer, true)
+        }
         ["record", target, pointer @ ("true" | "false"), opts @ ..] => {
             capture(target, pointer, None, false, Audio::parse(opts)?)
         }

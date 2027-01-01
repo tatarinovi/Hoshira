@@ -47,7 +47,7 @@ ShellRoot {
                 picker.reset();
                 picker.windows = [];
 
-                picker.selection=Qt.rect(100,80,600,300);
+                picker.shared.bounds=Qt.rect(100,80,600,300);
                 const ed=findChild(picker,"shotEditor");
                 verify(!!ed);
                 tryCompare(ed.frame,"status",Image.Ready);
@@ -62,16 +62,16 @@ ShellRoot {
                 const actions=findChild(ed,"shotActions");
                 verify(tools.x>picker.selection.right);
                 verify(actions.y>picker.selection.bottom);
-                picker.selection=Qt.rect(350,330,600,300);
+                picker.shared.bounds=Qt.rect(350,330,600,300);
                 verify(tools.x+tools.width<picker.selection.x);
                 verify(actions.y+actions.height<picker.selection.y);
-                picker.selection=Qt.rect(0,0,50,40);
+                picker.shared.bounds=Qt.rect(0,0,50,40);
                 verify(actions.x>=tools.x+tools.width);
                 picker.full();
                 verify(tools.x+tools.width<=win.width && tools.y>=0);
                 verify(actions.x>=0 && actions.y+actions.height<=win.height);
                 verify(actions.x+actions.width<=tools.x);
-                picker.selection=Qt.rect(100,80,600,300);
+                picker.shared.bounds=Qt.rect(100,80,600,300);
                 wait(80);
                 mouseClick(findChild(ed,"shot-rect"));
                 compare(ed.tool,"rect");

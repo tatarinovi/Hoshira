@@ -1,5 +1,5 @@
 //! The editor owns a private frame until save, cancel or IPC disconnect.
-use super::{Encoding, Region, Result, absolute, destination, encode, failure, source};
+use super::{Encoding, Result, absolute, canvas, destination, failure};
 use crate::i18n as tr;
 use serde_json::{Value, json};
 use std::{
@@ -17,7 +17,7 @@ impl Drop for Temporary {
     }
 }
 
-pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
+pub(super) fn run(target: &str, pointer: &str, desktop: bool) -> Result<Value> {
     let runtime = absolute("XDG_RUNTIME_DIR").ok_or_else(|| failure(tr::MISSING_RUNTIME_DIR))?;
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -28,39 +28,49 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
     let temp = Temporary(dir);
     let path = temp.0.join("frame.png");
     let edited = temp.0.join("result.png");
-    let frame = Region::screen(target)?;
-    let windows = super::window::hits(target).unwrap_or_default();
-    let source = source(target, pointer, Some(&frame), true)?;
-    let file = OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .mode(0o600)
-        .open(&path)?;
-    encode(source, file, &path, Some(&frame), Encoding::EditorFrame)?;
-
+    let outputs = if desktop {
+        canvas::layout(target)?
+    } else {
+        Vec::new()
+    };
+    let windows = canvas::capture(target, pointer, &outputs, &path)?;
     println!(
         "{}",
-        json!({"v":1,"ok":true,"event":"frozen","frame":path,"result":edited,"windows":windows})
+        json!({"v":1,"ok":true,"event":"frozen","frame":path,"result":edited,"windows":windows,"window_editor":true,"outputs":outputs})
     );
     std::io::stdout().flush()?;
-    let mut line = String::new();
-    std::io::stdin().read_line(&mut line)?;
-    if let Some(index) = line.trim().strip_prefix("window ") {
-        let hit = index
+    // Keep the original desktop available for Backspace. An editable window
+    // is already a saved PNG, independent of any subsequent annotation export.
+    loop {
+        let mut line = String::new();
+        std::io::stdin().read_line(&mut line)?;
+        let command = line.trim();
+        if command == "save" {
+            break;
+        }
+        let Some((action @ ("window" | "edit-window"), index)) = command.split_once(' ') else {
+            return Ok(json!({"v":1,"ok":true,"event":"cancelled"}));
+        };
+        let index = index
             .parse::<usize>()
-            .ok()
-            .and_then(|i| windows.get(i))
+            .map_err(|_| failure(tr::CAPTURE_SOURCE_UNVERIFIED))?;
+        let hit = windows
+            .get(index)
             .ok_or_else(|| failure(tr::CAPTURE_SOURCE_UNVERIFIED))?;
-        let frame = super::window::picked(target, &hit.id)?;
-        return super::save(
+        let frame = super::window::picked(&hit.output, &hit.id)?;
+        let mut saved = super::save(
             super::Source::Window(frame),
             destination(&Encoding::Png)?,
             None,
             Encoding::Png,
-        );
-    }
-    if line.trim() != "save" {
-        return Ok(json!({"v":1,"ok":true,"event":"cancelled"}));
+        )?;
+        if action == "window" {
+            return Ok(saved);
+        }
+        saved["event"] = json!("window-saved");
+        saved["index"] = json!(index);
+        println!("{saved}");
+        std::io::stdout().flush()?;
     }
     let mut source = fs::File::open(edited)?;
     let mut signature = [0; 8];

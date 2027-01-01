@@ -8,6 +8,10 @@ FocusScope {
     property string executable: ""
     id: editor
     objectName: "shotEditor"
+    required property ShotState shared
+    required property rect viewport
+    required property bool controlsVisible
+    readonly property bool isolated: !!shared.windowPath
     required property rect selection
     required property Image frame
     required property string resultPath
@@ -15,30 +19,30 @@ FocusScope {
     signal commit(bool copy)
     signal reset()
     signal dismiss()
-    property string tool: "arrow"
-    property color ink: Tokens.accent
-    property int weight: 3
-    property var marks: []
-    property var future: []
-    property var draft: null
+    readonly property string tool: shared.tool
+    readonly property color ink: shared.ink
+    readonly property int weight: shared.weight
+    readonly property var marks: shared.marks
+    readonly property var future: shared.future
+    readonly property var draft: shared.draft
     property bool saving: false
     property bool recognizing: false
     property bool copyImage: true
     property string error: ""
     readonly property real sx: frame.sourceSize.width / Math.max(1,width)
     readonly property real sy: frame.sourceSize.height / Math.max(1,height)
-    readonly property int leftPx: Math.ceil(selection.x*sx)
-    readonly property int topPx: Math.ceil(selection.y*sy)
-    readonly property int pixelsWide: Math.floor(selection.right*sx)-leftPx
-    readonly property int pixelsHigh: Math.floor(selection.bottom*sy)-topPx
+    readonly property int leftPx: isolated ? 0 : Math.ceil(selection.x*sx)
+    readonly property int topPx: isolated ? 0 : Math.ceil(selection.y*sy)
+    readonly property int pixelsWide: isolated ? frame.sourceSize.width : Math.floor(selection.right*sx)-leftPx
+    readonly property int pixelsHigh: isolated ? frame.sourceSize.height : Math.floor(selection.bottom*sy)-topPx
     readonly property var tools: [
         ["select",Tr.t("shotEditor.select"),Qt.Key_V,"м"],["arrow",Tr.t("shotEditor.arrow"),Qt.Key_A,"ф"],
         ["rect",Tr.t("shotEditor.rect"),Qt.Key_R,"к"],["pen",Tr.t("shotEditor.pen"),Qt.Key_P,"з"],
         ["number",Tr.t("shotEditor.number"),Qt.Key_N,"т"],["text",Tr.t("shotEditor.text"),Qt.Key_T,"е"],
         ["blur",Tr.t("shotEditor.blur"),Qt.Key_B,"и"]
     ]
-    property var past: []
-    property int selected: -1
+    readonly property var past: shared.past
+    readonly property int selected: shared.selected
     readonly property var current: marks[selected] ?? null
     readonly property var focusedMark: current && !input.visible ? draft ?? current : null
     readonly property var rendered: {
@@ -52,9 +56,9 @@ FocusScope {
     Component.onCompleted: forceActiveFocus()
     onRenderedChanged: paint.requestPaint()
     function apply(next:var):void {
-        past=past.slice(-99).concat([marks]);
-        marks=next;
-        future=[];
+        editor.shared.past=past.slice(-99).concat([marks]);
+        editor.shared.marks=next;
+        editor.shared.future=[];
     }
     function add(mark:var):void { apply(marks.concat([mark])); }
     function replace(mark:var):void {
@@ -67,15 +71,15 @@ FocusScope {
     function remove():void {
         if (!current) return;
         apply(marks.filter((_,i)=>i!==selected));
-        selected=-1;
+        editor.shared.selected=-1;
     }
     function pick(index:int):void {
-        selected=index;
-        if (current) { weight=current.weight; ink=current.ink; }
+        editor.shared.selected=index;
+        if (current) { editor.shared.weight=current.weight; editor.shared.ink=current.ink; }
     }
     function style(color:color,size:int):void {
-        ink=color;
-        weight=size;
+        editor.shared.ink=color;
+        editor.shared.weight=size;
         if (current && !input.visible && current.tool!=="blur") {
             const m=Object.assign({},current,{ink:ink,weight:weight});
             replace(Geo.move(m,0,0,selection.width,selection.height));
@@ -96,24 +100,24 @@ FocusScope {
     function choose(name:string):void {
         menu="";
         finishText();
-        selected=-1;
-        tool=name;
+        editor.shared.selected=-1;
+        editor.shared.tool=name;
         forceActiveFocus();
     }
     function undo():void {
         finishText();
         if (!past.length || draft) return;
-        selected=-1;
-        future=future.concat([marks]);
-        marks=past[past.length-1];
-        past=past.slice(0,-1);
+        editor.shared.selected=-1;
+        editor.shared.future=future.concat([marks]);
+        editor.shared.marks=past[past.length-1];
+        editor.shared.past=past.slice(0,-1);
     }
     function redo():void {
         if (!future.length || draft) return;
-        selected=-1;
-        past=past.concat([marks]);
-        marks=future[future.length-1];
-        future=future.slice(0,-1);
+        editor.shared.selected=-1;
+        editor.shared.past=past.concat([marks]);
+        editor.shared.marks=future[future.length-1];
+        editor.shared.future=future.slice(0,-1);
     }
     function shortcut(e:var):bool {
         menu="";
@@ -314,7 +318,7 @@ FocusScope {
                 if (m.tool==="number") {
                     m.value=1+editor.marks.reduce((n,v)=>Math.max(n,v.value ?? 0),0);
                     editor.add(Geo.move(m,0,0,width,height));
-                } else editor.draft=m;
+                } else editor.shared.draft=m;
             }
             onDoubleClicked: e => {
                 if (!selecting || editor.current?.tool!=="text") { e.accepted=false; return; }
@@ -327,7 +331,7 @@ FocusScope {
                 const x=Geo.clamp(e.x,0,width), y=Geo.clamp(e.y,0,height);
                 if (selecting) {
                     if (editor.current)
-                        editor.draft=handle<0 ? Geo.move(editor.current,x-start.x,y-start.y,width,height)
+                        editor.shared.draft=handle<0 ? Geo.move(editor.current,x-start.x,y-start.y,width,height)
                             : Geo.resize(editor.current,handle,x,y);
                     return;
                 }
@@ -337,18 +341,18 @@ FocusScope {
                     const p=m.points;
                     if (Math.hypot(p[p.length-2]-x,p[p.length-1]-y)<1.5) return;
                     p.push(x,y);
-                    editor.draft=Object.assign({},m,{x:Math.min(x,m.x),y:Math.min(y,m.y),
+                    editor.shared.draft=Object.assign({},m,{x:Math.min(x,m.x),y:Math.min(y,m.y),
                         ex:Math.max(x,m.ex),ey:Math.max(y,m.ey)});
-                } else editor.draft=Object.assign({},m,{ex:x,ey:y});
+                } else editor.shared.draft=Object.assign({},m,{ex:x,ey:y});
             }
             onReleased: {
                 const m=editor.draft;
                 if (!m) return;
                 if (selecting) editor.replace(m);
                 else if (Math.abs(m.ex-m.x)+Math.abs(m.ey-m.y)>2) editor.add(m);
-                editor.draft=null;
+                editor.shared.draft=null;
             }
-            onCanceled: editor.draft=null
+            onCanceled: editor.shared.draft=null
         }
         TextInput {
             id: input
@@ -368,15 +372,26 @@ FocusScope {
         if (menu) menu=""; else e.accepted=false;
     }
     property bool requestTranslation: false
+    // Anchor the existing toolbars within the chosen output, including
+    // selections crossing a seam or lying on a vertically offset monitor.
+    Item {
+        id: controls
+        x: editor.viewport.x
+        y: editor.viewport.y
+        width: editor.viewport.width
+        height: editor.viewport.height
+        visible: editor.controlsVisible
+        readonly property rect region: Qt.rect(editor.selection.x-x, editor.selection.y-y,
+            editor.selection.width, editor.selection.height)
     PopupSurface {
         MouseArea { anchors.fill: parent }
         id: toolsBar
         objectName: "shotTools"
         width: 48
         height: toolList.implicitHeight+12
-        readonly property bool leftSide: editor.selection.right+width+22>editor.width && editor.selection.x>width+22
-        x: leftSide ? editor.selection.x-width-12 : Math.min(editor.width-width-10,editor.selection.right+12)
-        y: Math.max(10,Math.min(editor.height-height-10,Math.round(editor.selection.y+(editor.selection.height-height)/2)))
+        readonly property bool leftSide: controls.region.right+width+22>controls.width && controls.region.x>width+22
+        x: leftSide ? controls.region.x-width-12 : Math.min(controls.width-width-10,controls.region.right+12)
+        y: Math.max(10,Math.min(controls.height-height-10,Math.round(controls.region.y+(controls.region.height-height)/2)))
         Column {
             id: toolList
             anchors.centerIn: parent
@@ -411,14 +426,14 @@ FocusScope {
         width: actionList.implicitWidth+12
         height: actionList.implicitHeight+12
         x: {
-            const end = editor.width-width-10;
+            const end = controls.width-width-10;
             const left = toolsBar.x-width-12;
             const right = toolsBar.x+toolsBar.width+12;
             if (left<10 && right<=end) return right;
-            return Math.max(10,Math.min(end,left,editor.selection.right-width));
+            return Math.max(10,Math.min(end,left,controls.region.right-width));
         }
-        y: editor.selection.bottom+height+22<=editor.height ? editor.selection.bottom+12 :
-            editor.selection.y>=height+52 ? editor.selection.y-height-42 : editor.height-height-10
+        y: controls.region.bottom+height+22<=controls.height ? controls.region.bottom+12 :
+            controls.region.y>=height+52 ? controls.region.y-height-42 : controls.height-height-10
         Row {
             id: actionList
             anchors.centerIn: parent
@@ -444,10 +459,10 @@ FocusScope {
         readonly property bool below: editor.menu==="more"
         width: choices.implicitWidth+16
         height: choices.implicitHeight+16
-        x: Math.max(10,Math.min(editor.width-width-10,below ? actions.x+90-width/2 :
-            toolsBar.x+toolsBar.width+width+18<editor.width ? toolsBar.x+toolsBar.width+8 : toolsBar.x-width-8))
-        y: below ? (actions.y+actions.height+height+18<=editor.height ? actions.y+actions.height+8 : actions.y-height-8)
-            : Math.max(10,Math.min(editor.height-height-10,toolsBar.y+toolsBar.height-height))
+        x: Math.max(10,Math.min(controls.width-width-10,below ? actions.x+90-width/2 :
+            toolsBar.x+toolsBar.width+width+18<controls.width ? toolsBar.x+toolsBar.width+8 : toolsBar.x-width-8))
+        y: below ? (actions.y+actions.height+height+18<=controls.height ? actions.y+actions.height+8 : actions.y-height-8)
+            : Math.max(10,Math.min(controls.height-height-10,toolsBar.y+toolsBar.height-height))
         Column {
             id: choices
             anchors.centerIn: parent
@@ -495,7 +510,7 @@ FocusScope {
     Text {
         visible: !!editor.error
         x: actions.x
-        y: actions.y>editor.height/2 ? actions.y-height-6 : actions.y+actions.height+6
+        y: actions.y>controls.height/2 ? actions.y-height-6 : actions.y+actions.height+6
         width: actions.width
         text: editor.error
         color: Tokens.warning
@@ -518,5 +533,6 @@ FocusScope {
                 editor.forceActiveFocus();
             }
         }
+    }
     }
 }

@@ -11,6 +11,8 @@ const paths = {
     ai_usage: "M10 4 C11.5 10 12 11 18 12 C12 13 11 14 10 21 C9 14 8 13 2 12 C8 11 9 10 10 4 Z M19 2 V8 M16 5 H22",
     openrouter: "M2 12 H6 C11 12 11 6 17 6 H21 M17 2 L21 6 L17 10 M6 12 C11 12 11 18 17 18 H21 M17 14 L21 18 L17 22",
     shot_select: "M4 3 L20 12 L13 14 L10 21 Z",
+    shot_screen: "M3 9 V5 Q3 3 5 3 H9 M15 3 H19 Q21 3 21 5 V9 M21 15 V19 Q21 21 19 21 H15 M9 21 H5 Q3 21 3 19 V15",
+    shot_dropper: "M13 7 L17 3 Q19 1 21 3 Q23 5 21 7 L17 11 M11 5 L19 13 M12 8 L4 16 L3 21 L8 20 L16 12",
     shot_arrow: "M4 20 L19 5 M7 5 H19 V17",
     shot_rect: frame,
     shot_pen: "M4 15 L16 3 Q17 2 18 3 L21 6 Q22 7 21 8 L9 20 L3 21 Z M14 5 L19 10",

@@ -98,6 +98,11 @@ import sys
 p=sys.stdin.buffer.read()
 assert p and min(p[2::3])>245 and max(p[1::3])<10 and max(p[::3])<10'
 test "$(umbriel focused-window --json|jq -er .id)" = "$id"
+printf 'edit-window 0\ncancel\n' | "$cli" --json capture freeze "$output" false >"$tmp/edit"
+jq -es '.[0].window_editor and .[1].event=="window-saved" and .[1].index==0 and .[2].event=="cancelled"' "$tmp/edit"
+original=$(jq -ser '.[1].path' "$tmp/edit")
+test -s "$original" && test "$original" != "$blue"
+cmp "$blue" "$original"
 kill "${clients[0]}"
 wait "${clients[0]}" || :
 sleep .3
