@@ -74,7 +74,9 @@ void main() {
     // of drawing a horizontal rim through the connected surface.
     float depth = halfSize.y + p.y * sign(opening.z);
     float across = p.x + halfSize.x - opening.x;
-    if (opening.w > 0. && across > 0. && across < opening.y && depth < halfSize.y) {
+    // Side-wall padding extends beyond the pill. Leave it transparent under
+    // the popup bridge so the translucent pigment is composited only once.
+    if (opening.w > 0. && across > 0. && across < opening.y && depth >= 0. && depth < halfSize.y) {
         vec2 away = vec2(min(across, opening.y - across), abs(opening.z) + depth);
         d = mix(d, length(away) - abs(opening.z), opening.w);
         n = mix(n, vec2(sign(across - opening.y * .5), -sign(opening.z)) * normalize(away), opening.w);

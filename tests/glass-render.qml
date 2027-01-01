@@ -176,6 +176,9 @@ ShellRoot {
                                 y: band.modelData === -2 ? 12 : 0
                                 touchesLeft: Math.abs(band.modelData) === 2
                                 touchesRight: touchesLeft
+                                // A popup owns the gap, even while its contact fades in.
+                                contact: touchesLeft ? Qt.vector4d(24, 72, -joinedEdge * 6, 1)
+                                                     : Qt.vector4d(0, 0, 0, 0)
                                 width: touchesLeft ? 120 : 96; height: 42; radius: 21
                                 material: sampleTile.modelData
                                 joinedEdge: Math.sign(band.modelData)
