@@ -40,3 +40,27 @@ function meetingAt(periods, now, minutes = 10) {
 function canJoin(link) {
     return /^https?:\/\/[^/?#@\\\s]+(?:[/?#][^\s\\]*)?$/i.test(link ?? "");
 }
+
+// All-day CalDAV events use local dates and an exclusive end. Keep civil
+// day boundaries even across a daylight-saving transition.
+function timestamp(event, key) {
+    return new Date(event.allDay ? event[key] + "T00:00:00" : event[key]).getTime();
+}
+
+function periods(events) {
+    return events.map(event => ({event, from: timestamp(event, "start"), until: timestamp(event, "end")}));
+}
+
+function eventsOn(rows, date) {
+    const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
+    return rows.filter(p => p.from < end && (p.until > start || (p.from === p.until && p.from >= start))).map(p => p.event);
+}
+
+function isPast(event, now) {
+    return timestamp(event, "end") <= now.getTime();
+}
+
+function isCurrent(event, now) {
+    return !event.allDay && timestamp(event, "start") <= now.getTime() && now.getTime() < timestamp(event, "end");
+}
