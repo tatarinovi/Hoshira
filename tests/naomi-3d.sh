@@ -102,7 +102,7 @@ ShellRoot {
             }
             wait(240);
             if (overlay.petting) return "pass";
-            for (let i=0; i<36; i++) {
+            for (let i=0; i<110; i++) {
                 mouseMove(item, mid + Math.round(18*Math.sin(i*.39)), y);
                 wait(18);
             }

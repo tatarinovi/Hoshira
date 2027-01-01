@@ -90,7 +90,7 @@ ShellRoot {
         function tick(): void {
             const f = ++frame;
             const right = f >= 179 && f < 252;
-            const moving = (f >= 25 && f < 112) || right;
+            const moving = (f >= 25 && f < 127) || right;
             actor.cursorHere = moving || f < 20;
             if (moving) {
                 const u = (f - 25) / 30;
@@ -99,11 +99,11 @@ ShellRoot {
             } else if (f < 20) actor.cursor = Qt.point(210, 50);
             actor.advance(1/30);
             if ((f === 20 && actor.stroke.energy !== 0) ||
-                (f === 34 && actor.stroke.energy !== 0) ||
-                (f === 46 && actor.stroke.attention < .3) ||
-                (f === 90 && (actor.stroke.tilt > -.05 || actor.stroke.close < .4)) ||
-                (f === 111 && actor.stroke.close < .95) ||
-                (f === 242 && actor.stroke.tilt < .05) ||
+                (f === 69 && actor.stroke.energy !== 0) ||
+                (f === 80 && actor.stroke.attention < .3) ||
+                (f === 100 && (actor.stroke.tilt > -.05 || actor.stroke.close < .4)) ||
+                (f === 126 && actor.stroke.close < .95) ||
+                (f === 250 && actor.stroke.tilt < .05) ||
                 (f === 329 && (actor.stroke.warmth > .01 || Math.abs(actor.stroke.tilt) > .01))) {
                 console.error("Stroke timing", f, actor.stroke.energy, actor.stroke.attention, actor.stroke.close);
                 Qt.exit(1);

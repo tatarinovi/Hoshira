@@ -47,7 +47,7 @@ ShellRoot {
             // A quick pass covers enough distance, a slow drift takes enough time.
             // Neither alone should start petting, even after hovering.
             for (const y of [120, 274]) {
-                for (const [length, seconds] of [[120, .2], [60, .6]]) {
+                for (const [length, seconds] of [[120, .2], [60, 2]]) {
                     stroke.sample(260, y);
                     for (let i = 1; i <= seconds * fps; ++i) {
                         stroke.sample(260 + length * i / (seconds * fps), y);
@@ -58,9 +58,10 @@ ShellRoot {
                     compare(stroke.intensity, 0);
                     stroke.leave();
                 }
-                for (let i = 0; i < fps; ++i) {
+                for (let i = 0; i < 2 * fps; ++i) {
                     stroke.sample(320 + 30 * Math.sin(10 * i / fps), y);
                     stroke.advance(1 / fps);
+                    if (i < 1.5 * fps) compare(stroke.energy, 0);
                 }
                 verify(stroke.intensity > .1);
                 stroke.leave();

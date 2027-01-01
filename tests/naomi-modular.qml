@@ -56,8 +56,8 @@ ShellRoot {
                         return;
                     }
                     if (win.frame === 6 || win.frame === 7) {
-                        const begin = win.frame === 6 ? 0 : 35;
-                        const end = win.frame === 6 ? 35 : 78;
+                        const begin = win.frame === 6 ? 0 : 71;
+                        const end = win.frame === 6 ? 71 : 114;
                         for (const view of [first, second, third]) {
                             for (let f = begin; f < end; ++f) {
                                 view.stroke.sample(291 + 36 * Math.cos(f / 3), 78 + 9 * Math.sin(f / 3));

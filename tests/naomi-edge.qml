@@ -139,7 +139,7 @@ ShellRoot {
                         const before = [l.foot(true), l.foot(false)];
                         l.addressed = v === cargo.leftActor || v === cargo.rightActor
                             ? win.frame >= 168 && win.frame < 215 : false;
-                        v.cursorHere = v.outfit === "iris" && win.frame >= 154 && win.frame < 208;
+                        v.cursorHere = v.outfit === "iris" && win.frame >= 108 && win.frame < 208;
                         if (v.cursorHere) v.cursor = Qt.point((210 + l.headX + 36 * Math.sin(win.frame / 4)) * 2/3, 72);
                         if (win.frame > 0) v.advance(1/30);
                         if (win.frame === 42 || win.frame === 53)

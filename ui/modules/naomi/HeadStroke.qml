@@ -16,7 +16,8 @@ QtObject {
     // A stroke needs sustained motion and about a tenth of the figure's height.
     property real pathLength: 0
     property real movingTime: 0
-    readonly property bool qualified: pathLength >= 105 && movingTime >= .30
+    readonly property real minimumDuration: 1.5
+    readonly property bool qualified: pathLength >= 105 && movingTime >= minimumDuration
     property real quiet: 2
     property real energy: 0
     property real intensity: 0
@@ -82,7 +83,7 @@ QtObject {
     function advance(dt: real): void {
         if (pending > 0) {
             // Count time between moves, never the pause before the first one.
-            if (pathLength > 0) movingTime = Math.min(.31, movingTime + Math.min(.08, quiet + dt));
+            if (pathLength > 0) movingTime = Math.min(minimumDuration, movingTime + quiet + dt);
             pathLength = Math.min(105, pathLength + pending);
             if (qualified) energy = Math.min(1, energy + Math.min(pending, 640 * dt) / 265);
             quiet = 0;

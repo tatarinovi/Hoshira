@@ -169,7 +169,7 @@ ShellRoot {
 
                 for (const side of [-1, 1]) {
                     for (const v of views) {
-                        for (let i = 0; i < 72; ++i) {
+                        for (let i = 0; i < 108; ++i) {
                             v.stroke.sample(320 + side * 30 + 36 * Math.cos(i / 3), 78 + 9 * Math.sin(i / 3));
                             v.stroke.advance(1 / 30);
                         }
