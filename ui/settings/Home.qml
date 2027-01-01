@@ -41,7 +41,7 @@ ColumnLayout {
         id: banner
         Layout.fillWidth: true
         implicitHeight: Math.max(120, Math.min(184, Math.round(page.width / 20) * 4))
-        radius: Tokens.corner(16)
+        radius: Tokens.corner(Tokens.expressive ? 28 : 16)
         Image {
             id: picture
             objectName: "homeWallpaper"
@@ -166,16 +166,19 @@ ColumnLayout {
             id: wallpaperButton
             anchors { right: parent.right; bottom: parent.bottom; margins: 16 }
             text: Tr.t("common.wallpapers")
+            readonly property color ink: Tokens.expressive ? Tokens.onPrimaryContainer : "white"
             onClicked: page.navigate(2, "", -1)
             contentItem: RowLayout {
                 spacing: 8
-                Glyph { kind: "wallpaper"; size: 16; ink: "white" }
-                PageText { text: wallpaperButton.text; color: "white" }
+                Glyph { kind: "wallpaper"; size: 16; ink: wallpaperButton.ink }
+                PageText { text: wallpaperButton.text; color: wallpaperButton.ink }
             }
             background: Rectangle {
-                radius: Tokens.radius
-                color: Qt.alpha("black", wallpaperButton.hovered ? 0.75 : 0.55)
-                border.color: wallpaperButton.visualFocus ? "white" : Qt.alpha("white", 0.24)
+                radius: Tokens.expressive ? Tokens.corner(18) : Tokens.radius
+                color: Tokens.expressive ? Tokens.primaryContainer : Qt.alpha("black", wallpaperButton.hovered ? 0.75 : 0.55)
+                border.color: Tokens.expressive ? Tokens.onPrimaryContainer
+                    : wallpaperButton.visualFocus ? "white" : Qt.alpha("white", 0.24)
+                border.width: Tokens.expressive ? (wallpaperButton.visualFocus ? 2 : wallpaperButton.hovered ? 1 : 0) : 1
             }
         }
     }
@@ -303,7 +306,7 @@ ColumnLayout {
                 PageText {
                     id: value
                     Layout.fillWidth: true
-                    color: Qt.alpha(Tokens.text, 0.74)
+                    color: Tokens.expressive ? Tokens.muted : Qt.alpha(Tokens.text, 0.74)
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
                     text: shortcut.detail

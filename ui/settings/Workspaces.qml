@@ -209,7 +209,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         implicitHeight: content.implicitHeight + 24
                         radius: Tokens.radius
-                        color: target.containsDrag ? Tokens.panelSelection : Qt.alpha(Tokens.text,0.045)
+                        color: target.containsDrag ? Tokens.panelSelection : Tokens.expressive ? Tokens.surfaceHighest : Qt.alpha(Tokens.text,0.045)
                         border.color: target.containsDrag ? Tokens.accent : "transparent"
                         DropArea {
                             id: target

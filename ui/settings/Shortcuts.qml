@@ -164,7 +164,7 @@ RowLayout {
                 onClicked: if (!page.editing) page.edit(modelData.key)
                 background: HoverFill {
                     radius: Tokens.radius
-                    targetColor: summary.selected ? Tokens.panelSelection : summary.hovered || summary.visualFocus ? Tokens.hover : Qt.alpha(Tokens.text,0.038)
+                    targetColor: summary.selected ? Tokens.panelSelection : summary.hovered || summary.visualFocus ? Tokens.hover : Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.text,0.038)
                 }
                 contentItem: RowLayout {
                     spacing: 8
@@ -190,7 +190,7 @@ RowLayout {
                             implicitWidth: Math.max(28,label.implicitWidth+16)
                             implicitHeight: 28
                             radius: Tokens.corner(8)
-                            color: Qt.alpha(Tokens.text,0.075)
+                            color: Tokens.expressive ? Tokens.surfaceHighest : Qt.alpha(Tokens.text,0.075)
                             PageText { id: label; anchors.centerIn: parent; text: cap.modelData; color: Tokens.text; font.pixelSize: Tokens.caption }
                         }
                     }

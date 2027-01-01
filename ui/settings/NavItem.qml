@@ -12,9 +12,9 @@ T.AbstractButton {
     property bool compact: false
     property bool showDetail: true
     Layout.fillWidth: true
-    implicitHeight: Math.max(compact ? 36 : 52, contentItem.implicitHeight + 12)
-    leftPadding: compact ? 8 : 12
-    rightPadding: compact ? 4 : 12
+    implicitHeight: Math.max((compact ? 36 : 52) + (Tokens.expressive ? 4 : 0), contentItem.implicitHeight + 12)
+    leftPadding: (compact ? 8 : 12) + (Tokens.expressive ? 4 : 0)
+    rightPadding: (compact ? 4 : 12) + (Tokens.expressive ? 4 : 0)
     hoverEnabled: true
     HoverHandler {cursorShape: Qt.PointingHandCursor}
     focusPolicy: Qt.StrongFocus
@@ -26,17 +26,23 @@ T.AbstractButton {
         text: button.text + (button.detail ? " · " + button.detail : "")
     }
     background: HoverFill {
-        radius: Tokens.radius
-        targetColor: button.selected ? Tokens.panelSelection : button.hovered ? Tokens.hover : "transparent"
-        border.width: button.visualFocus ? 1 : 0
+        radius: Tokens.expressive ? Tokens.corner(button.down ? 12 : button.selected ? 28 : 16) : Tokens.radius
+        Behavior on radius {
+            enabled: Tokens.expressive && !Tokens.reducedMotion
+            SpringAnimation { spring: 6; damping: 0.45; epsilon: 0.1 }
+        }
+        targetColor: Tokens.expressive
+            ? button.selected ? Tokens.secondaryContainer : button.hovered ? Tokens.surfaceHighest : Tokens.surfaceLow
+            : button.selected ? Tokens.panelSelection : button.hovered ? Tokens.hover : "transparent"
+        border.width: button.visualFocus ? (Tokens.expressive ? 2 : 1) : 0
         border.color: Tokens.focusRing
     }
     contentItem: RowLayout {
         spacing: button.compact ? 8 : 12
         Glyph {
             kind: button.iconPath
-            size: 18
-            ink: button.selected ? Tokens.fgAccent : Tokens.muted
+            size: Tokens.expressive ? 20 : 18
+            ink: button.selected ? (Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.fgAccent) : Tokens.muted
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -45,7 +51,7 @@ T.AbstractButton {
                 id: title
                 Layout.fillWidth: true
                 text: button.text
-                color: Tokens.text
+                color: Tokens.expressive && button.selected ? Tokens.onSecondaryContainer : Tokens.text
                 font.pixelSize: Tokens.body
                 font.weight: button.selected ? Font.DemiBold : Font.Medium
                 wrapMode: Text.Wrap
@@ -56,7 +62,8 @@ T.AbstractButton {
                 Layout.fillWidth: true
                 visible: button.showDetail && !!text
                 text: button.detail
-                color: button.selected ? Tokens.onSelectionSecondary : Qt.alpha(Tokens.text, 0.74)
+                color: Tokens.expressive ? (button.selected ? Tokens.onSecondaryContainer : Tokens.muted)
+                    : button.selected ? Tokens.onSelectionSecondary : Qt.alpha(Tokens.text, 0.74)
                 font.pixelSize: Tokens.caption
             }
         }

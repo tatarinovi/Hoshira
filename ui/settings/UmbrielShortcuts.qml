@@ -165,7 +165,7 @@ ColumnLayout {
                         implicitWidth: cap.implicitWidth + 16
                         implicitHeight: 28
                         radius: Tokens.corner(8)
-                        color: Qt.alpha(Tokens.text, 0.075)
+                        color: Tokens.expressive ? Tokens.surfaceHighest : Qt.alpha(Tokens.text, 0.075)
                         PageText {
                             id: cap
                             anchors.fill: parent

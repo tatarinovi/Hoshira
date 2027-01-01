@@ -14,7 +14,7 @@ Rectangle {
     readonly property int fullWidth: (compactWidth < 60 ? 192 : 216) + Math.max(0, Tokens.delta) * 8
     readonly property bool expanded: width > compactWidth
     signal navigate(int index)
-    color: Qt.tint(Tokens.sidebar, Qt.alpha(Tokens.panel, 0.60))
+    color: Tokens.expressive ? Tokens.surfaceLow : Qt.tint(Tokens.sidebar, Qt.alpha(Tokens.panel, 0.60))
     readonly property Item current: section === Nav.account ? account
         : categories.count ? categories.itemAt(Nav.category(section)) : null
     Rectangle {
@@ -25,8 +25,12 @@ Rectangle {
         y: buttons.y + (rail.current?.y ?? 0)
         width: rail.current?.width ?? 0
         height: rail.current?.height ?? 44
-        radius: Tokens.radius
-        color: Tokens.panel
+        radius: Tokens.expressive ? Tokens.corner((rail.current as T.AbstractButton)?.down ? 14 : 22) : Tokens.radius
+        color: Tokens.expressive ? Tokens.primaryContainer : Tokens.panel
+        Behavior on radius {
+            enabled: Tokens.expressive && !Tokens.reducedMotion
+            SpringAnimation { spring: 6; damping: 0.5; epsilon: 0.1 }
+        }
         Behavior on y {
             enabled: rail.Window.active && !Tokens.reducedMotion
             NumberAnimation { duration: Tokens.settingsReveal; easing.type: Easing.OutCubic }
@@ -48,9 +52,10 @@ Rectangle {
         onClicked: rail.navigate(page)
         Hint { showing: !rail.expanded && (button.hovered || button.visualFocus); text: button.text }
         background: HoverFill {
-            radius: Tokens.radius
-            targetColor: !button.selected && button.hovered ? Tokens.hover : "transparent"
-            border.width: button.visualFocus ? 1 : 0
+            radius: Tokens.expressive ? Tokens.corner(button.down ? 14 : 22) : Tokens.radius
+            targetColor: !button.selected && button.hovered
+                ? (Tokens.expressive ? Tokens.surfaceHighest : Tokens.hover) : "transparent"
+            border.width: button.visualFocus ? (Tokens.expressive ? 2 : 1) : 0
             border.color: Tokens.focusRing
         }
         contentItem: Item {
@@ -62,7 +67,7 @@ Rectangle {
                 width: rail.fullWidth - rail.compactWidth - 6
                 visible: rail.expanded
                 text: button.text
-                color: button.selected ? Tokens.fgAccent : Tokens.text
+                color: button.selected ? (Tokens.expressive ? Tokens.onPrimaryContainer : Tokens.fgAccent) : Tokens.text
                 font.family: Tokens.uiFont
                 font.weight: button.selected ? Font.DemiBold : Font.Medium
                 font.pixelSize: Tokens.body
@@ -72,8 +77,9 @@ Rectangle {
                 x: Math.round((44-width)/2)
                 anchors.verticalCenter: parent.verticalCenter
                 kind: button.iconPath
-                size: 20
-                ink: button.selected || button.hovered ? Tokens.fgAccent : Tokens.text
+                size: Tokens.expressive ? 22 : 20
+                ink: Tokens.expressive && button.selected ? Tokens.onPrimaryContainer
+                    : button.selected || button.hovered ? Tokens.fgAccent : Tokens.text
                 scale: Tokens.reducedMotion ? 1 : button.down ? 0.96 : 1
                 Behavior on ink { ColorAnimation { duration: Tokens.fade } }
                 Behavior on scale {
