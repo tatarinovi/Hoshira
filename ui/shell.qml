@@ -43,7 +43,7 @@ ShellRoot {
         value: naomi.animate && naomi.interactive
     }
     Binding { target: core.naomiChat; property: "onDesktop"; value: naomi.visible }
-    NaomiDialogue { chat: core.naomiChat; display: naomi.output; headBounds: naomi.headBounds }
+    NaomiDialogue { chat: core.naomiChat; display: naomi.visual; headBounds: naomi.headBounds }
     NaomiHistory { chat: core.naomiChat }
     NaomiOverlay {
         id: naomi

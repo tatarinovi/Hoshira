@@ -22,7 +22,7 @@ ShellRoot {
         preferences: core.preferences
         paused: !core.ready || core.conceals("naomi", pinned)
     }
-    NaomiDialogue { id: dialogue; chat: root.chat; display: surface.output; headBounds: surface.headBounds }
+    NaomiDialogue { id: dialogue; chat: root.chat; display: surface.visual; headBounds: surface.headBounds }
     NaomiHistory { id: history; chat: root.chat }
     Process { id: capture }
     Timer {
@@ -53,7 +53,11 @@ ShellRoot {
             const grip = findChild(surface.contentItem,"naomi-carry");
             mousePress(actor,x,y);
             mouseMove(actor,x-20,y+20,20,Qt.LeftButton);
-            mouseRelease(actor,x-20,y+20);
+            const notice = chat.aside.text;
+            verify(!!notice && !chat.aside.cooldown.running);
+            mouseMove(actor,x-25,y+20,20,Qt.LeftButton);
+            compare(chat.aside.text,notice);
+            mouseRelease(actor,x-25,y+20);
             tryVerify(() => !grip.busy);
             compare(chat.view,"");
             mousePress(actor,x,y,Qt.RightButton);
@@ -105,6 +109,10 @@ ShellRoot {
             chat.edit("Расскажи про звёзды");
             chat.send();
             tryVerify(() => chat.busy && !!chat.live);
+            chat.close();
+            chat.aside.offer("carry.started");
+            compare(chat.aside.text,"");
+            chat.show("quick");
             chat.stop();
             tryVerify(() => chat.retryable);
             chat.send(true);
@@ -175,8 +183,15 @@ ShellRoot {
             tryVerify(() => input.activeFocus && chat.view === "quick");
             compare(input.text,"Сохранить");
             chat.close();
-            chat.aside.offer("outfit.changed",0);
-            compare(chat.aside.text,"");
+            chat.aside.offer("outfit.changed",1);
+            verify(!!chat.aside.text && !chat.aside.cooldown.running);
+            chat.show("quick");
+            chat.close();
+            chat.aside.offer("aside.ready",0);
+            const initiative = chat.aside.text;
+            verify(!!initiative && chat.aside.cooldown.running);
+            chat.aside.offer("head.stroked",1);
+            verify(!!chat.aside.text && chat.aside.text !== initiative);
             chat.show("quick");
             verify(quick.y >= 0 && quick.y + quick.height <= dialogue.height);
             chat.show("history");

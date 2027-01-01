@@ -42,20 +42,61 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     property bool quiet: true
     readonly property bool stroking: threeD ? petting : (actor?.stroke.energy ?? 0) > 0
-    readonly property string outfitKey: threeD ? preferences.naomi_3d?.outfit ?? ""
-        : [preferences.naomi_outfit, preferences.naomi_upper].join("/")
-    property string previousOutfit: ""
-    onOutfitKeyChanged: {
-        if (previousOutfit && previousOutfit.includes("/") === outfitKey.includes("/"))
-            chat?.aside.offer("outfit.changed");
-        previousOutfit = outfitKey;
+    property var previousLook: null
+    onPreferencesChanged: Qt.callLater(checkLook)
+    function checkLook(): void {
+        const p = preferences;
+        const model = p.naomi_3d;
+        const look = model?.enabled
+            ? {mode: 3, outfit: model.outfit, accessories: [model.ears, model.headphones, model.clips, model.ornaments].join("/")}
+            : {mode: 2, outfit: [p.naomi_base, p.naomi_outfit, p.naomi_upper].join("/"),
+                accessories: [p.naomi_ears, p.naomi_headphones].join("/")};
+        const before = previousLook;
+        previousLook = p.naomi_enabled ? look : null;
+        if (!previousLook || before?.mode !== look.mode) return;
+        if (look.outfit !== before.outfit) chat?.aside.offer("outfit.changed");
+        else if (look.accessories !== before.accessories) chat?.aside.offer("accessory.changed");
     }
-    onStrokingChanged: if (stroking) chat?.aside.offer("head.stroked")
+    Timer { id: strokeEnd; interval: 350 }
+    onStrokingChanged: {
+        if (!stroking) strokeEnd.restart();
+        else if (!strokeEnd.running && !carry.pressed && !carry.busy) chat?.aside.offer("head.stroked");
+    }
+    SystemClock {
+        enabled: surface.shown && !!surface.chat?.persona.enabled
+        precision: SystemClock.Minutes
+        property string lastPeriod: ""
+        onEnabledChanged: lastPeriod = ""
+        onDateChanged: {
+            if (!enabled || !surface.chat) return;
+            const period = surface.chat.aside.period(date.getHours());
+            if (lastPeriod && lastPeriod !== period) surface.chat.aside.offer("time." + period);
+            lastPeriod = period;
+        }
+    }
+    // Одна возможность после спокойной паузы рядом с Наоми, без опроса.
+    Timer {
+        property real nextChance: 0
+        interval: 3500
+        running: !!surface.chat?.aside.allowed && !surface.stroking && !carry.busy && !carry.pressed
+            && (surface.threeD ? strokes.tracking && strokes.inside : !!surface.actor?.cursorHere)
+        onTriggered: {
+            if (Date.now() < nextChance) return;
+            nextChance = Date.now() + 3600000;
+            surface.chat?.aside.offer("aside.ready");
+        }
+    }
+    Binding {
+        target: surface.chat?.aside ?? null
+        property: "initiativeAllowed"
+        when: !!surface.chat
+        value: !carry.busy && !carry.pressed && !surface.stroking
+    }
     Binding {
         target: surface.chat?.aside ?? null
         property: "allowed"
         when: !!surface.chat
-        value: surface.visible && !surface.quiet && !perch.fullscreen && !carry.busy
+        value: surface.shown && !surface.quiet && !perch.fullscreen
             && !!surface.chat?.persona.enabled && !surface.chat.quickBlocked && !surface.chat.view && !surface.chat.busy
     }
     property bool musicPlaying: false
@@ -313,7 +354,11 @@ PanelWindow { // qmllint disable uncreatable-type
         function onPositionChanged(event) {
             if (button !== Qt.NoButton && Math.hypot(event.x - origin.x, event.y - origin.y) >= 5) moved = true;
         }
-        function onDraggingChanged() { if (carry.dragging) moved = true; }
+        function onDraggingChanged() {
+            if (!carry.dragging) return;
+            moved = true;
+            surface.chat?.aside.offer("carry.started");
+        }
         function onAborted() { button = Qt.NoButton; }
         function onCanceled() { button = Qt.NoButton; }
         function onReleased(event) {
