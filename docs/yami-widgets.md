@@ -39,7 +39,7 @@
 
 Источником спектра и осциллограммы остаётся AudioHistory. Режимы bars, wave, dots и pixel уже существовали, осциллограмме соответствует line. Для водопада хранится кольцо из 48 строк по 64 отсчёта. Проверки выполняются через tests/music-scene.sh, tests/viz-yami.sh, tests/media-idle.sh и tests/visualizer.sh.
 
-### Оформление и плееры, API 55
+### Оформление и плееры, API 56
 
 Варианты карточек и графиков адаптированы из `shell/src/widgets.rs` (panel, plate_notch, graph, graph_smooth), плееры из `shell/src/player.rs` (card, poster, strip). Авторство и [условия MIT](../LICENSES/Yami-MIT.txt) сохранены. В Hoshira они используют существующие данные Core, MPRIS и общий поток спектра.
 

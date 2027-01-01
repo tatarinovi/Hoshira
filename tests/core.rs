@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 55);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 55\n"));
+        assert_eq!(initial["ui_api"], 56);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 56\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
