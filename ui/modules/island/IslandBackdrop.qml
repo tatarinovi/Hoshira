@@ -13,6 +13,8 @@ Item {
     property real offsetY: 0
     property string material: Tokens.glassMaterial
     readonly property color tint: Tokens.glass
+    property bool touchesLeft: false
+    property bool touchesRight: false
     property int joinedEdge: 0
     property real radius: Tokens.radius
     // Edge flares need the same backdrop pixels as the capsule. Paint the
@@ -27,6 +29,8 @@ Item {
             material: background.material
             radius: background.radius
             joinedEdge: background.joinedEdge
+            touchesLeft: background.touchesLeft
+            touchesRight: background.touchesRight
             compositeWallpaper: !Tokens.expressive
             offset: Qt.point(background.offsetX, background.offsetY)
             wallpaper: GlassWallpaper {

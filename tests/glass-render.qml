@@ -159,7 +159,7 @@ ShellRoot {
             id: masks
             anchors.bottom: parent.bottom
             Repeater {
-                model: [0, 1, -1]
+                model: [0, 1, -1, 2, -2]
                 Row {
                     id: band
                     required property int modelData
@@ -169,12 +169,16 @@ ShellRoot {
                             id: sampleTile
                             required property string modelData
                             width: band.modelData ? 120 : 96
-                            height: 42
+                            height: Math.abs(band.modelData) === 2 ? 54 : 42
+                            clip: Math.abs(band.modelData) === 2
                             Glass {
-                                x: band.modelData ? 12 : 0
-                                width: 96; height: 42; radius: 21
+                                x: touchesLeft ? 0 : band.modelData ? 12 : 0
+                                y: band.modelData === -2 ? 12 : 0
+                                touchesLeft: Math.abs(band.modelData) === 2
+                                touchesRight: touchesLeft
+                                width: touchesLeft ? 120 : 96; height: 42; radius: 21
                                 material: sampleTile.modelData
-                                joinedEdge: band.modelData
+                                joinedEdge: Math.sign(band.modelData)
                                 wallpaper: source
                             }
                         }
@@ -216,6 +220,17 @@ ShellRoot {
                             for (let c = 0; c < 3; c++)
                                 if (Math.abs(data[at(dx)+c] - data[at(dx+1)+c]) > 36) return Qt.exit(1);
                         if (data[at(0)+3] || data[at(119)+3]) return Qt.exit(1);
+                    }
+                }
+                // Both wall contacts must curve out beyond the body. The
+                // middle of the added rows must remain transparent.
+                for (let x = 0; x < 600; x += 120) {
+                    for (const y of [169, 190]) {
+                        const alpha = dx => data[4 * (y * width + x + dx) + 3];
+                        for (const dx of [0, 2, 117, 119])
+                            if (Math.abs(alpha(dx) - expected) > 2) return Qt.exit(1);
+                        for (const dx of [10, 60, 109])
+                            if (alpha(dx) !== 0) return Qt.exit(1);
                     }
                 }
                 console.log("EDGE_MATERIALS_PASS");

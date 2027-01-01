@@ -8,6 +8,8 @@ import QtQuick.Shapes
 Loader {
     id: join
     required property bool atTop
+    property bool sideLeft: false
+    property bool sideRight: false
     property color ink: Tokens.glass
     property real reach: Math.min(Tokens.corner(12), Tokens.gap * 1.5)
     anchors.fill: parent
@@ -33,16 +35,32 @@ Loader {
                 PathLine { x: 0; y: 0 }
             }
         }
+        Shoulder {
+            visible: join.sideLeft
+            span: Math.min(join.reach, join.width / 2)
+            pigment: join.ink
+            y: join.height
+            transform: Scale { origin.x: Math.min(join.reach, join.width / 2) / 2; xScale: -1 }
+        }
+        Shoulder {
+            visible: join.sideRight
+            span: Math.min(join.reach, join.width / 2)
+            pigment: join.ink
+            x: join.width - width
+            y: join.height
+        }
         transform: Scale { origin.y: join.height / 2; yScale: join.atTop ? 1 : -1 }
         Shoulder {
             span: join.reach
             pigment: join.ink
             x: -width
+            visible: !join.sideLeft
         }
         Shoulder {
             span: join.reach
             pigment: join.ink
             x: join.width
+            visible: !join.sideRight
             transform: Scale { origin.x: join.reach / 2; xScale: -1 }
         }
     }
