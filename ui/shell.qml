@@ -91,6 +91,7 @@ ShellRoot {
         value: core.preferences.theme_mode === "wallpaper"
             ? Tone.average(core.luminanceMaps[shell.primaryOutput], 0, 0, 1, 1) : -1
     }
+    Binding { target: Tokens; property: "overviewActive"; value: !!core.desktop?.overview }
     Binding { target: Tokens; property: "minuteOfDay"; value: clock.date.getHours()*60 + clock.date.getMinutes() }
     Binding { target: Tokens; property: "prefs"; value: core.preferences }
     Binding {

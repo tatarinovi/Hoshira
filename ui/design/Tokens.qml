@@ -96,6 +96,7 @@ QtObject {
     readonly property int subtitle: 16 + delta
     readonly property int label: (expressive ? 14 : 13) + delta
     readonly property int small: 11 + delta
+    property bool overviewActive: false
     property int surfaceOpacity: 62
     readonly property string glassMaterial: expressive ? "classic" : (prefs.glass_material ?? "classic")
     readonly property color glass: expressive ? surface : Qt.alpha(tint, surfaceOpacity / 100)

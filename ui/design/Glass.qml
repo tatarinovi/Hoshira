@@ -3,6 +3,13 @@ import QtQuick
 
 Rectangle {
     id: glass
+    readonly property bool smoke: !Tokens.expressive && material === "glow"
+    property bool shadow: true
+    property bool followPointer: false
+    readonly property real shadowPad: smoke && shadow && !masked && !joinedEdge && !compositeWallpaper
+        && !contact.w && !Tokens.gamePauseMotion && corner > 0 ? 30 : 0
+    readonly property color smokeTint: Qt.alpha(Tokens.light ? "#f1f2f5" : "#0f1013",
+        Math.max(tint.a, Tokens.overviewActive && !compositeWallpaper ? .82 : .05))
     property string material: Tokens.glassMaterial
     property color tint: Tokens.glass
     property Image wallpaper: null
@@ -29,7 +36,7 @@ Rectangle {
     bottomRightRadius: joinedEdge === -1 || (sideReach && touchesRight) ? 0 : radius
     property real corner: radius
     radius: Tokens.radius
-    color: shaded ? "transparent" : Tokens.expressive ? Tokens.surface : tint
+    color: shaded ? "transparent" : Tokens.expressive ? Tokens.surface : smoke ? smokeTint : tint
     EdgeJoin {
         atTop: glass.joinedEdge > 0
         sideLeft: glass.sideReach > 0 && glass.touchesLeft
@@ -49,13 +56,14 @@ Rectangle {
     Loader {
         id: surface
         anchors.fill: parent
-        anchors.leftMargin: -glass.flare
-        anchors.rightMargin: -glass.flare
-        anchors.topMargin: glass.joinedEdge === -1 ? -glass.sideReach : 0
-        anchors.bottomMargin: glass.joinedEdge === 1 ? -glass.sideReach : 0
+        anchors.leftMargin: -glass.flare - glass.shadowPad
+        anchors.rightMargin: -glass.flare - glass.shadowPad
+        anchors.topMargin: glass.joinedEdge === -1 ? -glass.sideReach : -glass.shadowPad
+        anchors.bottomMargin: glass.joinedEdge === 1 ? -glass.sideReach : -glass.shadowPad
         active: GraphicsInfo.api !== GraphicsInfo.Software
             && (glass.flare > 0 || glass.compositeWallpaper || (!Tokens.expressive && glass.material !== "classic"))
         sourceComponent: ShaderEffect {
+            readonly property real halo: glass.shadowPad
             readonly property real variantId: Tokens.expressive || glass.material === "classic" ? 0 : glass.material === "frost" ? 1 : glass.material === "lens" ? 2 : glass.material === "glow" ? 4 : 3
             readonly property vector4d opening: glass.contact
             readonly property vector4d spans: glass.bridgeUv
@@ -70,15 +78,16 @@ Rectangle {
             readonly property real rounding: glass.corner
             readonly property real clipped: glass.masked ? 1 : 0
             readonly property real lightMode: Tokens.light ? 1 : 0
-            readonly property color pigment: Tokens.expressive ? Tokens.surface : glass.tint
+            readonly property color pigment: Tokens.expressive ? Tokens.surface : glass.smoke ? glass.smokeTint : glass.tint
             readonly property color primary: Tokens.accent
             readonly property color secondary: Tokens.secondaryAccent
             HoverHandler {
                 id: pointer
-                enabled: !Tokens.expressive && glass.material !== "classic" && !Tokens.reducedMotion && glass.material !== "glow"
+                enabled: !Tokens.expressive && glass.material !== "classic" && !Tokens.reducedMotion && (!glass.smoke || glass.followPointer)
                 blocking: false
             }
-            readonly property point glint: pointer.enabled && pointer.hovered ? pointer.point.position : Qt.point(-1000, -1000)
+            readonly property point glint: pointer.enabled && pointer.hovered ? pointer.point.position
+                : glass.smoke ? Qt.point(glass.width * .5 + halo, -glass.height * .4 + halo) : Qt.point(-1000, -1000)
             readonly property var scene: glass.wallpaper
             // PreserveAspectCrop centres the painted image, which may exceed its item.
             readonly property vector4d mapping: (glass.compositeWallpaper || glass.material === "lens") && scene?.status === Image.Ready
