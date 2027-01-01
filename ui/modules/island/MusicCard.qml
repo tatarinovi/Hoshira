@@ -129,6 +129,7 @@ Item {
                     implicitWidth: sourceLabel.implicitWidth + 38
                     IslandLabel {
                         id: sourceLabel
+                        objectName: "musicSourceLabel"
 
                         anchors {
                             left: parent.left
@@ -140,14 +141,16 @@ Item {
                         }
                         text: sourceButton.text
                         font.pixelSize: Tokens.caption
-                        color: Tokens.expressive ? (sourceMenu.opened ? Tokens.secondaryContainer : sourceButton.hovered ? Tokens.surfaceHighest : Tokens.surfaceHigh)
-                        : sourceMenu.opened ? Tokens.accent : Tokens.text
+                        color: Tokens.expressive
+                            ? (sourceMenu.opened ? Tokens.secondaryContainerInk : Tokens.text)
+                            : (sourceMenu.opened ? Tokens.accent : Tokens.text)
                         elide: Text.ElideRight
                         wrapMode: Text.NoWrap
                         verticalAlignment: Text.AlignVCenter
                     }
                     MusicTransportIcon {
                         id: sourceChevron
+                        objectName: "musicSourceChevron"
                         anchors {
                             right: parent.right
                             verticalCenter: parent.verticalCenter
