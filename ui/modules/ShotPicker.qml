@@ -10,6 +10,8 @@ FocusScope {
     id: tool
     objectName: "shotPicker"
     required property Image frame
+    required property rect imageBounds
+    required property rect viewport
     required property bool canApply
     signal back()
     signal copied()
@@ -22,8 +24,8 @@ FocusScope {
     property string rgb: ""
     readonly property int wide: frame.sourceSize.width
     readonly property int high: frame.sourceSize.height
-    readonly property real cx: (px + 0.5) * width / Math.max(1, wide)
-    readonly property real cy: (py + 0.5) * height / Math.max(1, high)
+    readonly property real cx: imageBounds.x + (px + 0.5) * imageBounds.width / Math.max(1, wide)
+    readonly property real cy: imageBounds.y + (py + 0.5) * imageBounds.height / Math.max(1, high)
 
     function move(x: int, y: int): void {
         if (confirming || frame.status !== Image.Ready) return;
@@ -32,7 +34,7 @@ FocusScope {
         tile.requestPaint();
     }
     function pointAt(x: real, y: real): void {
-        move(Math.floor(x * wide / width), Math.floor(y * high / height));
+        move(Math.floor((x-imageBounds.x) * wide / imageBounds.width), Math.floor((y-imageBounds.y) * high / imageBounds.height));
     }
     function take(kind: string): void {
         if (frame.status !== Image.Ready || pending) return;
@@ -73,8 +75,8 @@ FocusScope {
     PopupSurface {
         width: Math.min(358, tool.width-16)
         height: 138
-        x: Math.max(8, Math.min(tool.width-width-8, tool.cx+width+30 < tool.width ? tool.cx+20 : tool.cx-width-20))
-        y: Math.max(8, Math.min(tool.height-height-8,tool.cy-height/2))
+        x: Math.max(tool.viewport.x+8, Math.min(tool.viewport.right-width-8, tool.cx+width+30 < tool.viewport.right ? tool.cx+20 : tool.cx-width-20))
+        y: Math.max(tool.viewport.y+8, Math.min(tool.viewport.bottom-height-8,tool.cy-height/2))
         Item {
             x: 12; y: 15; width: 108; height: 108
             Canvas {

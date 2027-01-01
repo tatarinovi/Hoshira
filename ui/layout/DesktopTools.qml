@@ -65,10 +65,16 @@ Scope {
     onPageChanged: {
         if (page) paste.stop();
         if (page === "screenshot") {
+            canvas.clear();
+            canvas.dragging = false;
+            canvas.output = output;
+            canvas.ink = link.preferences.shot_color || Tokens.accent;
+            canvas.weight = link.preferences.shot_weight ?? 3;
             frozen.start();
         }
         else {
             frozen.cancel();
+            canvas.clear();
             frozen.pointer = false;
         }
     }
@@ -76,6 +82,12 @@ Scope {
         id: frozen
         executable: tools.link.executable
         output: tools.output
+        onWindowSaved: (path, index) => {
+            recorder.finishImage(path, true);
+            const hit = windows[index];
+            canvas.windowPath = path;
+            canvas.bounds = Qt.rect(hit.x, hit.y, hit.w, hit.h);
+        }
         onSaved: (path, copy) => {
             tools.page = "";
             recorder.finishImage(path, copy);
@@ -253,9 +265,62 @@ Scope {
             TapHandler { onTapped:recorder.stop() }
         }
     }
+    // Layer-shell surfaces belong to one output each. Translate a shared
+    // desktop-sized scene into each viewport, keeping pointer grabs continuous.
+    ShotState { id: canvas }
+    readonly property var shotScreens: frozen.frame ? Quickshell.screens.filter(
+        s => frozen.outputs.some(r => r.name === s.name)) : []
+    Connections {
+        target: Quickshell
+        function onScreensChanged(): void {
+            if (tools.page === "screenshot") tools.page = "";
+        }
+    }
+    Variants {
+        model: tools.shotScreens
+        PanelWindow { // qmllint disable uncreatable-type
+            id: sheet
+            required property var modelData
+            screen: modelData
+            readonly property var area: frozen.outputs.find(r => r.name === modelData.name)
+            visible: !!area && !!frozen.frame
+            anchors { left: true; right: true; top: true; bottom: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "hoshira-tools"
+            WlrLayershell.keyboardFocus: visible && canvas.output === modelData.name
+                ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            color: "transparent"
+            RegionPicker {
+                x: -viewport.x
+                y: -viewport.y
+                width: Math.max(1,...frozen.outputs.map(r => r.x+r.w))
+                height: Math.max(1,...frozen.outputs.map(r => r.y+r.h))
+                viewport: Qt.rect(sheet.area?.x ?? 0,sheet.area?.y ?? 0,sheet.area?.w ?? 0,sheet.area?.h ?? 0)
+                video: false
+                multiple: frozen.outputs.length > 1
+                shared: canvas
+                output: sheet.modelData.name
+                executable: tools.link.executable
+                canApplyAccent: tools.link.ready
+                onApplyAccent: hex => {
+                    tools.link.send({v:1, op:"set", key:"preferences", value:{accent:hex, auto_accent:false}});
+                    tools.page = "";
+                }
+                framePath: frozen.frame
+                resultPath: frozen.result
+                windows: frozen.windows
+                pendingWindow: frozen.pickingWindow
+                onCaptureWindow: index => frozen.captureWindow(index)
+                onCommit: copy => frozen.commit(copy)
+                onChangeOutput: name => canvas.output = name
+                onDismiss: tools.page = ""
+            }
+        }
+    }
     PanelWindow { // qmllint disable uncreatable-type
         id:overlay
-        visible:!!tools.page && !!tools.display && (tools.page !== "screenshot" || !!frozen.frame)
+        visible:!!tools.page && !!tools.display && tools.page !== "screenshot"
         screen:tools.display ?? Quickshell.screens[0] ?? null
         anchors {left:true;right:true;top:true;bottom:true}
         exclusionMode:ExclusionMode.Ignore
@@ -269,30 +334,14 @@ Scope {
             onClicked:tools.page=""
         }
         Loader {
-            id:pickerLoader
             anchors.fill:parent
-            active:tools.selecting && (tools.page !== "screenshot" || !!frozen.frame)
+            active:tools.page === "record"
             focus:active
             sourceComponent:RegionPicker {
-                video:tools.page==="record"
+                video:true
                 output:tools.output
                 executable: tools.link.executable
-                shotColor: tools.link.preferences.shot_color || ""
-                shotWeight: tools.link.preferences.shot_weight ?? 3
-                canApplyAccent: tools.link.ready
-                onApplyAccent: hex => {
-                    tools.link.send({v:1, op:"set", key:"preferences", value:{accent:hex, auto_accent:false}});
-                    tools.page = "";
-                }
-                framePath: frozen.frame
-                resultPath: frozen.result
-                windows: video ? [] : frozen.windows
-                onCaptureWindow: index => frozen.captureWindow(index)
-                onCommit: copy => frozen.commit(copy)
-                onChangeOutput: name => {
-                    tools.output = name;
-                    if (tools.page === "screenshot") frozen.start();
-                }
+                onChangeOutput: name => tools.output = name
                 onDismiss:tools.page=""
                 onAccept:(bounds,pointer,copyImage,delay)=>recorder.startRegion(video,tools.output,bounds,pointer,copyImage,delay,microphone,systemAudio)
             }

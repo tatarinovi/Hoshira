@@ -20,7 +20,7 @@ FocusScope {
     signal commit(bool copy)
     function startPicking(): void {
         if (!video && !drag.pressed && frozenImage.status === Image.Ready)
-            colors.active = true;
+            shared.sampling = true;
     }
     signal dismiss()
     Image {
@@ -28,6 +28,25 @@ FocusScope {
         anchors.fill: parent
         cache: false
         source: picker.framePath ? "file://" + picker.framePath : ""
+    }
+    property bool pendingWindow: false
+    property rect viewport: Qt.rect(0, 0, width, height)
+    property bool multiple: false
+    property ShotState shared: ShotState {
+        ink: picker.shotColor || Tokens.accent
+        weight: picker.shotWeight
+    }
+    readonly property bool controlsHere: !multiple || shared.output === output
+    readonly property bool isolated: !!shared.windowPath
+    // Never mix desktop pixels into an isolated window export.
+    Image {
+        id: windowImage
+        x: picker.selection.x
+        y: picker.selection.y
+        width: picker.selection.width
+        height: picker.selection.height
+        cache: false
+        source: picker.isolated ? "file://" + picker.shared.windowPath : ""
     }
     property var windows: []
     signal captureWindow(int index)
@@ -44,15 +63,21 @@ FocusScope {
     property bool pointer:false
     property bool copyImage:true
     property int delay:0
-    property rect selection:Qt.rect(0,0,0,0)
-    readonly property bool ready:selection.width>=16 && selection.height>=16
+    property rect selection: shared.bounds
+    readonly property bool ready: isolated || (selection.width>=16 && selection.height>=16)
     readonly property color stroke:video ? Tokens.warning : Tokens.accent
     readonly property var screens:Quickshell.screens.map(s=>s.name)
     function inside(x:real,y:real):bool {
         return x>=selection.x && x<=selection.right && y>=selection.y && y<=selection.bottom;
     }
-    function reset():void {colors.active = false;selection=Qt.rect(0,0,0,0);}
-    function full():void {selection=Qt.rect(0,0,width,height);}
+    function reset():void { shared.clear(); }
+    function select(bounds: rect): void {
+        shared.bounds = bounds;
+    }
+    function full(all = false):void {
+        if (isolated) reset();
+        select(all && !video ? Qt.rect(0,0,width,height) : viewport);
+    }
     function confirm():void {
         if (!video) { if (editor.active) (editor.item as ShotEditor).save(copyImage); return; }
         if(ready && !drag.pressed)
@@ -61,9 +86,9 @@ FocusScope {
     function cycle():void {
         if(screens.length>1)changeOutput(screens[(screens.indexOf(output)+1)%screens.length]);
     }
-    onOutputChanged:reset()
-    onWidthChanged:reset()
-    onHeightChanged:reset()
+    onOutputChanged: if (video) reset()
+    onWidthChanged: if (video) reset()
+    onHeightChanged: if (video) reset()
     Component.onCompleted:forceActiveFocus()
     Keys.onEscapePressed:dismiss()
     function activate(): void {
@@ -75,16 +100,17 @@ FocusScope {
     Keys.onReturnPressed: event => { if (!event.isAutoRepeat) activate(); }
     Keys.onEnterPressed: event => { if (!event.isAutoRepeat) activate(); }
     Keys.onPressed:e=>{
+        if (pendingWindow) { e.accepted = true; return; }
         if (editor.active && (editor.item as ShotEditor).shortcut(e)) { e.accepted=true; return; }
         if (!video && (e.key === Qt.Key_I || e.text.toLowerCase() === "ш")) startPicking();
-        else if(e.key===Qt.Key_F)full();
+        else if(e.key===Qt.Key_F)full(!!(e.modifiers & Qt.ShiftModifier));
         else if(e.key===Qt.Key_Tab && (e.modifiers & Qt.ControlModifier) && screens.length > 1)cycle();
         else if(e.key===Qt.Key_Backspace)reset();
-        else if(ready && [Qt.Key_Left,Qt.Key_Right,Qt.Key_Up,Qt.Key_Down].includes(e.key)) {
+        else if(!isolated && ready && [Qt.Key_Left,Qt.Key_Right,Qt.Key_Up,Qt.Key_Down].includes(e.key)) {
             const step=(e.modifiers&Qt.ShiftModifier)?10:1;
             const x=selection.x+(e.key===Qt.Key_Right?step:e.key===Qt.Key_Left?-step:0);
             const y=selection.y+(e.key===Qt.Key_Down?step:e.key===Qt.Key_Up?-step:0);
-            selection=Qt.rect(Math.max(0,Math.min(width-selection.width,x)),Math.max(0,Math.min(height-selection.height,y)),selection.width,selection.height);
+            select(Qt.rect(Math.max(0,Math.min(width-selection.width,x)),Math.max(0,Math.min(height-selection.height,y)),selection.width,selection.height));
         } else return;
         e.accepted=true;
     }
@@ -144,6 +170,8 @@ FocusScope {
     }
     MouseArea {
         id:drag
+        enabled: !picker.pendingWindow && !picker.isolated
+        onEntered: if (!picker.ready && !picker.shared.dragging) picker.shared.output = picker.output
         anchors.fill:parent
         acceptedButtons:Qt.LeftButton|Qt.RightButton
         hoverEnabled:true
@@ -156,6 +184,8 @@ FocusScope {
         onPressed:e=>{
             if(e.button===Qt.RightButton){picker.dismiss();return;}
             picker.forceActiveFocus();
+            picker.shared.output = picker.output;
+            picker.shared.dragging = true;
             start=Qt.point(Math.round(e.x),Math.round(e.y));
             stretched = picker.ready;
             candidate = picker.hitAt(e.x, e.y);
@@ -173,13 +203,14 @@ FocusScope {
             stretched = true;
             const px=Math.round(Math.max(0,Math.min(width,e.x)));
             const py=Math.round(Math.max(0,Math.min(height,e.y)));
-            if(moving)picker.selection=Qt.rect(Math.max(0,Math.min(width-original.width,original.x+px-start.x)),Math.max(0,Math.min(height-original.height,original.y+py-start.y)),original.width,original.height);
-            else picker.selection=Qt.rect(Math.min(start.x,px),Math.min(start.y,py),Math.abs(px-start.x),Math.abs(py-start.y));
+            if(moving)picker.shared.bounds=Qt.rect(Math.max(0,Math.min(width-original.width,original.x+px-start.x)),Math.max(0,Math.min(height-original.height,original.y+py-start.y)),original.width,original.height);
+            else picker.shared.bounds=Qt.rect(Math.min(start.x,px),Math.min(start.y,py),Math.abs(px-start.x),Math.abs(py-start.y));
         }
-        onCanceled: { stretched = false; candidate = -1; }
+        onCanceled: { picker.shared.dragging = false; stretched = false; candidate = -1; }
         onReleased: e => {
             const click = e.button === Qt.LeftButton && !stretched && candidate >= 0
                 && Math.hypot(e.x-start.x, e.y-start.y) < 6 && candidate === picker.hitAt(e.x, e.y);
+            picker.shared.dragging = false;
             stretched = false;
             if (click) picker.captureWindow(candidate);
             else if (!picker.ready) picker.reset();
@@ -187,9 +218,26 @@ FocusScope {
         }
         onDoubleClicked:if(picker.ready)Qt.callLater(picker.confirm)
     }
+    ShotDock {
+        id: dock
+        objectName: "shotDock"
+        x: picker.viewport.x + (picker.viewport.width-width)/2
+        y: picker.viewport.bottom-height-24
+        enabled: !picker.video && picker.controlsHere && !picker.ready && !picker.shared.dragging
+            && !picker.shared.sampling && !picker.pendingWindow
+        visible: opacity > 0
+        opacity: enabled ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: Tokens.fade } }
+        multiple: picker.multiple
+        output: picker.output
+        onFull: picker.full()
+        onAllScreens: picker.full(true)
+        onPick: picker.startPicking()
+        onDismiss: picker.dismiss()
+    }
     PopupSurface {
         id:panel
-        visible:!colors.active && !drag.pressed && (picker.video || !picker.ready)
+        visible:picker.video && !drag.pressed
         width:Math.min(picker.width-20,620)
         height:body.implicitHeight+26
         x:Math.max(10,Math.min(picker.width-width-10,(picker.ready?picker.selection.x+picker.selection.width/2:picker.width/2)-width/2))
@@ -221,7 +269,7 @@ FocusScope {
             Text {
                 Layout.fillWidth: true
                 visible: !picker.ready
-                text: picker.windows.length && !picker.video ? Tr.t("regionPicker.clickWindow") : Tr.t("regionPicker.selectRegion")
+                text: Tr.t("regionPicker.selectRegion")
                 color: Tokens.muted
                 font.family: Tokens.uiFont
                 font.pixelSize: Tokens.label
@@ -237,7 +285,6 @@ FocusScope {
             Flow {
                 Layout.fillWidth:true;spacing:6
                 ActionButton {text:picker.ready?Tr.t("regionPicker.retry"):Tr.t("common.wholeScreen");onClicked:picker.ready?picker.reset():picker.full()}
-                ActionButton {visible:!picker.video;text:Tr.t("common.eyedropper");onClicked:picker.startPicking()}
                 ActionButton {visible:picker.video;text:Tr.t("common.cursor");Accessible.role:Accessible.CheckBox;selected:picker.pointer;onClicked:picker.pointer=!picker.pointer}
                 ActionButton {visible:picker.video;Accessible.role:Accessible.CheckBox;selected:picker.delay>0;text:picker.delay?Tr.t("regionPicker.countdown"):Tr.t("regionPicker.without");onClicked:picker.delay=picker.delay?0:3}
                 ActionButton {
@@ -253,15 +300,19 @@ FocusScope {
     Loader {
         id: editor
         anchors.fill: parent
-        active: !picker.video && picker.ready && !drag.pressed
+        active: !picker.video && picker.ready && !picker.shared.dragging
+            && (!picker.isolated || windowImage.status === Image.Ready)
+            && (picker.controlsHere || (picker.selection.right > picker.viewport.x && picker.selection.x < picker.viewport.right
+                && picker.selection.bottom > picker.viewport.y && picker.selection.y < picker.viewport.bottom))
         visible: !colors.active
         focus: active && visible
         sourceComponent: ShotEditor {
             executable: picker.executable
             selection: picker.selection
-            ink: picker.shotColor || Tokens.accent
-            weight: picker.shotWeight
-            frame: frozenImage
+            viewport: picker.viewport
+            controlsVisible: picker.controlsHere
+            shared: picker.shared
+            frame: picker.isolated ? windowImage : frozenImage
             resultPath: picker.resultPath
             onPickColor: picker.startPicking()
             onCommit: copy => picker.commit(copy)
@@ -272,15 +323,17 @@ FocusScope {
     Loader {
         id: colors
         anchors.fill: parent
-        active: false
+        active: picker.shared.sampling
         focus: active
         sourceComponent: ShotPicker {
-            frame: frozenImage
+            frame: picker.isolated ? windowImage : frozenImage
+            imageBounds: picker.isolated ? picker.selection : Qt.rect(0,0,picker.width,picker.height)
+            viewport: picker.viewport
             canApply: picker.canApplyAccent
             onCopied: picker.dismiss()
             onApplyAccent: hex => picker.applyAccent(hex)
             onBack: {
-                colors.active = false;
+                picker.shared.sampling = false;
                 if (editor.item) (editor.item as ShotEditor).forceActiveFocus();
                 else picker.forceActiveFocus();
             }

@@ -53,8 +53,10 @@ fn active() -> Result<String> {
 pub(super) struct Hit {
     #[serde(skip)]
     pub id: String,
-    x: f64,
-    y: f64,
+    #[serde(skip)]
+    pub output: String,
+    pub x: f64,
+    pub y: f64,
     w: f64,
     h: f64,
 }
@@ -92,6 +94,7 @@ pub(super) fn hits(output: &str) -> Option<Vec<Hit>> {
         let y = y.max(0.0);
         if right > x && bottom > y {
             result.push(Hit {
+                output: output.to_owned(),
                 id: row["id"].as_str()?.to_owned(),
                 x,
                 y,
