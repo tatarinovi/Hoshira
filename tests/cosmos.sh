@@ -21,9 +21,15 @@ cat > "$tmp/probe" <<'QML'
         target: "probe"
         function state(): string {
             return JSON.stringify({loading: cosmos.active, progress: cosmos.progress,
-                complete: finished, flat: naomi.actor !== null, entered: naomi.entered,
+                complete: finished, smooth: intermediate, early: earlyFade, flat: naomi.actor !== null, entered: naomi.entered,
                 reveal: naomi.reveal, screens: Quickshell.screens.length});
         }
+        property bool intermediate: false
+        property bool earlyFade: false
+        readonly property real shown: cosmos.displayed
+        onShownChanged: if (shown > 0 && shown < 1 && shown < cosmos.progress) intermediate = true
+        readonly property real opacityProbe: cosmos.fade
+        onOpacityProbeChanged: if (cosmos.active && opacityProbe < 1 && shown < 1) earlyFade = true
         property bool finished: false
         readonly property bool completed: cosmos.complete
         onCompletedChanged: if (completed) finished = true
@@ -47,7 +53,7 @@ expect() {
 expect '.loading and .progress==0 and .screens==2'
 start_core
 change '{"privacy":{"naomi":false},"naomi_enabled":true,"naomi_3d":{"enabled":true}}'
-expect '.complete and .loading==false and .flat==false and .entered==false and .reveal==0'
+expect '.complete and .smooth and (.early|not) and .loading==false and .flat==false and .entered==false and .reveal==0'
 for _ in {1..60}; do [[ -s $tmp/frames ]] && break; sleep .05; done
 test -s "$tmp/frames" || { read_state; tail -9 "$tmp/ui.log"; exit 1; }
 touch "$tmp/render"

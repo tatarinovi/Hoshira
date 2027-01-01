@@ -28,7 +28,18 @@ Scope {
     Component.onCompleted: if (blocked) active = false
     // Failure ceiling only. Never hold an otherwise usable desktop open.
     Timer { running: startup.active; interval: 10000; onTriggered: startup.active = false }
-    readonly property bool closing: active && complete
+    // One normalized motion for every output. Retarget without restarting
+    // the easing curve when several readiness signals arrive in one burst.
+    property real displayed: active ? (complete ? 1 : progress) : 0
+    Behavior on displayed {
+        enabled: startup.active && !Tokens.reducedMotion
+        SmoothedAnimation {
+            velocity: 1.8
+            maximumEasingTime: 120
+            reversingMode: SmoothedAnimation.Immediate
+        }
+    }
+    readonly property bool closing: active && complete && displayed >= 1
     property real fade: closing ? 0 : 1
     Behavior on fade {
         NumberAnimation { duration: Tokens.reducedMotion ? 0 : 180; easing.type: Easing.InQuad }
@@ -71,16 +82,13 @@ Scope {
                         Rectangle {
                             id: fill
                             height: parent.height
-                            width: parent.width * startup.progress
+                            width: parent.width * Math.min(1, startup.displayed)
                             radius: height/2
                             gradient: Gradient {
                                 orientation: Gradient.Horizontal
                                 GradientStop { position: 0; color: "#9a96ff" }
                                 GradientStop { position: .52; color: "#73c7ff" }
                                 GradientStop { position: 1; color: "#86f3e5" }
-                            }
-                            Behavior on width {
-                                NumberAnimation { duration: Tokens.reducedMotion ? 0 : 100; easing.type: Easing.OutCubic }
                             }
                         }
                         Image {
