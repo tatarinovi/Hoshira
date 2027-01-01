@@ -441,6 +441,8 @@ pub struct Preferences {
     pub banner_seconds: u8,
     #[serde(default)]
     pub gallery_folder: String,
+    #[serde(default)]
+    pub desktop_effect: String,
     pub rotation_folder: String,
     pub rotation_minutes: u16,
 }
@@ -574,6 +576,7 @@ impl Default for Preferences {
             task_width: 174,
             banner_seconds: 5,
             gallery_folder: String::new(),
+            desktop_effect: String::new(),
             rotation_folder: String::new(),
             rotation_minutes: 0,
         }
@@ -850,6 +853,10 @@ impl Preferences {
             || !(100..=1500).contains(&self.hover_ms)
             || !(90..=260).contains(&self.task_width)
             || !(2..=20).contains(&self.banner_seconds)
+            || !matches!(
+                self.desktop_effect.as_str(),
+                "" | "snow" | "rain" | "sakura" | "fireflies"
+            )
             || !matches!(self.rotation_minutes, 0 | 5..=1440)
             || self.rotation_minutes != 0 && self.rotation_folder.is_empty()
             || [&self.gallery_folder, &self.rotation_folder]

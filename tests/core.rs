@@ -2761,3 +2761,29 @@ fn common_profile_glass_migration() {
         "prism"
     );
 }
+
+#[test]
+fn desktop_effects_are_opt_in() {
+    let mut s = Session::new();
+    s.start();
+    assert_eq!(
+        s.call(&["config", "get"])["config"]["preferences"]["desktop_effect"],
+        ""
+    );
+    for value in ["snow", "rain", "sakura", "fireflies", ""] {
+        let patch = json!({"desktop_effect":value}).to_string();
+        assert_eq!(
+            s.call(&["config", "set", "preferences", &patch])["ok"],
+            true
+        );
+    }
+    assert_eq!(
+        s.call(&[
+            "config",
+            "set",
+            "preferences",
+            r#"{"desktop_effect":"unknown"}"#
+        ])["error"]["code"],
+        "invalid_value"
+    );
+}

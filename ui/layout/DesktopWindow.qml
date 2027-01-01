@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import "../i18n/Tr.js" as Tr
 import QtQuick
 import Quickshell
@@ -42,6 +43,13 @@ PanelWindow { // qmllint disable uncreatable-type
         path: desktop.wallpaper
         radius: desktop.blurRadius
         pauseMotion: desktop.starting || (desktop.link.gamePauseMotion && desktop.link.gameOn(desktop.outputName))
+    }
+    Loader {
+        anchors.fill: parent
+        readonly property string effect: desktop.link.preferences.desktop_effect ?? ""
+        id: atmosphere
+        active: !!effect && desktop.visible && !desktop.link.desktop?.overview && !backdrop.reducedMotion
+        sourceComponent: WeatherVeil { kind: atmosphere.effect }
     }
     OutputLight {
         link: desktop.link
