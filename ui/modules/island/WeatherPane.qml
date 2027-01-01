@@ -42,7 +42,7 @@ ColumnLayout {
         }
     }
     IslandCard {
-        color: Qt.alpha(Tokens.panel,.72)
+        color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.panel,.72)
         Layout.fillWidth: true
         Layout.fillHeight: true
         IslandLabel {

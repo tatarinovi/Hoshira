@@ -120,7 +120,8 @@ Item {
                 onClicked: sourceMenu.open()
                 background: Rectangle {
                     radius: Tokens.corner(Tokens.gap)
-                    color: sourceMenu.opened ? Qt.alpha(Tokens.accent, 0.16) : sourceButton.hovered ? Qt.alpha(Tokens.hover, 0.6) : Qt.alpha(Tokens.panel, 0.2)
+                    color: Tokens.expressive ? (sourceMenu.opened ? Tokens.secondaryContainer : sourceButton.hovered ? Tokens.surfaceHighest : Tokens.surfaceHigh)
+                        : sourceMenu.opened ? Qt.alpha(Tokens.accent, 0.16) : sourceButton.hovered ? Qt.alpha(Tokens.hover, 0.6) : Qt.alpha(Tokens.panel, 0.2)
                     border.width: sourceButton.visualFocus ? 1 : 0
                     border.color: Tokens.accent
                 }
@@ -139,7 +140,8 @@ Item {
                         }
                         text: sourceButton.text
                         font.pixelSize: Tokens.caption
-                        color: sourceMenu.opened ? Tokens.accent : Tokens.text
+                        color: Tokens.expressive ? (sourceMenu.opened ? Tokens.secondaryContainer : sourceButton.hovered ? Tokens.surfaceHighest : Tokens.surfaceHigh)
+                        : sourceMenu.opened ? Tokens.accent : Tokens.text
                         elide: Text.ElideRight
                         wrapMode: Text.NoWrap
                         verticalAlignment: Text.AlignVCenter
@@ -317,7 +319,7 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: font.pixelSize + 8
                         text: root.player?.trackTitle || (root.usingYandex ? Tr.t("common.yandexMusic") : root.player ? Tr.t("common.withoutNames") : Tr.t("musicCard.pause"))
-                        ink: Tokens.expressive ? Tokens.onPrimaryContainer : Tokens.text
+                        ink: Tokens.expressive ? Tokens.primaryContainerInk : Tokens.text
                         font.family: Tokens.headingFont
                         font.weight: Font.DemiBold
                         font.pixelSize: Math.round(root.interpolate(Tokens.subtitle, Tokens.title + 2))

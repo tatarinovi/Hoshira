@@ -69,7 +69,7 @@ ColumnLayout {
                 onClicked: page.metric = modelData
                 background: Rectangle {
                     radius: Tokens.radius
-                    color: tab.chosen ? Tokens.selected : tab.hovered ? Tokens.hover : Qt.alpha(Tokens.text,0.06)
+                    color: tab.chosen ? Tokens.selected : tab.hovered ? Tokens.hover : Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.text,0.06)
                     border.width: tab.chosen || tab.visualFocus ? 1 : 0
                     border.color: Tokens.accent
                 }

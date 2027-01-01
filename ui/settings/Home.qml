@@ -166,7 +166,7 @@ ColumnLayout {
             id: wallpaperButton
             anchors { right: parent.right; bottom: parent.bottom; margins: 16 }
             text: Tr.t("common.wallpapers")
-            readonly property color ink: Tokens.expressive ? Tokens.onPrimaryContainer : "white"
+            readonly property color ink: Tokens.expressive ? Tokens.primaryContainerInk : "white"
             onClicked: page.navigate(2, "", -1)
             contentItem: RowLayout {
                 spacing: 8
@@ -176,7 +176,7 @@ ColumnLayout {
             background: Rectangle {
                 radius: Tokens.expressive ? Tokens.corner(18) : Tokens.radius
                 color: Tokens.expressive ? Tokens.primaryContainer : Qt.alpha("black", wallpaperButton.hovered ? 0.75 : 0.55)
-                border.color: Tokens.expressive ? Tokens.onPrimaryContainer
+                border.color: Tokens.expressive ? Tokens.primaryContainerInk
                     : wallpaperButton.visualFocus ? "white" : Qt.alpha("white", 0.24)
                 border.width: Tokens.expressive ? (wallpaperButton.visualFocus ? 2 : wallpaperButton.hovered ? 1 : 0) : 1
             }

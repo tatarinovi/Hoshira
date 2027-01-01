@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
-import "../design"
 
-// A pair of concave shoulders outside the surface. The curve is tangent
+
+// Software fallback only. A pair of concave shoulders outside the surface. The curve is tangent
 // to both the screen edge and the side of the attached panel.
 Loader {
     id: join

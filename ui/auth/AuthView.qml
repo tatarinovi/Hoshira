@@ -12,6 +12,8 @@ FocusScope {
     property url avatar
     property string username: ""
     property color accent: "#a8e6d2"
+    property bool materialStyle: false
+    property color fieldInk: "white"
     property color tint: "#242d3b"
     property string statusText: ""
     property string layoutLabel: ""
@@ -169,7 +171,7 @@ FocusScope {
             width: form.width
             height: Math.max(38, 51 * view.unit)
             radius: height/2
-            color: Qt.tint("#cf142231", Qt.alpha(view.tint, 0.19))
+            color: view.materialStyle ? view.tint : Qt.tint("#cf142231", Qt.alpha(view.tint, 0.19))
             border.color: password.activeFocus ? Qt.alpha(view.accent,0.86) : "#70ffffff"
             TextInput {
                 id: password
@@ -181,7 +183,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: view.uiFamily
                 font.pixelSize: Math.max(14,19 * view.unit)
-                color: "white"
+                color: view.fieldInk
                 echoMode: TextInput.Password
                 passwordMaskDelay: 0
                 maximumLength: 1024
@@ -196,7 +198,7 @@ FocusScope {
                     height: parent.height
                     visible: !password.length
                     font: password.font
-                    color: "#c5ffffff"
+                    color: view.materialStyle ? view.fieldInk : "#c5ffffff"
                     text: view.busy ? Tr.t("common.check") : Tr.t("common.password")
                 }
             }

@@ -2380,7 +2380,7 @@ var messages = {
     "stylePage.color": "Цвет ",
     "stylePage.colorsWallpaperScreen": "Цвета берутся из обоев основного экрана. Если он не выбран, используется активный экран.",
     "stylePage.components": "Стиль компонентов",
-    "stylePage.expressive": "Выразительный",
+    "stylePage.expressive": "Material",
     "stylePage.placement": "Расположение панелей",
     "stylePage.inset": "С отступом",
     "stylePage.edge": "У края",

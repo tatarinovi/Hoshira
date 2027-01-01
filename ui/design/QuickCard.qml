@@ -14,7 +14,7 @@ Rectangle {
     }
     color: Tokens.expressive
         ? Qt.tint(highlighted ? Tokens.secondaryContainer : Tokens.surfaceHigh,
-            Qt.alpha(highlighted ? Tokens.onSecondaryContainer : Tokens.text, hovered ? .08 : 0))
+            Qt.alpha(highlighted ? Tokens.secondaryContainerInk : Tokens.text, hovered ? .08 : 0))
         : highlighted ? Tokens.panelSelection : Qt.alpha(Tokens.text, hovered ? 0.12 : 0.065)
     Behavior on color { ColorAnimation { duration: Tokens.fade } }
 }

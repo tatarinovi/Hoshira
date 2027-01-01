@@ -106,7 +106,7 @@ ColumnLayout {
         heading: ""
         icon: "palette"
         readonly property bool autoAccent: !!page.prefs.auto_accent
-        readonly property bool autoGlass: !!page.prefs.auto_tint
+        readonly property bool autoGlass: Tokens.expressive ? autoAccent : !!page.prefs.auto_tint
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -142,7 +142,8 @@ ColumnLayout {
             source: theme.visible && theme.autoAccent && theme.autoGlass ? preview.wallpaperUrl : ""
         }
         function choose(automatic: bool): void {
-            page.link.send({v:1, op:"set", key:"preferences", value:{auto_accent:automatic, auto_tint:automatic}});
+            if (Tokens.expressive) page.link.setOption("auto_accent", automatic);
+            else page.link.send({v:1, op:"set", key:"preferences", value:{auto_accent:automatic, auto_tint:automatic}});
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.10); Layout.topMargin: 8; Layout.bottomMargin: 8 }
         RowLayout {
@@ -188,14 +189,15 @@ ColumnLayout {
         }
         PaletteRow {
             objectName: "tint"
-            visible: !theme.autoGlass
+            visible: !Tokens.expressive && !theme.autoGlass
             title: Tr.t("common.tintGlass")
             current: Tokens.sourceTint.toString()
             colors: ["#242d3b","#172132","#162c29","#30283e","#3c2b31","#17191e"]
             onChosen: hex => page.link.setOption("tint",hex)
         }
-        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.10); Layout.topMargin: 8; Layout.bottomMargin: 8 }
+        Rectangle { visible: !Tokens.expressive; Layout.fillWidth: true; implicitHeight: 1; color: Qt.alpha(Tokens.text, 0.10); Layout.topMargin: 8; Layout.bottomMargin: 8 }
         SettingRange {
+            visible: !Tokens.expressive
             title: Tr.t("common.opacityBackground")
             minimum: 0
             maximum: 100
@@ -205,13 +207,14 @@ ColumnLayout {
             onEdited: value => page.link.send({v:1, op:"set", key:"surface_opacity", value:Math.round(value)})
         }
         GlassChoices {
+            visible: !Tokens.expressive
             wallpaperUrl: preview.wallpaperUrl
             current: page.prefs.glass_material ?? "classic"
             onChosen: material => page.link.setOption("glass_material", material)
         }
     }
     RowLayout {
-        visible: theme.visible && (theme.autoAccent || theme.autoGlass)
+        visible: theme.visible && !Tokens.expressive && (theme.autoAccent || theme.autoGlass)
         Layout.fillWidth: true
         Layout.margins: 4
         spacing: 12

@@ -193,7 +193,7 @@ FocusScope {
         Hint { showing: historyButton.hovered || historyButton.visualFocus; text: historyButton.text }
     }
     component Card: Rectangle {
-        color:Qt.alpha(Tokens.tint,0.98);radius:Tokens.corner(18)
+        color:Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.tint,0.98);radius:Tokens.corner(18)
         anchors.horizontalCenter:parent.horizontalCenter
         MouseArea {anchors.fill:parent}
     }
@@ -269,9 +269,11 @@ FocusScope {
             RowLayout {
                 visible:!!editor.current
                 Caption {text:editor.shownWidth+" × "+editor.shownHeight}
-                Caption {text:Tr.t("widgetEditor.background")+(editor.current?.opacity??0)+" %"}
+                Caption {visible: opacitySlider.visible; text:Tr.t("widgetEditor.background")+(editor.current?.opacity??0)+" %"}
                 LevelSlider {
                     Layout.fillWidth:true
+                    id: opacitySlider
+                    visible: !Tokens.expressive || editor.current?.kind === "visualizer"
                     from:0;to:100;stepSize:1
                     value:editor.current?.opacity??0
                     onPressedChanged:if(pressed)editor.remember()

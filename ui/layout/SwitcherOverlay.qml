@@ -29,7 +29,7 @@ PanelWindow { // qmllint disable uncreatable-type
     Rectangle {
         anchors.fill: parent
         radius: Tokens.radius * 2
-        color: Qt.alpha(Tokens.panel, 0.95)
+        color: Tokens.expressive ? Tokens.surfaceHigh : Qt.alpha(Tokens.panel, 0.95)
         Item {
             id: strip
             anchors.fill: parent

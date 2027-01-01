@@ -42,7 +42,7 @@ T.AbstractButton {
         Glyph {
             kind: button.iconPath
             size: Tokens.expressive ? 20 : 18
-            ink: button.selected ? (Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.fgAccent) : Tokens.muted
+            ink: button.selected ? (Tokens.expressive ? Tokens.secondaryContainerInk : Tokens.fgAccent) : Tokens.muted
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -51,7 +51,7 @@ T.AbstractButton {
                 id: title
                 Layout.fillWidth: true
                 text: button.text
-                color: Tokens.expressive && button.selected ? Tokens.onSecondaryContainer : Tokens.text
+                color: Tokens.expressive && button.selected ? Tokens.secondaryContainerInk : Tokens.text
                 font.pixelSize: Tokens.body
                 font.weight: button.selected ? Font.DemiBold : Font.Medium
                 wrapMode: Text.Wrap
@@ -62,7 +62,7 @@ T.AbstractButton {
                 Layout.fillWidth: true
                 visible: button.showDetail && !!text
                 text: button.detail
-                color: Tokens.expressive ? (button.selected ? Tokens.onSecondaryContainer : Tokens.muted)
+                color: Tokens.expressive ? (button.selected ? Tokens.secondaryContainerInk : Tokens.muted)
                     : button.selected ? Tokens.onSelectionSecondary : Qt.alpha(Tokens.text, 0.74)
                 font.pixelSize: Tokens.caption
             }

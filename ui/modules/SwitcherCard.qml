@@ -25,7 +25,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: card.selected ? Qt.alpha(Tokens.accent, 0.16) : hover.hovered ? Tokens.hover : "transparent"
+        color: card.selected && Tokens.expressive ? Tokens.primaryContainer : card.selected ? Qt.alpha(Tokens.accent, 0.16) : hover.hovered ? Tokens.hover : "transparent"
         radius: Tokens.radius
         Behavior on color { ColorAnimation { duration: Tokens.fade } }
     }

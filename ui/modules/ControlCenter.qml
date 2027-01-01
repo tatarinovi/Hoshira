@@ -422,15 +422,15 @@ ColumnLayout {
                         background: Rectangle {
                             radius: Tokens.expressive ? Tokens.corner(history.down ? 12 : 20) : Tokens.radius
                             color: Tokens.expressive ? Qt.tint(Tokens.secondaryContainer,
-                                Qt.alpha(Tokens.onSecondaryContainer, history.down ? .14 : history.hovered ? .08 : 0))
+                                Qt.alpha(Tokens.secondaryContainerInk, history.down ? .14 : history.hovered ? .08 : 0))
                                 : history.hovered || history.visualFocus ? Tokens.hover : "transparent"
                             border.width: Tokens.expressive && history.visualFocus ? 2 : 0
                             border.color: Tokens.focusRing
                         }
                         contentItem: RowLayout {
                             spacing: Tokens.gap
-                            Glyph { kind: "bell"; muted: false; ink: Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.text }
-                            LabelText { text: history.text; color: Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.text }
+                            Glyph { kind: "bell"; muted: false; ink: Tokens.expressive ? Tokens.secondaryContainerInk : Tokens.text }
+                            LabelText { text: history.text; color: Tokens.expressive ? Tokens.secondaryContainerInk : Tokens.text }
                             Rectangle {
                                 visible: center.link.unreadCount > 0
                                 implicitHeight: 22

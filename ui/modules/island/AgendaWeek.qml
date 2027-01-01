@@ -40,7 +40,7 @@ Item {
                 spacing: 8
                 IslandLabel {
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.text
+                    color: Tokens.expressive ? Tokens.secondaryContainerInk : Tokens.text
                     font.family: Tokens.headingFont
                     font.pixelSize: Tokens.title
                     font.weight: Font.DemiBold
@@ -130,7 +130,7 @@ Item {
                             font.pixelSize: Tokens.body
                             text: day.date.getDate()
                             color: day.today ? (day.dayOff ? (Tokens.light ? "white" : "#281016") : Tokens.accentInk)
-                                : day.dayOff ? week.calendar.dayOffInk : Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.text
+                                : day.dayOff ? week.calendar.dayOffInk : Tokens.expressive ? Tokens.secondaryContainerInk : Tokens.text
                         }
                     }
                     Rectangle {

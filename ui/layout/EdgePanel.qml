@@ -106,6 +106,13 @@ PanelWindow { // qmllint disable uncreatable-type
             return panel.placement.pills.find(p => p.x <= centerX && centerX <= p.x + p.width) ?? null;
         }
     }
+    function contactFor(zone: var): vector4d {
+        const menu = trayMenu;
+        if (!Tokens.edgeAttached || !menu?.contactWidth || (capsules && menu.anchorPill !== zone))
+            return Qt.vector4d(0,0,0,0);
+        return Qt.vector4d(menu.contactX - (zone?.x ?? 0), menu.contactWidth,
+                           (top ? -1 : 1) * menu.bridge/2, menu.opacity);
+    }
     readonly property bool modalOpen: searching || asking || !!trayMenu
     onLauncherOnOutputChanged: if (launcherOnOutput && trayMenu)
         trayMenu.close()
@@ -132,23 +139,50 @@ PanelWindow { // qmllint disable uncreatable-type
         height: panel.displayHeight
     }
     WlrLayershell.keyboardFocus: (modalOpen || !!island?.shelfKeyboard) ? WlrKeyboardFocus.Exclusive : opening ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    component ZoneMask: Region {
+    // Wayland blur must cover the curved contact as well. Reuse scanlines
+    // across width changes and keep empty or hidden panels out of the mask.
+    component AttachmentMask: Region {
+        id: contactMask
+        required property real reach
+        required property bool above
+        readonly property int rows: width > 0 ? Math.round(reach) : 0
+        readonly property Component line: Component {
+            Region {
+                required property int row
+                readonly property int extra: Math.round(contactMask.rows - Math.sqrt(Math.max(0,
+                    contactMask.rows ** 2 - (contactMask.rows - row - .5) ** 2)))
+                x: contactMask.x - extra
+                y: contactMask.y + (contactMask.above ? row : contactMask.height - 1 - row)
+                width: row < contactMask.rows && extra > 0 ? contactMask.width + 2 * extra : 0
+                height: 1
+            }
+        }
+        function prepare(): void {
+            for (let i = regions.length; i < rows; ++i)
+                regions.push(line.createObject(contactMask, {row:i}));
+        }
+        onRowsChanged: if (line) prepare()
+        Component.onCompleted: prepare()
+    }
+    component PillMask: Region {
         id: capsuleMask
-        required property int index
-        readonly property var zone: panel.placement.pills[index]
-        x: Math.round(zone?.x ?? 0)
-        y: Math.round(bar.y + (bar.height - Tokens.islandHeight) / 2)
-        width: panel.covered(zone) ? 0 : Math.round(zone?.width ?? 0)
-        height: Tokens.islandHeight
         radius: Math.min(Tokens.islandHeight / 2, Tokens.corner(Tokens.islandHeight / 2))
-        // Extend blur and input to the attached corners without widening
-        // the rounded, workspace-facing half of the capsule.
-        Region {
+        height: Tokens.islandHeight
+        AttachmentMask {
+            reach: Tokens.edgeReach
+            above: panel.top
             x: capsuleMask.x
             y: capsuleMask.y + (panel.top ? 0 : Math.floor(capsuleMask.height / 2))
             width: panel.attachment ? capsuleMask.width : 0
             height: Math.ceil(capsuleMask.height / 2)
         }
+    }
+    component ZoneMask: PillMask {
+        required property int index
+        readonly property var zone: panel.placement.pills[index]
+        x: Math.round(zone?.x ?? 0)
+        y: Math.round(bar.y + (bar.height - Tokens.islandHeight) / 2)
+        width: panel.covered(zone) ? 0 : Math.round(zone?.width ?? 0)
     }
     // Only the input mask expands to catch clicks outside modal content.
     mask: modalOpen ? fullInput : panelInput
@@ -187,6 +221,21 @@ PanelWindow { // qmllint disable uncreatable-type
             width: painted ? Math.round(surface.width) : 0
             height: painted ? Math.round(surface.height) : 0
             radius: Tokens.radius
+            // Two facing curves span the gap between popup and anchor.
+            AttachmentMask {
+                id: stem
+                above: true
+                reach: height/2
+                height: popupMask.painted ? Math.round(popupMask.menu?.bridge ?? 0) : 0
+                width: height > 0 ? Math.max(0, Math.round(popupMask.menu?.contactWidth ?? 0) - height) : 0
+                x: Math.round((popupMask.menu?.contactX ?? 0) + reach)
+                y: popupMask.y + (panel.top ? -height : popupMask.height)
+            }
+            AttachmentMask {
+                above: false
+                reach: stem.reach
+                x: stem.x; y: stem.y; width: stem.width; height: stem.height
+            }
         }
         ZoneMask {
             index: 0
@@ -198,19 +247,15 @@ PanelWindow { // qmllint disable uncreatable-type
             index: 2
         }
         ZoneMask { index: 3 }
-        Region {
+        PillMask {
             x: Math.round(lyricClock.x)
             y: Math.round(lyricClock.y)
             width: lyricClock.visible ? Math.round(lyricClock.width) : 0
-            height: Tokens.islandHeight
-            radius: Math.min(Tokens.islandHeight / 2, Tokens.corner(Tokens.islandHeight / 2))
         }
-        Region {
+        PillMask {
             x: Math.round(transport.x)
             y: Math.round(transport.y)
             width: transport.visible ? Math.round(transport.width) : 0
-            height: Tokens.islandHeight
-            radius: Math.min(Tokens.islandHeight / 2, Tokens.corner(Tokens.islandHeight / 2))
         }
     }
     Shortcut {
@@ -239,6 +284,7 @@ PanelWindow { // qmllint disable uncreatable-type
             wallpaper: lensSource
             offset: Qt.point(0, panel.top ? 0 : panel.displayHeight - height)
             visible: !panel.capsules
+            contact: panel.contactFor(null)
             radius: 0
             border.width: 0
         }
@@ -247,7 +293,7 @@ PanelWindow { // qmllint disable uncreatable-type
             delegate: Glass {
                 required property int index
                 joinedEdge: panel.attachment
-                EdgeJoin { atTop: panel.top }
+                contact: panel.contactFor(bounds)
                 wallpaper: lensSource
                 offset: Qt.point(x, panel.top ? y : panel.displayHeight - bar.height + y)
                 readonly property var bounds: panel.placement.pills[index]
@@ -355,7 +401,7 @@ PanelWindow { // qmllint disable uncreatable-type
                         Glyph {
                             id: symbol
                             kind: "ai_usage"
-                            ink: limits.visible ? (Tokens.expressive ? Tokens.onPrimaryContainer : Tokens.accent) : Tokens.text
+                            ink: limits.visible ? (Tokens.expressive ? Tokens.primaryContainerInk : Tokens.accent) : Tokens.text
                             anchors.verticalCenter: parent.verticalCenter
                             size: 18
                         }
@@ -569,11 +615,6 @@ PanelWindow { // qmllint disable uncreatable-type
             onOpenClockSettings: field => panel.link.openSettingField(3, field, -1)
             notifications: panel.indicators.notices
             backdrop.joinedEdge: panel.attachment
-            EdgeJoin {
-                atTop: panel.top
-                visible: panel.capsules
-                ink: Qt.tint(Tokens.panel, Tokens.glass)
-            }
             backdrop.path: lensSource.path
             backdrop.outputWidth: panel.width
             backdrop.outputHeight: panel.displayHeight
@@ -608,7 +649,6 @@ PanelWindow { // qmllint disable uncreatable-type
         radius: Math.min(height / 2, Tokens.corner(height / 2))
         width: Math.ceil(lyricTime.implicitWidth) + 32
         joinedEdge: panel.attachment
-        EdgeJoin { atTop: panel.top; visible: panel.capsules }
         y: bar.y + Tokens.edgeGap
         readonly property real destination: {
             if (!panel.island?.showingLyrics) return -1;
@@ -654,7 +694,6 @@ PanelWindow { // qmllint disable uncreatable-type
         onBoundsChanged: if (bounds) anchorX = bounds.x
         x: anchorX - (Tokens.reducedMotion ? 0 : (1 - reveal) * Tokens.gap)
         joinedEdge: panel.attachment
-        EdgeJoin { atTop: panel.top; visible: panel.capsules }
         y: bar.y + Tokens.edgeGap
     }
 }

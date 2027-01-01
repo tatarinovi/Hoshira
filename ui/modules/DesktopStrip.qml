@@ -39,7 +39,7 @@ Flickable {
                 readonly property string appId: modelData.app_id ?? ""
                 readonly property var app: strip.workspace ? null : strip.launcher.application(appId)
                 readonly property string title: modelData.title || text
-                readonly property color ink: selected || hovered ? Tokens.text : Tokens.muted
+                readonly property color ink: Tokens.expressive && selected ? Tokens.primaryContainerInk : selected || hovered ? Tokens.text : Tokens.muted
                 text: strip.workspace ? (modelData.name || String(modelData.index)) : TaskNames.label(appId, modelData.title, app?.name, modelData.id)
                 Accessible.name: title
                 Hint { showing: entry.hovered && !entry.pressed && (entry.title !== entry.text || label.truncated); text: entry.title }
@@ -50,7 +50,8 @@ Flickable {
                 hoverEnabled: true
                 onClicked: strip.activate(modelData.id)
                 background: HoverFill {
-                    radius: Tokens.corner(height / 2)
+                    radius: Tokens.corner(Tokens.expressive && entry.down ? 9 : height / 2)
+                    Behavior on radius { NumberAnimation { duration: Tokens.expressive ? Tokens.fade : 0; easing.type: Easing.OutCubic } }
                     targetColor: entry.selected ? Tokens.panelSelection : entry.hovered ? Tokens.hover : "transparent"
                 }
                 contentItem: Item {

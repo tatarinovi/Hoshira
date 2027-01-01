@@ -6,7 +6,7 @@ T.AbstractButton {
     id: action
     HoverHandler { enabled: action.enabled; cursorShape: Qt.PointingHandCursor }
     property bool selected: false
-    readonly property color buttonInk: Tokens.expressive && selected ? Tokens.onPrimaryContainer : Tokens.text
+    readonly property color buttonInk: Tokens.expressive && selected ? Tokens.primaryContainerInk : Tokens.text
     property string leadingGlyph: ""
     property string trailingGlyph: ""
     implicitWidth: Math.max(Tokens.itemHeight, contentItem.implicitWidth + Math.max(20, leftPadding + rightPadding))

@@ -15,6 +15,12 @@ layout(std140, binding = 0) uniform buf {
     vec4 mapping;
     vec2 glint;
     float joinSide;
+    float shoulder;
+    float composite;
+    vec4 fallback;
+    vec4 opening;
+    vec4 spans;
+    float orientation;
 };
 layout(binding = 1) uniform sampler2D scene;
 
@@ -29,6 +35,7 @@ void main() {
     vec2 uv = qt_TexCoord0;
     vec2 halfSize = extent * .5;
     vec2 p = (uv - .5) * extent;
+    halfSize.x -= shoulder;
     float r = min(rounding, min(halfSize.x, halfSize.y));
     bool attached = p.y * joinSide < 0.;
     // Extend past the attached side, retaining the two exposed corners.
@@ -38,18 +45,43 @@ void main() {
     float d = r - length(arc) - min(max(q.x, q.y), 0.);
     vec2 n = sign(p) * (length(arc) > .001 ? normalize(arc) :
                         (q.x > q.y ? vec2(1, 0) : vec2(0, 1)));
+    // The upper (or lower) side turns outwards around a circular cutout.
+    // At its tangent the signed distance and normal match the straight side.
+    float side = joinSide > 1.5 ? (p.y < 0. ? 1. : -1.) : joinSide;
+    float row = halfSize.y + p.y * side;
+    if (shoulder > 0. && row <= shoulder) {
+        vec2 radial = vec2(halfSize.x + shoulder - abs(p.x), shoulder - row);
+        d = length(radial) - shoulder;
+        n = vec2(sign(p.x), side) * radial / max(.001, length(radial));
+    }
+    // At a popup contact, continue the edge normal around the neck instead
+    // of drawing a horizontal rim through the connected surface.
+    float depth = halfSize.y + p.y * sign(opening.z);
+    float across = p.x + halfSize.x - opening.x;
+    if (opening.w > 0. && across > 0. && across < opening.y && depth < halfSize.y) {
+        vec2 away = vec2(min(across, opening.y - across), abs(opening.z) + depth);
+        d = mix(d, length(away) - abs(opening.z), opening.w);
+        n = mix(n, vec2(sign(across - opening.y * .5), -sign(opening.z)) * normalize(away), opening.w);
+    }
     float cover = clipped > .5 ? 1. : smoothstep(-.5, .5, d);
     float line = 1. - smoothstep(.35, 1.55, d);
-    float lip = 1. - smoothstep(0., min(13., halfSize.y * .55), d);
+    float lip = 1. - smoothstep(0., joinSide > 1.5 ? 12. : min(13., halfSize.y * .55), d);
     float key = dot(n, vec2(-.53, -.848));
     float shine = max(0., key);
     float spot = 1. - smoothstep(0., 112., length(uv * extent - glint));
+    vec2 samplePoint = uv * extent;
+    if (joinSide > 1.5) {
+        float t = orientation > 0. ? uv.y : 1. - uv.y;
+        uv = vec2(mix(spans.x + uv.x * spans.y, spans.z + uv.x * spans.w, t), 1. - uv.y);
+    }
     vec3 white = vec3(1.);
     // Qt supplies premultiplied colours. Shade in straight RGB, preserving
     // the exact user opacity even at a bright highlight or during popup exit.
     vec3 base = pigment.rgb / max(.001, pigment.a);
     vec3 ink = base;
-    if (variantId < 1.5) {
+    if (variantId < .5) {
+        ink = base;
+    } else if (variantId < 1.5) {
         // Frost: diffuse top light, fine etched grain and a satin edge.
         float noise = grain(floor(uv * extent)) + .45 * grain(floor(uv * extent * .5));
         vec3 milk = mix(white, primary.rgb, .32);
@@ -62,7 +94,7 @@ void main() {
         // The unmodified translucent centre retains the compositor's blur.
         float bend = lip * (1. - .48 * lip);
         if (mapping.z > 0. && lip > 0.) {
-            vec2 st = (mapping.xy + uv * extent - n * bend * 48.) / mapping.zw;
+            vec2 st = (mapping.xy + samplePoint - n * bend * 48.) / mapping.zw;
             vec3 refracted = texture(scene, clamp(st, vec2(0.), vec2(1.))).rgb;
             ink = mix(ink, refracted, (.80 - .38 * lightMode) * lip);
         }
@@ -90,6 +122,14 @@ void main() {
         ink = mix(ink, white, (.13 + .38 * shine) * line);
     }
     ink = mix(ink, white, spot * (.065 + .20 * lip + .25 * line));
-    float alpha = pigment.a * qt_Opacity * cover;
+    float opacity = pigment.a;
+    if (composite > .5) {
+        vec3 under = fallback.rgb;
+        if (mapping.z > 0.)
+            under = texture(scene, (mapping.xy + samplePoint) / mapping.zw).rgb;
+        ink = mix(under, clamp(ink, 0., 1.), opacity);
+        opacity = 1.;
+    }
+    float alpha = opacity * qt_Opacity * cover;
     fragColor = vec4(clamp(ink, 0., 1.) * alpha, alpha);
 }

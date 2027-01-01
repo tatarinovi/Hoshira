@@ -11,7 +11,7 @@ TextField {
     color: Tokens.text
     placeholderTextColor: Tokens.muted
     selectionColor: Tokens.expressive ? Tokens.primaryContainer : Tokens.panelSelection
-    selectedTextColor: Tokens.expressive ? Tokens.onPrimaryContainer : Tokens.text
+    selectedTextColor: Tokens.expressive ? Tokens.primaryContainerInk : Tokens.text
     background: Rectangle {
         radius: Tokens.expressive ? Tokens.corner(12) : Tokens.radius
         color: Tokens.expressive ? (inputField.hovered ? Tokens.surfaceHighest : Tokens.surfaceHigh) : Tokens.surface

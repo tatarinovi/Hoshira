@@ -67,7 +67,7 @@ Rectangle {
                 width: rail.fullWidth - rail.compactWidth - 6
                 visible: rail.expanded
                 text: button.text
-                color: button.selected ? (Tokens.expressive ? Tokens.onPrimaryContainer : Tokens.fgAccent) : Tokens.text
+                color: button.selected ? (Tokens.expressive ? Tokens.primaryContainerInk : Tokens.fgAccent) : Tokens.text
                 font.family: Tokens.uiFont
                 font.weight: button.selected ? Font.DemiBold : Font.Medium
                 font.pixelSize: Tokens.body
@@ -78,7 +78,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 kind: button.iconPath
                 size: Tokens.expressive ? 22 : 20
-                ink: Tokens.expressive && button.selected ? Tokens.onPrimaryContainer
+                ink: Tokens.expressive && button.selected ? Tokens.primaryContainerInk
                     : button.selected || button.hovered ? Tokens.fgAccent : Tokens.text
                 scale: Tokens.reducedMotion ? 1 : button.down ? 0.96 : 1
                 Behavior on ink { ColorAnimation { duration: Tokens.fade } }

@@ -260,14 +260,14 @@ FocusScope {
             Accessible.name: bindingRow ? Tr.t("common.edit") + modelData.key + " · " + label : label
             onClicked: launcher.choose(modelData)
             background: HoverFill {
-                radius: Tokens.radius
+                radius: Tokens.expressive ? Tokens.corner(row.ListView.isCurrentItem ? 24 : 14) : Tokens.radius
                 targetColor: row.ListView.isCurrentItem ? Tokens.selected : row.hovered ? Tokens.hover : "transparent"
                 Rectangle {
                     width: 2
                     height: 18
                     anchors.verticalCenter: parent.verticalCenter
                     color: Tokens.accent
-                    visible: row.ListView.isCurrentItem
+                    visible: !Tokens.expressive && row.ListView.isCurrentItem
                 }
             }
             contentItem: Item {

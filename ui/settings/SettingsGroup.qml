@@ -38,7 +38,7 @@ Rectangle {
                     anchors.centerIn: parent
                     kind: group.icon
                     size: Tokens.expressive ? 20 : 18
-                    ink: Tokens.expressive ? Tokens.onSecondaryContainer : Tokens.muted
+                    ink: Tokens.expressive ? Tokens.secondaryContainerInk : Tokens.muted
                 }
             }
             PageText {

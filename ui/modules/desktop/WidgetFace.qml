@@ -25,7 +25,7 @@ Rectangle {
     readonly property var locale: Qt.locale(Tr.localeName)
     radius: Math.min(24,Tokens.corner(18))
     property real wallpaperLuma: -1
-    readonly property bool adaptive: kind === "clock" && !!spec.local_contrast && wallpaperLuma >= 0
+    readonly property bool adaptive: !Tokens.expressive && kind === "clock" && !!spec.local_contrast && wallpaperLuma >= 0
     // Keep the user's alpha. A matching light/dark backing reinforces the
     // contrast of the underlying image without changing the shell palette.
     readonly property color backing: !adaptive ? Tokens.tint
@@ -33,7 +33,7 @@ Rectangle {
     readonly property real effectiveLuma: wallpaperLuma * (1 - color.a)
         + (0.2126 * backing.r + 0.7152 * backing.g + 0.0722 * backing.b) * color.a
     readonly property color clockInk: effectiveLuma >= 0.47 ? "#0d1117" : "#ffffff"
-    color: paused ? "transparent" : Qt.alpha(backing,spec.opacity/100)
+    color: paused ? "transparent" : Tokens.expressive && kind !== "visualizer" ? Tokens.surface : Qt.alpha(backing,spec.opacity/100)
     clip:kind!=="visualizer"
     component Line: Text {
         color: face.adaptive ? face.clockInk : Tokens.text

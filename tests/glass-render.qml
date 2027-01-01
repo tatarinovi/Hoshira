@@ -155,16 +155,30 @@ ShellRoot {
         }
         // Transparent controls in isolation. A missing shader, double tint,
         // square corners or an inset gap must fail even when the GPU logs nothing.
-        Row {
+        Column {
             id: masks
             anchors.bottom: parent.bottom
             Repeater {
-                model: ["classic", "frost", "lens", "prism", "glow"]
-                Glass {
-                    required property string modelData
-                    width: 96; height: 42; radius: 21
-                    material: modelData
-                    wallpaper: source
+                model: [0, 1, -1]
+                Row {
+                    id: band
+                    required property int modelData
+                    Repeater {
+                        model: ["classic", "frost", "lens", "prism", "glow"]
+                        Item {
+                            id: sampleTile
+                            required property string modelData
+                            width: band.modelData ? 120 : 96
+                            height: 42
+                            Glass {
+                                x: band.modelData ? 12 : 0
+                                width: 96; height: 42; radius: 21
+                                material: sampleTile.modelData
+                                joinedEdge: band.modelData
+                                wallpaper: source
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -177,7 +191,7 @@ ShellRoot {
                 const data = ctx.getImageData(0, 0, width, height).data;
                 const expected = Math.round(255 * Tokens.glass.a);
                 const samples = new Set();
-                for (let x = 0; x < width; x += 96) {
+                for (let x = 0; x < 480; x += 96) {
                     const pixel = (dx, dy) => 4 * (dy * width + x + dx);
                     for (const dx of [0, 95]) {
                         for (const dy of [0, 41])
@@ -191,6 +205,20 @@ ShellRoot {
                     samples.add([data[i], data[i+1], data[i+2]].join(","));
                 }
                 if (samples.size !== 5) return Qt.exit(1);
+                // Sample both sides across the old joint. No alpha seam or
+                // internal highlight may separate the flare from its body.
+                for (let x = 0; x < 600; x += 120) {
+                    for (const y of [43, 124]) {
+                        const at = dx => 4 * (y * width + x + dx);
+                        for (const dx of [10,11,12,13,106,107,108,109])
+                            if (Math.abs(data[at(dx)+3] - expected) > 2) return Qt.exit(1);
+                        for (const dx of [11,107])
+                            for (let c = 0; c < 3; c++)
+                                if (Math.abs(data[at(dx)+c] - data[at(dx+1)+c]) > 36) return Qt.exit(1);
+                        if (data[at(0)+3] || data[at(119)+3]) return Qt.exit(1);
+                    }
+                }
+                console.log("EDGE_MATERIALS_PASS");
                 console.log("MASKS_PASS", samples.size, expected);
                 menu.open();
             }

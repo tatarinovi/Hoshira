@@ -17,7 +17,7 @@ Popup {
     dim: false
     margins: Tokens.edgeGap
     padding: Tokens.expressive ? 18 : 16
-    width: Math.min(414 + 14 * Math.max(0, Tokens.delta), parent.Screen.width - 16)
+    width: Math.min((Tokens.expressive ? 464 : 414) + (Tokens.expressive ? 22 : 14) * Math.max(0, Tokens.delta), parent.Screen.width - 16)
     height: Math.min(460, parent.Screen.height - 112)
     x: (parent.width - width) / 2
     // Keep scale fixed. Qt positions the popup once using the entry scale.
@@ -54,7 +54,12 @@ Popup {
     readonly property bool blurVisible: !Tokens.expressive && !closing && fits && contentReady && opacity >= 0.85
     readonly property real slide: Tokens.reducedMotion || Tokens.edgeAttached ? 0 : (1 - opacity) * 3
     y: atTop ? parent.height + clearance - slide : slide - height - clearance
+    // The bridge and both touch points share the same tangent coordinates.
+    readonly property real contactX: neck.origin + neck.x
+    readonly property real contactWidth: neck.visible ? neck.width : 0
     background: Glass {
+        contact: Qt.vector4d(neck.x, neck.width, popup.atTop ? popup.bridge/2 : -popup.bridge/2,
+                             neck.visible ? 1 : 0)
         wallpaper: popup.wallpaper
         radius: Tokens.expressive ? Tokens.corner(28) : Tokens.radius
         // A concave fillet joins the two flat spans. Never draw over either
@@ -66,18 +71,24 @@ Popup {
             readonly property real inset: Math.min(Tokens.corner(popup.panelExtent / 2), popup.panelExtent / 2)
             readonly property real end: Math.min(parent.width - parent.radius,
                 (pill?.x ?? 0) + (pill?.width ?? 0) - origin - inset)
-            visible: Tokens.edgeAttached && !!pill && width >= height && height > 0
+            visible: Tokens.edgeAttached && !!pill && width > height && height > 0
             x: Math.max(parent.radius, (pill?.x ?? 0) - origin + inset)
             width: Math.max(0, end - x)
             height: popup.bridge
             y: popup.atTop ? -height : parent.height
-            Rectangle {
+            Glass {
                 anchors.centerIn: parent
                 height: parent.height
                 width: Math.max(0, parent.width - height)
-                color: Tokens.glass
-                EdgeJoin { atTop: true; reach: Math.min(12, neck.height / 2) }
-                EdgeJoin { atTop: false; reach: Math.min(12, neck.height / 2) }
+                radius: 0
+                joinedEdge: 2
+                bridgeUv: Qt.vector4d((neck.origin + neck.x - (neck.pill?.x ?? 0) + Tokens.edgeReach)
+                                      / Math.max(1, (neck.pill?.width ?? 0) + 2*Tokens.edgeReach),
+                                      neck.width / Math.max(1, (neck.pill?.width ?? 0) + 2*Tokens.edgeReach),
+                                      neck.x / Math.max(1, popup.width), neck.width / Math.max(1, popup.width))
+                bridgeTop: popup.atTop
+                wallpaper: popup.wallpaper
+                offset: Qt.point(neck.origin + neck.x + x, (popup.surface?.y ?? 0) + neck.y)
             }
         }
         offset: Qt.point(popup.surface?.x ?? 0, popup.surface?.y ?? 0)
