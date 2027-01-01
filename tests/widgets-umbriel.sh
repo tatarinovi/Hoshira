@@ -48,7 +48,11 @@ ShellRoot {
                     board.items=[layer];
                     const card=board.childAt(board.width-8,board.height-8);
                     if (!card || card.x+card.width!==board.width || card.y+card.height!==board.height) return Qt.exit(1);
-                    board.items=[Object.assign({},layer,{hidden:true})];
+                    board.foreground=Qt.resolvedUrl("assets/dusk.png");
+                    board.items=[Object.assign({},layer,{behind_object:true})];
+                    if (board.depth(0)>=board.depth(-1) || board.cardAt(board.width-8,board.height-8)!==card) return Qt.exit(1);
+                    if (board.cardAt(10,10)) return Qt.exit(1);
+                    board.items=[Object.assign({},layer,{hidden:true,behind_object:true})];
                     if (board.childAt(board.width-8,board.height-8)) return Qt.exit(1);
                     console.log("WIDGET_OUTPUT_PASS",win.modelData.name,win.width,win.height);
                     if (++root.checked===2) Qt.quit();

@@ -122,6 +122,52 @@ ShellRoot {
                 editor.redo();
                 compare(editor.draft[1].kind,"clock");
                 editor.load();
+                editor.add("clock");
+                editor.add("calendar");
+                editor.add("music");
+                const board = findChild(editor,"desktopCard-0").parent;
+                board.foreground = Qt.resolvedUrl("assets/dusk.png");
+                wait(80);
+                clickControl("widgetLayers");
+                tryCompare(popup,"opened",true);
+                compare(popup.order.join(","),"2,1,-1,0");
+                waitForRendering(popup.contentItem);
+                if (folder) {
+                    let captured=false;
+                    win.contentItem.grabToImage(result=>{captured=result.saveToFile(folder+"/widget-cutout.png");});
+                    tryVerify(()=>captured);
+                }
+                const drag = (index, rows) => {
+                    const grip = findChild(popup.contentItem,"widgetDrag-"+index);
+                    tryVerify(()=>grip?.visible && grip.width>=24 && grip.height===44);
+                    mouseDrag(grip,12,22,0,44*rows);
+                    wait(60);
+                };
+                drag(2,2);
+                compare(editor.current.kind,"music");
+                compare(editor.current.behind_object,true);
+                compare(editor.selected,1);
+                compare(popup.order.join(","),"2,-1,1,0");
+                verify(board.depth(1)<board.depth(-1));
+                verify(board.depth(2)>board.depth(-1));
+                drag(1,-1);
+                compare(editor.current.behind_object,false);
+                verify(board.depth(1)>board.depth(-1));
+                drag(0,-3);
+                compare(editor.current.kind,"clock");
+                compare(editor.current.behind_object,false);
+                compare(editor.selected,2);
+                tryCompare(findChild(board,"widgetCutout"),"active",false);
+                editor.undo();
+                compare(popup.order.join(","),"2,1,-1,0");
+                keyClick(Qt.Key_Escape);
+                tryCompare(popup,"opened",false);
+                board.foreground="";
+                editor.load();
+                const mixed = [{kind:"visualizer"},{kind:"phone"},{kind:"note"}];
+                const moved = Board.moveLayer(mixed,Board.layerOrder(mixed,true),0,2);
+                compare(moved.items[2].kind,"visualizer");
+                compare(Board.layerOrder(moved.items,true).join(","),"2,1,0,-1");
             }
             function exercise(){
                 const prefs = Tokens.prefs;

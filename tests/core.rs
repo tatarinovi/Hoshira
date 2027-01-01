@@ -1888,6 +1888,7 @@ fn music_scene_widgets_round_trip() {
         let mut scene = json!({"kind":"scene", "width":920, "height":300, "x":0, "y":0,
             "opacity":75, "text":"", "visualizer_style":style, "gradient":true,
             "idle_wave":false, "gain":300, "smoothing":100, "angle":-180});
+        scene["behind_object"] = json!(i % 2 == 0);
         let mut viz = scene.clone();
         viz["kind"] = json!("visualizer");
         spectra.push(viz);
@@ -1900,6 +1901,7 @@ fn music_scene_widgets_round_trip() {
         true
     );
     for (key, value) in [
+        ("behind_object", json!("yes")),
         ("face", json!("vinyl")),
         ("width", json!(319)),
         ("height", json!(111)),

@@ -65,3 +65,39 @@ function replaceOutput(layouts,output,items) {
     else delete next[output];
     return next;
 }
+
+// Front to back. The sentinel is never serialized. Unplaced spectra keep
+// their historical background position until the user orders the stack.
+function behind(item) {
+    return item.behind_object ?? (item.kind === "clock");
+}
+function layerOrder(items, layered) {
+    const front = [], back = [], effects = [];
+    for (let i=items.length-1; i>=0; --i) {
+        const item = items[i];
+        if (item.kind === "visualizer" && item.behind_object === undefined) effects.push(i);
+        else if (layered && behind(item)) back.push(i);
+        else front.push(i);
+    }
+    return layered ? front.concat(effects,[-1],back) : front.concat(effects);
+}
+function moveLayer(items, order, first, second) {
+    const from = order.indexOf(first), to = order.indexOf(second);
+    if (first < 0 || from < 0 || to < 0 || from === to) return null;
+    const stack = order.slice();
+    stack.splice(from,1);
+    stack.splice(to,0,first);
+    const divider = stack.indexOf(-1);
+    const next = [];
+    let selected = -1;
+    for (let row=stack.length-1; row>=0; --row) {
+        const index = stack[row];
+        if (index === -1) continue;
+        if (index === first) selected = next.length;
+        const item = items[index];
+        const back = divider < 0 ? behind(item) : row > divider;
+        next.push(item.kind === "visualizer" || back !== behind(item)
+            ? Object.assign({},item,{behind_object:back}) : item);
+    }
+    return {items:next,selected};
+}

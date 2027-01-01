@@ -97,6 +97,8 @@ pub struct Widget {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub material_background: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub behind_object: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub face: Option<WidgetFace>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub show_date: Option<bool>,

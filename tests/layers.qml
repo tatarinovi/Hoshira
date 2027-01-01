@@ -26,7 +26,9 @@ ShellRoot {
             anchors.topMargin: 72
             anchors.bottomMargin: 72
             foreground: job.front
-            items: [{kind:"clock",width:440,height:260,x:742,y:761,opacity:0,show_seconds:false,show_weekday:false,show_date:false}]
+            items: win.phase >= 8 && win.phase < 12
+                ? [{kind:"note",width:440,height:260,x:742,y:761,opacity:100,text:"Test",behind_object: win.phase < 10}]
+                : [{kind:"clock",width:440,height:260,x:742,y:761,opacity:0,show_seconds:false,show_weekday:false,show_date:false}]
             clock: ({date:new Date(2026,10,30,15,36,27),showSeconds:false,twelveHour:false,formatTime:function(s){return "15:36"}})
             weather: ({})
             media: ({})
@@ -58,13 +60,25 @@ ShellRoot {
                     ++win.phase;
                     win.contentItem.grabToImage(r => {
                         if (!r.saveToFile(Quickshell.env("HOME")+"/layers.png")) Qt.exit(4);
-                        job.save("");
                         ++win.phase;
                     });
                 } else if (win.phase === 8) {
+                    ++win.phase;
+                    win.contentItem.grabToImage(r => {
+                        if (!r.saveToFile(Quickshell.env("HOME")+"/note-back.png")) Qt.exit(7);
+                        ++win.phase;
+                    });
+                } else if (win.phase === 10) {
+                    ++win.phase;
+                    win.contentItem.grabToImage(r => {
+                        if (!r.saveToFile(Quickshell.env("HOME")+"/note-front.png")) Qt.exit(8);
+                        job.save("");
+                        ++win.phase;
+                    });
+                } else if (win.phase === 12) {
                     if (job.front.toString()) Qt.exit(5);
                     ++win.phase;
-                    win.contentItem.grabToImage(r => Qt.exit(r.saveToFile(Quickshell.env("HOME")+"/plain.png") ? 0 : 7));
+                    win.contentItem.grabToImage(r => Qt.exit(r.saveToFile(Quickshell.env("HOME")+"/plain.png") ? 0 : 9));
                 }
             }
         }

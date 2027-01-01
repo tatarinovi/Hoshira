@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 
-// Always crop against the full wallpaper viewport, never the clock rectangle.
+// Always crop against the full wallpaper viewport, never the widget rectangle.
 Image {
     required property Item viewport
     required property real offsetX

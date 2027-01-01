@@ -23,7 +23,7 @@ PanelWindow { // qmllint disable uncreatable-type
     visible: !!display && !!board?.visible
 
     function cardAt(x: real, y: real): var {
-        const card = board.childAt(x - board.x, y - board.y);
+        const card = board.cardAt(x - board.x, y - board.y);
         return card instanceof WidgetFace ? card : null;
     }
     function controlAt(x: real, y: real): var {

@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "Board.js" as Board
 import QtQuick.Layouts
 import QtQuick.Controls
 import "../../design"
@@ -15,7 +16,7 @@ Glass {
     readonly property bool activeLayer: !!plan.layers.front.toString()
     readonly property bool running: plan.layers.busy && plan.layers.generating
     readonly property bool models: details || plan.downloading
-    readonly property bool hasClock: !!plan.link.preferences.widgets?.[plan.output]?.some(w => w.kind === "clock" && !w.hidden)
+    readonly property bool hasWidgets: !!plan.link.preferences.widgets?.[plan.output]?.some(w => !w.hidden && Board.behind(w))
     readonly property int missing: (plan.ready[0] ? 0 : 115) + (plan.ready[1] ? 0 : 27)
     readonly property string failure: {
         switch (plan.problem) {
@@ -140,9 +141,9 @@ Glass {
                 }
                 Entry {
                     visible: !panel.models && panel.activeLayer
-                    title: Tr.t("common.clock")
-                    done: panel.hasClock
-                    caption: panel.hasClock ? "" : Tr.t("layerPanel.addClock")
+                    title: Tr.t("desktopTools.widgets")
+                    done: panel.hasWidgets
+                    caption: panel.hasWidgets ? "" : Tr.t("layerPanel.addWidget")
                 }
                 Entry {
                     visible: !panel.models && panel.activeLayer

@@ -33,10 +33,15 @@ root = Path(sys.argv[1])
 plain = np.asarray(Image.open(root/'plain.png').convert('RGB'),dtype=int)
 masked = np.asarray(Image.open(root/'layers.png').convert('RGB'),dtype=int)
 mask = Image.open(next((root/'cache/hoshira/layers').glob('*/mask.png')))
-alpha = np.asarray(mask.resize((1280,720)))
+alpha = np.asarray(mask.resize((plain.shape[1],plain.shape[0])))
 changed = np.max(abs(plain-masked), axis=2)>60
 # Actual occlusion, not just a loaded image or an opaque clock.
 assert np.count_nonzero(changed & (alpha>180)) > 50
 assert np.count_nonzero(changed & (alpha<30)) < 20
+back = np.asarray(Image.open(root/'note-back.png').convert('RGB'),dtype=int)
+front = np.asarray(Image.open(root/'note-front.png').convert('RGB'),dtype=int)
+note = np.max(abs(back-front), axis=2)>60
+assert np.count_nonzero(note & (alpha>180)) > 500
+assert np.count_nonzero(note & (alpha<30)) < 20
 print('LAYER_OCCLUSION_PASS')
 PY

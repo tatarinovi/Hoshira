@@ -20,9 +20,34 @@ Item {
     property bool editing:false
     property bool hideNotes: false
     readonly property var selection: items[selected] ?? null
-    // Visualizers are always behind cards. Array order is the persistent Z order.
-    function depth(index: int): int {
-        return index + (items[index]?.kind==="visualizer" ? 0 : items.length);
+    readonly property bool layered: !!foreground.toString()
+    readonly property var order: Board.layerOrder(items, layered)
+    function depth(index: int): int { return order.length - order.indexOf(index); }
+    // The foreground image spans the viewport. Hit-test only real cards.
+    function cardAt(x: real, y: real): var {
+        for (const index of order) {
+            if (index < 0) continue;
+            const item = cards.itemAt(index);
+            if (item?.visible && item.contains(Qt.point(x-item.x,y-item.y))) return item;
+        }
+        return null;
+    }
+    Loader {
+        id: cutout
+        objectName: "widgetCutout"
+        visible: active
+        active: board.visible && board.layered && board.items.some(w => !w.hidden && Board.behind(w))
+        z: board.depth(-1)
+        x: -board.x
+        y: -board.y
+        width: board.parent.width
+        height: board.parent.height
+        sourceComponent: LayerFront {
+            viewport: board.parent
+            offsetX: 0
+            offsetY: 0
+            source: board.foreground
+        }
     }
     readonly property bool fixedEdges: selection?.kind === "visualizer" && ["aura","frame"].includes(selection?.visualizer_style)
     signal select(int index)
@@ -99,23 +124,6 @@ Item {
                     (board.y + y) / screen.height, width / screen.width, height / screen.height);
             }
             z: board.depth(index)
-            Loader {
-                anchors.fill: parent
-                visible: active
-                active: card.visible && card.kind === "clock" && !!board.foreground.toString()
-                clip: true
-                z: 1
-                // Loader sizes its root to the card. Keep the image itself
-                // one level deeper so it can match the full wallpaper viewport.
-                sourceComponent: Item {
-                    LayerFront {
-                        viewport: board.parent
-                        offsetX: board.x + card.x
-                        offsetY: board.y + card.y
-                        source: board.foreground
-                    }
-                }
-            }
             border.width: board.editing ? 1 : 0
             border.color: Tokens.divider
             // Only the edit handles move in front. Keep the actual stacking visible.
@@ -128,7 +136,7 @@ Item {
                 height: card.height
                 readonly property bool chosen: board.selected===card.index
                 readonly property bool movable: !card.edges && !card.spec.locked
-                z: board.items.length * (card.visual ? 2 : 3) + (card.visual ? 0 : 1) + (chosen && movable ? board.items.length : card.index)
+                z: board.order.length + (chosen && movable ? board.order.length + 1 : card.z)
                 visible: board.editing && !card.spec.hidden
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 property point origin

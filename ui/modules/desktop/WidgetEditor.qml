@@ -137,14 +137,11 @@ FocusScope {
         change(index,{locked:!draft[index].locked});
     }
     function reorder(first:int,second:int):void {
-        if (!draft[first] || !draft[second] || first===second) return;
-        if ((draft[first].kind==="visualizer") !== (draft[second].kind==="visualizer")) return;
+        const move = Board.moveLayer(draft,layers.order,first,second);
+        if (!move) return;
         remember();
-        const next=draft.slice();
-        next[first]=draft[second];
-        next[second]=draft[first];
-        draft=next;
-        selected=second;
+        draft=move.items;
+        selected=move.selected;
     }
     function add(kind:string, face = ""):void {
         if(draft.length>=16)return;
@@ -230,6 +227,7 @@ FocusScope {
         parent:editor
         items:editor.draft
         catalog:editor.catalog
+        layered:board.layered
         selected:editor.selected
         above:editor.above
         toolbarHeight:tools.implicitHeight+28
