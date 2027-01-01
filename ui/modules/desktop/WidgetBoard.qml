@@ -28,21 +28,35 @@ Item {
     signal contextRequested(int index,point pos)
     signal beginMove()
     signal endMove()
+    property real guideX: -1
+    property real guideY: -1
+    // Cache actual rendered edges once per gesture, ignoring effects and hidden layers.
+    function neighbors(index:int):var {
+        const x = [], y = [];
+        for (let i=0; i<cards.count; ++i) {
+            const item = cards.itemAt(i) as WidgetFace;
+            if (!item || i===index || !item.visible || item.kind==="visualizer") continue;
+            x.push(item.x,item.x+item.width);
+            y.push(item.y,item.y+item.height);
+        }
+        return {x,y};
+    }
     Rectangle {
         z: 4 * board.items.length + 2
-        visible:board.editing && !board.selection?.hidden && !board.selection?.locked && !board.fixedEdges && !board.selection?.full_width && board.selection?.x===500
+        visible:board.editing && !board.selection?.hidden && !board.selection?.locked && !board.fixedEdges && !board.selection?.full_width && (board.guideX>=0 || board.selection?.x===500)
         color:Tokens.accent; opacity:0.6
-        anchors.horizontalCenter:parent.horizontalCenter
+        x: Math.round(board.guideX>=0 ? board.guideX : board.width/2)
         width:1;height:parent.height
     }
     Rectangle {
         z: 4 * board.items.length + 2
-        visible:board.editing && !board.selection?.hidden && !board.selection?.locked && !board.fixedEdges && board.selection?.y===500
+        visible:board.editing && !board.selection?.hidden && !board.selection?.locked && !board.fixedEdges && (board.guideY>=0 || board.selection?.y===500)
         color:Tokens.accent; opacity:0.6
-        anchors.verticalCenter:parent.verticalCenter
+        y: Math.round(board.guideY>=0 ? board.guideY : board.height/2)
         width:parent.width;height:1
     }
     Repeater {
+        id: cards
         model:board.items.length
         WidgetFace {
             id: card
@@ -102,7 +116,7 @@ Item {
                     board.select(card.index);
                     if (!movable || event.button!==Qt.LeftButton) return;
                     origin=mapToItem(board,event.x,event.y);
-                    start=({luma:card.wallpaperLuma,x:card.x+(card.visual?board.x:0),y:card.y+(card.visual?board.y:0),w:width,h:height});
+                    start=({guides:card.visual ? {x:[],y:[]} : board.neighbors(card.index),luma:card.wallpaperLuma,x:card.x+(card.visual?board.x:0),y:card.y+(card.visual?board.y:0),w:width,h:height});
                     resizing=event.x>width-30 && event.y>height-30;
                     board.beginMove();
                 }
@@ -110,18 +124,24 @@ Item {
                     if(!pressed || !start || !movable) return;
                     const p=mapToItem(board,event.x,event.y);
                     const dx=p.x-origin.x,dy=p.y-origin.y;
-                    const w=resizing && !card.wide ? Board.clamp(Math.round(start.w+dx),180,Math.min(card.visual?16384:720,card.areaW-start.x)) : width;
-                    const h=resizing ? Board.clamp(Math.round(start.h+dy),112,Math.min(card.visual?16384:600,card.areaH-start.y)) : height;
-                    const free=resizing || !!(event.modifiers & Qt.ShiftModifier);
+                    const free=!!(event.modifiers & Qt.ShiftModifier);
+                    const ax=Board.alignAxis(start.x+dx+(resizing?start.w:0),resizing?0:start.w,card.areaW,start.guides.x,free,resizing);
+                    const ay=Board.alignAxis(start.y+dy+(resizing?start.h:0),resizing?0:start.h,card.areaH,start.guides.y,free,resizing);
                     const patch = {};
+                    let w=width, h=height;
                     if (resizing) {
-                        if (!card.wide) patch.width=w;
+                        if (!card.wide) {
+                            w=Board.clamp(Math.round(ax.pos-start.x),180,Math.min(card.visual?16384:720,card.areaW-start.x));
+                            patch.width=w;
+                        }
+                        h=Board.clamp(Math.round(ay.pos-start.y),112,Math.min(card.visual?16384:600,card.areaH-start.y));
                         patch.height=h;
                     }
-                    // Never overwrite a dimension or normalized position that only
-                    // changed because this output temporarily got smaller.
-                    if (!card.wide && card.areaW>w) patch.x=Board.snap(start.x+(resizing?0:dx),card.areaW-w,free);
-                    if (card.areaH>h) patch.y=Board.snap(start.y+(resizing?0:dy),card.areaH-h,free);
+                    board.guideX = card.visual || (resizing && start.x+w!==ax.guide) ? -1 : ax.guide;
+                    board.guideY = card.visual || (resizing && start.y+h!==ay.guide) ? -1 : ay.guide;
+                    // A temporarily smaller output must not overwrite a clamped position.
+                    if (!card.wide && card.areaW>w) patch.x=Board.snap(resizing?start.x:ax.pos,card.areaW-w);
+                    if (card.areaH>h) patch.y=Board.snap(resizing?start.y:ay.pos,card.areaH-h);
                     board.change(card.index,patch);
                 }
                 onClicked:event=>{
@@ -132,6 +152,7 @@ Item {
                 }
                 function finish(): void {
                     if (!start) return;
+                    board.guideX=board.guideY=-1;
                     start=null;
                     board.endMove();
                 }

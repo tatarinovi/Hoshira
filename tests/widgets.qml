@@ -5,6 +5,7 @@ import Quickshell
 import "design"
 import "services"
 import "modules/desktop"
+import "modules/desktop/Board.js" as Board
 
 ShellRoot {
     Window {
@@ -48,6 +49,23 @@ ShellRoot {
                 const action = findChild(win.contentItem,name);
                 tryVerify(()=>action.visible && action.enabled);
                 mouseClick(action);
+            }
+            function checkSnapping() {
+                compare(Board.alignAxis(607,100,1920,[400,600],false,false).pos,600);
+                compare(Board.alignAxis(607,100,1920,[400,600],true,false).pos,607);
+                compare(Board.alignAxis(855,200,1920,[],false,false).pos,860);
+                compare(Board.alignAxis(592,0,1920,[400,600],false,true).pos,600);
+                compare(Board.alignAxis(990,100,1920,[],false,false).pos,996);
+                editor.load();
+                editor.add("clock");
+                editor.add("calendar");
+                wait(70);
+                const second = findChild(editor,"desktopCard-1");
+                mouseDrag(editor,370,132,-10,8);
+                compare(second.x,260);
+                compare(second.y,0);
+                editor.undo();
+                verify(second.x>260);
             }
             function checkLayers() {
                 editor.load();
@@ -160,6 +178,7 @@ ShellRoot {
                 mouseMove(button,14,15);
                 wait(850);
                 verify(tip.visible);
+                checkSnapping();
                 checkLayers();
                 editor.add("visualizer");
                 wait(150);

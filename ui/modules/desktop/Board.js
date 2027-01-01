@@ -1,11 +1,35 @@
 // Coordinates are fractions of the travel left after subtracting the card.
 function clamp(value,low,high) { return Math.max(low,Math.min(high,value)); }
 function position(ratio,space) { return Math.round(ratio*space/1000); }
-function snap(value,space,free) {
-    if(space<=0) return 0;
-    if(!free && Math.abs(value-space/2)<10) return 500;
-    const px=free ? value : Math.abs(value-space)<10 ? space : Math.round(value/12)*12;
-    return clamp(Math.round(px*1000/space),0,1000);
+// Adapted from Trendorin/yami v4.0.1 shell/src/widgets.rs snap_axis / snap.
+// MIT, Copyright (c) 2026 Trendorin and the yami contributors. See LICENSES/Yami-MIT.txt.
+// Work in logical coordinates until the final conversion to Hoshira's per-mille positions.
+function alignAxis(pos, size, extent, guides, free, resize) {
+    if (free) return {pos, guide:-1};
+    let best = 13, target = pos, guide = -1;
+    function offer(candidate, line) {
+        const distance = Math.abs(candidate - pos);
+        if (distance > 12 || distance >= best || candidate < 0 || candidate + size > extent) return;
+        best = distance;
+        target = candidate;
+        guide = line;
+    }
+    // Resize passes the moving edge as a point. Its opposite edge stays fixed.
+    const center = extent / 2;
+    offer(0,0);
+    offer(extent-size,extent);
+    offer(center-size/2,center);
+    offer(center,center);
+    offer(center-size,center);
+    for (const line of guides) {
+        offer(line,line);
+        offer(line-size,line);
+    }
+    if (guide < 0 && !resize) target = Math.round(pos/12)*12;
+    return {pos:target,guide};
+}
+function snap(value,space) {
+    return space <= 0 ? 0 : clamp(Math.round(value*1000/space),0,1000);
 }
 function make(kind,count,opacity) {
     if (kind==="visualizer") return {kind:kind,visualizer_style:"curtain",x:500,y:1000,width:640,height:360,
@@ -28,7 +52,7 @@ function place(card,items,width,height) {
     for(const y of ys.sort((a,b)=>a-b)) for(const x of xs.sort((a,b)=>a-b)) {
         if(x<0 || y<0 || x>w || y>h)continue;
         if(rects.every(r=>x>r.right+8 || x+card.width<r.left-8 || y>r.bottom+8 || y+card.height<r.top-8)) {
-            card.x=snap(x,w,true);card.y=snap(y,h,true);
+            card.x=snap(x,w);card.y=snap(y,h);
             return card;
         }
     }
