@@ -332,6 +332,19 @@ ColumnLayout {
                         onActivated: center.link.setOption("game_mode", mode === "on" ? "off" : mode === "off" ? "auto" : "on")
                     }
                 }
+                Loader {
+                    Layout.fillWidth: true
+                    active: center.page === 0 && center.sessionActive
+                    visible: !!(item as PhoneCards)?.count
+                    sourceComponent: PhoneCards {
+                        executable: center.link.executable
+                        anonymous: center.link.privateOn(center.outputName)
+                        onOpenSettings: {
+                            center.closePanel();
+                            center.link.openSettingField(Nav.phone, "", -1);
+                        }
+                    }
+                }
                 Rectangle {
                     id: group
                     readonly property int inset: Tokens.expressive ? 10 : 0

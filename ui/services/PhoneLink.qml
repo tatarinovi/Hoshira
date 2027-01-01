@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Only the settings page owns a subscription. No daemon activation or polling.
+// Subscribe only for the lifetime of a visible phone page or control center. No daemon activation or polling.
 Scope {
     id: service
     required property string executable
@@ -12,7 +12,7 @@ Scope {
     property bool online: false
     property bool failed: false
     property string pending: ""
-    readonly property bool busy: send.running
+    readonly property bool busy: !!pending || send.running
     function attach(): void {
         if (!watch.running && executable) watch.running = true;
     }
