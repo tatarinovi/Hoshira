@@ -10,16 +10,16 @@ PanelWindow { // qmllint disable uncreatable-type
     id: panel
     required property NaomiChat chat
     required property var display
-    required property rect figure
+    required property rect headBounds
     readonly property bool menu: chat.view === "menu"
     readonly property int margin: Math.max(10, Tokens.gap + 4)
-    readonly property bool left: figure.x + figure.width / 2 >= width / 2
-    readonly property real side: left ? figure.x : width - figure.x - figure.width
-    // Координаты персонажа относятся ко всему выходу, диалог занимает
-    // рабочую область. Оставляем запас под системные панели и хвост облачка.
-    readonly property real upper: figure.y - Math.max(0, (display?.height ?? height) - height)
-    readonly property real head: figure.x + figure.width / 2
-    readonly property int ceiling: Math.round(Math.min(height - margin, upper - margin))
+    readonly property bool left: headBounds.x + headBounds.width / 2 >= width / 2
+    readonly property real side: left ? headBounds.x : width - headBounds.x - headBounds.width
+    // Обе поверхности в координатах выхода. Запас под панели нужен
+    // у верхней границы, но не между макушкой и облачком.
+    readonly property int topLimit: margin + Math.max(Tokens.islandHeight, Tokens.panelHeight)
+    readonly property real head: headBounds.x + headBounds.width / 2
+    readonly property int ceiling: Math.round(Math.min(height - margin, headBounds.y - 8))
     function above(w: real): int {
         return Math.round(Math.max(margin, Math.min(width - margin - w, head - w / 2)));
     }
@@ -37,8 +37,7 @@ PanelWindow { // qmllint disable uncreatable-type
     visible: (chat.floating || passive) && !!display && !chat.quickBlocked
     color: "transparent"
     anchors { left: true; right: true; top: true; bottom: true }
-    // Ask the compositor for its actual usable area, including external docks.
-    exclusionMode: ExclusionMode.Normal
+    exclusionMode: ExclusionMode.Ignore
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "hoshira-naomi-dialogue"
@@ -120,10 +119,11 @@ PanelWindow { // qmllint disable uncreatable-type
         width: Math.min(panel.width - 2 * panel.margin, implicitWidth)
         height: Math.min(panel.height - 2 * panel.margin, implicitHeight)
         x: panel.side >= width + 2 * panel.margin
-            ? (panel.left ? panel.figure.x - panel.margin - width : panel.figure.x + panel.figure.width + panel.margin)
+            ? (panel.left ? panel.headBounds.x - 6 - width : panel.headBounds.x + panel.headBounds.width + 6)
             : panel.above(width)
-        y: Math.max(panel.margin, Math.min(panel.height - height - panel.margin,
-            panel.upper + panel.figure.height * .16 - height / 2))
+        y: Math.round(Math.max(panel.margin, Math.min(panel.height - height - panel.margin,
+            panel.side >= width + 2 * panel.margin ? panel.headBounds.y + panel.headBounds.height / 2 - height / 2
+                : panel.ceiling - height)))
     }
     QuickChat {
         id: quick
@@ -131,7 +131,7 @@ PanelWindow { // qmllint disable uncreatable-type
         chat: panel.chat
         visible: panel.chat.view === "quick"
         width: Math.min(panel.width - 2 * panel.margin, 440 + 6 * Tokens.delta)
-        available: Math.max(0, panel.ceiling - panel.margin)
+        available: Math.max(0, panel.ceiling - panel.topLimit)
         x: panel.above(width)
         y: Math.max(panel.margin, panel.ceiling - height)
         property real reveal: 1

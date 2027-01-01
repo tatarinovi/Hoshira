@@ -22,7 +22,7 @@ ShellRoot {
         preferences: core.preferences
         paused: !core.ready || core.conceals("naomi", pinned)
     }
-    NaomiDialogue { id: dialogue; chat: root.chat; display: surface.output; figure: surface.figure }
+    NaomiDialogue { id: dialogue; chat: root.chat; display: surface.output; headBounds: surface.headBounds }
     NaomiHistory { id: history; chat: root.chat }
     Process { id: capture }
     Timer {
@@ -67,6 +67,7 @@ ShellRoot {
             tryVerify(() => dialogue.contentItem.Window.active);
             const radial = findChild(dialogue.contentItem, "naomi-menu");
             tryCompare(radial, "reveal", 1);
+            verify(Math.abs(radial.x + radial.width + 6 - surface.headBounds.x) < 1);
             shot("menu");
             keyClick(Qt.Key_Escape);
             tryVerify(() => !dialogue.visible);
@@ -114,7 +115,8 @@ ShellRoot {
             function aboveHead(box) {
                 const head = surface.figure.x + surface.figure.width / 2;
                 verify(box.x >= 0 && box.x <= head && box.x + box.width >= head);
-                verify(box.y >= 0 && box.y + box.height <= surface.figure.y);
+                verify(box.y >= 0);
+                verify(Math.abs(surface.headBounds.y - box.y - box.height - 8) < 1);
             }
             aboveHead(quick);
             verify(quick.y >= 0 && quick.y + quick.height <= dialogue.height);

@@ -12,6 +12,15 @@ PanelWindow { // qmllint disable uncreatable-type
     property CoreLink link: null
     property NaomiChat chat: null
     readonly property rect figure: Qt.rect(carry.figureX, carry.figureY, figureWidth, figureHeight)
+    // В холсте есть прозрачный запас под поднятые руки. Для диалога
+    // используем габариты головы в нейтральной позе обоих рендеров.
+    readonly property rect headBounds: {
+        const ears = threeD ? preferences.naomi_3d?.ears : (preferences.naomi_ears ?? true);
+        const crown = threeD ? (ears ? .08 : .115) : (ears ? .02 : .045);
+        const radius = figure.height * (threeD ? .08 : .085);
+        const center = figure.x + figure.width / 2 + (lean?.headX ?? 0) * figure.height / 1044;
+        return Qt.rect(center - radius, figure.y + crown * figure.height, 2 * radius, 2 * radius);
+    }
     readonly property real until: preferences.naomi_hidden_until ?? 0
     property real now: Date.now() / 1000
     readonly property bool hidden: until < 0 || until > now
