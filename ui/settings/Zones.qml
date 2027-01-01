@@ -20,13 +20,16 @@ ColumnLayout {
         if (dragging) cancelDrag();
     }
     readonly property var labels: Nav.indicators.reduce((result, pair) => { result[pair[0]] = pair[1]; return result; }, Object.assign(line ? {
-        start: Tr.t("zones.start"), clock: Tr.t("zones.lineClock"), player: Tr.t("common.player")
+        start: Tr.t("zones.start"), clock: Tr.t("zones.lineClock"), player: Tr.t("common.player"),
+        weather: Tr.t("common.weather"), activities: Tr.t("zones.activities")
     } : {island: Tr.t("common.island"), tasks: Tr.t("common.apps")}, {
         workspaces: Tr.t("common.workspaces"), tray: Tr.t("zones.tray"),
         ai_usage: Tr.t("common.limits"), keyboard: Tr.t("common.layout"), control: Tr.t("common.centerControls"), notifications: Tr.t("common.notifications")
     }))
-    readonly property var zones: line ? ["top_left", "top_center", "top_right"] : ["top_left", "top_center", "top_right", "bottom_left", "bottom_center", "bottom_right"]
-    readonly property var titles: [Tr.t("common.topLeft"), Tr.t("zones.topCenter"), Tr.t("common.topRight"), Tr.t("common.bottomLeft"), Tr.t("zones.bottomCenter"), Tr.t("common.bottomRight")]
+    readonly property var zones: line ? ["top_left", "top_midleft", "top_center", "top_midright", "top_right"] : ["top_left", "top_center", "top_right", "bottom_left", "bottom_center", "bottom_right"]
+    readonly property var titles: line ? [
+        Tr.t("zones.left"), Tr.t("zones.midLeft"), Tr.t("common.center"), Tr.t("zones.midRight"), Tr.t("zones.right")
+    ] : [Tr.t("common.topLeft"), Tr.t("zones.topCenter"), Tr.t("common.topRight"), Tr.t("common.bottomLeft"), Tr.t("zones.bottomCenter"), Tr.t("common.bottomRight")]
     readonly property var presets: line ? [
         {title: Tr.t("zones.standard"), layout: Panels.lineDefault()},
         {title: Tr.t("zones.minimum"), layout: {top_left:["start","workspaces"], top_center:["clock"], top_right:["keyboard","sound","control","notifications"]}}
@@ -249,7 +252,7 @@ ColumnLayout {
             text: Tr.t("zones.dragIconIcon")
         }
         GridLayout {
-            columns: 3
+            columns: page.line ? 5 : 3
             columnSpacing: Tokens.gap
             rowSpacing: Tokens.gap
             uniformCellWidths: true
@@ -309,8 +312,8 @@ ColumnLayout {
                                 color: "transparent"
                                 border.color: Tokens.divider
                                 Rectangle {
-                                    x: 3 + slot.index % 3 * 6
-                                    y: slot.index < 3 ? 3 : 10
+                                    x: 3 + (page.line ? slot.index * 3 : slot.index % 3 * 6)
+                                    y: page.line || slot.index < 3 ? 3 : 10
                                     width: 6
                                     height: 3
                                     radius: 1.5

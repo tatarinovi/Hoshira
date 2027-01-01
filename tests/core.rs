@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 45);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 45\n"));
+        assert_eq!(initial["ui_api"], 46);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 46\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -539,6 +539,45 @@ fn framing() {
 }
 
 #[test]
+fn line_mode_migrates_only_old_defaults_once() {
+    let mut s = Session::new();
+    s.start();
+    let mut config = s.call(&["config", "get"])["config"].take();
+    s.stop();
+    let standard = config["line_layouts"]["*"].take();
+    let preset = json!({
+        "top_left":["start","workspaces"],"top_center":["clock"],
+        "top_right":["player","tray","keyboard","ai_usage","mic","monitor","wifi","wired","offline","bluetooth","sound","battery","control","notifications","bell"]
+    });
+    let custom = json!({"top_right":["player","tray"]});
+    let old = json!({"*":preset, "DP-2":custom});
+    config["line_layouts"] = old.clone();
+    fs::write(s.path(), config.to_string()).unwrap();
+    s.start();
+    let result = s.call(&["config", "get"]);
+    assert_eq!(
+        result["config"]["line_layouts"],
+        json!({"*":standard,"DP-2":custom})
+    );
+    assert_eq!(fs::read_to_string(s.path()).unwrap(), config.to_string());
+    assert_eq!(
+        s.call(&["config", "set", "line_layouts", &old.to_string()])["ok"],
+        true
+    );
+    s.stop();
+    s.start();
+    let result = s.call(&["config", "get"]);
+    assert_eq!(
+        result["config"]["line_layouts"]["*"]["top_midleft"],
+        json!([])
+    );
+    assert_eq!(
+        result["config"]["line_layouts"]["*"]["top_right"],
+        preset["top_right"]
+    );
+}
+
+#[test]
 fn line_mode_preserves_dynamic_layouts() {
     let mut s = Session::new();
     s.start();
@@ -548,7 +587,15 @@ fn line_mode_preserves_dynamic_layouts() {
         initial["config"]["line_layouts"]["*"]["top_center"],
         json!(["clock"])
     );
-    let map = json!({"*":{"top_left":["start","player"]},"DP-2":{"top_center":["clock"]}});
+    assert_eq!(
+        initial["config"]["line_layouts"]["*"]["top_midleft"],
+        json!(["weather", "activities"])
+    );
+    assert_eq!(
+        initial["config"]["line_layouts"]["*"]["top_midright"],
+        json!(["player"])
+    );
+    let map = json!({"*":{"top_left":["start","player"]},"DP-2":{"top_center":["clock"], "top_midleft":["activities"],"top_midright":["weather"]}});
     for (key, value) in [
         ("panel_mode", json!("line")),
         ("line_layouts", map.clone()),
@@ -563,6 +610,12 @@ fn line_mode_preserves_dynamic_layouts() {
         ("line_layouts", json!({"*":{"bottom_left":["clock"]}})),
         ("line_layouts", json!({"*":{"top_left":["island"]}})),
         ("line_layouts", json!({"*":{"top_left":["clock","clock"]}})),
+        (
+            "line_layouts",
+            json!({"*":{"top_midleft":["weather"],"top_right":["weather"]}}),
+        ),
+        ("layouts", json!({"*":{"top_midleft":["tray"]}})),
+        ("layouts", json!({"*":{"top_center":["activities"]}})),
         ("layouts", map.clone()),
         ("panel_mode", json!("other")),
         ("preferences", json!({"line_favorites":["kitty","kitty"]})),

@@ -3714,6 +3714,11 @@ var messages = {
     "zones.dynamic": "Dynamic",
     "zones.line": "Line",
     "zones.start": "Пуск",
+    "zones.left": "Слева",
+    "zones.midLeft": "Левее центра",
+    "zones.midRight": "Правее центра",
+    "zones.right": "Справа",
+    "zones.activities": "Live Activities",
     "zones.lineClock": "Часы и календарь",
     "zones.tray": "Трей",
     "zones.useShared": "Использовать общую"

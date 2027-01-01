@@ -209,6 +209,7 @@ impl Config {
                 next.line_layouts =
                     serde_json::from_value(value).map_err(|e| Error::new("invalid_value", e))?;
                 layout::validate_line(&next.line_layouts)?;
+                layout::preserve_line_choice(&mut next.line_layouts);
             }
             "layouts" => {
                 let mut value = value;
@@ -374,6 +375,7 @@ fn read(path: &Path) -> Result<Option<Config>> {
             if config.surface_opacity > 100 {
                 return Err(Error::new("invalid_config", "Expected opacity 0..100"));
             }
+            layout::upgrade_line(&mut config.line_layouts);
             layout::validate_line(&config.line_layouts)
                 .map_err(|e| Error::new("invalid_config", e.message))?;
             layout::validate(&config.layouts)
