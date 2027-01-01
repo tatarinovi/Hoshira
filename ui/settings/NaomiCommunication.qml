@@ -15,7 +15,7 @@ ColumnLayout {
     readonly property string confirmedPrompt: prefs.prompt ?? ""
     readonly property bool promptChanged: prompt.text.trim() !== confirmedPrompt
     readonly property bool hasChanges: promptChanged || personaName.dirty || userName.dirty
-    Layout.fillWidth: true
+    enabled: link.ready && !link.needsUpdate
     spacing: 16
     function change(patch: var): void { link.setOption("naomi_chat", patch); }
     Binding { target: group.chat; property: "inSettings"; value: group.visible }

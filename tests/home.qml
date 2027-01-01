@@ -186,8 +186,8 @@ ShellRoot {
             tryCompare(settings, "section", Nav.home);
         }
         function checkNaomiPrompt() {
-            settings.present(30);
-            tryCompare(settings, "section", 30);
+            settings.present(30, "Общение с ИИ");
+            tryCompare(settings, "section", Nav.naomiChat);
             const prompt = findChild(settings.contentItem, "naomiSystemPrompt");
             tryVerify(() => prompt.visible);
             prompt.insert(0, "Черновик");
@@ -195,14 +195,14 @@ ShellRoot {
             button("Настроить интеграцию").click();
             tryVerify(() => !!button("Остаться"));
             button("Остаться").click();
-            compare(settings.section, 30);
+            compare(settings.section, Nav.naomiChat);
             compare(prompt.text, "Черновик");
             button("Настроить интеграцию").click();
             tryVerify(() => !!button("Отменить изменения"));
             button("Отменить изменения").click();
             tryCompare(settings, "section", 28);
             verify(!core.naomiChat.persona.prompt);
-            settings.openPage(30);
+            settings.openPage(Nav.naomiChat);
             const editor = findChild(settings.contentItem, "naomiSystemPrompt");
             editor.insert(0, "Сохранено");
             const apply = button("Применить");
@@ -414,8 +414,15 @@ ShellRoot {
             compare(naomi.text, "Наоми");
             naomi.click();
             tryCompare(settings, "section", 30);
-            tryCompare(rail, "width", rail.fullWidth);
-            verify(!list.visible && search.visible && !settings.results.length);
+            tryCompare(rail, "width", rail.compactWidth);
+            verify(list.visible && search.visible && settings.results.length === 2);
+            verify(!findChild(settings.contentItem, "naomiSystemPrompt"));
+            compare(Nav.find("История диалогов", false)[0][0], Nav.naomiChat);
+            button("Общение").click();
+            tryCompare(settings, "section", Nav.naomiChat);
+            tryVerify(() => !!findChild(settings.contentItem, "naomiSystemPrompt"));
+            button("Облик Наоми").click();
+            tryCompare(settings, "section", 30);
             tryCompare(active, "y", naomi.mapToItem(active.parent,0,0).y);
             tryVerify(() => button("Карго")?.selected && !!button("Ирис") && button("Топ")?.selected && !!button("Майка"));
             verify(!Nav.find("Наоми курсор", false).length);
@@ -490,6 +497,7 @@ ShellRoot {
             settings.openPage(Nav.home);
             tryVerify(() => !!button("Светлая"));
             const profile = findChild(settings.contentItem, "profileInfo");
+            waitForRendering(profile);
             mouseClick(profile, 25, 30);
             mouseClick(profile, profile.width - 10, 30);
             compare(settings.section, Nav.home);

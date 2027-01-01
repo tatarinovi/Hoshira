@@ -33,15 +33,17 @@ const pages = [
     [Tr.t("common.games"), Tr.t("settings.gameModeRules"), "game", "GameSettings"],
     [Tr.t("settings.aiAndOpenCode"), Tr.t("settings.limitsModelsConnectionApi"), "ai_usage", "AiUsageSettings"],
     [Tr.t("display.openCode"), Tr.t("settings.modelActivityIsland"), "code", "OpenCodeSettings"],
-    [Tr.t("common.naomi"), Tr.t("settings.outfitWardrobe3d"), "chat", "NaomiSettings"],
+    [Tr.t("settings.naomiAppearance"), Tr.t("settings.outfitWardrobe3d"), "palette", "NaomiSettings"],
     [Tr.t("common.island"), Tr.t("settings.switchShelf"), "modules", "IslandSettings"],
     [Tr.t("settings.activity"), Tr.t("settings.timeApps"), "performance", "ActivityPage"],
     [Tr.t("common.sound"), Tr.t("settings.access"), "sound", "AudioSettings"],
     [Tr.t("display.umbriel"), Tr.t("settings.overviewHotCornersAppsX11"), "modules", "UmbrielOverview"],
     [Tr.t("settings.umbrielAdvanced"), Tr.t("settings.searchConfigToml"), "settings", "UmbrielAdvanced"],
-    [Tr.t("common.nightLight"), Tr.t("settings.temperatureScreen"), "night_light", "NightLight"]
+    [Tr.t("common.nightLight"), Tr.t("settings.temperatureScreen"), "night_light", "NightLight"],
+    [Tr.t("workspaces.communication"), Tr.t("settings.naomiChatDescription"), "chat", "NaomiCommunication"]
 ];
 
+const naomiChat = pages.findIndex(page => page[3] === "NaomiCommunication");
 const audio = pages.findIndex(page => page[3] === "AudioSettings");
 const games = pages.findIndex(page => page[3] === "GameSettings");
 const nightLight = pages.findIndex(page => page[3] === "NightLight");
@@ -56,7 +58,7 @@ const categories = [
     [Tr.t("settings.appearance"), "palette", [0, 2, 20]],
     [Tr.t("common.desktop"), "panels", [1, 31, 3, 24, 9, 26, 21]],
     [Tr.t("common.apps"), "modules", [25, 10, 14, 27, 18, 28, 29]],
-    [Tr.t("common.naomi"), "chat", [30]],
+    [Tr.t("common.naomi"), "chat", [30, naomiChat]],
     [Tr.t("settings.devices"), "monitor", [4, nightLight, audio, 11, 16, 22]],
     [Tr.t("settings.windowsAndInput"), "window", [5, 6, 12, 13, 7, 8, umbrielOverview, umbrielAdvanced]],
     [Tr.t("common.system"), "settings", [23, activity, 19]]
@@ -94,7 +96,9 @@ function pageInfo(index, umbriel) {
 }
 // Existing settings.page IDs open the corresponding group on a combined page.
 const merged = {10: [25, Tr.t("common.taskbar")], 24: [3, Tr.t("common.calendarCaldav")], 29: [28, Tr.t("common.opencodeIsland")]};
-function redirect(index, umbriel) {
+function redirect(index, umbriel, label = "") {
+    // Desktop shortcuts still target the original combined Naomi page.
+    if (index === 30 && label && [Tr.t("common.aiChat"), Tr.t("common.characterAndChat"), Tr.t("common.chatHistory")].includes(label)) return [naomiChat, label];
     if (index === 7 && !umbriel) return [5, Tr.t("common.blurIntensity")];
     return merged[index];
 }
@@ -149,9 +153,9 @@ const searchTargets = umbriel => [
     [27,Tr.t("common.gameMode"),Tr.t("settings.gamesSteamAutoAppId")],
     [28,Tr.t("common.artificialIntelligence"),Tr.t("settings.aiOpenaiApiModelsIntegrations")],
     [28,Tr.t("common.parameters"),Tr.t("settings.temperatureTopPTemperature")],
-    [30,Tr.t("common.chatHistory"),Tr.t("settings.naomiClearHistoryPrivacy")],
-    [30,Tr.t("common.characterAndChat"),Tr.t("settings.naomiName")],
-    [30,Tr.t("common.aiChat"),Tr.t("settings.naomiNaomiAiChatsHistory")],
+    [naomiChat,Tr.t("common.chatHistory"),Tr.t("settings.naomiClearHistoryPrivacy")],
+    [naomiChat,Tr.t("common.characterAndChat"),Tr.t("settings.naomiName")],
+    [naomiChat,Tr.t("common.aiChat"),Tr.t("settings.naomiNaomiAiChatsHistory")],
     ...(umbriel ? [] : [
         [18,Tr.t("common.bordersWindows"),Tr.t("settings.paletteBiriNiri")],
         [18,Tr.t("common.systemTheme"),Tr.t("settings.integrationsGtkQtXdgDesktop")],
@@ -277,6 +281,7 @@ const searchTargets = umbriel => [
 ];
 // Keep previously advertised page names usable in both search boxes.
 const previousNames = {
+    [Tr.t("common.naomi").toLowerCase()]: [30, ""], naomi: [30, ""],
     [Tr.t("previousPages.modules")]: [3, ""], [Tr.t("previousPages.clockWeather")]: [3, ""], [Tr.t("previousPages.calendar")]: [3, Tr.t("common.calendarCaldav")],
     [Tr.t("previousPages.applications")]: [25, Tr.t("common.taskbar")], [Tr.t("previousPages.tasksTray")]: [25, Tr.t("common.taskbar")],
     [Tr.t("previousPages.launchTasks")]: [25, ""], [Tr.t("previousPages.launcher")]: [25, ""],
