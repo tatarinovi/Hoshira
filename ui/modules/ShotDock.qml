@@ -1,9 +1,11 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
+import "island"
 import "../design"
 import "../i18n/Tr.js" as Tr
 
-PopupSurface {
+Item {
     id: dock
     property bool multiple: false
     property string output: ""
@@ -14,8 +16,69 @@ PopupSurface {
 
     implicitWidth: actions.implicitWidth + 12
     implicitHeight: actions.implicitHeight + 12
-    color: Tokens.glass
-    radius: Math.min(height / 2, Tokens.radius + 6)
+    property string wallpaperPath: ""
+    property rect viewport: Qt.rect(0, 0, parent?.width ?? 0, parent?.height ?? 0)
+    required property Image frame
+    readonly property real radius: Math.min(height / 2, Tokens.radius + 6)
+
+    // The frozen desktop is already inside this surface, above compositor
+    // blur. Filter only an overscanned patch, then mask the glass once.
+    CardBackdrop {
+        id: pane
+        anchors.fill: parent
+        radius: dock.radius
+        fill: software ? Qt.tint(Tokens.panel, Tokens.glass) : Tokens.panel
+        Loader {
+            anchors.fill: parent
+            active: !pane.software && dock.visible && dock.frame.status === Image.Ready
+            sourceComponent: Item {
+                ShaderEffectSource {
+                    id: patch
+                    readonly property int pad: 36
+                    sourceItem: dock.frame
+                    sourceRect: Qt.rect(dock.x-pad, dock.y-pad, dock.width+2*pad, dock.height+2*pad)
+                    width: sourceRect.width
+                    height: sourceRect.height
+                    x: -pad
+                    y: -pad
+                    textureSize: Qt.size(Math.ceil(width/3), Math.ceil(height/3))
+                    smooth: true
+                    visible: false
+                    live: false
+                    onSourceRectChanged: scheduleUpdate()
+                }
+                MultiEffect {
+                    anchors.fill: patch
+                    source: patch
+                    autoPaddingEnabled: false
+                    blurEnabled: true
+                    blurMax: 32
+                    blur: 1
+                }
+                Rectangle {
+                    anchors.fill: parent
+                    color: Tokens.light ? Qt.alpha(Tokens.panel, 0.45) : Qt.alpha(Qt.darker(Tokens.panel, 1.65), 0.78)
+                }
+            }
+        }
+        GlassWallpaper {
+            id: lensSource
+            visible: false
+            width: dock.viewport.width
+            height: dock.viewport.height
+            enabledSource: dock.visible && Tokens.glassMaterial === "lens"
+            path: dock.wallpaperPath
+        }
+        Glass {
+            anchors.fill: parent
+            visible: !pane.software
+            wallpaper: lensSource
+            offset: Qt.point(dock.x - dock.viewport.x, dock.y - dock.viewport.y)
+            radius: 0
+            corner: dock.radius
+            masked: true
+        }
+    }
 
     // Leave the seams between buttons out of the selection underneath.
     MouseArea { anchors.fill: parent; hoverEnabled: true }

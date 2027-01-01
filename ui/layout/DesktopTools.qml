@@ -307,6 +307,7 @@ Scope {
                     tools.link.send({v:1, op:"set", key:"preferences", value:{accent:hex, auto_accent:false}});
                     tools.page = "";
                 }
+                wallpaperPath: tools.link.wallpapers[output] ?? tools.link.wallpapers["*"] ?? ""
                 framePath: frozen.frame
                 resultPath: frozen.result
                 windows: frozen.windows

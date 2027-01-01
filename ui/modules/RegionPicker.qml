@@ -11,6 +11,7 @@ FocusScope {
     id: picker
     required property bool video
     required property string output
+    property string wallpaperPath: ""
     property string framePath
     property string resultPath
     property string shotColor: ""
@@ -221,6 +222,7 @@ FocusScope {
     ShotDock {
         id: dock
         objectName: "shotDock"
+        frame: frozenImage
         x: picker.viewport.x + (picker.viewport.width-width)/2
         y: picker.viewport.bottom-height-24
         enabled: !picker.video && picker.controlsHere && !picker.ready && !picker.shared.dragging
@@ -228,6 +230,8 @@ FocusScope {
         visible: opacity > 0
         opacity: enabled ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Tokens.fade } }
+        viewport: picker.viewport
+        wallpaperPath: picker.wallpaperPath
         multiple: picker.multiple
         output: picker.output
         onFull: picker.full()
