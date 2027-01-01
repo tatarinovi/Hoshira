@@ -12,6 +12,14 @@ use std::{
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Default)]
 #[serde(rename_all = "snake_case")]
+pub enum PanelMode {
+    #[default]
+    Dynamic,
+    Line,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Default)]
+#[serde(rename_all = "snake_case")]
 pub enum PanelStyle {
     #[default]
     Capsules,
@@ -77,6 +85,10 @@ pub struct Config {
     pub do_not_disturb: bool,
     #[serde(default)]
     pub panel_style: PanelStyle,
+    #[serde(default)]
+    pub panel_mode: PanelMode,
+    #[serde(default = "layout::line_defaults")]
+    pub line_layouts: Layouts,
     pub surface_opacity: u8,
     pub layouts: Layouts,
     pub wallpapers: Wallpapers,
@@ -92,6 +104,8 @@ impl Default for Config {
             surface_opacity: 62,
             do_not_disturb: false,
             panel_style: PanelStyle::Capsules,
+            panel_mode: PanelMode::Dynamic,
+            line_layouts: layout::line_defaults(),
             wallpapers: Wallpapers::new(),
             overview_blur: 40,
             layouts: layout::defaults(),
@@ -186,6 +200,15 @@ impl Config {
                 next.overview_blur =
                     serde_json::from_value(value).map_err(|e| Error::new("invalid_value", e))?;
                 wallpaper::validate_blur(next.overview_blur)?;
+            }
+            "panel_mode" => {
+                next.panel_mode =
+                    serde_json::from_value(value).map_err(|e| Error::new("invalid_value", e))?;
+            }
+            "line_layouts" => {
+                next.line_layouts =
+                    serde_json::from_value(value).map_err(|e| Error::new("invalid_value", e))?;
+                layout::validate_line(&next.line_layouts)?;
             }
             "layouts" => {
                 let mut value = value;
@@ -351,6 +374,8 @@ fn read(path: &Path) -> Result<Option<Config>> {
             if config.surface_opacity > 100 {
                 return Err(Error::new("invalid_config", "Expected opacity 0..100"));
             }
+            layout::validate_line(&config.line_layouts)
+                .map_err(|e| Error::new("invalid_config", e.message))?;
             layout::validate(&config.layouts)
                 .map_err(|e| Error::new("invalid_config", e.message))?;
             if matches!(version, Some(3..=12)) {

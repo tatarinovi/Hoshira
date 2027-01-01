@@ -134,8 +134,8 @@ fn subscriptions() {
         writeln!(c.get_mut(), "{}", json!({"v":1,"op":"watch"})).unwrap();
         let initial = recv(c);
         assert_eq!(initial["event"], "snapshot");
-        assert_eq!(initial["ui_api"], 44);
-        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 44\n"));
+        assert_eq!(initial["ui_api"], 45);
+        assert!(include_str!("../ui/services/CoreLink.qml").contains("requiredApi: 45\n"));
         assert_eq!(initial["config"]["show_seconds"], false);
     }
     assert_eq!(
@@ -536,6 +536,52 @@ fn framing() {
         .unwrap();
     assert_eq!(recv(&mut c)["ok"], true);
     assert_eq!(recv(&mut c)["core"]["startup"], "created");
+}
+
+#[test]
+fn line_mode_preserves_dynamic_layouts() {
+    let mut s = Session::new();
+    s.start();
+    let initial = s.call(&["config", "get"]);
+    assert_eq!(initial["config"]["panel_mode"], "dynamic");
+    assert_eq!(
+        initial["config"]["line_layouts"]["*"]["top_center"],
+        json!(["clock"])
+    );
+    let map = json!({"*":{"top_left":["start","player"]},"DP-2":{"top_center":["clock"]}});
+    for (key, value) in [
+        ("panel_mode", json!("line")),
+        ("line_layouts", map.clone()),
+        ("preferences", json!({"line_favorites":["kitty"]})),
+    ] {
+        assert_eq!(
+            s.call(&["config", "set", key, &value.to_string()])["ok"],
+            true
+        );
+    }
+    for (key, value) in [
+        ("line_layouts", json!({"*":{"bottom_left":["clock"]}})),
+        ("line_layouts", json!({"*":{"top_left":["island"]}})),
+        ("line_layouts", json!({"*":{"top_left":["clock","clock"]}})),
+        ("layouts", map.clone()),
+        ("panel_mode", json!("other")),
+        ("preferences", json!({"line_favorites":["kitty","kitty"]})),
+    ] {
+        assert_eq!(
+            s.call(&["config", "set", key, &value.to_string()])["error"]["code"],
+            "invalid_value"
+        );
+    }
+    s.stop();
+    s.start();
+    let saved = s.call(&["config", "get"]);
+    assert_eq!(saved["config"]["panel_mode"], "line");
+    assert_eq!(
+        saved["config"]["preferences"]["line_favorites"],
+        json!(["kitty"])
+    );
+    assert_eq!(saved["config"]["line_layouts"], map);
+    assert_eq!(saved["config"]["layouts"], initial["config"]["layouts"]);
 }
 
 #[test]

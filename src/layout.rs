@@ -17,6 +17,9 @@ pub enum Zone {
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub enum Module {
+    Start,
+    Clock,
+    Player,
     Workspaces,
     Island,
     Tasks,
@@ -77,7 +80,47 @@ pub fn add_ai_usage(layouts: &mut Layouts) {
     }
 }
 
+pub fn line_defaults() -> Layouts {
+    use Module::*;
+    use Zone::*;
+    Layouts::from([(
+        "*".into(),
+        Layout::from([
+            (TopLeft, vec![Start, Workspaces]),
+            (TopCenter, vec![Clock]),
+            (
+                TopRight,
+                vec![
+                    Player,
+                    Tray,
+                    Keyboard,
+                    AiUsage,
+                    Mic,
+                    Monitor,
+                    Wifi,
+                    Wired,
+                    Offline,
+                    Bluetooth,
+                    Sound,
+                    Battery,
+                    Control,
+                    Notifications,
+                    Bell,
+                ],
+            ),
+        ]),
+    )])
+}
+
 pub fn validate(layouts: &Layouts) -> Result<()> {
+    validate_mode(layouts, false)
+}
+
+pub fn validate_line(layouts: &Layouts) -> Result<()> {
+    validate_mode(layouts, true)
+}
+
+fn validate_mode(layouts: &Layouts, line: bool) -> Result<()> {
     if !layouts.contains_key("*") || layouts.len() > 17 {
         return Err(Error::new(
             "invalid_value",
@@ -88,8 +131,28 @@ pub fn validate(layouts: &Layouts) -> Result<()> {
         if output.is_empty() || output.len() > 80 || output.chars().any(char::is_control) {
             return Err(Error::new("invalid_value", "Invalid output name"));
         }
+        if line
+            && layout
+                .keys()
+                .any(|z| !matches!(z, Zone::TopLeft | Zone::TopCenter | Zone::TopRight))
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Line only configures the top panel",
+            ));
+        }
         let mut seen = BTreeSet::new();
         for module in layout.values().flatten() {
+            if match module {
+                Module::Start | Module::Clock | Module::Player => !line,
+                Module::Island | Module::Tasks => line,
+                _ => false,
+            } {
+                return Err(Error::new(
+                    "invalid_value",
+                    "Module unavailable in this panel mode",
+                ));
+            }
             if !seen.insert(module) {
                 return Err(Error::new(
                     "invalid_value",
