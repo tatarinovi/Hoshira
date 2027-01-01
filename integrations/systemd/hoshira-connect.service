@@ -1,0 +1,10 @@
+[Unit]
+Description=Hoshira Connect
+PartOf=graphical-session.target
+
+[Service]
+Type=exec
+ExecStart=%h/.local/bin/hoshira-connect run
+UMask=0077
+NoNewPrivileges=true
+Restart=no

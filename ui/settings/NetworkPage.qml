@@ -8,6 +8,7 @@ import "../services"
 
 ColumnLayout {
     id: page
+    signal openPhone()
     required property WireGuard wireguard
     required property Throne throne
     required property NGate ngate
@@ -20,6 +21,7 @@ ColumnLayout {
         previewImages: false
         onChosen: location => page.wireguard.importProfile(pathOf(location))
     }
+    PhoneNetwork { onDevices: page.openPhone() }
     SettingsGroup {
         heading: Tr.t("display.wireGuard")
         icon: "lock"

@@ -556,6 +556,7 @@ Window {
                     setSource(Qt.resolvedUrl(window.pages[idx][3]+".qml"),props);
                 }
                 onLoaded: {
+                    if (item instanceof NetworkPage) (item as NetworkPage).openPhone.connect(() => window.openPage(Nav.phone));
                     if (window.section === Nav.home) (item as Home).navigate.connect(window.openPage);
                     if (!window.umbriel && window.section === 6) (item as Shortcuts).openRule.connect(window.showRule);
                     if (!window.umbriel && window.section === 14) (item as Autostart).openRule.connect(window.showRule);
