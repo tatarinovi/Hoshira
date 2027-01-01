@@ -10,11 +10,11 @@ Rectangle {
     property point offset: Qt.point(x, y)
     // IslandBackdrop clips the finished composition once, including its wallpaper.
     property bool masked: false
-    // 1 top, -1 bottom, 2 both. The shader and software path share the join.
+    // 1 top, -1 bottom. The shader and software path share the join.
     property int joinedEdge: 0
-    topLeftRadius: joinedEdge > 0 ? 0 : radius
+    topLeftRadius: joinedEdge === 1 ? 0 : radius
     topRightRadius: topLeftRadius
-    bottomLeftRadius: joinedEdge === -1 || joinedEdge === 2 ? 0 : radius
+    bottomLeftRadius: joinedEdge === -1 ? 0 : radius
     bottomRightRadius: bottomLeftRadius
     property real corner: radius
     radius: Tokens.radius

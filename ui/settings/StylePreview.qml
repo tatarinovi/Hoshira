@@ -5,6 +5,7 @@ import Quickshell
 import QtQuick.Layouts
 import "../design"
 import "../services"
+import "../layout"
 
 Item {
     id: preview
@@ -47,6 +48,7 @@ Item {
         joinedEdge: Tokens.edgeAttached ? 1 : 0
         tint: Qt.alpha(Tokens.tint, preview.link.surfaceOpacity / 100)
         wallpaper: picture
+        EdgeJoin { atTop: capsule.joinedEdge !== -1; ink: capsule.tint }
         RowLayout {
             id: items
             anchors.centerIn: parent

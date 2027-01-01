@@ -30,7 +30,7 @@ void main() {
     vec2 halfSize = extent * .5;
     vec2 p = (uv - .5) * extent;
     float r = min(rounding, min(halfSize.x, halfSize.y));
-    bool attached = joinSide == 2. || (joinSide != 0. && p.y * joinSide < 0.);
+    bool attached = p.y * joinSide < 0.;
     // Extend past the attached side, retaining the two exposed corners.
     vec2 q = abs(p) - halfSize + r;
     if (attached) q.y = -halfSize.y;

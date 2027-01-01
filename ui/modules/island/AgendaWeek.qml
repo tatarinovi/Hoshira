@@ -17,6 +17,12 @@ Item {
     }
     implicitHeight: 105
 
+    Rectangle {
+        anchors.fill: parent
+        visible: Tokens.expressive
+        color: Qt.tint(Tokens.panel, Qt.alpha(Tokens.secondaryAccent, .14))
+        radius: Tokens.corner(20)
+    }
     RowLayout {
         width: parent.width
         spacing: 6
