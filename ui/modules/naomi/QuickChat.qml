@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import "../../i18n/Tr.js" as Tr
 import QtQuick
+import QtQuick.Controls
 import Quickshell
 import "../../design"
 import "../../services"
@@ -9,72 +10,86 @@ Item {
     id: quick
     required property NaomiChat chat
     required property real available
-    required property bool onLeft
     readonly property int gap: Tokens.gap
-    readonly property real room: available - history.height - composer.height - 2 * gap
-    readonly property int count: Math.min(chat.persona.count ?? 5, Math.max(1, Math.floor(room / (70 + Tokens.delta * 2 + gap))))
-    readonly property var rows: visible ? chat.latest.slice(-count) : []
-    readonly property real occupied: Math.min(room, column.height)
-    height: Math.max(0, occupied) + history.height + composer.height + 2 * gap
+    readonly property real room: Math.max(0, available - header.height - composer.height - 2 * gap)
+    SystemClock { id: clock; enabled: quick.visible; precision: SystemClock.Minutes }
+    function today(messages: var, now: date): var {
+        return messages.filter(row => new Date(row.time).toDateString() === now.toDateString()).slice(-3);
+    }
+    readonly property var rows: {
+        if (!visible) return [];
+        const messages = chat.invitation
+            ? chat.latest.concat([chat.invitation]).sort((a,b) => a.time - b.time) : chat.latest;
+        return today(messages, clock.date);
+    }
+    height: viewport.height + header.height + composer.height + 2 * gap
     function focusEditor(): void { composer.focusEditor(); }
-    component Hit: Region {
-        required property Item target
-        x: Math.round(quick.x + target.x)
-        y: Math.round(quick.y + target.y)
-        width: Math.round(target.width)
-        height: Math.round(target.height)
-        radius: Tokens.radius
-    }
-    readonly property Region hits: Region {
-        regions: {
-            const result = [quick.headerHit, quick.composerHit];
-            for (let i = 0; i < messages.count; ++i) {
-                const bubble = messages.itemAt(i) as ChatBubble;
-                if (bubble) result.push(bubble.hit);
-            }
-            return result;
-        }
-    }
-    readonly property Region headerHit: Hit { target: history }
-    readonly property Region composerHit: Hit { target: composer }
-    ActionButton {
-        id: history
-        x: quick.onLeft ? parent.width - width : 0
-        text: Tr.t("common.allHistory")
-        leadingGlyph: "history"
-        background: PopupSurface { color: history.hovered ? Qt.tint(Tokens.panel, Tokens.hover) : Tokens.panel }
-        onClicked: quick.chat.show("history")
-    }
     Item {
-        id: viewport
-        y: history.height + quick.gap
+        id: header
         width: parent.width
-        height: Math.max(0, quick.occupied)
-        clip: true
-        Column {
-            id: column
-            width: parent.width
-            y: viewport.height - height
+        height: Tokens.itemHeight
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: Tr.t("common.today")
+            color: Tokens.text
+            font.family: Tokens.headingFont
+            font.pixelSize: Tokens.body
+            font.weight: Font.DemiBold
+            style: Text.Raised
+            styleColor: Tokens.panel
+        }
+        Row {
+            anchors.right: parent.right
             spacing: quick.gap
             Repeater {
-                id: messages
+                model: ["history", "close"]
+                ActionButton {
+                    id: button
+                    required property string modelData
+                    width: header.height
+                    height: width
+                    Accessible.name: modelData === "history" ? Tr.t("common.allHistory") : Tr.t("common.close")
+                    background: PopupSurface { radius: Tokens.radius; border.color: button.hovered || button.visualFocus ? Tokens.accent : Tokens.muted }
+                    contentItem: Item {
+                        Glyph { anchors.centerIn: parent; kind: button.modelData; ink: Tokens.accent; size: 17 }
+                    }
+                    onClicked: modelData === "history" ? quick.chat.show("history") : quick.chat.close()
+                }
+            }
+        }
+    }
+    Flickable {
+        id: viewport
+        objectName: "naomi-bubbles"
+        y: header.height + quick.gap
+        width: parent.width
+        height: Math.min(quick.room, contentHeight)
+        contentHeight: column.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        property bool follow: true
+        onMovementEnded: follow = atYEnd
+        function scrollEnd(): void { if (follow) contentY = Math.max(0, contentHeight - height); }
+        onContentHeightChanged: Qt.callLater(scrollEnd)
+        onHeightChanged: Qt.callLater(scrollEnd)
+        Connections {
+            target: quick
+            function onRowsChanged() { viewport.follow = true; Qt.callLater(viewport.scrollEnd); }
+        }
+        Column {
+            id: column
+            width: parent.width - 12
+            spacing: quick.gap
+            Repeater {
                 model: quick.rows
                 ChatBubble {
-                    id: bubble
                     required property var modelData
                     chat: quick.chat
                     row: modelData
                     compact: true
-                    span: quick.width
-                    lines: Math.max(1, Math.min(7, Math.floor((quick.room / quick.rows.length - 51) / (Tokens.body + 4))))
-                    x: mine ? quick.width - width : 0
-                    hit: Region {
-                        x: Math.round(quick.x + bubble.x)
-                        y: Math.round(quick.y + viewport.y + Math.max(0, column.y + bubble.y))
-                        width: Math.round(bubble.width)
-                        height: Math.max(0, Math.round(bubble.height + Math.min(0, column.y + bubble.y)))
-                        radius: bubble.corner
-                    }
+                    span: column.width
+                    x: mine ? column.width - width : 0
                 }
             }
         }

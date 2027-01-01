@@ -101,12 +101,6 @@ ColumnLayout {
                 }
             }
         }
-        SettingRange {
-            title: Tr.t("naomiCommunication.naomi")
-            current: group.prefs.count ?? 5
-            minimum: 1; maximum: 10; resetValue: 5
-            onEdited: value => group.change({count:Math.round(value)})
-        }
         SettingToggle {
             text: Tr.t("naomiCommunication.chat")
             current: group.prefs.reactions ?? true

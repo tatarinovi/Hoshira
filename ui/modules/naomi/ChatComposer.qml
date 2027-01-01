@@ -8,6 +8,7 @@ import "../../design"
 
 PopupSurface {
     id: box
+    radius: Math.min(26, height / 2)
     required property NaomiChat chat
     readonly property bool failed: !!chat.error && !chat.loaded
     readonly property bool setup: !chat.busy && (!!chat.problem || failed)

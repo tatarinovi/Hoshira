@@ -32,7 +32,8 @@ PanelWindow { // qmllint disable uncreatable-type
         return Math.round(Math.max(start + margin, Math.min(start + room + margin, target) - h));
     }
     screen: display
-    visible: chat.floating && !!display && !chat.quickBlocked
+    readonly property bool passive: !chat.view && !!chat.aside.text
+    visible: (chat.floating || passive) && !!display && !chat.quickBlocked
     color: "transparent"
     anchors { left: true; right: true; top: true; bottom: true }
     // Ask the compositor for its actual usable area, including external docks.
@@ -40,28 +41,91 @@ PanelWindow { // qmllint disable uncreatable-type
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "hoshira-naomi-dialogue"
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    mask: menu ? menuHit : quick.hits
-    readonly property Region menuHit: Region {
-        x: actions.x; y: actions.y; width: actions.width; height: actions.height; radius: Tokens.radius
+    WlrLayershell.keyboardFocus: visible && !passive ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    mask: passive ? invitationHit : null
+    readonly property Region invitationHit: Region {
+        x: invitation.x; y: invitation.y; width: invitation.width; height: invitation.height; radius: Tokens.radius
     }
-    Shortcut { sequence: "Escape"; enabled: panel.visible; onActivated: panel.chat.close() }
-    NaomiMenu {
+    Shortcut { sequence: "Escape"; enabled: panel.visible && !panel.passive; onActivated: panel.chat.close() }
+    MouseArea {
+        anchors.fill: parent
+        enabled: !panel.passive
+        acceptedButtons: Qt.AllButtons
+        onPressed: event => {
+            const box = panel.menu ? actions : quick;
+            if (!box.contains(box.mapFromItem(parent, event.x, event.y))) panel.chat.close();
+        }
+    }
+    // На других выходах точка нажатия не попадает в эту Wayland-поверхность.
+    Variants {
+        model: panel.visible && panel.chat.floating ? Quickshell.screens.filter(s => s !== panel.display) : []
+        PanelWindow { // qmllint disable uncreatable-type
+            required property var modelData
+            screen: modelData
+            color: "transparent"
+            anchors { left: true; right: true; top: true; bottom: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "hoshira-naomi-dismiss"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onPressed: panel.chat.close()
+            }
+        }
+    }
+    PopupSurface {
+        id: invitation
+        objectName: "naomi-invitation"
+        visible: panel.passive
+        width: Math.min(panel.width - 2 * panel.margin, 330, label.implicitWidth + 32)
+        height: label.implicitHeight + 22
+        x: Math.max(panel.margin, Math.min(panel.width - width - panel.margin,
+            panel.figure.x + panel.figure.width / 2 - (panel.left ? width - 28 : 28)))
+        y: Math.max(panel.margin, panel.upper - height - 10)
+        Rectangle {
+            x: panel.left ? parent.width - 34 : 22
+            y: parent.height - 7
+            width: 12; height: 12
+            rotation: 45
+            color: invitation.color
+        }
+        Text {
+            id: label
+            anchors.centerIn: parent
+            width: parent.width - 32
+            text: panel.chat.aside.text
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            font.family: Tokens.uiFont
+            font.pixelSize: Tokens.body
+            color: Tokens.text
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: panel.chat.acceptAside()
+        }
+    }
+    RadialMenu {
         id: actions
         objectName: "naomi-menu"
         visible: panel.menu
         chat: panel.chat
-        width: Math.min(panel.space, implicitWidth)
-        x: panel.horizontal(width)
-        y: panel.vertical(height)
+        width: Math.min(panel.width - 2 * panel.margin, implicitWidth)
+        height: Math.min(panel.height - 2 * panel.margin, implicitHeight)
+        x: panel.space >= width && panel.menu ? panel.horizontal(width) : Math.max(panel.margin, Math.min(panel.width - width - panel.margin,
+            panel.figure.x + panel.figure.width / 2 - width / 2))
+        y: Math.max(panel.margin, Math.min(panel.height - height - panel.margin,
+            panel.upper + panel.figure.height * .16 - height / 2))
     }
     QuickChat {
         id: quick
         objectName: "naomi-quick"
         chat: panel.chat
-        onLeft: panel.left
         visible: panel.chat.view === "quick"
-        width: Math.min(panel.space, 372 + 6 * Tokens.delta)
+        width: Math.min(panel.space, 440 + 6 * Tokens.delta)
         available: panel.room
         x: panel.horizontal(width)
         y: panel.vertical(height)

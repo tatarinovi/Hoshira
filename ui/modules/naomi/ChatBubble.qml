@@ -8,11 +8,9 @@ import "../../design"
 Rectangle {
     id: bubble
     required property NaomiChat chat
-    property Region hit
     required property var row
     required property real span
     property bool compact: false
-    property int lines: 4
     readonly property bool mine: row.role === "user"
     readonly property bool pending: row.status === "pending"
     readonly property string body: (pending ? chat.live || row.text : row.text) ?? ""
@@ -29,11 +27,12 @@ Rectangle {
     Column {
         id: stack
         x: bubble.pad
-        y: 6
+        y: bubble.compact ? (bubble.pad + 6) / 2 : 6
         width: parent.width - 2 * x
         spacing: 3
         Row {
             id: header
+            visible: !bubble.compact
             spacing: 8
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -69,20 +68,12 @@ Rectangle {
             id: message
             width: stack.width
             visible: !!text
-            text: bubble.compact && bubble.body.length > 1200 ? bubble.body.slice(0, 1200).replace(/[\uD800-\uDBFF]$/, "") + "…"
-                : bubble.body || (bubble.pending ? Tr.t("chatBubble.thinking") : "")
+            text: bubble.body || (bubble.pending ? Tr.t("chatBubble.thinking") : "")
             textFormat: Text.PlainText
             color: Tokens.text
             font.family: Tokens.uiFont; font.pixelSize: Tokens.body
             wrapMode: Text.Wrap
-            maximumLineCount: bubble.compact ? bubble.lines : 2147483647
-            elide: bubble.compact ? Text.ElideRight : Text.ElideNone
-            MouseArea {
-                anchors.fill: parent
-                enabled: bubble.compact && (message.truncated || bubble.body.length > 1200)
-                cursorShape: Qt.PointingHandCursor
-                onClicked: bubble.chat.show("history")
-            }
+
         }
         Text {
             width: stack.width

@@ -49,6 +49,7 @@ ShellRoot {
         id: naomi
         link: core
         chat: core.naomiChat
+        quiet: inbox.quiet || (core.gameQuiet && core.gameOn(pinned))
         preferences: core.preferences
         bottomInset: outputs.instances.find(o => o.displayName === pinned)?.bottomInset ?? 0
         musicPlaying: sharedMedia.playing || !!sharedMedia.activeExternal

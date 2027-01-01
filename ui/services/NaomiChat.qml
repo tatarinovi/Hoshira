@@ -19,6 +19,13 @@ Scope {
     readonly property bool masked: secured || !available || (link.privacyActive && (persona.private ?? true))
     readonly property bool quickBlocked: masked || link.privacyActive
     property bool onDesktop: false
+    readonly property NaomiAside aside: NaomiAside {}
+    property var invitation: null
+    function acceptAside(): void {
+        if (!aside.text) return;
+        invitation = {role: "assistant", time: aside.shownAt, text: aside.text};
+        show("quick");
+    }
     property bool canReact: false
     property string view: ""
     readonly property bool full: view === "history"
@@ -64,6 +71,7 @@ Scope {
     }
     onProblemChanged: if (problem && busy) stop()
     onViewChanged: {
+        if (view !== "quick") invitation = null;
         flush();
         if (view) ensure();
         if (view === "history") {

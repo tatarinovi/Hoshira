@@ -31,6 +31,24 @@ PanelWindow { // qmllint disable uncreatable-type
         precision: SystemClock.Minutes
         onDateChanged: Qt.callLater(surface.refreshDeadline)
     }
+    property bool quiet: true
+    readonly property bool stroking: threeD ? petting : (actor?.stroke.energy ?? 0) > 0
+    readonly property string outfitKey: threeD ? preferences.naomi_3d?.outfit ?? ""
+        : [preferences.naomi_outfit, preferences.naomi_upper].join("/")
+    property string previousOutfit: ""
+    onOutfitKeyChanged: {
+        if (previousOutfit && previousOutfit.includes("/") === outfitKey.includes("/"))
+            chat?.aside.offer("outfit.changed");
+        previousOutfit = outfitKey;
+    }
+    onStrokingChanged: if (stroking) chat?.aside.offer("head.stroked")
+    Binding {
+        target: surface.chat?.aside ?? null
+        property: "allowed"
+        when: !!surface.chat
+        value: surface.visible && !surface.quiet && !perch.fullscreen && !carry.busy
+            && !!surface.chat?.persona.enabled && !surface.chat.quickBlocked && !surface.chat.view && !surface.chat.busy
+    }
     property bool musicPlaying: false
     property bool paused: false
     property bool animate: true
@@ -241,7 +259,7 @@ PanelWindow { // qmllint disable uncreatable-type
             if (button !== event.button) return;
             button = Qt.NoButton;
             if (!moved && surface.chat && Math.hypot(event.x - origin.x, event.y - origin.y) < 5)
-                surface.chat.toggle(event.button === Qt.RightButton ? "menu" : "quick");
+                surface.chat.toggle("menu");
         }
     }
     CarryGesture {

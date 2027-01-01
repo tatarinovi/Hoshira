@@ -17,6 +17,7 @@ ShellRoot {
     Binding { target: Tokens; property: "prefs"; value: core.preferences }
     NaomiOverlay {
         id: surface
+        quiet: false
         chat: root.chat
         preferences: core.preferences
         paused: !core.ready || core.conceals("naomi", pinned)
@@ -68,6 +69,8 @@ ShellRoot {
             keyClick(Qt.Key_Escape);
             tryVerify(() => !dialogue.visible);
             mouseClick(actor,x,y);
+            tryVerify(() => chat.view === "menu" && dialogue.contentItem.Window.active);
+            mouseClick(findChild(dialogue.contentItem,"naomi-option-0"),48,25);
             tryVerify(() => chat.view === "quick" && dialogue.visible);
             const input = findChild(dialogue.contentItem,"naomi-input");
             tryVerify(() => input && input.activeFocus);
@@ -104,7 +107,7 @@ ShellRoot {
             chat.send(true);
             tryVerify(() => !chat.busy && chat.tail.status === "ok");
             compare(chat.latest.length,4);
-            tryVerify(() => dialogue.mask.regions.length === 6);
+
             const quick = findChild(dialogue.contentItem,"naomi-quick");
             verify(quick.x >= 0 && quick.x + quick.width < surface.figure.x);
             verify(quick.y >= 0 && quick.y + quick.height <= dialogue.height);
@@ -135,7 +138,28 @@ ShellRoot {
             chat.edit("Расскажи подробнее");
             chat.send();
             tryVerify(() => !chat.busy && chat.tail.text.length > 2000);
-            compare(quick.rows.length,5);
+            compare(quick.rows.length,3);
+            const bubbles = findChild(dialogue.contentItem, "naomi-bubbles");
+            tryVerify(() => bubbles.contentHeight > bubbles.height);
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            compare(quick.today(chat.latest,tomorrow).length,0);
+            chat.edit("Сохранить");
+            mouseClick(dialogue.contentItem,4,4);
+            tryVerify(() => !dialogue.visible);
+            compare(chat.draft,"Сохранить");
+            chat.aside.offer("head.stroked",0);
+            tryVerify(() => dialogue.visible && dialogue.passive && !dialogue.contentItem.Window.active);
+            wait(150);
+            shot("aside");
+            mouseClick(findChild(dialogue.contentItem, "naomi-invitation"),24,18);
+            tryVerify(() => chat.view === "quick");
+            tryVerify(() => input.activeFocus && chat.view === "quick");
+            compare(input.text,"Сохранить");
+            chat.close();
+            chat.aside.offer("outfit.changed",0);
+            compare(chat.aside.text,"");
+            chat.show("quick");
             verify(quick.y >= 0 && quick.y + quick.height <= dialogue.height);
             chat.show("history");
             const feed = findChild(history.contentItem, "naomi-feed");
