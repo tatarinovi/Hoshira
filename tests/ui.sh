@@ -157,7 +157,7 @@ sed -i '/id: island$/a property bool testHover: false
 s/bool held: hover.hovered/bool held: testHover/' "$HOME/probe/modules/island/DynamicIsland.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io\nimport QtTest as Test' "$HOME/probe/layout/EdgePanel.qml"
 sed -i '/id: panel$/r tests/panel.inc
-/id: capsule/r tests/probe.inc' "$HOME/probe/layout/EdgePanel.qml"
+/id: capsule$/r tests/probe.inc' "$HOME/probe/layout/EdgePanel.qml"
 sed -i '/import QtQuick$/a import Quickshell.Io' "$HOME/probe/modules/DesktopStrip.qml"
 sed -i '/Repeater {/a id: testEntries' "$HOME/probe/modules/DesktopStrip.qml"
 sed -i '/id: strip/r tests/desktop.inc' "$HOME/probe/modules/DesktopStrip.qml"
@@ -265,6 +265,25 @@ until_ok launcher_on closed
 probe_monitor focusOutput Virtual-1
 echo 'Launcher: focused output overrides primary, hidden island fallback OK'
 "$bin" config set layouts "$defaults" | jq -e .changed
+# The same output must retain its launcher and unload each popup in Line.
+line_panel() { quickshell ipc --pid "$first" call panel-Virtual-0-top "$@"; }
+line_is() { [[ $(line_panel lineState) == "$1" ]]; }
+"$bin" config set panel_mode '"line"' | jq -e .changed
+until_ok line_is ready
+for module in start clock player; do
+    line_panel lineOpen "$module"
+    until_ok line_is "$module"
+    line_panel lineOpen close
+    until_ok line_is ready
+done
+# In Line the island handler exists only when a hotkey overlay is open.
+line_launcher() { [[ $(quickshell ipc --pid "$first" call panel-Virtual-1-top lineLauncher) == "$1" ]]; }
+quickshell ipc --pid "$first" call launcher screen Virtual-1
+until_ok line_launcher true
+toggle_launcher
+until_ok line_launcher false
+"$bin" config set panel_mode '"dynamic"' | jq -e .changed
+until_ok line_is dynamic
 if command -v kscreen-doctor >/dev/null; then
     [[ $WAYLAND_DISPLAY == virtual && -S $HOME/run/virtual && $XDG_RUNTIME_DIR == "$HOME/run" ]]
     kscreen-doctor -j | jq -e '.outputs | map(.name) | sort == ["Virtual-0","Virtual-1"]'

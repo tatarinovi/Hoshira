@@ -29,7 +29,8 @@ Scope {
     function close(): void {
         output = "";
     }
-    readonly property var outputs: Quickshell.screens.filter(s => Object.values(layouts[s.name] ?? layouts["*"] ?? {}).some(zone => zone.includes("island")))
+    readonly property var outputs: Quickshell.screens.filter(s => link.panelMode === "line"
+        || Object.values(layouts[s.name] ?? layouts["*"] ?? {}).some(zone => zone.includes("island")))
     onOutputsChanged: if (!outputs.some(s => s.name === output))
         close()
     function toggleDefault(): void {
@@ -44,12 +45,16 @@ Scope {
             ?? outputs[0].name);
     }
     property bool activated: false
-    readonly property var apps: activated ? DesktopEntries.applications.values.filter(a => !a.noDisplay && a.name).map(a => ({
+    readonly property var apps: activated ? listApps() : []
+    // Also used by Line while its menu is open, without activating launcher IPC.
+    function listApps(): var {
+        return DesktopEntries.applications.values.filter(a => !a.noDisplay && a.name).map(a => ({
                 entry: a,
                 name: a.name.toLowerCase(),
                 terms: [a.name, a.genericName, a.comment, a.id, ...a.keywords].join(" ").toLowerCase(),
                 icon: a.icon ? Quickshell.iconPath(a.icon, true) : ""
-            })).sort((a, b) => a.name.localeCompare(b.name)) : []
+            })).sort((a, b) => a.name.localeCompare(b.name));
+    }
     required property CoreLink link
     property bool recentOnly: false
     onRecentOnlyChanged: scheduleSearch()

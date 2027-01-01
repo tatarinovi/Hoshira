@@ -28,7 +28,7 @@ QtObject {
         case 0: return style(part);
         case Nav.activity: return link.activityTracking ? Tr.t("sectionSummary.trackingEnabled") : Tr.t("sectionSummary.off");
         case Nav.nightLight: return link.nightStatus;
-        case 1: return link.panelStyle === "capsules" ? Tr.t("common.capsules") : Tr.t("sectionSummary.solidBackground");
+        case 1: return link.panelMode === "line" ? Tr.t("zones.line") : link.panelStyle === "capsules" ? Tr.t("common.capsules") : Tr.t("sectionSummary.solidBackground");
         case 2: return Object.keys(link.wallpapers).some(key => key !== "*") ? Tr.t("sectionSummary.byMonitor") : Tr.t("sectionSummary.allScreens");
         case 3: return (prefs.clock_12h ? Tr.t("sectionSummary.hours12") : Tr.t("sectionSummary.hours24")) + (prefs.weather_city ? " · " + prefs.weather_city : Tr.t("sectionSummary.weather"));
         case 31: return Tr.t("sectionSummary.switch") + (prefs.island?.cycle_seconds ?? 5) + Tr.t("common.seconds");

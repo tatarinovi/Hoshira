@@ -13,14 +13,16 @@ PanelWindow { // qmllint disable uncreatable-type
     required property string activeOutput
     required property string primaryOutput
     property string pinned: ""
-    readonly property var destination: Placement.choose(Quickshell.screens.map(s => s.name), notices.link.layouts,
+    readonly property bool line: notices.link.panelMode === "line"
+    readonly property var panelMap: line ? notices.link.lineLayouts : notices.link.layouts
+    readonly property var destination: Placement.choose(Quickshell.screens.map(s => s.name), panelMap,
         pinned, activeOutput, primaryOutput)
     readonly property string zone: destination.zone
     readonly property bool atTop: zone.startsWith("top_")
-    readonly property var layout: notices.link.layouts[destination.output] ?? notices.link.layouts["*"] ?? ({})
+    readonly property var layout: panelMap[destination.output] ?? panelMap["*"] ?? ({})
     readonly property bool islandEdge: Object.keys(layout).some(key =>
         key.startsWith(atTop ? "top_" : "bottom_") && layout[key].includes("island"))
-    readonly property int inset: notices.link.panelStyle === "capsules" ? Tokens.islandHeight + 2 * Tokens.gap
+    readonly property int inset: line && atTop ? Tokens.lineHeight + Tokens.gap : notices.link.panelStyle === "capsules" ? Tokens.islandHeight + 2 * Tokens.gap
         : (islandEdge ? Tokens.islandHeight + 2 * Tokens.gap : Tokens.panelHeight) + Tokens.gap
 
     readonly property var display: Quickshell.screens.find(s => s.name === destination.output) ?? null

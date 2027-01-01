@@ -89,7 +89,7 @@ Scope {
     }
     readonly property bool connected: socket.connected
     property bool ready: false
-    readonly property int requiredApi: 44
+    readonly property int requiredApi: 45
     property bool magnifierActive: false
     property string magnifierError: ""
     function magnifierAction(action: string): void {
@@ -137,6 +137,8 @@ Scope {
     property int aiUsageMinutes: 5
     property bool aiUsagePercent: true
     property bool showSeconds: false
+    property string panelMode: "dynamic"
+    property var lineLayouts: ({})
     property var layouts: ({})
     property var wallpapers: ({})
     property int overviewBlur: 0
@@ -354,6 +356,9 @@ Scope {
                     if (JSON.stringify(root.fonts) !== JSON.stringify(message.config.fonts ?? {}))
                         root.fonts = message.config.fonts ?? {};
                     root.surfaceOpacity = message.config.surface_opacity ?? 62;
+                    if (JSON.stringify(root.lineLayouts) !== JSON.stringify(message.config.line_layouts ?? {}))
+                        root.lineLayouts = message.config.line_layouts ?? {};
+                    root.panelMode = message.config.panel_mode ?? "dynamic";
                     root.panelStyle = message.config.panel_style ?? "capsules";
                     root.quiet = message.config.do_not_disturb ?? false;
                     root.aiUsageMinutes = message.config.ai_usage_minutes ?? 5;

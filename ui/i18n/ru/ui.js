@@ -3705,6 +3705,16 @@ var messages = {
     "zones.standardLayout": "Стандартная раскладка",
     "zones.topCenter": "Сверху по центру",
     "zones.topPanel": "Верхняя панель",
+    "lineStart.favorites": "Избранное",
+    "lineStart.internet": "Интернет",
+    "lineStart.development": "Разработка",
+    "lineStart.search": "Найти приложение",
+    "lineStart.noFavorites": "Закрепите приложение правой кнопкой мыши",
+    "zones.panelMode": "Режим панелей",
+    "zones.dynamic": "Dynamic",
+    "zones.line": "Line",
+    "zones.start": "Пуск",
+    "zones.lineClock": "Часы и календарь",
     "zones.tray": "Трей",
     "zones.useShared": "Использовать общую"
 };

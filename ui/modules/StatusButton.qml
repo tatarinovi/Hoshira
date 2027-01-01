@@ -10,6 +10,7 @@ Item {
     required property int currentPage
     required property var row
     signal navigate(int page)
+    signal stopRecording()
     implicitWidth: cell.width
     implicitHeight: Tokens.itemHeight
     component CaptureDot: Rectangle {
@@ -40,7 +41,7 @@ Item {
         objectName: icon === "sound" ? "panelSpeaker" : ""
         width: Tokens.expressive ? Math.max(Tokens.itemHeight, content.implicitWidth + 8) : content.implicitWidth + 4
         height: Tokens.itemHeight
-        acceptedButtons: page >= 0 || icon === "bell" ? Qt.LeftButton : Qt.NoButton
+        acceptedButtons: page >= 0 || icon === "bell" || modelData?.localRecording ? Qt.LeftButton : Qt.NoButton
         hoverEnabled: true
         readonly property bool interactive: acceptedButtons !== Qt.NoButton
         readonly property bool selected: page >= 0 && button.currentPage === page
@@ -52,7 +53,9 @@ Item {
         Accessible.name: description
         Accessible.onPressAction: click()
         function click(): void {
-            if (icon === "bell")
+            if (modelData?.localRecording)
+                button.stopRecording();
+            else if (icon === "bell")
                 button.navigate(-1);
             else if (page >= 0)
                 button.navigate(page);
@@ -79,7 +82,7 @@ Item {
             anchors.centerIn: parent
             spacing: 3
             Glyph {
-                kind: cell.icon
+                kind: cell.modelData?.localRecording ? "record" : cell.icon
                 CaptureDot { visible: cell.icon === "monitor" }
                 muted: cell.modelData?.muted ?? false
             }

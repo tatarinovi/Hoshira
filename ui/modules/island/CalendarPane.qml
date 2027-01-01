@@ -29,29 +29,13 @@ FocusScope {
     readonly property var locale: Qt.locale(Tr.localeName)
     readonly property string monthTitle: CalendarDays.monthName(locale, month)
     // Parse the snapshot only once, not again for each cell on every tick.
-    readonly property var periods: (service?.events ?? []).map(event => ({
-        event,
-        from: new Date(event.allDay ? event.start + "T00:00:00" : event.start).getTime(),
-        until: new Date(event.allDay ? event.end + "T00:00:00" : event.end).getTime()
-    }))
+    readonly property var periods: CalendarDays.periods(service?.events ?? [])
     readonly property var selectedEvents: eventsOn(selectedDate)
     readonly property var meeting: CalendarDays.meetingAt(periods, now.getTime(), Tokens.prefs.island?.meeting_minutes ?? 10)
     clip: true
-    function eventsOn(date) {
-        const start = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
-        const end = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime()
-        return periods.filter(p => p.from < end && (p.until > start || (p.from === p.until && p.from >= start))).map(p => p.event)
-    }
-    function isPast(event) {
-        const end = new Date(event.allDay ? event.end + "T00:00:00" : event.end).getTime()
-        return Number.isFinite(end) && end <= now.getTime()
-    }
-    function isCurrent(event) {
-        if (event.allDay) return false
-        const start = new Date(event.start).getTime()
-        const end = new Date(event.end).getTime()
-        return start <= now.getTime() && now.getTime() < end
-    }
+    function eventsOn(date) { return CalendarDays.eventsOn(periods, date) }
+    function isPast(event) { return CalendarDays.isPast(event, now) }
+    function isCurrent(event) { return CalendarDays.isCurrent(event, now) }
     function openDay(date) {
         selectedDate = date
         details = true

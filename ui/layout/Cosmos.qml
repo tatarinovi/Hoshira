@@ -44,7 +44,10 @@ Scope {
     Behavior on fade {
         NumberAnimation { duration: Tokens.reducedMotion ? 0 : 180; easing.type: Easing.InQuad }
     }
-    onFadeChanged: if (closing && fade === 0) active = false
+    // A zero-duration fade can finish during evaluation of closing.
+    // Release the panel surfaces after Qt has settled that binding.
+    function finish(): void { if (closing && fade === 0) active = false; }
+    onFadeChanged: if (fade === 0) Qt.callLater(finish)
     Variants {
         model: startup.active ? Quickshell.screens : []
         PanelWindow { // qmllint disable uncreatable-type

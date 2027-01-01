@@ -27,6 +27,7 @@ ColumnLayout {
     property string lyricMessage: ""
     readonly property string trackId: String(stateData.trackId || "")
     signal back()
+    property string returnLabel: Tr.t("yandexPane.returnIsland")
     spacing: 9
 
     Component.onCompleted: service.viewOpen = true
@@ -136,7 +137,7 @@ ColumnLayout {
             anchors.verticalCenter: parent.verticalCenter
             flat: true
             symbol: "back"
-            text: view.settingsOpen || view.browser?.canGoBack || view.lyrics ? Tr.t("common.back") : Tr.t("yandexPane.returnIsland")
+            text: view.settingsOpen || view.browser?.canGoBack || view.lyrics ? Tr.t("common.back") : view.returnLabel
             onClicked: view.navigateBack()
         }
         IslandLabel {

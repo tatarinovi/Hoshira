@@ -10,6 +10,7 @@ import "../services/island"
 import "../modules"
 import "../modules/island"
 import "PanelLayout.js" as Layout
+import "../settings/Navigation.js" as Nav
 
 // Wayland provides the concrete type at runtime.
 PanelWindow { // qmllint disable uncreatable-type
@@ -25,10 +26,11 @@ PanelWindow { // qmllint disable uncreatable-type
     required property LauncherService launcher
     property AssistantService assistant: null
     readonly property bool assistantOnOutput: !!display && assistant?.output === displayName
-    readonly property bool asking: hasIsland && assistantOnOutput
+    readonly property bool line: top && link.panelMode === "line"
+    readonly property bool asking: (hasIsland || line) && assistantOnOutput
     onAssistantOnOutputChanged: if (assistantOnOutput && trayMenu) trayMenu.close()
     readonly property bool launcherOnOutput: !!display && launcher.output === displayName
-    readonly property bool searching: hasIsland && launcherOnOutput
+    readonly property bool searching: (hasIsland || line) && launcherOnOutput
     required property TrayService tray
     required property StatusService indicators
     required property AiUsageService usage
@@ -52,6 +54,9 @@ PanelWindow { // qmllint disable uncreatable-type
                 || (key === "mic" && !indicators.media.microphoneUsers.length)) continue;
             if (!rows[key]) rows[key] = row;
         }
+        if (line && recorder?.recording)
+            rows.monitor = {icon:"monitor", title:Tr.t("common.recordingActive"), shortText:recorder.timerText,
+                            value:Tr.t("common.stopRecording"), localRecording:true};
         return rows;
     }
     readonly property var slots: ["left", "center", "right"].map(side => (modulesByZone[edge + side] ?? []).filter(name => {
@@ -76,22 +81,23 @@ PanelWindow { // qmllint disable uncreatable-type
     readonly property int clockIndex: slots.findIndex(names => names.includes("island"))
     readonly property bool hasIsland: clockIndex >= 0
     readonly property var plan: Layout.plan(slots, bar.width, Object.assign({}, statusWidths, {
+        start: 44, clock: clockSlot.natural, player: playerSlot.natural,
         workspaces: desktops.natural, tasks: windows.natural, tray: trayLoader.natural,
         keyboard: language.natural, ai_usage: usageSlot.natural, game: Tokens.glyph + 4, control: Tokens.itemHeight, notifications: notices.natural, island: island?.naturalWidth ?? 352
-    }), Tokens.gap, capsules ? Tokens.gap : 0, Tokens.itemHeight, islandMedia.controlsVisible ? transport.implicitWidth : 0, Tokens.edgeGap)
+    }), Tokens.gap, capsules ? Tokens.gap : 0, Tokens.itemHeight, islandMedia.controlsVisible ? transport.implicitWidth : 0, line ? Tokens.gap : Tokens.edgeGap)
     readonly property var placement: Layout.place(plan, island?.closedWidth ?? 0)
     function covered(bounds: var): bool {
-        return opening && !!bounds && bounds.x < islandLoader.x + islandLoader.width + plan.separation
+        return !line && opening && !!bounds && bounds.x < islandLoader.x + islandLoader.width + plan.separation
             && bounds.x + bounds.width + plan.separation > islandLoader.x;
     }
     readonly property int attachment: Tokens.edgeAttached && capsules ? (top ? 1 : -1) : 0
-    readonly property bool capsules: link.panelStyle !== "solid"
-    readonly property int barHeight: hasIsland || capsules ? Tokens.islandHeight + 2 * Tokens.edgeGap : Tokens.panelHeight
+    readonly property bool capsules: !line && link.panelStyle !== "solid"
+    readonly property int barHeight: line ? Tokens.lineHeight : hasIsland || capsules ? Tokens.islandHeight + 2 * Tokens.edgeGap : Tokens.panelHeight
     readonly property int maxHeight: Math.min(displayHeight - 2 * Tokens.edgeGap,
         island?.assistantView ? Math.max(416,Math.min(612,Math.round(displayHeight*0.48)))
         : island?.launcherView ? 422 : Math.max(476, island?.homeView?.preferredHeight ?? 0))
     readonly property var island: islandLoader.item
-    readonly property var trayMenu: limits.visible ? limits : languages.visible ? languages : inbox.visible ? inbox : center.visible ? center : (trayLoader.item as TrayStrip)?.currentMenu ?? null
+    readonly property var trayMenu: linePopup.visible ? linePopup : limits.visible ? limits : languages.visible ? languages : inbox.visible ? inbox : center.visible ? center : (trayLoader.item as TrayStrip)?.currentMenu ?? null
     // Compute the contact area from the actual trigger (including tray tiles)
     // instead of assuming that a popup always belongs to the right-hand zone.
     Binding {
@@ -114,6 +120,7 @@ PanelWindow { // qmllint disable uncreatable-type
                            (top ? -1 : 1) * menu.bridge/2, menu.opacity);
     }
     readonly property bool modalOpen: searching || asking || !!trayMenu
+    onLineChanged: if (trayMenu) trayMenu.close()
     onLauncherOnOutputChanged: if (launcherOnOutput && trayMenu)
         trayMenu.close()
     readonly property bool opening: island?.busy ?? false
@@ -125,7 +132,7 @@ PanelWindow { // qmllint disable uncreatable-type
         left: true
         right: true
     }
-    visible: !!display && slots.some(names => names.length)
+    visible: !!display && (line || slots.some(names => names.length))
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: barHeight
     // Only paint extends along the side wall. Keep exclusiveZone unchanged.
@@ -341,6 +348,36 @@ PanelWindow { // qmllint disable uncreatable-type
             }
         }
         ModuleSlot {
+            id: startSlot
+            name: "start"
+            sourceComponent: LineButton {
+                objectName: "lineStartButton"
+                start: true
+                active: linePopup.visible && linePopup.parent === startSlot
+                onClicked: linePopup.showPage(startSlot, "start")
+            }
+        }
+        ModuleSlot {
+            id: clockSlot
+            name: "clock"
+            sourceComponent: LineButton {
+                objectName: "lineClockButton"
+                timeText: panel.timeText
+                now: panel.now
+                active: linePopup.visible && linePopup.parent === clockSlot
+                onClicked: linePopup.showPage(clockSlot, "clock")
+            }
+        }
+        ModuleSlot {
+            id: playerSlot
+            name: "player"
+            sourceComponent: LinePlayer {
+                media: panel.islandMedia
+                active: linePopup.visible && linePopup.parent === playerSlot
+                onOpenRequested: linePopup.showPage(playerSlot, "player")
+            }
+        }
+        ModuleSlot {
             id: desktops
             name: "workspaces"
             sourceComponent: DesktopStrip {
@@ -403,6 +440,7 @@ PanelWindow { // qmllint disable uncreatable-type
                 sourceComponent: StatusButton {
                     service: panel.indicators
                     row: panel.statusRows[statusSlot.name]
+                    onStopRecording: if (panel.line && panel.recorder?.recording) panel.recorder.stop()
                     currentPage: center.controls?.page ?? -1
                     onNavigate: page => {
                         if (page < 0) {
@@ -530,6 +568,64 @@ PanelWindow { // qmllint disable uncreatable-type
         onActiveChanged: if (!active && panel.trayMenu?.parent === this)
             panel.trayMenu.close()
     }
+    LinePopup {
+        id: linePopup
+        objectName: "linePopup"
+        parent: bar
+        atTop: true
+        wallpaper: lensSource
+        property string section: ""
+        function showPage(anchor: Item, sectionName: string): void {
+            section = sectionName;
+            present(anchor);
+        }
+        preferredWidth: section === "yandex" ? 732 : view?.implicitWidth || 380
+        preferredHeight: section === "yandex" ? 440 : view?.implicitHeight || 390
+        page: section === "start" ? startPage : section === "clock" ? clockPage : section === "player" ? playerPage : yandexPage
+        onOpened: if (section === "start" || section === "clock") view?.prepare()
+        Component {
+            id: startPage
+            LineStart {
+                launcher: panel.launcher
+                onDismiss: linePopup.close()
+                onSettingsRequested: { linePopup.close(); panel.link.openSettings(); }
+                onAccountRequested: { linePopup.close(); panel.link.openSettingField(Nav.account, "", -1); }
+                onPowerRequested: {
+                    linePopup.close();
+                    center.present(startSlot);
+                    if (center.controls) center.controls.page = 5;
+                }
+            }
+        }
+        Component {
+            id: clockPage
+            LineCalendar {
+                now: panel.now
+                calendarService: panel.link.visibleCalendar(panel.displayName)
+                onDismiss: linePopup.close()
+                onCalendarRequested: {
+                    linePopup.close();
+                    panel.link.openSettingField(3, Tr.t("common.calendarCaldav"), -1);
+                }
+            }
+        }
+        Component {
+            id: playerPage
+            LineMusic {
+                media: panel.islandMedia
+                onDismiss: linePopup.close()
+                onYandexRequested: linePopup.section = "yandex"
+            }
+        }
+        Component {
+            id: yandexPage
+            YandexPane {
+                returnLabel: Tr.t("common.back")
+                media: panel.islandMedia
+                onBack: linePopup.section = "player"
+            }
+        }
+    }
     PanelPopup {
         id: limits
         wallpaper: lensSource
@@ -636,22 +732,22 @@ PanelWindow { // qmllint disable uncreatable-type
     Connections {
         target: panel.indicators.notices
         // Only one edge on the requested monitor opens the notification view.
-        enabled: panel.detachedNotices ? notices.active : panel.enabledModules.includes("control") ? control.active : panel.hasIsland
+        enabled: panel.detachedNotices ? notices.active : panel.enabledModules.includes("control") ? control.active : panel.hasIsland || panel.line
         function onOpenCenter(screen: string): void {
             if (screen === panel.displayName)
-                inbox.present(notices.active ? notices : control.active ? control : islandLoader);
+                inbox.present(notices.active ? notices : control.active ? control : panel.line ? bar : islandLoader);
         }
     }
     Loader {
         id: islandLoader
-        active: panel.hasIsland
+        active: panel.hasIsland || (panel.line && (panel.searching || panel.asking))
         onActiveChanged: if (!active && panel.trayMenu?.parent === islandLoader)
             panel.trayMenu.close()
         readonly property var bounds: panel.placement.items.island
         // Reading Loader.width during item creation can re-enter x as implicit size changes.
-        x: !active || !item || !bounds ? Tokens.edgeGap : Math.round(Math.max(Tokens.edgeGap, Math.min(bar.width - width - Tokens.edgeGap,
+        x: panel.line ? Math.round((bar.width - width) / 2) : !active || !item || !bounds ? Tokens.edgeGap : Math.round(Math.max(Tokens.edgeGap, Math.min(bar.width - width - Tokens.edgeGap,
             bounds.x + (bounds.width - width) / 2)))
-        y: panel.top ? Tokens.edgeGap : parent.height - height - Tokens.edgeGap
+        y: panel.line ? bar.height + Tokens.gap : panel.top ? Tokens.edgeGap : parent.height - height - Tokens.edgeGap
         sourceComponent: DynamicIsland {
             id: capsule
             packageProgress: panel.link.updates.progress
@@ -675,8 +771,8 @@ PanelWindow { // qmllint disable uncreatable-type
             launcher: panel.launcher
             atTop: panel.top
             availableWidth: bar.width - 2 * Tokens.edgeGap
-            availableHeight: panel.maxHeight
-            compactLimit: panel.plan.widths.island
+            availableHeight: panel.line ? Math.min(panel.maxHeight, panel.displayHeight - bar.height - 2 * Tokens.gap) : panel.maxHeight
+            compactLimit: panel.line ? 352 : panel.plan.widths.island
             outputName: panel.displayName
             media: panel.islandMedia
             recorder: panel.recorder
@@ -699,7 +795,7 @@ PanelWindow { // qmllint disable uncreatable-type
         touchesRight: x + width >= panel.width
         y: bar.y + Tokens.edgeGap
         readonly property real destination: {
-            if (!panel.island?.showingLyrics) return -1;
+            if (panel.line || !panel.island?.showingLyrics) return -1;
             const occupied = panel.placement.pills.slice();
             if (transport.bounds) occupied.push(transport.bounds);
             const left = islandLoader.x - panel.plan.separation - width;

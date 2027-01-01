@@ -365,6 +365,8 @@ pub struct Preferences {
     pub current_workspace_only: bool,
     pub record_launches: bool,
     pub hidden_tray: Vec<String>,
+    #[serde(default)]
+    pub line_favorites: Vec<String>,
     pub notice_rules: std::collections::BTreeMap<String, NoticeRule>,
     pub notice_sound: bool,
     pub retention_minutes: u16,
@@ -522,6 +524,7 @@ impl Default for Preferences {
             hidden_indicators: Vec::new(),
             indicator_order: Vec::new(),
             hidden_tray: Vec::new(),
+            line_favorites: Vec::new(),
             privacy: SharingPrivacy::default(),
             notice_rules: Default::default(),
             notice_sound: false,
@@ -644,6 +647,23 @@ impl Preferences {
         }
         if !(-1..=253402300799).contains(&self.naomi_hidden_until) {
             return Err(Error::new("invalid_value", tr::INVALID_NAOMI_TIMEOUT));
+        }
+        if self.line_favorites.len() > 64
+            || self
+                .line_favorites
+                .iter()
+                .any(|id| !valid_name(id) || id.contains('/'))
+            || self
+                .line_favorites
+                .iter()
+                .collect::<std::collections::BTreeSet<_>>()
+                .len()
+                != self.line_favorites.len()
+        {
+            return Err(Error::new(
+                "invalid_value",
+                "Invalid pinned application IDs",
+            ));
         }
         if !self.naomi_output.is_empty() && !valid_name(&self.naomi_output) {
             return Err(Error::new("invalid_value", tr::INVALID_NAOMI_OUTPUT));
