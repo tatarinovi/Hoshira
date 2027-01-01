@@ -168,7 +168,12 @@ ShellRoot {
                 compare(Tokens.sourceTint, colors.shade);
                 compare(Tokens.sourceAccent, colors.highlight);
                 checkColors();
-                for (const material of ["frost", "lens", "prism", "classic", "lens"]) {
+                mouseClick(find(page,"Выразительный"));
+                tryVerify(() => Tokens.expressive && second.preferences.component_style === "expressive");
+                mouseClick(find(page,"У края"));
+                tryVerify(() => Tokens.edgeAttached && second.preferences.edge_attached && Tokens.edgeGap === 0);
+                compare(Tokens.gap, 8);
+                for (const material of ["frost", "lens", "prism", "glow", "classic", "lens"]) {
                     const choice = findChild(page, "glass-" + material);
                     mouseClick(choice);
                     tryVerify(() => second.preferences.glass_material === material
@@ -176,6 +181,7 @@ ShellRoot {
                     compare(Tokens.sourceTint, colors.shade);
                     verify(core.preferences.auto_tint && core.preferences.auto_accent);
                 }
+                verify(Tokens.expressive && Tokens.edgeAttached);
                 mouseClick(find(page,"Вручную"));
                 tryVerify(() => !core.preferences.auto_accent);
                 const extremes = ["#ffff00", "#00ff00", "#0000ff", "#000000", "#ffffff", "#ff00ff", "#8bd3ff"];
@@ -199,6 +205,7 @@ ShellRoot {
                 tryVerify(() => core.preferences.accent === dark[0]);
                 tryCompare(Tokens, "glassMaterial", "classic");
                 compare([Tokens.accent, Tokens.tint, Tokens.panel, Tokens.text].map(c=>c.toString()), dark);
+                verify(!Tokens.expressive && !Tokens.edgeAttached && Tokens.edgeGap === Tokens.gap);
                 const reset = () => find(page,"Восстановить оформление по умолчанию");
                 verify(!reset());
                 findChild(page,"glass-prism").click();
@@ -211,6 +218,7 @@ ShellRoot {
                     core.send({v:1, op:"set", key:"preferences", value:{radius,text_size:17}});
                     tryVerify(() => Tokens.radius === radius && Tokens.body === 17);
                     wait(50);
+                    compare(Tokens.corner(18), radius * 1.5);
                     compare(hexField.leftPadding, 12);
                     compare(hexField.rightPadding, 12);
                     verify(hexField.width - hexField.leftPadding - hexField.rightPadding > hexField.contentWidth);

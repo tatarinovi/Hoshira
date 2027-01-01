@@ -59,13 +59,19 @@ QtObject {
     readonly property string headingFont: resolveFont(fonts.heading ?? "", uiFont)
     readonly property string numberFont: resolveFont(fonts.ui ? fonts.numbers ?? "" : "Inter", uiFont)
     readonly property string monoFont: resolveFont(fonts.mono ?? "", "monospace")
-    readonly property int title: 18 + delta
+    readonly property bool expressive: prefs.component_style === "expressive"
+    readonly property bool edgeAttached: prefs.edge_attached ?? false
+    readonly property int edgeGap: edgeAttached ? 0 : gap
+    // Preserve the shape hierarchy at 12, including pill and sheet radii.
+    function corner(base: real): real { return Math.max(0, base * radius / 12); }
+    readonly property color container: Qt.tint(panel, Qt.alpha(accent, light ? .11 : .14))
+    readonly property int title: (expressive ? 21 : 18) + delta
     readonly property int subtitle: 16 + delta
     readonly property int label: 13 + delta
     readonly property int small: 11 + delta
     property int surfaceOpacity: 62
     readonly property string glassMaterial: prefs.glass_material ?? "classic"
-    readonly property color glass: Qt.alpha(tint, surfaceOpacity / 100)
+    readonly property color glass: Qt.alpha(expressive ? Qt.tint(tint, Qt.alpha(accent, .09)) : tint, surfaceOpacity / 100)
     readonly property color divider: Qt.alpha(text, 0.32)
     readonly property int glyph: 20
     readonly property color surface: Qt.alpha(Qt.tint(panel, Qt.alpha(text, 0.09)), 0.60)

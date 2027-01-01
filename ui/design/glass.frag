@@ -14,6 +14,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 secondary;
     vec4 mapping;
     vec2 glint;
+    float joinSide;
 };
 layout(binding = 1) uniform sampler2D scene;
 
@@ -29,7 +30,10 @@ void main() {
     vec2 halfSize = extent * .5;
     vec2 p = (uv - .5) * extent;
     float r = min(rounding, min(halfSize.x, halfSize.y));
+    bool attached = joinSide == 2. || (joinSide != 0. && p.y * joinSide < 0.);
+    // Extend past the attached side, retaining the two exposed corners.
     vec2 q = abs(p) - halfSize + r;
+    if (attached) q.y = -halfSize.y;
     vec2 arc = max(q, 0.);
     float d = r - length(arc) - min(max(q.x, q.y), 0.);
     vec2 n = sign(p) * (length(arc) > .001 ? normalize(arc) :
@@ -66,6 +70,15 @@ void main() {
         float caustic = 1. - smoothstep(0., .28, abs(lip - .65));
         ink = mix(ink, primary.rgb, .18 * lip + .13 * caustic);
         ink = mix(ink, white, (.18 + .62 * fresnel) * line + .32 * caustic * fresnel);
+    } else if (variantId > 3.5) {
+        // Diffuse, cool glass with a grazing white rim and a warm lower reflection.
+        float etched = grain(floor(uv * extent)) * .022;
+        vec3 haze = mix(secondary.rgb, primary.rgb, uv.y);
+        ink = mix(base, haze, .048 + .055 * lip) + etched;
+        ink = mix(ink, white, (1. - lightMode) * .065 * (1. - uv.y));
+        float rim = 1. - smoothstep(.15, 1.22, d);
+        ink = mix(ink, mix(white, base * .55, lightMode), rim * (.28 + .5 * shine));
+        ink = mix(ink, primary.rgb, .13 * uv.y * lip * lip);
     } else {
         // Prism: oblique spectral bands drift along the rounded perimeter.
         float phase = .74 * uv.x + .29 * uv.y + .08 * n.x * lip + .05 * lip + .12 * spot;

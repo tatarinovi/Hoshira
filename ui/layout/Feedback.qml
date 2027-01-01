@@ -30,7 +30,7 @@ PanelWindow { // qmllint disable uncreatable-type
         id:body
         anchors.fill:parent;anchors.margins:6
         color:Qt.alpha(Tokens.tint,0.94)
-        radius:Tokens.radius+6
+        radius: Tokens.corner(18)
         opacity:hide.running?1:0
         Behavior on opacity {NumberAnimation {duration:Tokens.fade}}
         transform:Translate {y:Tokens.reducedMotion ? 0 : (1-body.opacity)*6}

@@ -15,6 +15,23 @@ ColumnLayout {
     StylePreview { id: preview; link: page.link; visible: !appearance.editing }
     SettingsGroup {
         visible: page.part === 0
+        heading: Tr.t("stylePage.components")
+        icon: "panels"
+        SettingChoices {
+            title: Tr.t("common.appearance")
+            options: [["classic", "Hoshira"], ["expressive", Tr.t("stylePage.expressive")]]
+            current: page.prefs.component_style ?? "classic"
+            onChosen: value => page.link.setOption("component_style", value)
+        }
+        SettingChoices {
+            title: Tr.t("stylePage.placement")
+            options: [[false, Tr.t("stylePage.inset")], [true, Tr.t("stylePage.edge")]]
+            current: page.prefs.edge_attached ?? false
+            onChosen: value => page.link.setOption("edge_attached", value)
+        }
+    }
+    SettingsGroup {
+        visible: page.part === 0
         heading: Tr.t("common.theme")
         icon: "brightness"
         SettingChoices {
@@ -239,7 +256,7 @@ ColumnLayout {
     ActionButton {
         visible: !appearance.editing && (Tokens.light || (page.prefs.theme_mode ?? "manual") !== "manual" || (page.prefs.light_start ?? 480)!==480 || (page.prefs.dark_start ?? 1170)!==1170 || appearance.fontsChanged || page.link.surfaceOpacity !== 62 || !!page.prefs.auto_accent || !!page.prefs.auto_tint
             || page.prefs.accent !== "#a8e6d2" || page.prefs.tint !== "#242d3b" || page.prefs.text_size !== 14
-            || page.prefs.radius !== 12 || page.prefs.spacing !== 8 || (page.prefs.glass_material ?? "classic") !== "classic")
+            || Tokens.expressive || Tokens.edgeAttached || page.prefs.radius !== 12 || page.prefs.spacing !== 8 || (page.prefs.glass_material ?? "classic") !== "classic")
         text: Tr.t("stylePage.restoreAppearanceDefault")
         Layout.alignment: Qt.AlignRight
         onClicked: page.link.send({v:1, op:"set",key:"reset_appearance",value:true})
