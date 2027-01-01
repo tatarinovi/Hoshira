@@ -10,6 +10,7 @@ Process {
     required property string output
     property bool pointer: false
     property string frame: ""
+    property var windows: []
     property string result: ""
     property bool copying: false
     property bool saving: false
@@ -33,8 +34,15 @@ Process {
     function cancel(): void {
         restart = false;
         frame = "";
+        windows = [];
         cancelled = true;
         if (running && !saving) write("cancel\n");
+    }
+    function captureWindow(index: int): void {
+        if (!frame || saving || !running || !windows[index]) return;
+        copying = true;
+        saving = true;
+        write("window " + index + "\n");
     }
     function commit(copy: bool): void {
         if (!frame || saving || !running) return;
@@ -49,6 +57,7 @@ Process {
             try { response = JSON.parse(data); } catch (_) { job.failed(Tr.t("frozenShot.reply")); return; }
             if (!response.ok) job.failed(response.error.message);
             else if (response.event === "frozen") {
+                job.windows = response.windows ?? [];
                 job.result = response.result;
                 job.frame = response.frame;
             } else if (response.event === "saved") job.saved(response.path, job.copying);

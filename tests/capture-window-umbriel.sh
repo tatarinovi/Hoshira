@@ -85,10 +85,27 @@ umbriel windows --json | jq -e '
       $a.x < $b.x+$b.w and $b.x < $a.x+$a.w and
       $a.y < $b.y+$b.h and $b.y < $a.y+$a.h)'
 red false "$id"
+# First hit is the floating blue window even though the red tile has focus.
+output=$(umbriel focused-window --json | jq -er .output)
+pick() {
+    printf 'window %s\n' "$1" | "$cli" --json capture freeze "$output" false >"$tmp/pick"
+}
+pick 0
+jq -es '.[0].windows | length == 2 and all(.[]; .x>=0 and .x+.w<=1280 and .y>=0 and .y+.h<=720 and (has("id")|not))' "$tmp/pick"
+blue=$(jq -ser '.[1].path' "$tmp/pick")
+ffmpeg -loglevel error -i "$blue" -pix_fmt rgb24 -f rawvideo - | python3 -c '
+import sys
+p=sys.stdin.buffer.read()
+assert p and min(p[2::3])>245 and max(p[1::3])<10 and max(p[::3])<10'
+test "$(umbriel focused-window --json|jq -er .id)" = "$id"
 kill "${clients[0]}"
 wait "${clients[0]}" || :
 sleep .3
 reject "$id"
+kill "${clients[1]}"
+wait "${clients[1]}" || :
 launch green Private
 reject "$(umbriel focused-window --json|jq -er .id)"
+if pick 0; then exit 1; fi
+jq -es '(.[0].windows | length) == 1 and .[1].ok == false' "$tmp/pick"
 echo WINDOW_CAPTURE_PASS

@@ -1870,6 +1870,7 @@ var messages = {
     "regionPicker.recordingArea": "Запись области",
     "regionPicker.retry": "Заново",
     "regionPicker.screenshotArea": "Снимок области",
+    "regionPicker.clickWindow": "Клик — окно · Потяните — область · F — весь экран",
     "regionPicker.selectRegion": "Выделите область или нажмите F",
     "regionPicker.startRecording": "Начать запись",
     "regionPicker.systemSound": "Системный звук",

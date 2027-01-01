@@ -29,6 +29,7 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
     let path = temp.0.join("frame.png");
     let edited = temp.0.join("result.png");
     let frame = Region::screen(target)?;
+    let windows = super::window::hits(target).unwrap_or_default();
     let source = source(target, pointer, Some(&frame), true)?;
     let file = OpenOptions::new()
         .create_new(true)
@@ -39,11 +40,25 @@ pub(super) fn run(target: &str, pointer: &str) -> Result<Value> {
 
     println!(
         "{}",
-        json!({"v":1,"ok":true,"event":"frozen","frame":path,"result":edited})
+        json!({"v":1,"ok":true,"event":"frozen","frame":path,"result":edited,"windows":windows})
     );
     std::io::stdout().flush()?;
     let mut line = String::new();
     std::io::stdin().read_line(&mut line)?;
+    if let Some(index) = line.trim().strip_prefix("window ") {
+        let hit = index
+            .parse::<usize>()
+            .ok()
+            .and_then(|i| windows.get(i))
+            .ok_or_else(|| failure(tr::CAPTURE_SOURCE_UNVERIFIED))?;
+        let frame = super::window::picked(target, &hit.id)?;
+        return super::save(
+            super::Source::Window(frame),
+            destination(&Encoding::Png)?,
+            None,
+            Encoding::Png,
+        );
+    }
     if line.trim() != "save" {
         return Ok(json!({"v":1,"ok":true,"event":"cancelled"}));
     }
