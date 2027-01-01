@@ -11,7 +11,28 @@ PanelWindow { // qmllint disable uncreatable-type
     required property var preferences
     property CoreLink link: null
     property NaomiChat chat: null
-    readonly property rect figure: Qt.rect(carry.figureX, carry.figureY, figureWidth, figureHeight)
+    property var panels: []
+    NaomiTargets {
+        id: targets
+        source: perch
+        panels: surface.panels
+        paused: !surface.threeD || !surface.shown
+    }
+    NaomiTrip {
+        id: trip
+        objectName: "naomi-trip"
+        space: targets.snapshot
+        size: surface.figureHeight
+        home: carry.homeX + surface.figureWidth / 2
+        onLeft: carry.dockLeft
+        enabled3D: surface.threeD && surface.entered && surface.animate
+        headphones: !!surface.preferences.naomi_3d?.headphones
+        engaged: carry.pressed || carry.busy || surface.musicPlaying || surface.petting
+            || !!surface.chat?.view || (surface.chat?.reaction ?? "Idle") !== "Idle"
+    }
+    readonly property rect figure: trip.active && !carry.busy
+        ? Qt.rect(Math.round(trip.center - figureWidth/2), Math.round(carry.homeY - trip.lift), figureWidth, figureHeight)
+        : Qt.rect(carry.figureX, carry.figureY, figureWidth, figureHeight)
     // В холсте есть прозрачный запас под поднятые руки. Для диалога
     // используем габариты головы в нейтральной позе обоих рендеров.
     readonly property rect headBounds: {
@@ -287,14 +308,17 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     NaomiRenderer {
         id: renderer
-        stage: perch.umbriel && carry.stationary
+        stage: trip.active || (perch.umbriel && carry.stationary)
         outputName: surface.shown && surface.wants3D ? surface.visual?.name ?? "" : ""
         // Запас для пальцев при подъёме рук. Прозрачная часть не принимает ввод.
-        readonly property int clearance: Math.ceil(surface.figureHeight * .065)
-        bounds: Qt.rect(carry.figureX - clearance, carry.figureY,
+        readonly property int clearance: Math.ceil(surface.figureHeight * (trip.active ? .31 : .065))
+        bounds: Qt.rect(surface.figure.x - clearance, surface.figure.y,
             Math.ceil(surface.figureHeight * 680 / 1044) + 2 * clearance, surface.figureHeight)
         frame: !outputName ? null : ({
             profile: surface.preferences.naomi_3d,
+            emptyDesktop: targets.snapshot.emptyDesktop,
+            trip: trip.sample,
+            interaction: !!surface.chat?.view || carry.pressed,
             wallpaperAccent: Tokens.wallpaperAccent.toString(),
             reveal: surface.reveal, visible: true, animate: surface.animate, busy: carry.busy,
             grip: carry.dragging && surface.animate,
@@ -422,7 +446,7 @@ PanelWindow { // qmllint disable uncreatable-type
         // Перемещается только видимый слой рендера. Перенастройка слоя
         // захвата на каждом событии блокирует доставку ввода на Umbriel.
         readonly property bool stationary: fixedInput && (dragging || returning)
-        windowX: surface.expanded ? 0 : stationary ? grabOrigin.x : Math.max(0, Math.min(surface.sw - surface.implicitWidth, figureX - surface.padding))
-        windowY: surface.expanded ? 0 : stationary ? grabOrigin.y : Math.max(0, Math.min(surface.sh - surface.figureHeight, figureY))
+        windowX: surface.expanded ? 0 : stationary ? grabOrigin.x : Math.max(0, Math.min(surface.sw - surface.implicitWidth, surface.figure.x - surface.padding))
+        windowY: surface.expanded ? 0 : stationary ? grabOrigin.y : Math.max(0, Math.min(surface.sh - surface.figureHeight, surface.figure.y))
     }
 }

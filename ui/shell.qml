@@ -55,6 +55,7 @@ ShellRoot {
     NaomiHistory { chat: core.naomiChat }
     NaomiOverlay {
         id: naomi
+        panels: outputs.instances.find(o => o?.displayName === naomi.visual?.name)?.naomiPanels ?? []
         desktopReady: !cosmos.active
         link: core
         chat: core.naomiChat
@@ -170,6 +171,7 @@ ShellRoot {
         Scope {
             id: output
             required property var modelData
+            readonly property var naomiPanels: [topPanel, bottomPanel]
             readonly property string displayName: modelData?.name ?? ""
             readonly property var layout: core.layouts[displayName] ?? core.layouts["*"] ?? ({
                     top_center: ["island"]

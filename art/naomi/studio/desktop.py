@@ -44,7 +44,7 @@ def assemble(dest, wardrobe):
     if dest.resolve() == wardrobe.resolve():
         raise ValueError("Выберите отдельный файл HTML")
     scripts = ["behavior/headset.js", "behavior/behavior.js", "dialogue/dialogue.js",
-               "wardrobe/wardrobe.js", "motion/grip.js", "desktop.js"]
+               "wardrobe/wardrobe.js", "motion/grip.js", "motion/barefoot.js", "desktop.js"]
     # Не даём WebEngine прочитать частично записанную страницу при пересборке.
     with NamedTemporaryFile(dir=dest.parent, delete=False, mode="w", encoding="utf-8") as stream:
         temp = Path(stream.name)

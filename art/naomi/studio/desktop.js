@@ -58,6 +58,7 @@ function desktopAA(gl) {
             const first = passes[0];
             gl.bindFramebuffer(gl.FRAMEBUFFER, first?.buffer ?? null);
             gl.viewport(0,0,first?.w ?? w,first?.h ?? h);
+            return first ?? {w,h};
         },
         finish() {
             passes.forEach(({buffer,w,h}, i) => {
@@ -85,6 +86,8 @@ async function startDesktop() {
     if (!gl) throw Error("Для Наоми нужен WebGL 2");
     const {draws, clips, pose, uniforms: u, states, file, bytes, length} = load("__WARDROBE__");
     const aa = desktopAA(gl);
+    const barefoot = barefootSupport(states, file, compose, multiply);
+    const root = states[file.nodes.findIndex(n => n.name === "Root")];
     const grip = naomiGrip(states, file, compose, multiply);
     const durationsMs = Object.fromEntries([...clips].map(([key, clip]) => [key, clip.duration * 1000]));
     const headset = desktopHeadset(durationsMs);
@@ -119,11 +122,14 @@ async function startDesktop() {
     }
 
     function animate(dt, sole) {
-        const result = behavior.update({
+        const trip = inputs.animate && inputs.trip;
+        // Во время маршрута не запускаем второй жест и не тратим время
+        // анимации наушников, пока руки заняты опорой.
+        const result = trip || behavior.update({
             hour, reaction: inputs.speaking ? "Responding" : inputs.thinking ? "Thinking" : inputs.reaction,
             music: !!inputs.music, petting: !!inputs.pet, animate: inputs.animate,
             headphones: inputs.profile.headphones,
-            busy: !!inputs.busy, cursorNear: !!inputs.cursorNear, atEdge: !!inputs.atEdge,
+            busy: !!inputs.busy || (!!inputs.interaction && !inputs.speaking && !inputs.thinking), cursorNear: !!inputs.cursorNear, hairGesture: clips.has("Idle.Lock"),
             inactiveMs: inputs.inactiveMs ?? now - active, emptyDesktop: !!inputs.emptyDesktop
         }, now);
         if (name !== result.clip) {
@@ -135,14 +141,16 @@ async function startDesktop() {
         // Оболочка передаёт только признак речи, без текста переписки.
         if (inputs.speaking) expression.controls["Jaw.Open"] = .24 + .16*Math.sin(now*.028) + .08*Math.sin(now*.051);
         const phone = NaomiHeadset.handles(name);
-        const elapsed = result.elapsedMs % durationsMs[name];
+        const elapsed = trip ? Math.min(result.elapsedMs, durationsMs[name]) : result.elapsedMs % durationsMs[name];
         const press = phone ? clamp((NaomiHeadset.position(name, elapsed, durationsMs) - 2900)/600, 0, 1)
             : Number(headset.visible);
         for (const c of channels.values()) c.out.set(c.raw);
         pose(clips.get(name), elapsed/1000, press, false, () => {
             // Смешиваем с последним показанным кадром, не изменяя ключи клипа.
             for (const c of channels.values()) c.raw.set(c.out);
-            if (!phone && !["Petting", "Yawn", "Bored", "Stretch", "Turn.90"].includes(name)) {
+            // Перенос слоя уже учёл перемещение корня по дорожке.
+            if (trip) root.translation[0] -= trip.anchor ?? 0;
+            if (!trip && !phone && !["Idle.Lock", "Petting", "Yawn", "Bored", "Stretch", "Turn.90"].includes(name)) {
                 for (const {out, k, mesh, key} of targets)
                     out[k] = NaomiDialogue.weight(mesh, key, expression.controls);
             }
@@ -159,10 +167,12 @@ async function startDesktop() {
             }
             grip.overlay();
         }, () => {
+            if (name === "Dock.Rest" && look.outfit === "afterglow") barefoot.adjust(elapsed * .03);
             const hold = inputs.grip && inputs.animate;
             // Та же точка в проекции, что gripHeight у CarryGesture.
             grip.adjust(hold ? 0 : null, hold ? .23 + sole : null, dt);
         });
+        return name === "Dock.Breathe" ? 0 : name === "Dock.Rest" ? sole * barefoot.landing(elapsed * .03) : sole;
     }
 
     function draw(list, outline = false) {
@@ -196,15 +206,22 @@ async function startDesktop() {
         const ratio = clamp(devicePixelRatio, 1, 2);
         if (canvas.width !== Math.round(w*ratio)) canvas.width = Math.round(w*ratio);
         if (canvas.height !== Math.round(h*ratio)) canvas.height = Math.round(h*ratio);
-        aa.begin(canvas.width, canvas.height);
+        const viewport = aa.begin(canvas.width, canvas.height);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         const px = Math.min(h/2.01, w/.98);
         const sole = look.outfit === "afterglow" ? .031 : look.outfit === "lunaria" ? .009 : 0;
-        animate(dt/1000, sole);
-        gl.uniform1f(u.center, -.59 + sole);
-        gl.uniform2f(u.scale, 2*px/w, 2*px/h);
+        const ground = animate(dt/1000, sole);
+        const sign = inputs.trip?.sign === -1 ? -1 : 1;
+        gl.frontFace(sign < 0 ? gl.CW : gl.CCW);
+        gl.uniform1f(u.center, -.59 + ground);
+        gl.uniform2f(u.scale, sign*2*px/w, 2*px/h);
         desktopPose(gl, u, inputs, 2*px/w, 2*px/h);
         gl.uniform1f(u.outline, 0);
+        const cut = Math.round((inputs.trip?.cut ?? 0)*viewport.h);
+        if (cut > 0) {
+            gl.enable(gl.SCISSOR_TEST);
+            gl.scissor(0,cut,viewport.w,viewport.h-cut);
+        }
         draw(opaque);
         gl.enable(gl.CULL_FACE);
         gl.uniform1f(u.outline, clamp(1/px, .00065, .0022));
@@ -216,6 +233,7 @@ async function startDesktop() {
         draw(translucent);
         gl.disable(gl.BLEND);
         gl.depthMask(true);
+        if (cut > 0) gl.disable(gl.SCISSOR_TEST);
         aa.finish();
         if (!window.naomiReady) {
             if (gl.getError() !== gl.NO_ERROR) throw Error("Ошибка первого кадра WebGL");
@@ -231,7 +249,7 @@ async function startDesktop() {
         Object.assign(inputs, signals);
         inputs.profile ??= {outfit: "eclipse"};
         dress();
-        if (inputs.pet || inputs.speaking || inputs.cursorNear || inputs.busy) active = now;
+        if (inputs.trip || inputs.interaction || inputs.pet || inputs.speaking || inputs.cursorNear || inputs.busy) active = now;
         if (!inputs.visible) {
             cancelAnimationFrame(request);
             last = request = undefined;

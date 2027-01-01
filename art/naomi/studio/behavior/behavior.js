@@ -44,6 +44,8 @@ var NaomiBehavior = (() => {
             when: i => i.inactiveMs >= (i.emptyDesktop ? 40000 : 75000)},
         {clip: "Turn.90", state: "curious", duration: 6000, cooldown: 65000,
             when: i => i.emptyDesktop && i.inactiveMs >= 22000},
+        {clip: "Idle.Lock", duration: 6500, cooldown: 92000,
+            when: i => i.hairGesture && i.inactiveMs >= 26000},
         {clip: "Weight.Shift", duration: 6000, cooldown: 36000,
             when: i => i.inactiveMs >= 12000}
     ];
