@@ -190,3 +190,8 @@ function suggest(card, items, width, height, map, marginX, marginY) {
     }
     return best;
 }
+
+function liquidPlate(w) {
+    return !!w && !w.hidden && w.plate_tone !== "clear" && w.plate_tone !== "solid"
+        && (w.material_background ?? (w.opacity > 0 || w.plate_tone === "tint"));
+}

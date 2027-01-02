@@ -36,6 +36,7 @@ for name in loginctl systemctl nmcli ddcutil powerprofilesctl wpctl pactl openco
 done
 export PATH="$tmp/bin:$PATH"
 start_core
+change '{"widgets":{"HEADLESS-1":[{"kind":"clock","width":260,"height":140,"x":500,"y":500,"text":"","opacity":70}],"HEADLESS-2":[{"kind":"clock","width":260,"height":140,"x":500,"y":500,"text":"","opacity":70,"behind_object":true}]}}'
 cp -r ui "$tmp/"
 sed -i '/^    LoginSync {/d;s/city: core.preferences.weather_city ?? ""/city: ""/' "$tmp/ui/shell.qml"
 sed -i '/^    id: shell$/a\    Window { visible:false; LiquidControls { id: tuning; link: core } }\n    IpcHandler { target: "liquidTest"; function busy(): bool { return core.liquidBusy; } function adjust(): void { tuning.set("blur_radius", 6); } function choose(): void { core.prepareLiquid(true); } function tools(): void { deskTools.open("tools", "HEADLESS-1"); } }' "$tmp/ui/shell.qml"
@@ -71,7 +72,10 @@ for line in open(sys.argv[1], errors="replace"):
         effects[m[1]] = m[2]
     if m := re.search(r'ext_background_effect_surface_v1#(\d+)\.set_blur_region\(wl_region#', line):
         masked.add(effects.get(m[1]))
-sys.exit(not (len(surfaces) >= 3 and surfaces <= masked))
+# Both monitors have 1280 × 720 logical pixels and a centred 260 × 140 clock.
+with open(sys.argv[1], errors="replace") as trace:
+    bands = [line for line in trace if re.search(r'wl_region#\d+\.add\(510, 3\d+, 260, \d+\)', line)]
+sys.exit(not (len(surfaces) >= 5 and surfaces <= masked and len(bands) >= 2))
 PYTEST
     then masks=true; break; fi
     sleep .05

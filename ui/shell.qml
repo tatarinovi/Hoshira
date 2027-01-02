@@ -206,6 +206,7 @@ ShellRoot {
             FirstFrame { id: bottomFrame; panel: bottomPanel; watching: cosmos.active }
             DesktopWindow {
                 id: backdrop
+                lensHost: widgetSurface.nativeLens ? widgetSurface.contentItem : null
                 starting: cosmos.active
                 link: core
                 tools: deskTools
@@ -215,6 +216,8 @@ ShellRoot {
                 blurRadius: core.desktop?.overview ? core.overviewBlur : 0
             }
             WidgetWindow {
+                id: widgetSurface
+                showBoard: backdrop.showBoard
                 display: output.modelData
                 board: backdrop.board
                 tools: deskTools

@@ -9,6 +9,7 @@ import "Board.js" as Board
 
 FocusScope {
     id: editor
+    readonly property alias previewBoard: board
     readonly property alias shelfSurface: shelf
     readonly property alias inspectorSurface: inspector
     required property CoreLink link
@@ -566,14 +567,16 @@ FocusScope {
                 }
             }
                 RowLayout {
-                    visible: Tokens.expressive
+                    visible: Tokens.expressive || (Tokens.liquidGlass && !["solid","clear"].includes(editor.current?.plate_tone))
                     Layout.fillWidth: true
                     Caption { Layout.fillWidth:true; text:backgroundSwitch.text }
                     QuickSwitch {
                         id: backgroundSwitch
                         objectName: "materialBackground"
                         text: Tr.t("widgetEditor.showBackground")
-                        checkedState: editor.current?.material_background ?? (!editor.visualizing || editor.current?.opacity > 0)
+                        checkedState: editor.current?.material_background ?? (Tokens.liquidGlass
+                            ? editor.current?.opacity > 0 || editor.current?.plate_tone === "tint"
+                            : !editor.visualizing || editor.current?.opacity > 0)
                         onClicked: {
                             if (!editor.current) return;
                             editor.remember();
@@ -582,7 +585,7 @@ FocusScope {
                     }
                 }
                 RowLayout {
-                    visible: !Tokens.expressive
+                    visible: !Tokens.expressive && !Tokens.liquidGlass
                     Caption {text:Tr.t("widgetEditor.background")+(editor.current?.opacity??0)+" %"}
                     LevelSlider {
                         Layout.fillWidth:true

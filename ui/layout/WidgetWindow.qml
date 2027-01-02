@@ -4,10 +4,11 @@ import Quickshell
 import Quickshell.Wayland
 import "../design"
 import "../modules/desktop"
+import "../modules/desktop/Board.js" as Board
 
 // Niri excludes surfaces placed within the backdrop from pointer hit testing.
 // This surface contains no artwork. Both windows cover the same logical output.
-PanelWindow { // qmllint disable uncreatable-type
+GlassWindow {
     id: desktop
     required property WidgetBoard board
     required property DesktopTools tools
@@ -17,10 +18,13 @@ PanelWindow { // qmllint disable uncreatable-type
     anchors { left:true;right:true;top:true;bottom:true }
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Bottom
-    WlrLayershell.namespace: "hoshira-widgets"
+    normalNamespace: "hoshira-widgets"
+    property bool showBoard: true
+    lensEnabled: Tokens.liquidGlass && !!board?.items.some(w => Board.liquidPlate(w))
+    liquidRegion: WidgetGlassRegion { board: desktop.board }
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     color: "transparent"
-    visible: !!display && !!board?.visible
+    requestedVisible: !!display && showBoard && !!board
 
     function cardAt(x: real, y: real): var {
         const card = board.cardAt(x - board.x, y - board.y);
@@ -43,7 +47,8 @@ PanelWindow { // qmllint disable uncreatable-type
     }
     MouseArea {
         anchors.fill: parent
-        // The artwork lives on a different Wayland surface. Forward only
+        z: 1
+        // Route input once even when the board moves to this surface. Forward only
         // scene changes, without binding every card to pointer coordinates.
         hoverEnabled: desktop.board?.items.some(w => (w.kind === "scene" || (w.kind === "music" && (w.cover || w.face === "poster" || w.face === "strip"))) && !w.hidden) ?? false
         onExited: if (desktop.board) desktop.board.hoveredScene = -1

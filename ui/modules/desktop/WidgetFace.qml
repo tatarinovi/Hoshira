@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import "../../i18n/Tr.js" as Tr
 import QtQuick
+import "Board.js" as Board
 import QtQuick.Layouts
 import "../../design"
 import "../../services"
@@ -40,6 +41,7 @@ Rectangle {
         : spec.widget_color === "cover" ? coverAccent : spec.widget_color || Tokens.accent
     readonly property bool plateEnabled: !(paused && kind === "visualizer")
         && !(Tokens.expressive && spec.material_background === false)
+    readonly property bool liquidPlate: Tokens.liquidGlass && plateEnabled && Board.liquidPlate(spec)
     radius: spec.plate_shape === "round" ? Math.min(36, Tokens.corner(32))
         : spec.plate_shape === "square" || spec.plate_shape === "line" ? Tokens.corner(5)
         : Math.min(24,Tokens.corner(18))
@@ -57,6 +59,8 @@ Rectangle {
     color: {
         if (!plateEnabled || spec.plate_tone === "clear") return "transparent";
         if (spec.plate_tone === "solid") return Tokens.panel;
+        if (Tokens.liquidGlass)
+            return liquidPlate && spec.plate_tone === "tint" ? Qt.alpha(widgetAccent, 0.12) : "transparent";
         if (spec.plate_tone === "tint") return Qt.alpha(Qt.tint(Tokens.panel, Qt.alpha(widgetAccent, 0.16)), 0.88);
         if (spec.plate_tone === "glass" || !Tokens.expressive) return Qt.alpha(backing, spec.opacity/100);
         if (kind === "visualizer" && spec.material_background === undefined)
@@ -83,7 +87,7 @@ Rectangle {
     }
     Loader {
         anchors.fill: parent
-        active: face.plateEnabled && (!!face.spec.plate_tone || face.spec.plate_shape === "line")
+        active: face.plateEnabled && ((!face.liquidPlate && !!face.spec.plate_tone) || face.spec.plate_shape === "line")
         sourceComponent: Rectangle {
             objectName: "widgetOutline"
             radius: face.radius

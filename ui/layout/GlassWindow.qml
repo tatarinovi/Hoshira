@@ -15,7 +15,8 @@ PanelWindow { // qmllint disable uncreatable-type
     property Region normalRegion: null
     property bool requestedVisible: false
     property QtObject retiringWindow: null
-    readonly property bool nativeLens: Tokens.liquidGlass
+    property bool lensEnabled: true
+    readonly property bool nativeLens: Tokens.liquidGlass && lensEnabled
     property string mappedNamespace: nativeLens ? liquidNamespace : normalNamespace
     onNativeLensChanged: {
         if (visible) retiringWindow = contentItem.Window.window;

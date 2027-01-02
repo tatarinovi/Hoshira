@@ -340,6 +340,7 @@ Scope {
             radius: Math.round(surface?.radius ?? 0)
         }
         liquidRegion: Region {
+            WidgetGlassRegion { board: (editorLoader.item as WidgetEditor)?.previewBoard ?? null }
             ToolRegion { surface: card }
             ToolRegion { surface: (wallpaperLoader.item as WallpaperStrip)?.stripSurface }
             ToolRegion { surface: (wallpaperLoader.item as WallpaperStrip)?.layerSurface }

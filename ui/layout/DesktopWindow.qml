@@ -19,6 +19,8 @@ PanelWindow { // qmllint disable uncreatable-type
     required property DesktopTools tools
     readonly property string outputName: display?.name ?? ""
     property alias board: cards
+    property Item lensHost: null
+    readonly property bool showBoard: !link.desktop?.overview && !(tools.editing && tools.output === outputName)
     property bool starting: false
     readonly property bool backdropReady: backdrop.front.status === Image.Ready
         && (backdrop.front.source === backdrop.requested || backdrop.failedSource === backdrop.requested)
@@ -67,13 +69,16 @@ PanelWindow { // qmllint disable uncreatable-type
     // The transparent bottom surface routes input to these same items.
     WidgetBoard {
         id: cards
+        // Keep a single board, including the foreground cutout. Umbriel samples
+        // the wallpaper below the board, before painting labels and artwork.
+        parent: desktop.lensHost ?? desktop.contentItem
         wallAccent: backgroundPalette.colors.length ? Tokens.readableAccent(backgroundPalette.highlight) : Tokens.accent
         link: desktop.link
         status: desktop.tools.status
         foreground: !backdrop.transitioning && backdrop.front.source === backdrop.requested && !backdrop.amount ? layers.front : ""
         outputName: desktop.outputName
         luminanceGrid: desktop.link.luminanceMaps[desktop.outputName] ?? []
-        visible: !desktop.link.desktop?.overview && !(desktop.tools.editing && desktop.tools.output === desktop.outputName)
+        visible: desktop.showBoard
         anchors.fill: parent
         anchors.margins: 16
         anchors.topMargin: 72
