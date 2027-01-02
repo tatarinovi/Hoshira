@@ -574,13 +574,14 @@ FocusScope {
                         id: backgroundSwitch
                         objectName: "materialBackground"
                         text: Tr.t("widgetEditor.showBackground")
-                        checkedState: editor.current?.material_background ?? (Tokens.liquidGlass
-                            ? editor.current?.opacity > 0 || editor.current?.plate_tone === "tint"
-                            : !editor.visualizing || editor.current?.opacity > 0)
+                        checkedState: Tokens.liquidGlass ? Board.liquidPlate(editor.current)
+                            : editor.current?.material_background ?? (!editor.visualizing || editor.current?.opacity > 0)
                         onClicked: {
                             if (!editor.current) return;
                             editor.remember();
-                            editor.change(editor.selected, {material_background: !checkedState});
+                            editor.change(editor.selected, Tokens.liquidGlass
+                                ? {opacity: checkedState ? 0 : (Tokens.surfaceOpacity || 62)}
+                                : {material_background: !checkedState});
                         }
                     }
                 }

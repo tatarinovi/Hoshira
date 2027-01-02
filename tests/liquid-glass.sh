@@ -36,7 +36,7 @@ for name in loginctl systemctl nmcli ddcutil powerprofilesctl wpctl pactl openco
 done
 export PATH="$tmp/bin:$PATH"
 start_core
-change '{"widgets":{"HEADLESS-1":[{"kind":"clock","width":260,"height":140,"x":500,"y":500,"text":"","opacity":70}],"HEADLESS-2":[{"kind":"clock","width":260,"height":140,"x":500,"y":500,"text":"","opacity":70,"behind_object":true}]}}'
+change '{"widgets":{"HEADLESS-1":[{"kind":"clock","width":260,"height":140,"x":500,"y":500,"text":"","opacity":70,"material_background":false}],"HEADLESS-2":[{"kind":"clock","width":260,"height":140,"x":500,"y":500,"text":"","opacity":70,"material_background":false,"behind_object":true}]}}'
 cp -r ui "$tmp/"
 sed -i '/^    LoginSync {/d;s/city: core.preferences.weather_city ?? ""/city: ""/' "$tmp/ui/shell.qml"
 sed -i '/^    id: shell$/a\    Window { visible:false; LiquidControls { id: tuning; link: core } }\n    IpcHandler { target: "liquidTest"; function busy(): bool { return core.liquidBusy; } function adjust(): void { tuning.set("blur_radius", 6); } function choose(): void { core.prepareLiquid(true); } function tools(): void { deskTools.open("tools", "HEADLESS-1"); } }' "$tmp/ui/shell.qml"
